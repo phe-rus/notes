@@ -1,0 +1,12 @@
+{
+  "skills": {
+    "passui": {
+      "computedHash": "4492c15a86a0eb3b22d26a70cc0a07014a72aabb617652e3802d0eafafb01d98",
+      "skillPath": "SKILL.md",
+      "source": "https://passui.pherus.org/skills/passui/SKILL.md",
+      "sourceType": "download",
+      "sourceUrl": "https://passui.pherus.org/skills/passui/SKILL.md"
+    }
+  },
+  "version": 2
+}

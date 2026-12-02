@@ -1,0 +1,75 @@
+---
+name: passui
+description: Build interfaces with Passui, native React controls on Zag.js. Use when a project imports @passui/react.
+---
+
+# Passui
+
+- Import one component from its subpath: `import { Dialog } from "@passui/react/dialog"`.
+- Names follow shadcn. Triggers take a `render` prop to become your own element.
+- Style with data attributes and token utilities (`bg-elevated`, `text-label`). Never raw hex or `text-sm`.
+- Icons come from `@passui/icons/<name>`, with `tone="mono" | "duo"`.
+
+## Components
+- Accordion: `@passui/react/accordion`. Stacked sections that open and close, one at a time or several.
+- Alert: `@passui/react/alert`. An inline message with an optional icon, title and description.
+- Alert Dialog: `@passui/react/alert-dialog`. A modal that asks for confirmation. Outside presses do nothing and Cancel has focus.
+- Avatar: `@passui/react/avatar`. A photo that falls back to initials until it has loaded.
+- Badge: `@passui/react/badge`. A small status label in a handful of tones.
+- Breadcrumb: `@passui/react/breadcrumb`. The path to the current page, with links for each parent.
+- Button: `@passui/react/button`. A native button in six variants and eight sizes, and a class helper for links.
+- Button Group: `@passui/react/button-group`. Fuses neighbouring buttons into one segmented bar.
+- Item: `@passui/react/item`. A titled, inset group of rows with a footer note, as in iOS Settings.
+- Card: `@passui/react/card`. A grouped surface with header, content and footer parts.
+- Chart: `@passui/react/chart`. Bar, line and area charts with a tooltip and an accessible data table.
+- Checkbox: `@passui/react/checkbox`. A tick box with a mixed state, on the Zag checkbox machine.
+- Collapsible: `@passui/react/collapsible`. One region that opens and closes from a trigger.
+- Combobox: `@passui/react/combobox`. A searchable single choice. Typing filters the list.
+- Command: `@passui/react/command`. A filterable list of actions. Put it in a Dialog for a command palette.
+- Context Menu: `@passui/react/context-menu`. A menu that opens at the pointer on right click or long press.
+- Date & Time Picker: `@passui/react/date-time-picker`. One picker for a date, a time, both, or a range, plus the inline Calendar.
+- Dialog: `@passui/react/dialog`. A modal panel with a focus trap, on the Zag dialog machine.
+- Drawer: `@passui/react/drawer`. A bottom sheet you drag to dismiss, with snap points and a page that scales back.
+- Dropdown Menu: `@passui/react/dropdown-menu`. A menu of actions with checkbox items, radio groups and submenus.
+- Field: `@passui/react/field`. A label, a control, a description and an error laid out together.
+- Input: `@passui/react/input`. A native text input.
+- Input Group: `@passui/react/input-group`. An input with leading or trailing icons, text or buttons.
+- Input OTP: `@passui/react/input-otp`. A one time code with one box per character and paste support.
+- Text: `@passui/react/text`. Text in the type scale and the theme's roles, on any element.
+- Kbd: `@passui/react/kbd`. A keyboard key cap, singly or in a group.
+- Label: `@passui/react/label`. A native label paired with a control.
+- Pagination: `@passui/react/pagination`. Page links with previous, next and an ellipsis.
+- Marker: `@passui/react/marker`. An inline status, a system note, a bordered row or a labelled separator.
+- Popover: `@passui/react/popover`. A floating panel anchored to a trigger.
+- Progress: `@passui/react/progress`. A progress bar, determinate or not, with wake and slosh variants you can drag, and the Slider.
+- Questionnaire: `@passui/react/questionnaire`. A multi step form with single choice, multiple choice, freeform and skippable questions.
+- Radio Group: `@passui/react/radio-group`. One choice from a few, with arrow key navigation.
+- Segmented Control: `@passui/react/segmented-control`. Mutually exclusive choices in one pill.
+- Select: `@passui/react/select`. One choice from a list, in a listbox that opens beside the trigger.
+- Separator: `@passui/react/separator`. A hairline rule between groups.
+- Sheet: `@passui/react/sheet`. A panel that slides from any edge and swipes away.
+- Skeleton: `@passui/react/skeleton`. A placeholder block while content loads.
+- Slider: `@passui/react/slider`. A draggable range control with one or more thumbs.
+- Spinner: `@passui/react/spinner`. An indeterminate activity indicator.
+- Switch: `@passui/react/switch`. An on or off switch.
+- Tab Bar: `@passui/react/tab-bar`. The floating glass bar of destinations that shrinks as you scroll.
+- Tabs: `@passui/react/tabs`. Panels switched from a row of triggers.
+- Textarea: `@passui/react/textarea`. A native multi line input that grows with its content.
+- Toast: `@passui/react/toast`. Brief messages from anywhere in the app, through one store and one Toaster.
+- Toggle: `@passui/react/toggle`. A two state button with aria-pressed.
+- Toggle Group: `@passui/react/toggle-group`. A row of toggles, single or multiple.
+- Trace: `@passui/react/trace`. A timeline of steps for reasoning, tool calls and sources.
+- Tooltip: `@passui/react/tooltip`. A short label on hover or keyboard focus. Never opens on touch.
+- Aspect Ratio: `@passui/react/aspect-ratio`. Holds a box to a ratio while its media fills it.
+- Code Block: `@passui/react/code-block`. Code with a line gutter and an optional highlighter.
+- Search Field: `@passui/react/search-field`. A search input that can expand from a circle into a pill.
+- Sidebar: `@passui/react/sidebar`. A navigation rail with groups and rows.
+- Stepper: `@passui/react/stepper`. A number with plus and minus actions and rolling digits.
+- Table: `@passui/react/table`. Styled parts for a plain HTML table.
+- Ambient: `@passui/react/ambient`. A surface lit by the colours of its image.
+- Empty: `@passui/react/empty`. An empty, search or error state with an icon and actions.
+- Labeled Content: `@passui/react/labeled-content`. A row of label, description and trailing control.
+- Locales: `@passui/react/locales`. A language list on a globe trigger, each language in its own name.
+- Swatch Picker: `@passui/react/swatch-picker`. Choose a colour from a row of swatches.
+- Layout: `@passui/react/layout`. The page shell: a heading with a title and description, and its content.
+- Conversation: `@passui/react/conversation`. A message list with a composer.

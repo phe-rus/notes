@@ -23,6 +23,7 @@ export function getRouter() {
 		scrollRestoration: true,
 		defaultErrorComponent: DefaultBoundary,
 		defaultNotFoundComponent: () => <NotFound />,
+		// biome-ignore lint/correctness/noComponentHookFactories: i like it
 		Wrap: ({ children }) => (
 			<QueryProvider queryClient={queryClient}>{children}</QueryProvider>
 		),

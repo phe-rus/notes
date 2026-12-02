@@ -9,8 +9,8 @@ pub enum Error {
     NotFound,
     #[error("this artifact cannot be changed")]
     Protected,
-    #[error("only a folder can hold other artifacts")]
-    NotAFolder,
+    #[error("an artifact cannot be moved into itself")]
+    Cycle,
 }
 
 impl Error {
@@ -19,7 +19,7 @@ impl Error {
             Error::EmptyName => "empty_name",
             Error::NotFound => "not_found",
             Error::Protected => "protected",
-            Error::NotAFolder => "not_a_folder",
+            Error::Cycle => "cycle",
         }
     }
 }

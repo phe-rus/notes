@@ -1,4 +1,5 @@
 import { ThemeProvider } from "@passui/react/appearance";
+import { Toaster } from "@passui/react/toast";
 import type { QueryClient } from "@tanstack/react-query";
 import {
 	createRootRouteWithContext,
@@ -29,6 +30,7 @@ function RootComponents() {
 				enableSystem
 			>
 				<Outlet />
+				<Toaster />
 			</ThemeProvider>
 		</>
 	);

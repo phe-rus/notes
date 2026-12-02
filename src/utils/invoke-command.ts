@@ -1,4 +1,5 @@
 import { type InvokeArgs, invoke, isTauri } from "@tauri-apps/api/core";
+import { browserCommands } from "./finder";
 
 type InvokeCommandOptions<T> = {
 	args?: InvokeArgs;
@@ -10,6 +11,8 @@ export async function invokeCommand<T>(
 	{ args, fallback }: InvokeCommandOptions<T> = {},
 ) {
 	if (isTauri()) return invoke<T>(command, args);
+	const browserCommand = browserCommands[command];
+	if (browserCommand) return browserCommand((args ?? {}) as never) as T;
 	if (fallback !== undefined) return fallback;
 
 	throw new Error(`"${command}" needs the desktop app`);

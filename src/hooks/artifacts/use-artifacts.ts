@@ -36,5 +36,14 @@ export function useArtifacts() {
 		onSuccess,
 	});
 
-	return { artifacts, create, rename, remove };
+	const move = useMutation({
+		mutationFn: async (args: {
+			id: string;
+			parentId: string | null;
+			beforeId: string | null;
+		}) => artifactSchema.parse(await invokeCommand("move_artifact", { args })),
+		onSuccess,
+	});
+
+	return { artifacts, create, rename, remove, move };
 }

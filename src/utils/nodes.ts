@@ -1,12 +1,12 @@
 import type { Artifact } from "@/types";
 
-export type ArtifactNode = Artifact & { children: ArtifactNode[] };
+export type NodeProps = Artifact & { children: NodeProps[] };
 
-export function buildArtifactTree(artifacts: Artifact[]) {
-	const nodes = new Map<string, ArtifactNode>(
+export function buildNodes(artifacts: Artifact[]) {
+	const nodes = new Map<string, NodeProps>(
 		artifacts.map((artifact) => [artifact.id, { ...artifact, children: [] }]),
 	);
-	const roots: ArtifactNode[] = [];
+	const roots: NodeProps[] = [];
 
 	for (const node of nodes.values()) {
 		const parent = node.parentId ? nodes.get(node.parentId) : undefined;

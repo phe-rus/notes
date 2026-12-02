@@ -30,7 +30,7 @@ impl Artifacts {
     ) -> Result<Artifact, Error> {
         let name = clean(name)?;
         if let Some(parent_id) = &parent_id {
-            self.ensure_folder(parent_id)?;
+            self.ensure_exists(parent_id)?;
         }
         let artifact = Artifact {
             id: format!("artifact-{}", self.next),
@@ -68,17 +68,61 @@ impl Artifacts {
         Ok(())
     }
 
-    fn ensure_folder(&self, id: &str) -> Result<(), Error> {
-        let parent = self
-            .items
-            .iter()
-            .find(|artifact| artifact.id == id)
-            .ok_or(Error::NotFound)?;
-        if parent.kind != Kind::Folder {
-            return Err(Error::NotAFolder);
+    /// Anything can hold children: an artifact is a branch once it has some.
+    fn ensure_exists(&self, id: &str) -> Result<(), Error> {
+        if self.items.iter().any(|artifact| artifact.id == id) {
+            return Ok(());
         }
 
-        Ok(())
+        Err(Error::NotFound)
+    }
+
+    /// Moves `id` under `parent_id`, placed before `before_id` among its new
+    /// siblings, or last when `before_id` is `None`. Sibling order is the order
+    /// of the list itself.
+    pub fn move_to(
+        &mut self,
+        id: &str,
+        parent_id: Option<String>,
+        before_id: Option<String>,
+    ) -> Result<Artifact, Error> {
+        ensure_editable(id)?;
+        self.ensure_exists(id)?;
+        if let Some(parent_id) = &parent_id {
+            self.ensure_exists(parent_id)?;
+            if self.descendants(id).contains(parent_id) {
+                return Err(Error::Cycle);
+            }
+        }
+        if let Some(before_id) = &before_id {
+            let before = self
+                .items
+                .iter()
+                .find(|artifact| &artifact.id == before_id)
+                .ok_or(Error::NotFound)?;
+            if before.parent_id != parent_id || before_id == id {
+                return Err(Error::Cycle);
+            }
+        }
+
+        let from = self
+            .items
+            .iter()
+            .position(|a| a.id == id)
+            .ok_or(Error::NotFound)?;
+        let mut artifact = self.items.remove(from);
+        artifact.parent_id = parent_id;
+        let to = match &before_id {
+            Some(before_id) => self
+                .items
+                .iter()
+                .position(|a| &a.id == before_id)
+                .ok_or(Error::NotFound)?,
+            None => self.items.len(),
+        };
+        self.items.insert(to, artifact.clone());
+
+        Ok(artifact)
     }
 
     fn descendants(&self, id: &str) -> Vec<String> {
@@ -185,7 +229,7 @@ mod tests {
     }
 
     #[test]
-    fn nests_files_and_folders_under_a_folder() {
+    fn any_artifact_can_hold_others() {
         let mut artifacts = Artifacts::default();
         let folder = artifacts
             .create("Reading", Kind::Folder, Some("basics".into()))
@@ -194,10 +238,11 @@ mod tests {
             .create("Deep Work", Kind::File, Some(folder.id.clone()))
             .unwrap();
         assert_eq!(file.parent_id.as_deref(), Some(folder.id.as_str()));
-        assert!(matches!(
-            artifacts.create("Nope", Kind::File, Some(file.id)),
-            Err(Error::NotAFolder)
-        ));
+        // A file becomes a branch the moment it holds something.
+        let inner = artifacts
+            .create("Notes", Kind::File, Some(file.id.clone()))
+            .unwrap();
+        assert_eq!(inner.parent_id.as_deref(), Some(file.id.as_str()));
         assert!(matches!(
             artifacts.create("Lost", Kind::File, Some("missing".into())),
             Err(Error::NotFound)
@@ -219,5 +264,41 @@ mod tests {
         artifacts.delete(&folder.id).unwrap();
         let names: Vec<_> = artifacts.list().into_iter().map(|a| a.name).collect();
         assert_eq!(names, ["All notes", "Basics"]);
+    }
+
+    #[test]
+    fn moves_into_a_parent_and_before_a_sibling() {
+        let mut artifacts = Artifacts::default();
+        let a = artifacts.create("A", Kind::File, None).unwrap();
+        let b = artifacts.create("B", Kind::File, None).unwrap();
+        artifacts.move_to(&b.id, None, Some(a.id.clone())).unwrap();
+        let names: Vec<_> = artifacts.list().into_iter().map(|a| a.name).collect();
+        assert_eq!(names, ["All notes", "Basics", "B", "A"]);
+
+        let moved = artifacts
+            .move_to(&a.id, Some("basics".into()), None)
+            .unwrap();
+        assert_eq!(moved.parent_id.as_deref(), Some("basics"));
+    }
+
+    #[test]
+    fn refuses_to_move_into_itself_or_protected() {
+        let mut artifacts = Artifacts::default();
+        let a = artifacts.create("A", Kind::File, None).unwrap();
+        let b = artifacts
+            .create("B", Kind::File, Some(a.id.clone()))
+            .unwrap();
+        assert!(matches!(
+            artifacts.move_to(&a.id, Some(b.id), None),
+            Err(Error::Cycle)
+        ));
+        assert!(matches!(
+            artifacts.move_to(&a.id, Some(a.id.clone()), None),
+            Err(Error::Cycle)
+        ));
+        assert!(matches!(
+            artifacts.move_to("all", Some(a.id), None),
+            Err(Error::Protected)
+        ));
     }
 }

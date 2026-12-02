@@ -36,3 +36,17 @@ pub fn rename_artifact(
 pub fn delete_artifact(state: State<AppState>, id: String) -> Result<(), Error> {
     state.artifacts.lock().unwrap().delete(&id)
 }
+
+#[tauri::command]
+pub fn move_artifact(
+    state: State<AppState>,
+    id: String,
+    parent_id: Option<String>,
+    before_id: Option<String>,
+) -> Result<Artifact, Error> {
+    state
+        .artifacts
+        .lock()
+        .unwrap()
+        .move_to(&id, parent_id, before_id)
+}

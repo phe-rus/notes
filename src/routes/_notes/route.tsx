@@ -1,14 +1,14 @@
-import { createFileRoute, Outlet } from '@tanstack/react-router'
-import { SidebarView } from '@/components/sidebar'
+import { createFileRoute, Outlet } from "@tanstack/react-router";
+import { SidebarProvider } from "@/components/sidebar/provider";
 
-export const Route = createFileRoute('/_notes')({
-  component: RouteComponent,
-})
+export const Route = createFileRoute("/_notes")({
+	component: RouteComponent,
+});
 
 function RouteComponent() {
-  return (
-    <SidebarView>
-      <Outlet />
-    </SidebarView>
-  )
+	return (
+		<SidebarProvider>
+			<Outlet />
+		</SidebarProvider>
+	);
 }

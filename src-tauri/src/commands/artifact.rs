@@ -1,0 +1,38 @@
+use tauri::State;
+
+use crate::core::model::{Artifact, Kind};
+use crate::error::Error;
+use crate::state::AppState;
+
+#[tauri::command]
+pub fn list_artifacts(state: State<AppState>) -> Vec<Artifact> {
+    state.artifacts.lock().unwrap().list()
+}
+
+#[tauri::command]
+pub fn create_artifact(
+    state: State<AppState>,
+    name: String,
+    kind: Kind,
+    parent_id: Option<String>,
+) -> Result<Artifact, Error> {
+    state
+        .artifacts
+        .lock()
+        .unwrap()
+        .create(&name, kind, parent_id)
+}
+
+#[tauri::command]
+pub fn rename_artifact(
+    state: State<AppState>,
+    id: String,
+    name: String,
+) -> Result<Artifact, Error> {
+    state.artifacts.lock().unwrap().rename(&id, &name)
+}
+
+#[tauri::command]
+pub fn delete_artifact(state: State<AppState>, id: String) -> Result<(), Error> {
+    state.artifacts.lock().unwrap().delete(&id)
+}

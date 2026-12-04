@@ -7,8 +7,9 @@ import {
 	ItemTitle,
 } from "@passui/react/item";
 import { SegmentedControl } from "@passui/react/segmented-control";
+import { AccentPicker } from "@passui/react/swatch-picker";
 
-/** Light, dark or follow the system. PassUI's theme provider remembers the choice. */
+/** Light or dark, and PassUI's accent colours. PassUI remembers both. */
 export function Appearance() {
 	const { theme, setTheme } = useTheme();
 
@@ -29,6 +30,14 @@ export function Appearance() {
 							{ value: "dark", label: "Dark" },
 						]}
 					/>
+				</ItemActions>
+			</Item>
+			<Item>
+				<ItemContent>
+					<ItemTitle>Accent</ItemTitle>
+				</ItemContent>
+				<ItemActions>
+					<AccentPicker label="Accent colour" size="sm" />
 				</ItemActions>
 			</Item>
 		</ItemGroup>

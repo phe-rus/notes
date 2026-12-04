@@ -17,7 +17,7 @@ const secs:Sec[]=[
  S("iPad portrait · 2 Write, one note","Portrait PortraitMixed PortraitDatabase PortraitGraph"),
  S("Android tablet · 1 Start & browse","AndroidLocked AndroidGallery AndroidList AndroidGalleryTypes AndroidListTypes AndroidSearch AndroidSettings"),
  S("Android tablet · 2 Write, one note","Android AndroidMixed AndroidDatabase AndroidGraph"),
-  S("Foldable · Dual-screen (two panels, hinge)","DuoNotes DuoMixed DuoBook"),
+  S("Foldable · Dual-screen (two panels, hinge)","DuoMixed DuoBook"),
   S("Foldable · Folding tablet (cover, inner, flex mode)","FoldCover FoldInner FoldInnerBook FoldFlex"),
  S("Desktop · 1 Start & browse","DesktopLocked DesktopGallery DesktopList DesktopGalleryTypes DesktopListTypes DesktopSearch DesktopSettings"),
  S("Desktop · 2 Write, one note","Main DesktopMixed DesktopDatabase DesktopGraph"),

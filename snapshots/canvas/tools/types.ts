@@ -233,9 +233,35 @@ function folderGalleryV2() {
   return page("Compact · Phone · Folder · Mixed types · Gallery", topV2 + hd("Today", 18) + galGrid(ROWS.today) + hd("Previous 7 days", 22) + galGrid(ROWS.week) + bottomBar);
 }
 
+// ── v3: build from the real Fiction boards so the chrome is exactly the same screen ──
+import { readFileSync as rf } from "node:fs";
+function fromFiction(src: "PhoneFolderList" | "PhoneFolderGallery", title: string, sub: string, mid: (parts: { folderPath: string }) => string) {
+  const s = rf(`${OUT}/${src}.dc.html`, "utf8");
+  const a = s.indexOf("</helmet>") + "</helmet>".length;
+  const rootOpen = s.slice(a, s.indexOf("\n", a + 5) > 0 ? s.indexOf('">', a) + 2 : a);
+  const bodyStart = s.indexOf('">', a) + 2;
+  const todayIdx = s.indexOf('<div style="padding: 18px 20px 12px; font-size: 20px; font-weight: 700">Today') >= 0 ? s.indexOf('<div style="padding: 18px 20px 12px; font-size: 20px; font-weight: 700">Today') : s.indexOf('<div style="padding: 20px 20px 4px; font-size: 20px; font-weight: 700">Today');
+  const bottomIdx = s.indexOf('<div style="position: absolute; left: 16px; right: 16px; bottom: 24px');
+  const endIdx = s.indexOf("</x-dc>");
+  let head = s.slice(bodyStart, todayIdx).replace(/>Fiction</, `>${title}<`).replace(/9 notes · 2 books/, sub);
+  head = head.replace(/>The Salt Road</, ">Money<").replace(/>Reading list</, ">Plans<");
+  const bottom = s.slice(bottomIdx, endIdx);
+  const folderPath = I.folder;
+  const full = s.slice(0, bodyStart) + head + mid({ folderPath }) + bottom + "</x-dc>" + s.slice(endIdx + 7);
+  return full.replace(/<title>[^<]*<\/title>/, `<title>Compact · Phone · Folder · Mixed types · ${src === "PhoneFolderList" ? "List" : "Gallery"}</title>`);
+}
+const rowV3 = (r: Row2, fp: string) => `<div style="padding: 8px 16px 9px; display: flex; gap: 12px; align-items: center"><div style="flex:1;min-width:0;display: flex; flex-direction: column; gap: 1px"><span style="display: flex; align-items: center; gap: 6px; font-size: 17px; line-height: 22px; font-weight: 600"><span style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis">${r.title}</span></span><span style="display: flex; gap: 8px; font-size: 15px; line-height: 20px; color: #6B6458"><span style="flex-shrink: 0">${r.when}</span><span style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis">${r.prev}</span></span><span style="display: flex; align-items: center; gap: 5px; font-size: 13px; line-height: 18px; color: #6B6458"><svg width="12" height="12" viewBox="0 0 24 24" fill="#D16988" stroke="none" aria-hidden="true" style="flex-shrink: 0"><path d="${fp}"/></svg>Home</span></div>${r.thumb ? `<span style="flex-shrink:0;border-radius:8px;overflow:hidden;box-shadow:0 0 0 1px #E3DCCB;display:block">${scaled(r.key, 44, 44, 300)}</span>` : ""}</div>`;
+const groupV3 = (rs: Row2[], fp: string) => `<div style="margin: 0 16px"><div style="border-radius: 20px; corner-shape: squircle; overflow: hidden; background: #FDFCF9; border: 1px solid #E3DCCB">${rs.map((r, i) => `<div style="${i ? "border-top: 1px solid #EFEBE2" : ""}">${rowV3(r, fp)}</div>`).join("")}</div></div>`;
+function folderListV3() {
+  return fromFiction("PhoneFolderList", "Home", "8 notes · 2 folders", ({ folderPath }) => hd("Today") + groupV3(ROWS.today, folderPath) + hd("Previous 7 days") + groupV3(ROWS.week, folderPath));
+}
+function folderGalleryV3() {
+  return fromFiction("PhoneFolderGallery", "Home", "8 notes · 2 folders", () => hd("Today", 18) + galGrid(ROWS.today) + hd("Previous 7 days", 22) + galGrid(ROWS.week));
+}
+
 const out: Record<string, string> = {
-  "PhoneFolderTypes.dc.html": folderListV2(),
-  "PhoneFolderTypesGallery.dc.html": folderGalleryV2(),
+  "PhoneFolderTypes.dc.html": folderListV3(),
+  "PhoneFolderTypesGallery.dc.html": folderGalleryV3(),
   "PhoneNoteSheet.dc.html": sheet(),
 };
 for (const [f, h] of Object.entries(out)) writeFileSync(`${OUT}/${f}`, h);

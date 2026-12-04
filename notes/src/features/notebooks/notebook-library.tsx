@@ -2,7 +2,6 @@ import { ChevronLeftIcon } from "@passui/icons/chevron-left";
 import { ChevronRightIcon } from "@passui/icons/chevron-right";
 import { EditIcon } from "@passui/icons/edit";
 import { FolderAddIcon } from "@passui/icons/folder-add";
-import { LockIcon } from "@passui/icons/lock";
 import { SearchIcon } from "@passui/icons/search";
 import { SettingsIcon } from "@passui/icons/settings";
 import { SidebarIcon } from "@passui/icons/sidebar";
@@ -146,10 +145,11 @@ export function NotebookLibrary({ notebook, tab, onHide }: Props) {
 						<SidebarMenuItem>
 							<SidebarMenuButton
 								size="sm"
+								className="text-danger! hover:text-danger!"
 								icon={<TrashIcon className="size-4" />}
 								badge={
 									<Text as="span" size="caption" tone="secondary">
-										30 days
+										30d
 									</Text>
 								}
 								render={<Link to="/trash" />}
@@ -162,30 +162,24 @@ export function NotebookLibrary({ notebook, tab, onHide }: Props) {
 
 				<footer
 					className={cn(
-						"flex items-center gap-2 border-t border-separator px-1 pt-2",
+						"flex items-center gap-2.5 px-2 pt-2",
 						tab !== "settings" && "max-md:hidden",
 					)}
 				>
-					<Link
-						to="/settings/$section"
-						params={{ section: "general" }}
-						className="flex min-w-0 grow items-center gap-2 rounded-xl p-1 text-start hover:bg-fill/70"
+					<Avatar className="bg-accent-soft! size-8">
+						<AvatarFallback className="text-accent-text! text-subheadline! font-semibold!">
+							L
+						</AvatarFallback>
+					</Avatar>
+					<Text
+						as="span"
+						size="subheadline"
+						weight="medium"
+						truncate
+						className="grow"
 					>
-						<Avatar className="size-8">
-							<AvatarFallback>N</AvatarFallback>
-						</Avatar>
-						<span className="grid min-w-0">
-							<Text as="span" size="footnote" weight="semibold" truncate>
-								My notebook
-							</Text>
-							<span className="flex items-center gap-1 text-label-tertiary">
-								<LockIcon className="size-3" aria-hidden />
-								<Text as="span" size="caption" tone="secondary" truncate>
-									Private · encrypted
-								</Text>
-							</span>
-						</span>
-					</Link>
+						la niina
+					</Text>
 					<Link
 						to="/settings/$section"
 						params={{ section: "general" }}

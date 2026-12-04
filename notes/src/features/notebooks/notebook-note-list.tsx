@@ -1,13 +1,15 @@
+import { EditIcon } from "@passui/icons/edit";
 import { GridIcon } from "@passui/icons/grid";
 import { ListIcon } from "@passui/icons/list";
+import { Button } from "@passui/react/button";
 import {
 	Empty,
 	EmptyDescription,
 	EmptyHeader,
 	EmptyTitle,
 } from "@passui/react/empty";
-import { SegmentedControl } from "@passui/react/segmented-control";
 import { Text } from "@passui/react/text";
+import { ToggleGroup, ToggleGroupItem } from "@passui/react/toggle-group";
 import {
 	ALL_NOTES_ID,
 	type Artifact,
@@ -27,10 +29,17 @@ type Props = {
 	/** The folder to list. "All notes" lists every note. */
 	folderId: string;
 	className?: string;
+	/** Makes a note in the folder being listed. */
+	onCreate: () => void;
 };
 
 /** The notes of one folder, and of the folders inside it, newest first in date sections: the middle pane of the design. */
-export function NotebookNoteList({ artifacts, folderId, className }: Props) {
+export function NotebookNoteList({
+	artifacts,
+	folderId,
+	className,
+	onCreate,
+}: Props) {
 	const byId = new Map(artifacts.map((artifact) => [artifact.id, artifact]));
 	const now = Date.now();
 	const notes = artifacts
@@ -52,21 +61,25 @@ export function NotebookNoteList({ artifacts, folderId, className }: Props) {
 						{notes.length === 1 ? "1 note" : `${notes.length} notes`}
 					</Text>
 				</div>
-				<SegmentedControl
-					aria-label="View"
-					value="list"
-					options={[
-						{
-							value: "list",
-							label: <ListIcon className="size-4" aria-label="List" />,
-						},
-						{
-							value: "gallery",
-							label: <GridIcon className="size-4" aria-label="Gallery" />,
-							disabled: true,
-						},
-					]}
-				/>
+				<div className="flex items-center gap-1">
+					<ToggleGroup aria-label="View" size="sm" value={["list"]}>
+						<ToggleGroupItem value="list" aria-label="List">
+							<ListIcon className="size-4" />
+						</ToggleGroupItem>
+						<ToggleGroupItem value="gallery" aria-label="Gallery" disabled>
+							<GridIcon className="size-4" />
+						</ToggleGroupItem>
+					</ToggleGroup>
+					<Button
+						variant="secondary"
+						size="icon-sm"
+						aria-label="New note"
+						className="rounded-full bg-accent-soft! text-accent-text!"
+						onClick={onCreate}
+					>
+						<EditIcon className="size-4" />
+					</Button>
+				</div>
 			</header>
 
 			{notes.length === 0 && (

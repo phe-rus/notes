@@ -79,6 +79,11 @@ export function NotebookSidebar({ children }: PropsWithChildren) {
 						<NotebookNoteList
 							artifacts={notebook.artifacts}
 							folderId={listFolderId}
+							onCreate={() =>
+								notebook.create(
+									listFolderId === ALL_NOTES_ID ? null : listFolderId,
+								)
+							}
 							className={cn(
 								"min-h-0 w-72 shrink-0 overflow-y-auto",
 								note ? "max-lg:hidden" : "max-md:w-full",

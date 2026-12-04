@@ -24,7 +24,7 @@ export function NotebookRowActions({ notebook, artifact, onAdd }: Props) {
 	const fixed = id === ALL_NOTES_ID;
 
 	return (
-		<div className="absolute inset-y-0 inset-e-1 flex items-center gap-0.5 opacity-0 transition-opacity group-focus-within/row:opacity-100 group-hover/row:opacity-100 has-data-[state=open]:opacity-100 max-md:opacity-100">
+		<div className="absolute inset-y-0 inset-e-1 flex items-center gap-0.5 opacity-0 transition-opacity group-has-focus-visible/row:opacity-100 group-hover/row:opacity-100 has-data-[state=open]:opacity-100 max-md:opacity-100">
 			{!fixed && (
 				<DropdownMenu placement="bottom-end">
 					<DropdownMenuTrigger

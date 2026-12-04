@@ -154,7 +154,12 @@ export function NotebookLibrary({ notebook, tab, onHide }: Props) {
 									className="text-danger! hover:text-danger!"
 									icon={<TrashIcon className="size-4" />}
 									badge={
-										<Text as="span" size="caption2" tone="secondary">
+										<Text
+											as="span"
+											size="caption2"
+											tone="secondary"
+											className="shrink-0 whitespace-nowrap"
+										>
 											30d
 										</Text>
 									}

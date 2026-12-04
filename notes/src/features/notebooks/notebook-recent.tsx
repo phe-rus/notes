@@ -36,7 +36,12 @@ export function NotebookRecent({ notebook, className }: Props) {
 							isActive={selectedId === artifact.id}
 							icon={<NoteIcon className="size-4" />}
 							badge={
-								<Text as="span" size="caption2" tone="secondary">
+								<Text
+									as="span"
+									size="caption2"
+									tone="secondary"
+									className="shrink-0 whitespace-nowrap"
+								>
 									{formatAge(at, Date.now())}
 								</Text>
 							}

@@ -88,7 +88,7 @@ export function NotebookRow({
 									as="span"
 									size="caption2"
 									tone="secondary"
-									className="group-hover/row:hidden max-md:group-hover/row:inline"
+									className="shrink-0 whitespace-nowrap group-hover/row:hidden max-md:group-hover/row:inline"
 								>
 									{formatAge(artifact.updatedAt, Date.now())}
 								</Text>

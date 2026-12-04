@@ -69,7 +69,7 @@ export function NotebookSidebar({ children }: PropsWithChildren) {
 
 			<main
 				className={cn(
-					"squircle bg-surface shadow-[inset_0_0_0_0.5px_color-mix(in_srgb,var(--color-glass-rim)_55%,transparent),inset_0_0.5px_0_var(--color-glass-specular)] [--squircle-radius:0.625rem] m-1.5 ms-0 flex min-w-0 flex-1 flex-col overflow-hidden max-md:m-0 max-md:[--squircle-radius:0px]",
+					"squircle bg-surface shadow-[inset_0_0_0_0.5px_color-mix(in_srgb,var(--color-glass-rim)_55%,transparent),inset_0_0.5px_0_var(--color-glass-specular)] [--squircle-radius:0.625rem] m-1.5 ms-0 flex min-w-0 flex-1 overflow-hidden max-md:m-0 max-md:[--squircle-radius:0px]",
 					hidden && "md:ms-1.5",
 					atFront && "max-md:hidden",
 				)}

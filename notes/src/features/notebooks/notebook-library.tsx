@@ -24,6 +24,7 @@ import { WindowControls } from "@/components/window-controls";
 import { NotebookRecent } from "@/features/notebooks/notebook-recent";
 import type { Notebook } from "@/features/notebooks/notebook-state";
 import type { TabId } from "@/features/notebooks/notebook-tabs";
+import { NotebookTags } from "@/features/notebooks/notebook-tags";
 import { NotebookTree } from "@/features/notebooks/notebook-tree";
 
 type Props = {
@@ -138,6 +139,10 @@ export function NotebookLibrary({ notebook, tab, onHide }: Props) {
 				<NotebookRecent
 					notebook={notebook}
 					className={cn(tab !== "recent" && "max-md:hidden")}
+				/>
+				<NotebookTags
+					notebook={notebook}
+					className={cn(tab !== "workspace" && "max-md:hidden")}
 				/>
 
 				<SidebarGroup className={cn(tab !== "workspace" && "max-md:hidden")}>

@@ -1,9 +1,12 @@
+import { GridIcon } from "@passui/icons/grid";
+import { ListIcon } from "@passui/icons/list";
 import {
 	Empty,
 	EmptyDescription,
 	EmptyHeader,
 	EmptyTitle,
 } from "@passui/react/empty";
+import { SegmentedControl } from "@passui/react/segmented-control";
 import { Text } from "@passui/react/text";
 import {
 	ALL_NOTES_ID,
@@ -40,13 +43,30 @@ export function NotebookNoteList({ artifacts, folderId, className }: Props) {
 
 	return (
 		<section aria-label="Notes" className={className}>
-			<header className="grid px-4 py-2">
-				<Text as="h2" size="title3" weight="semibold">
-					{byId.get(folderId)?.name ?? "Notes"}
-				</Text>
-				<Text as="p" size="footnote" tone="secondary">
-					{notes.length === 1 ? "1 note" : `${notes.length} notes`}
-				</Text>
+			<header className="flex h-16 items-center justify-between ps-4 pe-3">
+				<div className="grid">
+					<Text as="h2" size="headline" weight="semibold">
+						{byId.get(folderId)?.name ?? "Notes"}
+					</Text>
+					<Text as="p" size="footnote" tone="secondary">
+						{notes.length === 1 ? "1 note" : `${notes.length} notes`}
+					</Text>
+				</div>
+				<SegmentedControl
+					aria-label="View"
+					value="list"
+					options={[
+						{
+							value: "list",
+							label: <ListIcon className="size-4" aria-label="List" />,
+						},
+						{
+							value: "gallery",
+							label: <GridIcon className="size-4" aria-label="Gallery" />,
+							disabled: true,
+						},
+					]}
+				/>
 			</header>
 
 			{notes.length === 0 && (
@@ -68,10 +88,9 @@ export function NotebookNoteList({ artifacts, folderId, className }: Props) {
 					<section key={id} className="grid gap-0.5 px-1 pb-3">
 						<Text
 							as="h3"
-							size="footnote"
-							tone="secondary"
-							weight="medium"
-							className="px-3 py-1"
+							size="headline"
+							weight="bold"
+							className="mt-1 mb-1.5 px-3"
 						>
 							{title}
 						</Text>

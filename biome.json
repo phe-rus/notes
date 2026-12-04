@@ -1,24 +1,17 @@
 {
 	"$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
 	"files": {
-		"includes": ["src/**", "!src/routeTree.gen.ts"]
+		"includes": [
+			"notes/src/**",
+			"!notes/src/routeTree.gen.ts",
+			"!notes/src/lib/bindings.ts"
+		]
 	},
-	"formatter": {
-		"enabled": true
-	},
+	"formatter": { "enabled": true },
 	"linter": {
-		"enabled": true
+		"enabled": true,
+		"rules": { "style": { "noDefaultExport": "error" } }
 	},
-	"assist": {
-		"actions": {
-			"source": {
-				"organizeImports": "on"
-			}
-		}
-	},
-	"css": {
-		"parser": {
-			"tailwindDirectives": true
-		}
-	}
+	"assist": { "actions": { "source": { "organizeImports": "on" } } },
+	"css": { "parser": { "tailwindDirectives": true } }
 }

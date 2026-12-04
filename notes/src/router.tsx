@@ -2,8 +2,8 @@ import { DefaultBoundary, NotFound } from "@passui/tanstack/route-boundary";
 import { createRouter, RouterProvider } from "@tanstack/react-router";
 import { StrictMode } from "react";
 import ReactDOM from "react-dom/client";
-import { getContext } from "@/lib/query-options";
-import { QueryProvider } from "@/utils/query-utils";
+import { QueryProvider } from "@/components/query-provider";
+import { getContext } from "@/lib/query-client";
 import { routeTree } from "./routeTree.gen";
 
 export function getRouter() {
@@ -23,7 +23,6 @@ export function getRouter() {
 		scrollRestoration: true,
 		defaultErrorComponent: DefaultBoundary,
 		defaultNotFoundComponent: () => <NotFound />,
-		// biome-ignore lint/correctness/noComponentHookFactories: i like it
 		Wrap: ({ children }) => (
 			<QueryProvider queryClient={queryClient}>{children}</QueryProvider>
 		),

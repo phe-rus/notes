@@ -1,37 +1,34 @@
 import { toast } from "@passui/react/toast";
+import { useMatch, useNavigate } from "@tanstack/react-router";
+import { useSelector } from "@tanstack/react-store";
 import { type ComponentProps, useState } from "react";
-import { useArtifacts } from "@/hooks/artifacts";
-import type { Artifact } from "@/types";
+import {
+	ALL_NOTES_ID,
+	type Artifact,
+	isWithin,
+	useArtifacts,
+} from "@/features/notebooks/notebook";
+import { recentAtom } from "@/features/notebooks/recent";
 
-/**
- * The built-in "All notes" folder. It shows every note and takes new ones, but
- * it can't be renamed, deleted or moved. The backend enforces the same rule.
- */
-export const ALL_NOTES_ID = "all";
-
-const RECENT_LIMIT = 5;
-
-const describe = (error: unknown) =>
-	error instanceof Error
-		? error.message
-		: typeof error === "object" && error && "message" in error
-			? String(error.message)
-			: String(error);
+export type Notebook = ReturnType<typeof useNotebook>;
 
 /**
  * Everything the notebook can do, shared by the desktop and phone layouts, so
- * neither keeps state of its own about the notes.
+ * neither keeps state of its own about the notes. Which note is open is the
+ * URL, so this only reads it and navigates.
  */
 export function useNotebook() {
+	const navigate = useNavigate();
 	const { artifacts, create, rename, remove, move } = useArtifacts();
+	const open = useMatch({ from: "/_notes/note/$id", shouldThrow: false });
+	const visits = useSelector(recentAtom);
 	const [editingId, setEditingId] = useState<string | null>(null);
-	const [selectedId, setSelectedId] = useState<string | null>(null);
-	const [visits, setVisits] = useState<{ id: string; at: number }[]>([]);
 	const [deleting, setDeleting] = useState<Artifact | null>(null);
 
 	const byId = new Map(artifacts.map((artifact) => [artifact.id, artifact]));
 	const childrenOf = (id: string | null) =>
 		artifacts.filter((artifact) => artifact.parentId === id);
+	const selectedId = open && byId.has(open.params.id) ? open.params.id : null;
 
 	const attempt = async <T>(work: () => Promise<T>) => {
 		try {
@@ -54,26 +51,17 @@ export function useNotebook() {
 				: childrenOf(artifact.id).length,
 
 		editingId,
-		/** Only an artifact that still exists can be selected. */
-		selectedId: selectedId && byId.has(selectedId) ? selectedId : null,
+		selectedId,
 		recent: visits.flatMap(({ id, at }) => {
 			const artifact = byId.get(id);
 			return artifact ? [{ artifact, at }] : [];
 		}),
 		deleting,
 
-		/** Opens a note, or with `null` closes whatever is open. */
+		/** Opens a note, or with `null` goes back to the notebook's front page. */
 		select(id: string | null) {
-			setSelectedId(id);
-			if (id === null) return;
-			// "All notes" is the notebook itself, not something you came back to.
-			if (id === ALL_NOTES_ID) return;
-			setVisits((all) =>
-				[{ id, at: Date.now() }, ...all.filter((v) => v.id !== id)].slice(
-					0,
-					RECENT_LIMIT,
-				),
-			);
+			if (id === null || id === ALL_NOTES_ID) void navigate({ to: "/" });
+			else void navigate({ to: "/note/$id", params: { id } });
 		},
 		startEditing: setEditingId,
 
@@ -90,7 +78,13 @@ export function useNotebook() {
 		askDelete: setDeleting,
 		cancelDelete: () => setDeleting(null),
 		async confirmDelete() {
-			if (deleting) await attempt(() => remove.mutateAsync(deleting.id));
+			if (deleting) {
+				// Leave the page first, so it never shows a note that is gone.
+				if (selectedId && isWithin(byId, deleting.id, selectedId)) {
+					await navigate({ to: "/" });
+				}
+				await attempt(() => remove.mutateAsync(deleting.id));
+			}
 			setDeleting(null);
 		},
 
@@ -116,18 +110,25 @@ export function useNotebook() {
 					if (input.dataset.done !== undefined) return;
 					input.dataset.done = "";
 					const name = input.value.trim();
+					setEditingId(null);
 					if (
 						input.dataset.cancel !== undefined ||
 						!name ||
 						name === artifact.name
 					) {
-						setEditingId(null);
 						return;
 					}
-					setEditingId(null);
 					void attempt(() => rename.mutateAsync({ ...artifact, name }));
 				},
 			};
 		},
 	};
+}
+
+function describe(error: unknown) {
+	if (error instanceof Error) return error.message;
+	if (typeof error === "object" && error && "message" in error) {
+		return String(error.message);
+	}
+	return String(error);
 }

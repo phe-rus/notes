@@ -1,5 +1,5 @@
 import { type InvokeArgs, invoke, isTauri } from "@tauri-apps/api/core";
-import { browserCommands } from "./finder";
+import { browserCommands } from "./browser-store";
 
 type InvokeCommandOptions<T> = {
 	args?: InvokeArgs;

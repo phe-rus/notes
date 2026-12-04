@@ -1,4 +1,4 @@
-import type { Artifact } from "@/types";
+import type { Artifact } from "@/features/notebooks/notebook";
 
 /**
  * An in-memory stand-in for the Rust artifact store, used when the UI runs in a

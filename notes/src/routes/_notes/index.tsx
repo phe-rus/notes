@@ -5,5 +5,11 @@ export const Route = createFileRoute("/_notes/")({
 });
 
 function RouteComponent() {
-	return <div>Hello "/_notes/"!</div>;
+	return (
+		<section className="px-4 py-2">
+			<p className="text-body text-label-secondary">
+				Open a note, or make a new one.
+			</p>
+		</section>
+	);
 }

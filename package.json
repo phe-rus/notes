@@ -1,0 +1,18 @@
+{
+  "name": "notables",
+  "private": true,
+  "type": "module",
+  "workspaces": ["notes"],
+  "scripts": {
+    "dev": "bun run --cwd notes tauri dev",
+    "build": "bun run --cwd notes tauri build",
+    "typecheck": "bun run --cwd notes typecheck",
+    "lint": "biome check"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.9"
+  },
+  "devEngines": {
+    "packageManager": { "name": "bun", "version": "1.4.4" }
+  }
+}

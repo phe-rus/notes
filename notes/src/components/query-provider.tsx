@@ -1,5 +1,5 @@
 import { QueryClientProvider } from "@tanstack/react-query";
-import type { ProviderProps } from "@/lib/query-options";
+import type { ProviderProps } from "@/lib/query-client";
 
 export function QueryProvider({ queryClient, children }: ProviderProps) {
 	return (

@@ -20,14 +20,10 @@
     "noUnusedLocals": true,
     "noUnusedParameters": true,
     "noFallthroughCasesInSwitch": true,
-    "baseUrl": ".",
     "paths": {
       "@/*": [
         "./src/*"
       ],
-      "tauri/*": [
-        "../src-tauri/src/*"
-      ]
     },
   },
   "include": [

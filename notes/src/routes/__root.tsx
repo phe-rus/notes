@@ -16,11 +16,11 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 				styles: [{ rel: "stylesheet", href: tailwindcss }],
 			};
 		},
-		component: RootComponents,
+		component: RootComponent,
 	},
 );
 
-function RootComponents() {
+function RootComponent() {
 	return (
 		<>
 			<HeadContent />

@@ -10,16 +10,11 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as NotesRouteRouteImport } from './routes/_notes/route'
-import { Route as PublicRouteRouteImport } from './routes/_public/route'
 import { Route as NotesIndexRouteImport } from './routes/_notes/index'
-import { Route as PublicPubIndexRouteImport } from './routes/_public/pub/index'
+import { Route as NotesNoteIdRouteImport } from './routes/_notes/note.$id'
 
 const NotesRouteRoute = NotesRouteRouteImport.update({
   id: '/_notes',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const PublicRouteRoute = PublicRouteRouteImport.update({
-  id: '/_public',
   getParentRoute: () => rootRouteImport,
 } as any)
 const NotesIndexRoute = NotesIndexRouteImport.update({
@@ -27,38 +22,36 @@ const NotesIndexRoute = NotesIndexRouteImport.update({
   path: '/',
   getParentRoute: () => NotesRouteRoute,
 } as any)
-const PublicPubIndexRoute = PublicPubIndexRouteImport.update({
-  id: '/pub/',
-  path: '/pub/',
-  getParentRoute: () => PublicRouteRoute,
+const NotesNoteIdRoute = NotesNoteIdRouteImport.update({
+  id: '/note/$id',
+  path: '/note/$id',
+  getParentRoute: () => NotesRouteRoute,
 } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof NotesIndexRoute
-  '/pub/': typeof PublicPubIndexRoute
+  '/note/$id': typeof NotesNoteIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof NotesIndexRoute
-  '/pub': typeof PublicPubIndexRoute
+  '/note/$id': typeof NotesNoteIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_notes': typeof NotesRouteRouteWithChildren
-  '/_public': typeof PublicRouteRouteWithChildren
   '/_notes/': typeof NotesIndexRoute
-  '/_public/pub/': typeof PublicPubIndexRoute
+  '/_notes/note/$id': typeof NotesNoteIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/pub/'
+  fullPaths: '/' | '/note/$id'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/pub'
-  id: '__root__' | '/_notes' | '/_public' | '/_notes/' | '/_public/pub/'
+  to: '/' | '/note/$id'
+  id: '__root__' | '/_notes' | '/_notes/' | '/_notes/note/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   NotesRouteRoute: typeof NotesRouteRouteWithChildren
-  PublicRouteRoute: typeof PublicRouteRouteWithChildren
 }
 
 declare module '@tanstack/react-router' {
@@ -70,13 +63,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof NotesRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/_public': {
-      id: '/_public'
-      path: ''
-      fullPath: '/'
-      preLoaderRoute: typeof PublicRouteRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/_notes/': {
       id: '/_notes/'
       path: '/'
@@ -84,43 +70,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof NotesIndexRouteImport
       parentRoute: typeof NotesRouteRoute
     }
-    '/_public/pub/': {
-      id: '/_public/pub/'
-      path: '/pub'
-      fullPath: '/pub/'
-      preLoaderRoute: typeof PublicPubIndexRouteImport
-      parentRoute: typeof PublicRouteRoute
+    '/_notes/note/$id': {
+      id: '/_notes/note/$id'
+      path: '/note/$id'
+      fullPath: '/note/$id'
+      preLoaderRoute: typeof NotesNoteIdRouteImport
+      parentRoute: typeof NotesRouteRoute
     }
   }
 }
 
 interface NotesRouteRouteChildren {
   NotesIndexRoute: typeof NotesIndexRoute
+  NotesNoteIdRoute: typeof NotesNoteIdRoute
 }
 
 const NotesRouteRouteChildren: NotesRouteRouteChildren = {
   NotesIndexRoute: NotesIndexRoute,
+  NotesNoteIdRoute: NotesNoteIdRoute,
 }
 
 const NotesRouteRouteWithChildren = NotesRouteRoute._addFileChildren(
   NotesRouteRouteChildren,
 )
 
-interface PublicRouteRouteChildren {
-  PublicPubIndexRoute: typeof PublicPubIndexRoute
-}
-
-const PublicRouteRouteChildren: PublicRouteRouteChildren = {
-  PublicPubIndexRoute: PublicPubIndexRoute,
-}
-
-const PublicRouteRouteWithChildren = PublicRouteRoute._addFileChildren(
-  PublicRouteRouteChildren,
-)
-
 const rootRouteChildren: RootRouteChildren = {
   NotesRouteRoute: NotesRouteRouteWithChildren,
-  PublicRouteRoute: PublicRouteRouteWithChildren,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

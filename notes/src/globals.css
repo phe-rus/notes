@@ -1,2 +1,9 @@
 @import "@passui/react/styles.css";
 @source "**/**/**.{ts,tsx}";
+
+/* The desktop window is transparent so the app can draw its own rounded corners. */
+html,
+body,
+#root {
+	background: transparent;
+}

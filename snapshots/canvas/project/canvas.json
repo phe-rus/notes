@@ -592,56 +592,56 @@
     },
     "SiteHome.dc.html": {
       "x": 0,
-      "y": 20950,
+      "y": 19420,
       "w": 1440,
       "h": 1781,
       "title": "Website · Marketing · Home"
     },
     "SiteHomeMobile.dc.html": {
       "x": 1806,
-      "y": 23200,
+      "y": 21670,
       "w": 393,
       "h": 2621,
       "title": "Website · Marketing · Home (mobile)"
     },
     "SiteDiscover.dc.html": {
       "x": 0,
-      "y": 26061,
+      "y": 24531,
       "w": 1440,
       "h": 900,
       "title": "Web app · Home"
     },
     "SiteBook.dc.html": {
       "x": 1540,
-      "y": 26061,
+      "y": 24531,
       "w": 1440,
       "h": 900,
       "title": "Web app · Book"
     },
     "SiteAuthor.dc.html": {
       "x": 3080,
-      "y": 26061,
+      "y": 24531,
       "w": 1440,
       "h": 900,
       "title": "Web app · Author"
     },
     "SiteReader.dc.html": {
       "x": 4620,
-      "y": 26061,
+      "y": 24531,
       "w": 1440,
       "h": 960,
       "title": "Web app · Chapter reader"
     },
     "SiteDiscoverMobile.dc.html": {
       "x": 0,
-      "y": 31095,
+      "y": 29565,
       "w": 393,
       "h": 1029,
       "title": "Website · Books · Discover (mobile)"
     },
     "SiteBookMobile.dc.html": {
       "x": 493,
-      "y": 31095,
+      "y": 29565,
       "w": 393,
       "h": 1172,
       "title": "Website · Books · Book page (mobile)"
@@ -704,234 +704,241 @@
     },
     "SiteDiscoverTablet.dc.html": {
       "x": 0,
-      "y": 29661,
+      "y": 28131,
       "w": 834,
       "h": 1194,
       "title": "Web app · Home (tablet)"
     },
     "SiteBookTablet.dc.html": {
       "x": 934,
-      "y": 29661,
+      "y": 28131,
       "w": 834,
       "h": 1194,
       "title": "Web app · Book (tablet)"
     },
     "SiteAuthorTablet.dc.html": {
       "x": 1868,
-      "y": 29661,
+      "y": 28131,
       "w": 834,
       "h": 1194,
       "title": "Web app · Author (tablet)"
     },
     "SiteReaderTablet.dc.html": {
       "x": 2802,
-      "y": 29661,
+      "y": 28131,
       "w": 834,
       "h": 1060,
       "title": "Web app · Chapter reader (tablet)"
     },
     "SiteHomeWide.dc.html": {
       "x": 0,
-      "y": 23200,
+      "y": 21670,
       "w": 1706,
       "h": 1781,
       "title": "Website · Marketing · Home (1706 wide)"
     },
     "SiteDiscoverWide.dc.html": {
       "x": 0,
-      "y": 27261,
+      "y": 25731,
       "w": 1706,
       "h": 960,
       "title": "Web app · Home (1706)"
     },
     "SiteBookWide.dc.html": {
       "x": 3612,
-      "y": 27261,
+      "y": 25731,
       "w": 1706,
       "h": 960,
       "title": "Web app · Book (1706)"
     },
     "SiteAuthorWide.dc.html": {
       "x": 7224,
-      "y": 27261,
+      "y": 25731,
       "w": 1706,
       "h": 960,
       "title": "Web app · Author (1706)"
     },
     "SiteReaderWide.dc.html": {
       "x": 10836,
-      "y": 27261,
+      "y": 25731,
       "w": 1706,
       "h": 960,
       "title": "Web app · Chapter reader"
     },
     "SiteNotes.dc.html": {
       "x": 1540,
-      "y": 20950,
+      "y": 19420,
       "w": 1440,
       "h": 2010,
       "title": "Website · Marketing · Notes"
     },
     "SiteSecurity.dc.html": {
       "x": 3080,
-      "y": 20950,
+      "y": 19420,
       "w": 1440,
       "h": 1776,
       "title": "Website · Marketing · Security"
     },
     "SitePublish.dc.html": {
       "x": 4620,
-      "y": 20950,
+      "y": 19420,
       "w": 1440,
       "h": 1491,
       "title": "Website · Marketing · Publish"
     },
     "SitePlatforms.dc.html": {
       "x": 6160,
-      "y": 20950,
+      "y": 19420,
       "w": 1440,
       "h": 1688,
       "title": "Website · Marketing · Platforms"
     },
     "SiteReaderFlipWide.dc.html": {
       "x": 14448,
-      "y": 27261,
+      "y": 25731,
       "w": 1706,
       "h": 960,
       "title": "Web app · Chapter reader · turning a page"
     },
     "SiteReaderFlipTablet.dc.html": {
       "x": 4670,
-      "y": 29661,
+      "y": 28131,
       "w": 834,
       "h": 1060,
       "title": "Web app · Chapter reader · turning a page (tablet)"
     },
     "SiteDiscoverWideScrolled.dc.html": {
       "x": 1806,
-      "y": 27261,
+      "y": 25731,
       "w": 1706,
       "h": 960,
       "title": "Web app · Home (1706) · scrolled"
     },
     "SiteBookWideScrolled.dc.html": {
       "x": 5418,
-      "y": 27261,
+      "y": 25731,
       "w": 1706,
       "h": 960,
       "title": "Web app · Book (1706) · scrolled"
     },
     "SiteAuthorWideScrolled.dc.html": {
       "x": 9030,
-      "y": 27261,
+      "y": 25731,
       "w": 1706,
       "h": 960,
       "title": "Web app · Author (1706) · scrolled"
     },
     "SiteLibraryWide.dc.html": {
       "x": 0,
-      "y": 28461,
+      "y": 26931,
       "w": 1706,
       "h": 960,
       "title": "Web app · Library (1706)"
     },
     "SiteSearchWide.dc.html": {
       "x": 1806,
-      "y": 28461,
+      "y": 26931,
       "w": 1706,
       "h": 960,
       "title": "Web app · Search (1706)"
     },
     "SiteNowPlayingWide.dc.html": {
       "x": 3612,
-      "y": 28461,
+      "y": 26931,
       "w": 1706,
       "h": 960,
       "title": "Web app · Now playing (1706)"
     },
     "SiteReaderContentsWide.dc.html": {
       "x": 5418,
-      "y": 28461,
+      "y": 26931,
       "w": 1706,
       "h": 960,
       "title": "Web app · Chapter reader · contents"
     },
     "LogoExplore.dc.html": {
-      "x": 10836,
-      "y": 19420,
+      "x": 3612,
+      "y": 30977,
       "w": 1706,
       "h": 1290,
       "title": "Brand · Logo directions"
     },
     "LogoSystem.dc.html": {
-      "x": 7224,
-      "y": 19420,
+      "x": 0,
+      "y": 34017,
       "w": 1706,
       "h": 1000,
       "title": "Brand · Logo system"
     },
     "LogoConstruction.dc.html": {
-      "x": 9030,
-      "y": 19420,
+      "x": 1806,
+      "y": 34017,
       "w": 1706,
       "h": 900,
       "title": "Brand · Construction and app icons"
     },
     "SiteReaderFlipEarlyWide.dc.html": {
       "x": 12642,
-      "y": 27261,
+      "y": 25731,
       "w": 1706,
       "h": 960,
       "title": "Web app · Chapter reader · corner lifting"
     },
     "SiteReaderFlipLateWide.dc.html": {
       "x": 16254,
-      "y": 27261,
+      "y": 25731,
       "w": 1706,
       "h": 960,
       "title": "Web app · Chapter reader · almost over"
     },
     "SiteReaderFlipEarlyTablet.dc.html": {
       "x": 3736,
-      "y": 29661,
+      "y": 28131,
       "w": 834,
       "h": 1060,
       "title": "Web app · Chapter reader · corner lifting (tablet)"
     },
     "SiteReaderFlipLateTablet.dc.html": {
       "x": 5604,
-      "y": 29661,
+      "y": 28131,
       "w": 834,
       "h": 1060,
       "title": "Web app · Chapter reader · almost over (tablet)"
     },
     "BrandMark.dc.html": {
-      "x": 1806,
-      "y": 19420,
+      "x": 0,
+      "y": 32507,
       "w": 1706,
       "h": 1270,
       "title": "Brand · The mark"
     },
     "BrandFavicon.dc.html": {
-      "x": 3612,
-      "y": 19420,
+      "x": 1806,
+      "y": 32507,
       "w": 1706,
       "h": 1230,
       "title": "Brand · Favicon and web assets"
     },
     "BrandColourType.dc.html": {
-      "x": 5418,
-      "y": 19420,
+      "x": 3612,
+      "y": 32507,
       "w": 1706,
       "h": 1230,
       "title": "Brand · Colour and type"
     },
     "BrandGoogleStyle.dc.html": {
-      "x": 0,
-      "y": 19420,
+      "x": 1806,
+      "y": 30977,
       "w": 1706,
       "h": 1230,
       "title": "Brand · Google-style direction"
+    },
+    "BrandAllLogos.dc.html": {
+      "x": 0,
+      "y": 30977,
+      "w": 1706,
+      "h": 1070,
+      "title": "Brand · All logos side by side"
     }
   },
   "createdOnFiles": {
@@ -968,7 +975,9 @@
     "sec21",
     "sec22",
     "sec23",
-    "sec24"
+    "sec24",
+    "sec25",
+    "sec26"
   ],
   "notes": {
     "t1": {
@@ -1118,7 +1127,7 @@
     "sec17": {
       "kind": "title1",
       "maxW": 1100,
-      "text": "Brand · Identity",
+      "text": "Website · Marketing pages",
       "w": 240,
       "x": 0,
       "y": 19310
@@ -1126,58 +1135,74 @@
     "sec18": {
       "kind": "title1",
       "maxW": 1100,
-      "text": "Website · Marketing pages",
-      "w": 240,
-      "x": 0,
-      "y": 20840
-    },
-    "sec19": {
-      "kind": "title1",
-      "maxW": 1100,
       "text": "Website · Marketing (1706 browser, mobile)",
       "w": 240,
       "x": 0,
-      "y": 23090
+      "y": 21560
     },
-    "sec20": {
+    "sec19": {
       "kind": "title1",
       "maxW": 1100,
       "text": "Web app · Books (1440 browser)",
       "w": 240,
       "x": 0,
-      "y": 25951
+      "y": 24421
     },
-    "sec21": {
+    "sec20": {
       "kind": "title1",
       "maxW": 1100,
       "text": "Web app · Books (1706 browser)",
       "w": 240,
       "x": 0,
-      "y": 27151
+      "y": 25621
     },
-    "sec22": {
+    "sec21": {
       "kind": "title1",
       "maxW": 1100,
       "text": "Web app · Library, search, player and contents (1706 browser)",
       "w": 240,
       "x": 0,
-      "y": 28351
+      "y": 26821
     },
-    "sec23": {
+    "sec22": {
       "kind": "title1",
       "maxW": 1100,
       "text": "Web app · Books (tablet browser)",
       "w": 240,
       "x": 0,
-      "y": 29551
+      "y": 28021
     },
-    "sec24": {
+    "sec23": {
       "kind": "title1",
       "maxW": 1100,
       "text": "Website · Public books (mobile)",
       "w": 240,
       "x": 0,
-      "y": 30985
+      "y": 29455
+    },
+    "sec24": {
+      "kind": "title1",
+      "maxW": 1100,
+      "text": "Brand · Every logo direction",
+      "w": 240,
+      "x": 0,
+      "y": 30867
+    },
+    "sec25": {
+      "kind": "title1",
+      "maxW": 1100,
+      "text": "Brand · The N that turns (identity, favicon, colour)",
+      "w": 240,
+      "x": 0,
+      "y": 32397
+    },
+    "sec26": {
+      "kind": "title1",
+      "maxW": 1100,
+      "text": "Brand · Turning page (the mark in the app today)",
+      "w": 240,
+      "x": 0,
+      "y": 33907
     }
   },
   "order": [
@@ -1273,13 +1298,6 @@
     "DesktopBudget.dc.html",
     "DesktopSheet.dc.html",
     "DesktopPlan.dc.html",
-    "BrandGoogleStyle.dc.html",
-    "BrandMark.dc.html",
-    "BrandFavicon.dc.html",
-    "BrandColourType.dc.html",
-    "LogoSystem.dc.html",
-    "LogoConstruction.dc.html",
-    "LogoExplore.dc.html",
     "SiteHome.dc.html",
     "SiteNotes.dc.html",
     "SiteSecurity.dc.html",
@@ -1313,7 +1331,15 @@
     "SiteReaderFlipTablet.dc.html",
     "SiteReaderFlipLateTablet.dc.html",
     "SiteDiscoverMobile.dc.html",
-    "SiteBookMobile.dc.html"
+    "SiteBookMobile.dc.html",
+    "BrandAllLogos.dc.html",
+    "BrandGoogleStyle.dc.html",
+    "LogoExplore.dc.html",
+    "BrandMark.dc.html",
+    "BrandFavicon.dc.html",
+    "BrandColourType.dc.html",
+    "LogoSystem.dc.html",
+    "LogoConstruction.dc.html"
   ],
   "pages": [],
   "title": "Notables design canvas"

@@ -20,7 +20,6 @@ const secs:Sec[]=[
   S("Foldable · Folding tablet (cover, inner, flex mode)","FoldCover FoldInner FoldInnerBook FoldFlex"),
  S("Desktop · 1 Start & browse","DesktopLocked DesktopGallery DesktopList DesktopGalleryTypes DesktopListTypes DesktopSearch DesktopSettings"),
  S("Desktop · 2 Write & note types","Main DesktopBudget DesktopSheet DesktopPlan"),
- S("Brand · Identity","BrandGoogleStyle BrandMark BrandFavicon BrandColourType LogoSystem LogoConstruction LogoExplore"),
  S("Website · Marketing pages","SiteHome SiteNotes SiteSecurity SitePublish SitePlatforms"),
  S("Website · Marketing (1706 browser, mobile)","SiteHomeWide SiteHomeMobile"),
  S("Web app · Books (1440 browser)","SiteDiscover SiteBook SiteAuthor SiteReader"),
@@ -28,6 +27,9 @@ const secs:Sec[]=[
  S("Web app · Library, search, player and contents (1706 browser)","SiteLibraryWide SiteSearchWide SiteNowPlayingWide SiteReaderContentsWide"),
  S("Web app · Books (tablet browser)","SiteDiscoverTablet SiteBookTablet SiteAuthorTablet SiteReaderTablet SiteReaderFlipEarlyTablet SiteReaderFlipTablet SiteReaderFlipLateTablet"),
  S("Website · Public books (mobile)","SiteDiscoverMobile SiteBookMobile"),
+ S("Brand · Every logo direction","BrandAllLogos BrandGoogleStyle LogoExplore"),
+ S("Brand · The N that turns (identity, favicon, colour)","BrandMark BrandFavicon BrandColourType"),
+ S("Brand · Turning page (the mark in the app today)","LogoSystem LogoConstruction"),
 ];
 const all=secs.flatMap(s=>s.files.map(f=>f+".dc.html"));
 const miss=Object.keys(j.boards).filter(k=>!all.includes(k)),extra=all.filter(k=>!j.boards[k]);

@@ -1,6 +1,6 @@
 # Scope: Notables
 
-Notables is a private, encrypted notebook for one person. It is a thin shell over a `.notes/` folder of markdown files, in the spirit of `.git`: anything inside `.notes/` is indexed, and syncing means syncing that folder. It runs with no account, on Linux, macOS, and Windows. Publishing works to a public platform comes later and is kept out of this first pass.
+Notables is a private, encrypted notebook for one person. It is a thin shell over a `.notes/` folder of sealed documents, in the spirit of `.git`: anything inside `.notes/` is indexed, and copying or syncing means copying that folder. Everything starts local: one copy on the device, no account, no cloud. A copy is a "photocopy" (zip export or pointed folder), and sync through a remote is optional. It runs on Linux, macOS, and Windows first, with phones after. Publishing works to a public platform comes later and is kept out of this first pass. See [domain.md](../domain.md) for the model.
 
 **Build approach:** Tracer Bullet (prove the whole pipe works first: one real note travels from the UI through the Rust core, is encrypted, lands in `.notes/`, is indexed, and comes back, then every later slice thickens one strand).
 **Workflow:** Prototype (nothing after `/develop`, you rely on its own build time self check). The project default level of rigor. `/architect` is the recommended first stop for a feature with a real decision, but skippable when you already know the build. Any feature can carry its own tag (e.g. `· GA`) to do more or less.
@@ -21,16 +21,19 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 6 | Write, store, find, and open one note | Slice 1 | planned |
 | 7 | Folders & everyday organization | Slice 2 | planned |
 | 8 | Full text search | Slice 2 | planned |
-| 9 | Sync through a pointed folder | Slice 3 | planned |
+| 9 | Copies and remotes: the pointed folder first | Slice 3 | planned |
 | 10 | Recovery phrase & new device restore | Slice 3 | planned |
 | 11 | Attachments & images | Slice 4 | planned |
-| 12 | Typed notes: books, budgets, passes | Slice 4 | planned |
+| 12 | Blocks, templates & kinds | Slice 4 | planned |
 | 13 | Version history | Slice 4 | planned |
 | 14 | Accessibility (WCAG AA) | Slice 5 | planned |
 | 15 | Internationalization | Slice 5 | planned |
 | 16 | Performance budget | Slice 5 | planned |
 | 17 | Opt in crash & error reporting | Slice 5 | planned |
-| 18 | Canvas & ink (from spec 0001) | Slice 4 | planned |
+| 18 | Ink & free layout (from spec 0001) | Slice 4 | planned |
+| 19 | Tags, links & backlinks | Slice 4 | planned |
+| 20 | Databases & smart folders | Slice 4 | planned |
+| 21 | Capture | Slice 4 | planned |
 
 ## Foundations
 
@@ -48,7 +51,7 @@ Capture conventions for both the Rust core and the UI, then install lint, format
 - [ ] Install the tooling: `/develop tooling`
 
 ### 3. The `.notes/` format & data model · in-progress
-How a notebook looks on disk: folder layout, note files, metadata, the index, and how the `.git` style idea of a hidden, self describing folder is kept. Includes the note kinds (plain, book, budget, pass) as one model, not separate structures.
+How a notebook looks on disk: folder layout, note files, metadata, the index, and how the `.git` style idea of a hidden, self describing folder is kept. Includes one note model: a document of blocks with tags, links, and folder schemas, where kinds are only templates. See [domain.md](../domain.md).
 **Done when:** a spec defines the on disk layout and the note model, and the layout can be moved to another device or synced path without breaking.
 - [x] Design it (spec): `/architect the .notes format & data model`
 - [ ] Build it: `/develop the .notes format & data model`
@@ -100,37 +103,52 @@ Search across every note from the local index, which lives in the Rust core and 
 
 ## Slice 3: Your notebook on every device
 
-### 9. Sync through a pointed folder · needs a decision
-No sync code of our own yet. You point `.notes/` at a synced path (iCloud on Apple, a sync folder elsewhere) and Notables notices changes made by another device and indexes them safely.
-**Done when:** with `.notes/` on a synced folder, a note written on one device appears on another, and two edits to one note never silently lose data.
-- [ ] Design it (spec): `/architect sync through a pointed folder`
+### 9. Copies and remotes: the pointed folder first · needs a decision
+Keeping a copy is always the user's choice. First: a one tap photocopy (zip export), opening a notebook from a zip or folder, and pointing the notebook at another folder, which doubles as the first remote (iCloud Drive, Dropbox, Syncthing, a USB stick). Notables notices changes made by another device and indexes them safely. Later remotes (Notables Cloud, a bring your own bucket) are separate features under the Deferred list, all behind one small interface: list, read, write, delete your own file.
+**Done when:** a user can export and reopen a copy, and with `.notes/` on a synced folder a note written on one device appears on another, and two edits to one note never silently lose data.
+- [ ] Design it (spec): `/architect copies and remotes: the pointed folder first`
 
 ### 10. Recovery phrase & new device restore · needs a decision · GA
-A recovery phrase as the fallback to the device keychain, so a new device or wiped keychain can reopen an existing `.notes/`. Losing both means the notes are gone, and the app says so plainly.
+An optional recovery phrase as the fallback to the device keychain, offered once and calmly, so a new device or wiped keychain can reopen an existing `.notes/`. Without it, losing the device and the passcode means the notes are gone, and the app says so plainly.
 **Done when:** a user can save a recovery phrase, set up a second device with the synced folder and the phrase, and read their notes there.
 - [ ] Design it (spec): `/architect recovery phrase & new device restore`
 
 ## Slice 4: More than plain text
 
 ### 11. Attachments & images · needs a decision
-Files and pictures kept inside `.notes/` beside the markdown, encrypted the same way.
+Files and pictures kept inside `.notes/` as sealed blobs referenced from a note, encrypted the same way. Markdown is export only.
 **Done when:** a user can add an image or file to a note, see it inline, and it survives sync and restore.
 - [ ] Design it (spec): `/architect attachments & images`
 
-### 12. Typed notes: books, budgets, passes · needs a decision
-Notes with structure beyond plain markdown, borrowing from Apple Books, Wallet, and Passkeys, but stored as one family of notes, not separate structures.
-**Done when:** a user can create a book note, a budget note, and a pass note, each with its own fields and view, all living in `.notes/` and searchable.
-- [ ] Design it (spec): `/architect typed notes`
+### 12. Blocks, templates & kinds · needs a decision
+One note, one editor, one document of blocks: text, checks, tables, sheets with formulas, images and galleries, stickers, secret fields, and embedded notes. Kinds (note, sheet, pass, canvas, date, drawing, form) are starting templates, not separate editors, and users can save their own templates. A book is a published folder and a budget is a sheet template, so neither is a kind. Notes and secret blocks can be sensitive: kept out of the search index and unpublishable. "Plugins" are block types and views we ship in the same registry, never third party code.
+**Done when:** a user can write one note that mixes a checklist, a table, a sheet with formulas, several images and a secret field, start notes from built-in and own templates, and find it all by search except sensitive content.
+- [ ] Design it (spec): `/architect blocks, templates & kinds`
+
+### 19. Tags, links & backlinks · needs a decision
+Tags on notes, inline links and mentions by id, backlinks derived from the index, note embeds ("note stickers"), and a graph view drawn from links, tags and folders.
+**Done when:** a user can tag a note, link and embed another note, see backlinks, rename a note without breaking a link, and open a graph view.
+- [ ] Design it (spec): `/architect tags, links & backlinks`
+
+### 20. Databases & smart folders · needs a decision
+A folder can carry a schema and views (table, board, calendar, gallery, list). Its rows are the notes inside it, and a smart folder is a saved query. A database is still an ordinary folder when opened as one.
+**Done when:** a user can turn a folder into a database, add typed properties, switch views, and see the same notes as a plain folder.
+- [ ] Design it (spec): `/architect databases & smart folders`
+
+### 21. Capture · needs a decision
+Quick capture, a web clipper, document scan with searchable text, voice notes, and the share sheet, all landing in an Inbox folder with a source field.
+**Done when:** a user can clip a page, scan a document and record a voice note, and each appears as a note in the Inbox.
+- [ ] Design it (spec): `/architect capture`
 
 ### 13. Version history · needs a decision
 Git inspired history of each note, so edits can be rewound.
 **Done when:** a user can see earlier versions of a note, compare, and restore one, and history stays encrypted and survives sync.
 - [ ] Design it (spec): `/architect version history`
 
-### 18. Canvas & ink · needs a decision · from spec 0001
-Slice 1 is text only, so the freeform canvas is its own feature: pan and zoom, pen strokes, and placing Lexical text blocks anywhere, so a note feels like a real notebook page.
-**Done when:** a user can pan and zoom a note, write with a pen, place text blocks freely, and undo across both text and ink, with a constant width fallback where the pen gives no pressure.
-- [ ] Design it (spec): `/architect canvas & ink`
+### 18. Ink & free layout · needs a decision · from spec 0001
+Pen writing and free placement inside the same note, not a separate canvas. Inline ink blocks first, then free ink, images and stickers anchored to a block so they move with the text, with pan and zoom for canvas style notes. Handwriting that reflows with text only if it proves worth it.
+**Done when:** a user can write with a pen between lines of a note, place an image or sticker anywhere, have both stay put when text above changes, and undo across text and ink, with a constant width fallback where the pen gives no pressure.
+- [ ] Design it (spec): `/architect ink & free layout`
 
 ## Slice 5: Quality you can feel
 
@@ -159,8 +177,9 @@ Out of scope for this pass, kept so the plan stays honest. Each needs a decision
 - **Publishing platform**: PassID accounts, the Notables web on Cloudflare Workers with its own database, and publishing a work (novel, book, volumes, chapters) with a known publisher and a copyright claimant · needs a decision
 - **Reading and community**: anyone can read, view, comment, and like; only the author edits unless access is granted · needs a decision
 - **Locking and paid works**: the author can lock or charge for a work; payment method is still undecided · needs a decision · GA
-- **Plugin points**: PassID, Pass assets storage, and other cloud sync as optional plugins · needs a decision
-- **Mobile**: iOS and Android builds of the same UI · needs a decision
+- **Remotes**: Notables Cloud (PassID login, R2 behind a Worker) and a bring your own S3 compatible bucket, behind the one remote interface. Opt in only, never default · needs a decision
+- **Plugin points**: PassID and other third party connectors, which the user sets up themselves · needs a decision
+- **Mobile**: iOS and Android builds of the same UI, with per platform default notebook locations, the iCloud toggle on iOS, and no auto sync by default on Android · needs a decision
 - **Optional app lock** (from spec 0003): Touch ID, Windows Hello, or a passcode that gates the keychain key, off by default · needs a decision
 - **Per note extra lock** (from spec 0003): an Apple Notes style "lock this note" with its own key, only if wanted · needs a decision
 - **Predictive awareness**: suggestions and anticipation in the UI, once there is enough real use to learn from · needs a decision

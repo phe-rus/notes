@@ -1,0 +1,34 @@
+const p="/home/laniina/projects/notes/snapshots/canvas/project/canvas.json";
+const j=JSON.parse(await Bun.file(p).text());
+type Sec={title:string;files:string[]};
+const S=(title:string,files:string)=>({title,files:files.split(/\s+/)});
+const secs:Sec[]=[
+ S("Phone · 1 Start & browse","PhoneLocked PhoneLibrary PhoneFolderList PhoneFolderTypes PhoneFolderTypesGallery PhoneFolderGallery PhoneSearch PhoneSettings"),
+ S("Phone · 2 Write","PhoneNote PhoneNoteKeyboard PhoneNoteSelection PhoneNoteFormat PhoneNoteEmpty"),
+ S("Phone · 3 Note types","PhoneNotePass PhoneNoteDraw PhoneNoteImage PhoneNoteSheet PhoneNoteBudget PhoneNoteTax PhoneNotePlan PhoneNoteBirthday"),
+ S("Phone · 4 Details & history","PhoneDetails PhoneDetailsOutline PhoneDetailsPublishing"),
+ S("Phone · 5 A notebook becomes a book (publish)","PhoneBookFolder PhoneBookSetup PhoneBookStructure PhoneBookCharacters PhoneMangaPages PhoneBookDisclosure PhonePublishCheck"),
+ S("Phone · 6 Public: discover","PhoneDiscover PhoneBook PhoneBookToc PhoneAuthor PhoneShelf"),
+ S("Phone · 7 Public: read, listen, discuss","PhoneReader PhoneListen PhoneComments PhoneReport"),
+ S("iPad landscape · 1 Start & browse","IpadLocked IpadGallery IpadList IpadSearch IpadSettings"),
+ S("iPad landscape · 2 Write & note types","Tablet TabletBudget TabletSheet TabletPlan"),
+ S("iPad portrait · 1 Start & browse","IpadPortraitLocked PortraitLibrary IpadPortraitGallery IpadPortraitList IpadPortraitSearch IpadPortraitSettings"),
+ S("iPad portrait · 2 Write & note types","Portrait PortraitBudget PortraitSheet PortraitPlan"),
+ S("Android tablet · 1 Start & browse","AndroidLocked AndroidGallery AndroidList AndroidSearch AndroidSettings"),
+ S("Android tablet · 2 Write & note types","Android AndroidBudget AndroidSheet AndroidPlan"),
+ S("Desktop · 1 Start & browse","DesktopLocked DesktopGallery DesktopList DesktopSearch DesktopSettings"),
+ S("Desktop · 2 Write & note types","Main DesktopBudget DesktopSheet DesktopPlan"),
+];
+const all=secs.flatMap(s=>s.files.map(f=>f+".dc.html"));
+const miss=Object.keys(j.boards).filter(k=>!all.includes(k)),extra=all.filter(k=>!j.boards[k]);
+if(miss.length||extra.length||new Set(all).size!==all.length){console.log("MISSING",miss,"EXTRA",extra);process.exit(1)}
+let y=0;const notes:any={t1:j.notes.t1};const noteOrder=["t1"];const order:string[]=[];
+secs.forEach((s,i)=>{
+ let x=0,maxH=0;
+ for(const f of s.files){const k=f+".dc.html";const b=j.boards[k];b.x=x;b.y=y;x+=b.w+100;maxH=Math.max(maxH,b.h);order.push(k);}
+ const id="sec"+i;notes[id]={kind:"title1",maxW:1100,text:s.title,w:240,x:0,y:y-110};noteOrder.push(id);
+ y+=maxH+240;
+});
+j.notes=notes;j.noteOrder=noteOrder;j.order=order;
+await Bun.write(p,JSON.stringify(j,null,2));
+console.log("ok",order.length,"rows",secs.length,"height",y);

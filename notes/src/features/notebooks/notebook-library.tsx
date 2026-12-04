@@ -1,0 +1,192 @@
+import { ChevronLeftIcon } from "@passui/icons/chevron-left";
+import { ChevronRightIcon } from "@passui/icons/chevron-right";
+import { EditIcon } from "@passui/icons/edit";
+import { FolderAddIcon } from "@passui/icons/folder-add";
+import { LockIcon } from "@passui/icons/lock";
+import { SearchIcon } from "@passui/icons/search";
+import { SettingsIcon } from "@passui/icons/settings";
+import { SidebarIcon } from "@passui/icons/sidebar";
+import { TrashIcon } from "@passui/icons/trash";
+import { buttonVariants } from "@passui/react/button";
+import { cn } from "@passui/react/cn";
+import { Kbd, KbdGroup } from "@passui/react/kbd";
+import {
+	Sidebar,
+	SidebarGroup,
+	SidebarMenu,
+	SidebarMenuButton,
+	SidebarMenuItem,
+} from "@passui/react/sidebar";
+import { Text } from "@passui/react/text";
+import { Link, useCanGoBack, useRouter } from "@tanstack/react-router";
+import { IconButton } from "@/components/icon-button";
+import { WindowControls } from "@/components/window-controls";
+import { NotebookRecent } from "@/features/notebooks/notebook-recent";
+import type { Notebook } from "@/features/notebooks/notebook-state";
+import type { TabId } from "@/features/notebooks/notebook-tabs";
+import { NotebookTree } from "@/features/notebooks/notebook-tree";
+
+type Props = {
+	notebook: Notebook;
+	/** The phone's current tab. Beside a page every section shows at once. */
+	tab: TabId;
+	onHide: () => void;
+};
+
+/**
+ * The Library: the column beside the page with the actions, the notebook
+ * tree, recents and settings. The design's left rail.
+ */
+export function NotebookLibrary({ notebook, tab, onHide }: Props) {
+	const router = useRouter();
+	const canGoBack = useCanGoBack();
+
+	return (
+		<div className="flex h-full w-full flex-col px-3 pb-3 md:w-72">
+			<div
+				data-tauri-drag-region
+				className="flex h-12 shrink-0 items-center gap-1"
+			>
+				<WindowControls />
+				<IconButton
+					label="Hide library"
+					onClick={onHide}
+					className="max-md:hidden"
+				>
+					<SidebarIcon />
+				</IconButton>
+				<IconButton
+					label="Back"
+					disabled={!canGoBack}
+					onClick={() => router.history.back()}
+					className="max-md:hidden"
+				>
+					<ChevronLeftIcon />
+				</IconButton>
+				<IconButton
+					label="Forward"
+					onClick={() => router.history.forward()}
+					className="max-md:hidden"
+				>
+					<ChevronRightIcon />
+				</IconButton>
+				<Text
+					as="p"
+					size="headline"
+					weight="semibold"
+					data-tauri-drag-region
+					className="ps-2 md:hidden"
+				>
+					Notables
+				</Text>
+			</div>
+
+			<Sidebar
+				aria-label="Library"
+				className="min-h-0 flex-1 gap-4 overflow-y-auto"
+			>
+				<SidebarGroup className={cn(tab !== "workspace" && "max-md:hidden")}>
+					<SidebarMenu>
+						<SidebarMenuItem>
+							<SidebarMenuButton
+								icon={<EditIcon />}
+								badge={<Shortcut keys={["Mod", "N"]} />}
+								render={
+									<button type="button" onClick={() => notebook.create(null)} />
+								}
+							>
+								New note
+							</SidebarMenuButton>
+						</SidebarMenuItem>
+						<SidebarMenuItem>
+							<SidebarMenuButton
+								icon={<FolderAddIcon />}
+								render={
+									<button
+										type="button"
+										onClick={() => notebook.createFolder(null)}
+									/>
+								}
+							>
+								New folder
+							</SidebarMenuButton>
+						</SidebarMenuItem>
+						<SidebarMenuItem>
+							<SidebarMenuButton
+								icon={<SearchIcon />}
+								badge={<Shortcut keys={["Mod", "K"]} />}
+								render={<Link to="/search" />}
+							>
+								Search
+							</SidebarMenuButton>
+						</SidebarMenuItem>
+					</SidebarMenu>
+				</SidebarGroup>
+
+				<NotebookTree
+					notebook={notebook}
+					className={cn(
+						"min-h-0 flex-1",
+						tab !== "workspace" && "max-md:hidden",
+					)}
+				/>
+				<NotebookRecent
+					notebook={notebook}
+					className={cn(tab !== "recent" && "max-md:hidden")}
+				/>
+
+				<SidebarGroup className={cn(tab !== "workspace" && "max-md:hidden")}>
+					<SidebarMenu>
+						<SidebarMenuItem>
+							<SidebarMenuButton
+								size="sm"
+								icon={<TrashIcon className="size-4" />}
+								badge={
+									<Text as="span" size="caption" tone="secondary">
+										30 days
+									</Text>
+								}
+								render={<Link to="/trash" />}
+							>
+								Recently deleted
+							</SidebarMenuButton>
+						</SidebarMenuItem>
+					</SidebarMenu>
+				</SidebarGroup>
+
+				<footer
+					className={cn(
+						"flex items-center justify-between px-2 pt-3",
+						tab !== "settings" && "max-md:hidden",
+					)}
+				>
+					<span className="flex items-center gap-1.5 text-label-tertiary">
+						<LockIcon className="size-3.5" aria-hidden />
+						<Text as="span" size="caption" tone="secondary">
+							Private · encrypted
+						</Text>
+					</span>
+					<Link
+						to="/settings/$section"
+						params={{ section: "general" }}
+						aria-label="Settings"
+						className={buttonVariants({ variant: "ghost", size: "icon-sm" })}
+					>
+						<SettingsIcon />
+					</Link>
+				</footer>
+			</Sidebar>
+		</div>
+	);
+}
+
+/** A keyboard shortcut shown at the end of an action, in the platform's own symbols. */
+function Shortcut({ keys }: { keys: string[] }) {
+	return (
+		<KbdGroup>
+			{keys.map((key) => (
+				<Kbd key={key}>{key}</Kbd>
+			))}
+		</KbdGroup>
+	);
+}

@@ -14,7 +14,7 @@ export const Route = createFileRoute("/welcome")({
 
 function RouteComponent() {
 	return (
-		<main className="grid h-dvh place-items-center bg-background">
+		<main className="grid h-dvh place-items-center bg-paper">
 			<Empty>
 				<EmptyHeader>
 					<EmptyTitle>Welcome to Notables</EmptyTitle>

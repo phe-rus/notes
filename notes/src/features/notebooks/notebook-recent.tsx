@@ -1,54 +1,56 @@
-import { ClockIcon } from "@passui/icons/clock";
-import { cn } from "@passui/react/cn";
+import { NoteIcon } from "@passui/icons/note";
+import {
+	SidebarGroup,
+	SidebarMenu,
+	SidebarMenuButton,
+	SidebarMenuItem,
+} from "@passui/react/sidebar";
+import { Text } from "@passui/react/text";
 import type { Notebook } from "@/features/notebooks/notebook-state";
-import { current, heading, row } from "@/features/notebooks/notebook-styles";
 import { formatAge } from "@/lib/format-age";
 
-type Props = { notebook: Notebook; active: boolean };
+type Props = { notebook: Notebook; className?: string };
 
 /** The last few notes you opened, so you can jump back to them. */
-export function NotebookRecent({ notebook, active }: Props) {
+export function NotebookRecent({ notebook, className }: Props) {
 	const { recent, selectedId } = notebook;
+	if (recent.length === 0) return null;
 
 	return (
-		<section
-			className={cn(
-				"grid gap-2",
-				!active && "max-md:hidden",
-				recent.length === 0 && "md:hidden",
-			)}
-		>
-			<h2 className={heading}>Recent</h2>
-			<ul className={cn("flex min-w-0 flex-col gap-0.5")}>
+		<SidebarGroup className={className}>
+			<Text
+				as="h2"
+				size="footnote"
+				tone="secondary"
+				weight="medium"
+				className="ps-2"
+			>
+				Recents
+			</Text>
+			<SidebarMenu>
 				{recent.map(({ artifact, at }) => (
-					<li key={artifact.id}>
-						<button
-							type="button"
-							aria-current={selectedId === artifact.id || undefined}
-							onClick={() => notebook.select(artifact.id)}
-							className={cn(row, "px-2", selectedId === artifact.id && current)}
+					<SidebarMenuItem key={artifact.id}>
+						<SidebarMenuButton
+							size="sm"
+							isActive={selectedId === artifact.id}
+							icon={<NoteIcon className="size-4" />}
+							badge={
+								<Text as="span" size="caption" tone="secondary">
+									{formatAge(at, Date.now())}
+								</Text>
+							}
+							render={
+								<button
+									type="button"
+									onClick={() => notebook.select(artifact.id)}
+								/>
+							}
 						>
-							<ClockIcon
-								aria-hidden
-								className={cn("size-4 shrink-0 max-md:size-6")}
-							/>
-							<span className={cn("grow truncate")}>{artifact.name}</span>
-							<span
-								className={cn(
-									"shrink-0 text-caption2 text-label-tertiary tabular-nums",
-								)}
-							>
-								{formatAge(at, Date.now())}
-							</span>
-						</button>
-					</li>
+							<span className="truncate">{artifact.name}</span>
+						</SidebarMenuButton>
+					</SidebarMenuItem>
 				))}
-			</ul>
-			{recent.length === 0 && (
-				<p className={cn("px-2 text-subheadline text-label-secondary")}>
-					Things you open show up here.
-				</p>
-			)}
-		</section>
+			</SidebarMenu>
+		</SidebarGroup>
 	);
 }

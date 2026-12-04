@@ -5,6 +5,7 @@ import {
 	EmptyHeader,
 	EmptyTitle,
 } from "@passui/react/empty";
+import { Layout } from "@passui/react/layout";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { Appearance } from "@/features/settings/appearance";
 import { Language } from "@/features/settings/language";
@@ -25,7 +26,10 @@ function RouteComponent() {
 	const { section } = Route.useParams();
 
 	return (
-		<main className="grid gap-4 p-4">
+		<Layout
+			heading={<Layout.Heading title="Settings" size="compact" />}
+			className="px-4 py-2"
+		>
 			<nav aria-label="Settings" className="flex flex-wrap gap-1">
 				{SETTINGS_SECTIONS.map(({ id, label, icon: Icon }) => (
 					<Link
@@ -55,6 +59,6 @@ function RouteComponent() {
 					</EmptyHeader>
 				</Empty>
 			)}
-		</main>
+		</Layout>
 	);
 }

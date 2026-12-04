@@ -25,6 +25,7 @@ export function useNotebook() {
 	const atFront = useRouterState({
 		select: (state) => state.location.pathname === "/",
 	});
+	const inFolder = useMatch({ from: "/_notes/folder/$id", shouldThrow: false });
 	const [editingId, setEditingId] = useState<string | null>(null);
 	const [deleting, setDeleting] = useState<Artifact | null>(null);
 
@@ -57,6 +58,8 @@ export function useNotebook() {
 		selectedId,
 		/** True on the notebook's front page, where "All notes" is the current place. */
 		atFront,
+		/** The folder whose notes are listed, when a folder is open. */
+		folderId: inFolder?.params.id ?? null,
 		recent: visits.flatMap(({ id, at }) => {
 			const artifact = byId.get(id);
 			return artifact ? [{ artifact, at }] : [];
@@ -70,10 +73,27 @@ export function useNotebook() {
 		},
 		startEditing: setEditingId,
 
+		/** Opens a folder's list of notes. "All notes" is the front page. */
+		openFolder(id: string) {
+			if (id === ALL_NOTES_ID) void navigate({ to: "/" });
+			else void navigate({ to: "/folder/$id", params: { id } });
+		},
 		/** Creates a note, then drops it straight into rename. */
 		async create(parentId: string | null) {
 			const created = await attempt(() =>
 				create.mutateAsync({ name: "Untitled", kind: "file", parentId }),
+			);
+			if (created) setEditingId(created.id);
+		},
+
+		/** Creates a folder, then drops it straight into rename. */
+		async createFolder(parentId: string | null) {
+			const created = await attempt(() =>
+				create.mutateAsync({
+					name: "Untitled folder",
+					kind: "folder",
+					parentId,
+				}),
 			);
 			if (created) setEditingId(created.id);
 		},

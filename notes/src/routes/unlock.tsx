@@ -1,5 +1,6 @@
 import { Button } from "@passui/react/button";
 import { Input } from "@passui/react/input";
+import { Text } from "@passui/react/text";
 import { createFileRoute } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/unlock")({
@@ -11,7 +12,7 @@ function RouteComponent() {
 	const navigate = Route.useNavigate();
 
 	return (
-		<main className="grid h-dvh place-items-center bg-background px-4">
+		<main className="grid h-dvh place-items-center bg-paper px-4">
 			<form
 				className="grid w-full max-w-sm gap-4"
 				onSubmit={(event) => {
@@ -20,9 +21,9 @@ function RouteComponent() {
 					void navigate({ to: "/" });
 				}}
 			>
-				<h1 className="font-display text-title2 font-semibold text-label">
+				<Text as="h1" size="title2" weight="semibold">
 					Unlock your notebook
-				</h1>
+				</Text>
 				<Input
 					type="password"
 					aria-label="Passcode"

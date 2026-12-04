@@ -1,6 +1,7 @@
 import { ChevronLeftIcon } from "@passui/icons/chevron-left";
 import { buttonVariants } from "@passui/react/button";
 import { cn } from "@passui/react/cn";
+import { Text } from "@passui/react/text";
 import { createFileRoute, Link, Outlet } from "@tanstack/react-router";
 import { Header } from "@/components/header";
 import { WindowControls } from "@/components/window-controls";
@@ -13,7 +14,7 @@ export const Route = createFileRoute("/books")({
 function RouteComponent() {
 	return (
 		<WindowFrame>
-			<main className="flex min-w-0 flex-1 flex-col bg-elevated">
+			<main className="flex min-w-0 flex-1 flex-col bg-paper">
 				<Header>
 					<WindowControls />
 					<Link
@@ -26,12 +27,15 @@ function RouteComponent() {
 					>
 						<ChevronLeftIcon aria-hidden className="size-5" />
 					</Link>
-					<h1
+					<Text
+						as="h1"
+						size="headline"
+						weight="semibold"
 						data-tauri-drag-region
-						className="me-3 font-display text-headline font-semibold text-label"
+						className="me-3"
 					>
 						Books
-					</h1>
+					</Text>
 					<nav aria-label="Books" className="flex gap-1">
 						<Link
 							to="/books/library"

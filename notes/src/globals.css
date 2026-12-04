@@ -7,3 +7,8 @@ body,
 #root {
 	background: transparent;
 }
+
+/* A sidebar row rendered as a native button would center its label; rows read from the start. */
+[data-slot="sidebar-menu-button"] {
+	text-align: start;
+}

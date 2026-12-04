@@ -284,3 +284,16 @@ export function getEnv() {
 5. No `enum`, no `any`, no `export default` outside what the framework requires.
 6. Server code is in `*.server.ts`, inputs are validated, and `cloudflare:workers` is imported only by the allowed files.
 7. Every export has a JSDoc that says why.
+
+---
+
+## 5. PassUI and the design
+
+The boards in `snapshots/` are the source of truth for how a screen looks, and `snapshots/desktop/note-editor.tsx` shows how they are built from PassUI. Before building a screen, open its board and its PassUI reference, and build that, not a variation.
+
+- **Use the PassUI part, with its own props.** Rows in a rail are `Sidebar` > `SidebarGroup` > `SidebarMenu` > `SidebarMenuItem` > `SidebarMenuButton` (`icon`, `badge`, `isActive`, `render`). A page heading is `Layout` with `Layout.Heading`. Empty, search and error states are `Empty`. Lists of rows are `ItemGroup` and `Item`. Shortcuts are `Kbd` and `KbdGroup`.
+- **All text is `Text`.** Pick the size, tone and weight from the scale (`size="footnote" tone="secondary"`) and the element with `as`. No `text-sm`, `text-headline`, or bare `h1`/`p` with sizing classes.
+- **Every clickable thing is a PassUI `Button`**, or a part with `render` that becomes your link or button. Icon only actions are `IconButton` (`components/icon-button.tsx`): a ghost `Button size="icon-sm"` with a `Tooltip`.
+- **Surfaces are tokens.** The window and rail are `bg-sidebar`, the page is a `bg-paper` card with `rounded-2xl border border-separator`, and fills are `bg-fill`. No hex, no custom `cn()` row styles.
+- **No hand-built look-alikes.** If a class string repeats for a row, button or heading, the PassUI part or a wrapper in `components/` is missing, so use or add it.
+- **Do not invent what the board does not show.** No extra navigation, tabs or buttons. If the board has a control that cannot work yet, build it when it can.

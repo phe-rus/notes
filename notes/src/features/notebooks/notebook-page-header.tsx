@@ -1,54 +1,72 @@
 import { ChevronLeftIcon } from "@passui/icons/chevron-left";
+import { FolderIcon } from "@passui/icons/folder";
 import { SidebarIcon } from "@passui/icons/sidebar";
-import { cn } from "@passui/react/cn";
-import { Header } from "@/components/header";
+import { Text } from "@passui/react/text";
 import { IconButton } from "@/components/icon-button";
 import { WindowControls } from "@/components/window-controls";
 
 type Props = {
-	/** The open note's name, or nothing when no note is open. */
+	/** What the page is: a note's name, or the name of a screen. */
 	title: string | undefined;
-	/** The sidebar is hidden, so its controls and the way to bring it back move here. */
-	sidebarHidden: boolean;
+	/** The folder a note sits in, shown as a chip beside the title. */
+	folderName?: string;
+	/** The Library is hidden, so the window controls and the way back to it move here. */
+	libraryHidden: boolean;
 	onBack: () => void;
-	onShowSidebar: () => void;
+	onShowLibrary: () => void;
 };
 
 /** The bar above the page: says what is open, or the app name when nothing is. */
 export function NotebookPageHeader({
 	title,
-	sidebarHidden,
+	folderName,
+	libraryHidden,
 	onBack,
-	onShowSidebar,
+	onShowLibrary,
 }: Props) {
 	return (
-		<Header>
+		<header
+			data-tauri-drag-region
+			className="flex h-12 shrink-0 items-center gap-2 px-4 select-none"
+		>
 			{/* Back to the list on a phone. */}
 			<IconButton
 				label="Back to notes"
 				onClick={onBack}
-				className="-ms-2 text-accent-text md:hidden"
+				className="-ms-2 md:hidden"
 			>
-				<ChevronLeftIcon aria-hidden className={cn("size-5")} />
+				<ChevronLeftIcon />
 			</IconButton>
-			{sidebarHidden && <WindowControls />}
-			{sidebarHidden && (
+			{libraryHidden && <WindowControls />}
+			{libraryHidden && (
 				<IconButton
-					label="Show sidebar"
-					onClick={onShowSidebar}
-					className="me-1 max-md:hidden"
+					label="Show library"
+					onClick={onShowLibrary}
+					className="max-md:hidden"
 				>
-					<SidebarIcon aria-hidden className={cn("size-4")} />
+					<SidebarIcon />
 				</IconButton>
 			)}
-			<h1
+			<Text
+				as="h1"
+				size="subheadline"
+				weight="semibold"
+				truncate
 				data-tauri-drag-region
-				className={cn(
-					"truncate font-display text-headline font-semibold text-label",
-				)}
 			>
 				{title ?? "Notables"}
-			</h1>
-		</Header>
+			</Text>
+			{folderName && (
+				<span className="flex h-7 shrink-0 items-center gap-1.5 rounded-full bg-fill px-2.5">
+					<FolderIcon
+						className="size-3.5 fill-accent text-accent"
+						aria-hidden
+					/>
+					<Text as="span" size="footnote" tone="secondary">
+						{folderName}
+					</Text>
+				</span>
+			)}
+		</header>
 	);
 }

@@ -1,150 +1,85 @@
-import { InfoIcon } from "@passui/icons/info";
-import { SettingsIcon } from "@passui/icons/settings";
-import { SidebarIcon } from "@passui/icons/sidebar";
 import { cn } from "@passui/react/cn";
-import { Link, useMatches } from "@tanstack/react-router";
+import { useMatches, useNavigate } from "@tanstack/react-router";
 import { type PropsWithChildren, useEffect, useState } from "react";
-import { Header } from "@/components/header";
-import { IconButton } from "@/components/icon-button";
-import { WindowControls } from "@/components/window-controls";
 import { WindowFrame } from "@/components/window-frame";
 import { NotebookDeleteDialog } from "@/features/notebooks/notebook-delete-dialog";
-import { NotebookNav } from "@/features/notebooks/notebook-nav";
+import { NotebookLibrary } from "@/features/notebooks/notebook-library";
 import { NotebookPageHeader } from "@/features/notebooks/notebook-page-header";
-import { NotebookRecent } from "@/features/notebooks/notebook-recent";
 import { useNotebook } from "@/features/notebooks/notebook-state";
-import { row } from "@/features/notebooks/notebook-styles";
 import { NotebookTabs, type TabId } from "@/features/notebooks/notebook-tabs";
-import { NotebookTree } from "@/features/notebooks/notebook-tree";
 
 /**
- * The notebook: a tree of notes beside the page. The same markup serves every
- * screen size. Past `md` the tree and the page sit side by side; below it the
- * tree fills the screen until a note is opened, which then takes its place,
- * and the sections become tabs along the bottom.
+ * The notebook window: the Library on the sidebar surface and the page on a
+ * sheet of paper beside it. Past `md` they sit side by side; below it the
+ * Library fills the screen until something is opened, and the sections become
+ * tabs along the bottom.
  */
 export function NotebookSidebar({ children }: PropsWithChildren) {
 	const notebook = useNotebook();
-	const { byId, selectedId } = notebook;
+	const navigate = useNavigate();
+	const { byId, selectedId, folderId, atFront } = notebook;
 	const pageTitle = useMatches().at(-1)?.staticData.title;
-	const [collapsed, setCollapsed] = useState(false);
+	const [hidden, setHidden] = useState(false);
 	const [tab, setTab] = useState<TabId>("workspace");
 
-	// Cmd/Ctrl+B, the shortcut every notes app has taught people. It listens on
-	// the window, which only an effect can reach.
+	// Mod+B hides the Library, Mod+N makes a note, Mod+K opens search: the
+	// shortcuts the design shows. They listen on the window, which only an
+	// effect can reach.
 	useEffect(() => {
 		const onKeyDown = (event: KeyboardEvent) => {
-			if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "b") {
-				event.preventDefault();
-				setCollapsed((value) => !value);
-			}
+			if (!(event.metaKey || event.ctrlKey)) return;
+			const key = event.key.toLowerCase();
+			if (key === "b") setHidden((value) => !value);
+			else if (key === "n") void notebook.create(null);
+			else if (key === "k") void navigate({ to: "/search" });
+			else return;
+			event.preventDefault();
 		};
 		window.addEventListener("keydown", onKeyDown);
 		return () => window.removeEventListener("keydown", onKeyDown);
-	}, []);
+	}, [notebook.create, navigate]);
 
-	const selected = byId.get(selectedId ?? "");
+	const note = byId.get(selectedId ?? "");
+	const folder = byId.get(note?.parentId ?? folderId ?? "");
 
 	return (
 		<WindowFrame>
 			<aside
 				aria-label="Notebook"
-				inert={collapsed}
+				inert={hidden}
 				className={cn(
-					"shrink-0 overflow-hidden select-none md:transition-[width] md:pt-1.5",
-					"duration-(--duration-fast) ease-standard motion-reduce:transition-none",
+					"shrink-0 overflow-hidden select-none md:transition-[width] md:duration-(--duration-fast) md:ease-standard motion-reduce:transition-none",
 					"max-md:w-full",
-					collapsed ? "md:w-0" : "md:w-64",
-					// On a phone the open note takes the whole screen.
-					selected && "max-md:hidden",
+					hidden ? "md:w-0" : "md:w-72",
+					// On a phone the page takes the whole screen once you leave the front.
+					!atFront && "max-md:hidden",
 				)}
 			>
-				{/* Fixed width inside, so closing slides away instead of squashing. */}
-				<section className={cn("flex h-full w-full flex-col md:w-64")}>
-					<Header
-						actions={
-							<IconButton
-								label="Hide sidebar"
-								onClick={() => setCollapsed(true)}
-								className="max-md:hidden"
-							>
-								<SidebarIcon aria-hidden className={cn("size-4")} />
-							</IconButton>
-						}
-					>
-						<WindowControls />
-						<p
-							data-tauri-drag-region
-							className={cn(
-								"font-display text-headline font-semibold text-label",
-							)}
-						>
-							Notables
-						</p>
-					</Header>
-
-					<div
-						className={cn(
-							"flex min-h-0 grow flex-col gap-4 overflow-y-auto px-1 py-1 max-md:pb-28",
-						)}
-					>
-						<NotebookNav active={tab === "workspace"} />
-						<NotebookTree notebook={notebook} active={tab === "workspace"} />
-						<NotebookRecent notebook={notebook} active={tab === "recent"} />
-
-						{/* Phone only: there is nothing to publish yet. */}
-						{tab === "publications" && (
-							<p
-								className={cn(
-									"px-2 text-subheadline text-label-secondary md:hidden",
-								)}
-							>
-								Notes you publish show up here.
-							</p>
-						)}
-					</div>
-
-					<footer
-						className={cn(
-							"grid gap-0.5 px-1 pt-2 pb-1.5",
-							tab !== "settings" && "max-md:hidden",
-						)}
-					>
-						<Link
-							to="/settings/$section"
-							params={{ section: "general" }}
-							className={cn(row, "px-2")}
-						>
-							<SettingsIcon
-								aria-hidden
-								className={cn("size-4 max-md:size-6")}
-							/>
-							Settings
-						</Link>
-						<button type="button" className={cn(row, "px-2")}>
-							<InfoIcon aria-hidden className={cn("size-4 max-md:size-6")} />
-							About
-						</button>
-					</footer>
-				</section>
+				<NotebookLibrary
+					notebook={notebook}
+					tab={tab}
+					onHide={() => setHidden(true)}
+				/>
 			</aside>
 
 			<main
 				className={cn(
-					"flex min-w-0 flex-1 flex-col bg-elevated md:m-1.5 md:rounded-md md:shadow-sm",
-					!selected && "max-md:hidden",
+					"my-3 me-3 flex min-w-0 flex-1 flex-col overflow-hidden rounded-2xl border border-separator bg-paper max-md:m-0 max-md:rounded-none max-md:border-0",
+					hidden && "md:ms-3",
+					atFront && "max-md:hidden",
 				)}
 			>
 				<NotebookPageHeader
-					title={selected?.name ?? pageTitle}
-					sidebarHidden={collapsed}
+					title={note?.name ?? (folder && folderId ? folder.name : pageTitle)}
+					folderName={note ? folder?.name : undefined}
+					libraryHidden={hidden}
 					onBack={() => notebook.select(null)}
-					onShowSidebar={() => setCollapsed(false)}
+					onShowLibrary={() => setHidden(false)}
 				/>
-				<div className={cn("min-h-0 grow overflow-y-auto")}>{children}</div>
+				<div className="min-h-0 grow overflow-y-auto">{children}</div>
 			</main>
 
-			{!selected && (
+			{atFront && (
 				<NotebookTabs
 					tab={tab}
 					onTab={setTab}

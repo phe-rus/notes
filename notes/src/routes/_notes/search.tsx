@@ -5,6 +5,7 @@ import {
 	EmptyTitle,
 } from "@passui/react/empty";
 import { ItemGroup } from "@passui/react/item";
+import { Layout } from "@passui/react/layout";
 import { SearchField } from "@passui/react/search-field";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
@@ -37,7 +38,10 @@ function RouteComponent() {
 		: [];
 
 	return (
-		<main className="grid gap-4 p-4">
+		<Layout
+			heading={<Layout.Heading title="Search" size="compact" />}
+			className="px-4 py-2"
+		>
 			<SearchField
 				aria-label="Search notes"
 				placeholder="Search notes"
@@ -63,6 +67,6 @@ function RouteComponent() {
 					<NotebookItem key={artifact.id} artifact={artifact} />
 				))}
 			</ItemGroup>
-		</main>
+		</Layout>
 	);
 }

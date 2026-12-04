@@ -1,33 +1,30 @@
-import { Button, buttonVariants } from "@passui/react/button";
-import { cn } from "@passui/react/cn";
+import { Button } from "@passui/react/button";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@passui/react/tooltip";
 import type { ComponentProps } from "react";
-
-/** Grows on a phone, where a fingertip needs more room than a pointer. */
-const touch = "max-md:size-9";
-
-/** Classes for a trigger that is not a plain button, such as a menu trigger. */
-export const iconButtonClass = cn(
-	buttonVariants({ variant: "ghost", size: "icon-xs" }),
-	touch,
-);
 
 type Props = Omit<
 	ComponentProps<typeof Button>,
 	"variant" | "size" | "aria-label"
 > & {
-	/** What it does, read by screen readers. Required because there is no text. */
+	/** What it does. It is the tooltip and the accessible name, since there is no text. */
 	label: string;
 };
 
-/** A small square button with only an icon. One look for every toolbar and row action. */
-export function IconButton({ label, className, ...props }: Props) {
+/** A ghost icon `Button` that names itself in a tooltip, the one way icon-only actions look. */
+export function IconButton({ label, ...props }: Props) {
 	return (
-		<Button
-			variant="ghost"
-			size="icon-xs"
-			aria-label={label}
-			className={cn(touch, className)}
-			{...props}
-		/>
+		<Tooltip>
+			<TooltipTrigger
+				render={
+					<Button
+						variant="ghost"
+						size="icon-sm"
+						aria-label={label}
+						{...props}
+					/>
+				}
+			/>
+			<TooltipContent>{label}</TooltipContent>
+		</Tooltip>
 	);
 }

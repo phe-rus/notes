@@ -1,17 +1,15 @@
-import { PlusIcon } from "@passui/icons/plus";
-import { cn } from "@passui/react/cn";
+import { SidebarGroup, SidebarMenu } from "@passui/react/sidebar";
+import { Text } from "@passui/react/text";
 import { useState } from "react";
-import { IconButton } from "@/components/icon-button";
 import type { Artifact } from "@/features/notebooks/notebook";
 import { useTreeDrag } from "@/features/notebooks/notebook-drag";
 import { NotebookRow } from "@/features/notebooks/notebook-row";
 import type { Notebook } from "@/features/notebooks/notebook-state";
-import { heading } from "@/features/notebooks/notebook-styles";
 
-type Props = { notebook: Notebook; active: boolean };
+type Props = { notebook: Notebook; className?: string };
 
-/** The workspace: every note and folder as a tree you can open, rename and drag. */
-export function NotebookTree({ notebook, active }: Props) {
+/** The notebook: every folder and note as a tree you can open, rename and drag. */
+export function NotebookTree({ notebook, className }: Props) {
 	const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
 
 	const toggle = (id: string, to = !open.has(id)) =>
@@ -25,19 +23,17 @@ export function NotebookTree({ notebook, active }: Props) {
 	const dragFor = useTreeDrag(notebook, (id) => toggle(id, true));
 
 	return (
-		<section className={cn("grid gap-2", !active && "max-md:hidden")}>
-			<header className={cn("flex items-center justify-between")}>
-				<h2 className={heading}>Workspace</h2>
-				<IconButton
-					label="Add note"
-					onClick={() => notebook.create(null)}
-					className="max-md:hidden"
-				>
-					<PlusIcon aria-hidden className={cn("size-3.5")} />
-				</IconButton>
-			</header>
-
-			<ul className={cn("flex min-w-0 flex-col gap-0.5")}>
+		<SidebarGroup className={className}>
+			<Text
+				as="h2"
+				size="footnote"
+				tone="secondary"
+				weight="medium"
+				className="ps-2"
+			>
+				Notebook
+			</Text>
+			<SidebarMenu>
 				{visibleRows(notebook, open).map(({ artifact, depth }) => (
 					<NotebookRow
 						key={artifact.id}
@@ -49,8 +45,8 @@ export function NotebookTree({ notebook, active }: Props) {
 						onToggle={toggle}
 					/>
 				))}
-			</ul>
-		</section>
+			</SidebarMenu>
+		</SidebarGroup>
 	);
 }
 

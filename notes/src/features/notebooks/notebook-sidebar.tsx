@@ -2,8 +2,10 @@ import { cn } from "@passui/react/cn";
 import { useMatches, useNavigate } from "@tanstack/react-router";
 import { type PropsWithChildren, useEffect, useState } from "react";
 import { WindowFrame } from "@/components/window-frame";
+import { ALL_NOTES_ID } from "@/features/notebooks/notebook";
 import { NotebookDeleteDialog } from "@/features/notebooks/notebook-delete-dialog";
 import { NotebookLibrary } from "@/features/notebooks/notebook-library";
+import { NotebookNoteList } from "@/features/notebooks/notebook-note-list";
 import { NotebookPageHeader } from "@/features/notebooks/notebook-page-header";
 import { useNotebook } from "@/features/notebooks/notebook-state";
 import { NotebookTabs, type TabId } from "@/features/notebooks/notebook-tabs";
@@ -18,7 +20,9 @@ export function NotebookSidebar({ children }: PropsWithChildren) {
 	const notebook = useNotebook();
 	const navigate = useNavigate();
 	const { byId, selectedId, folderId, atFront } = notebook;
-	const pageTitle = useMatches().at(-1)?.staticData.title;
+	const leaf = useMatches().at(-1)?.staticData;
+	const pageTitle = leaf?.title;
+	const showList = leaf?.list === true;
 	const [hidden, setHidden] = useState(false);
 	const [tab, setTab] = useState<TabId>("workspace");
 
@@ -41,6 +45,7 @@ export function NotebookSidebar({ children }: PropsWithChildren) {
 
 	const note = byId.get(selectedId ?? "");
 	const folder = byId.get(note?.parentId ?? folderId ?? "");
+	const listFolderId = note?.parentId ?? folderId ?? ALL_NOTES_ID;
 
 	return (
 		<WindowFrame>
@@ -69,14 +74,33 @@ export function NotebookSidebar({ children }: PropsWithChildren) {
 					atFront && "max-md:hidden",
 				)}
 			>
-				<NotebookPageHeader
-					title={note?.name ?? (folder && folderId ? folder.name : pageTitle)}
-					folderName={note ? folder?.name : undefined}
-					libraryHidden={hidden}
-					onBack={() => notebook.select(null)}
-					onShowLibrary={() => setHidden(false)}
-				/>
-				<div className="min-h-0 grow overflow-y-auto">{children}</div>
+				{showList && (
+					<NotebookNoteList
+						artifacts={notebook.artifacts}
+						folderId={listFolderId}
+						className={cn(
+							"min-h-0 w-80 shrink-0 overflow-y-auto xl:w-96",
+							note ? "max-lg:hidden" : "max-md:w-full",
+						)}
+					/>
+				)}
+				<div
+					className={cn(
+						"flex min-h-0 min-w-0 grow flex-col",
+						showList && !note && "max-md:hidden",
+					)}
+				>
+					<NotebookPageHeader
+						title={
+							showList && !note ? "" : (note?.name ?? folder?.name ?? pageTitle)
+						}
+						folderName={note ? folder?.name : undefined}
+						libraryHidden={hidden}
+						onBack={() => notebook.select(null)}
+						onShowLibrary={() => setHidden(false)}
+					/>
+					<div className="min-h-0 grow overflow-y-auto">{children}</div>
+				</div>
 			</main>
 
 			{atFront && (

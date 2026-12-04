@@ -49,6 +49,8 @@ declare module "@tanstack/react-router" {
 	/** `title` is what the page header says when a route has no note open. */
 	interface StaticDataRouteOption {
 		title?: string;
+		/** The route shows the note list column beside its page. */
+		list?: boolean;
 	}
 }
 

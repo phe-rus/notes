@@ -47,15 +47,17 @@ export function NotebookPageHeader({
 					<SidebarIcon />
 				</IconButton>
 			)}
-			<Text
-				as="h1"
-				size="subheadline"
-				weight="semibold"
-				truncate
-				data-tauri-drag-region
-			>
-				{title ?? "Notables"}
-			</Text>
+			{title !== "" && (
+				<Text
+					as="h1"
+					size="subheadline"
+					weight="semibold"
+					truncate
+					data-tauri-drag-region
+				>
+					{title ?? "Notables"}
+				</Text>
+			)}
 			{folderName && (
 				<span className="flex h-7 shrink-0 items-center gap-1.5 rounded-full bg-fill px-2.5">
 					<FolderIcon

@@ -132,7 +132,7 @@ export function NotebookLibrary({ notebook, tab, onHide }: Props) {
 				<NotebookTree
 					notebook={notebook}
 					className={cn(
-						"min-h-0 flex-1",
+						"min-h-0 shrink",
 						tab !== "workspace" && "max-md:hidden",
 					)}
 				/>
@@ -165,14 +165,17 @@ export function NotebookLibrary({ notebook, tab, onHide }: Props) {
 					</SidebarMenu>
 				</SidebarGroup>
 
+				{/* Only the profile row is pinned to the bottom. */}
+				<div aria-hidden className="grow" />
+
 				<footer
 					className={cn(
 						"flex items-center gap-2 px-2 pt-2",
 						tab !== "settings" && "max-md:hidden",
 					)}
 				>
-					<Avatar className="bg-accent-soft! size-6">
-						<AvatarFallback className="text-accent-text! text-caption! font-semibold!">
+					<Avatar className="bg-accent-soft! size-5!">
+						<AvatarFallback className="text-accent-text! text-caption2! font-semibold!">
 							L
 						</AvatarFallback>
 					</Avatar>

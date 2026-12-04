@@ -955,11 +955,18 @@
       "title": "Brand · The notepad direction"
     },
     "BrandLogo.dc.html": {
-      "x": 0,
+      "x": 1806,
       "y": 30981,
       "w": 1706,
       "h": 1450,
       "title": "Brand · The logo"
+    },
+    "BrandDepth.dc.html": {
+      "x": 0,
+      "y": 30981,
+      "w": 1706,
+      "h": 1170,
+      "title": "Brand · Depth directions"
     }
   },
   "createdOnFiles": {
@@ -1362,6 +1369,7 @@
     "SiteReaderFlipLateTablet.dc.html",
     "SiteDiscoverMobile.dc.html",
     "SiteBookMobile.dc.html",
+    "BrandDepth.dc.html",
     "BrandLogo.dc.html",
     "BrandPad.dc.html",
     "BrandBare.dc.html",

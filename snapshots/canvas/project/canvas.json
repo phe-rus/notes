@@ -608,7 +608,7 @@
       "x": 0,
       "y": 24554,
       "w": 1440,
-      "h": 2209,
+      "h": 3586,
       "title": "Website · Books · Discover"
     },
     "SiteBook.dc.html": {
@@ -634,14 +634,14 @@
     },
     "SiteDiscoverMobile.dc.html": {
       "x": 0,
-      "y": 32884,
+      "y": 36255,
       "w": 393,
       "h": 1029,
       "title": "Website · Books · Discover (mobile)"
     },
     "SiteBookMobile.dc.html": {
       "x": 493,
-      "y": 32884,
+      "y": 36255,
       "w": 393,
       "h": 1172,
       "title": "Website · Books · Book page (mobile)"
@@ -704,28 +704,28 @@
     },
     "SiteDiscoverTablet.dc.html": {
       "x": 0,
-      "y": 29772,
+      "y": 32206,
       "w": 834,
-      "h": 2354,
+      "h": 3809,
       "title": "Website · Books · Discover (tablet)"
     },
     "SiteBookTablet.dc.html": {
       "x": 934,
-      "y": 29772,
+      "y": 32206,
       "w": 834,
       "h": 2872,
       "title": "Website · Books · Book page (tablet)"
     },
     "SiteAuthorTablet.dc.html": {
       "x": 1868,
-      "y": 29772,
+      "y": 32206,
       "w": 834,
       "h": 1642,
       "title": "Website · Books · Author (tablet)"
     },
     "SiteReaderTablet.dc.html": {
       "x": 2802,
-      "y": 29772,
+      "y": 32206,
       "w": 834,
       "h": 1100,
       "title": "Website · Books · Chapter reader (tablet)"
@@ -739,28 +739,28 @@
     },
     "SiteDiscoverWide.dc.html": {
       "x": 0,
-      "y": 27163,
+      "y": 28380,
       "w": 1706,
-      "h": 2209,
+      "h": 3586,
       "title": "Website · Books · Discover"
     },
     "SiteBookWide.dc.html": {
       "x": 1806,
-      "y": 27163,
+      "y": 28380,
       "w": 1706,
       "h": 2369,
       "title": "Website · Books · Book page"
     },
     "SiteAuthorWide.dc.html": {
       "x": 3612,
-      "y": 27163,
+      "y": 28380,
       "w": 1706,
       "h": 1423,
       "title": "Website · Books · Author"
     },
     "SiteReaderWide.dc.html": {
       "x": 5418,
-      "y": 27163,
+      "y": 28380,
       "w": 1706,
       "h": 1180,
       "title": "Website · Books · Chapter reader"
@@ -1003,7 +1003,7 @@
       "text": "Website · Public books (1706 browser)",
       "w": 240,
       "x": 0,
-      "y": 27053
+      "y": 28270
     },
     "sec21": {
       "kind": "title1",
@@ -1011,7 +1011,7 @@
       "text": "Website · Public books (tablet browser)",
       "w": 240,
       "x": 0,
-      "y": 29662
+      "y": 32096
     },
     "sec22": {
       "kind": "title1",
@@ -1019,7 +1019,7 @@
       "text": "Website · Public books (mobile)",
       "w": 240,
       "x": 0,
-      "y": 32774
+      "y": 36145
     }
   },
   "order": [

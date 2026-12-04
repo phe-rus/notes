@@ -408,15 +408,8 @@
       "x": 1972,
       "y": 0
     },
-    "DuoNotes.dc.html": {
-      "x": 0,
-      "y": 15832,
-      "w": 1480,
-      "h": 960,
-      "title": "Foldable · Dual-screen · Library + note"
-    },
     "DuoBook.dc.html": {
-      "x": 3160,
+      "x": 1580,
       "y": 15832,
       "w": 1480,
       "h": 960,
@@ -888,21 +881,21 @@
       "h": 852,
       "title": "Compact · Phone · Folder as a database · Table",
       "w": 393,
-      "x": 986,
+      "x": 1479,
       "y": 3276
     },
     "PhoneDbBoard.dc.html": {
       "h": 852,
       "title": "Compact · Phone · Folder as a database · Board",
       "w": 393,
-      "x": 1479,
+      "x": 1972,
       "y": 3276
     },
     "PhoneCapture.dc.html": {
       "h": 852,
       "title": "Compact · Phone · Capture and Inbox",
       "w": 393,
-      "x": 1972,
+      "x": 3451,
       "y": 3276
     },
     "TabletMixed.dc.html": {
@@ -993,7 +986,7 @@
       "h": 960,
       "title": "Foldable · Dual-screen · One note, any blocks",
       "w": 1480,
-      "x": 1580,
+      "x": 0,
       "y": 15832
     },
     "PhoneNoteGallery.dc.html": {
@@ -1009,6 +1002,27 @@
       "w": 393,
       "x": 2958,
       "y": 1092
+    },
+    "PhoneTags.dc.html": {
+      "h": 852,
+      "title": "Compact · Phone · Tags",
+      "w": 393,
+      "x": 986,
+      "y": 3276
+    },
+    "PhoneDbCalendar.dc.html": {
+      "h": 852,
+      "title": "Compact · Phone · Folder as a database · Calendar",
+      "w": 393,
+      "x": 2465,
+      "y": 3276
+    },
+    "PhoneDbGallery.dc.html": {
+      "h": 852,
+      "title": "Compact · Phone · Folder as a database · Gallery",
+      "w": 393,
+      "x": 2958,
+      "y": 3276
     }
   },
   "createdOnFiles": {
@@ -1318,8 +1332,11 @@
     "PhoneNoteForm.dc.html",
     "PhoneNoteLinks.dc.html",
     "PhoneGraph.dc.html",
+    "PhoneTags.dc.html",
     "PhoneDbTable.dc.html",
     "PhoneDbBoard.dc.html",
+    "PhoneDbCalendar.dc.html",
+    "PhoneDbGallery.dc.html",
     "PhoneCapture.dc.html",
     "PhoneDetails.dc.html",
     "PhoneDetailsOutline.dc.html",
@@ -1374,7 +1391,6 @@
     "AndroidMixed.dc.html",
     "AndroidDatabase.dc.html",
     "AndroidGraph.dc.html",
-    "DuoNotes.dc.html",
     "DuoMixed.dc.html",
     "DuoBook.dc.html",
     "FoldCover.dc.html",

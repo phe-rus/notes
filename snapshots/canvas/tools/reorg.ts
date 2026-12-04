@@ -6,7 +6,7 @@ const secs:Sec[]=[
  S("Phone · 1 Start & browse","PhoneLocked PhoneLibrary PhoneFolderList PhoneFolderTypes PhoneFolderTypesGallery PhoneFolderGallery PhoneSearch PhoneSettings"),
  S("Phone · 2 Write","PhoneNote PhoneNoteKeyboard PhoneNoteSelection PhoneNoteFormat PhoneNoteEmpty PhoneNoteInsert PhoneNoteTemplates"),
  S("Phone · 3 One note, any blocks","PhoneNoteMixed PhoneNoteGallery PhoneNoteSheetBlock PhoneNoteInk PhoneNotePass PhoneNoteDate PhoneNoteForm"),
- S("Phone · 3b Connect, organise and capture","PhoneNoteLinks PhoneGraph PhoneDbTable PhoneDbBoard PhoneCapture"),
+ S("Phone · 3b Connect, organise and capture","PhoneNoteLinks PhoneGraph PhoneTags PhoneDbTable PhoneDbBoard PhoneDbCalendar PhoneDbGallery PhoneCapture"),
  S("Phone · 4 Details & history","PhoneDetails PhoneDetailsOutline PhoneDetailsPublishing"),
  S("Phone · 5 A notebook becomes a book (publish)","PhoneBookFolder PhoneBookSetup PhoneBookStructure PhoneBookCharacters PhoneMangaPages PhoneBookDisclosure PhonePublishCheck"),
  S("Phone · 6 Public: discover","PhoneDiscover PhoneBook PhoneBookToc PhoneAuthor PhoneShelf"),

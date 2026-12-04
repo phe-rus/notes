@@ -572,6 +572,47 @@ boards["PhoneCapture"] = phone(
   { top: bTop([I.search, I.more]), bg: BEIGE, pad: "0", fade: false },
 );
 
+// ───────────── more database views and the tag list ─────────────
+{
+  // Calendar: December with books on their finish dates
+  const days = ["M", "T", "W", "T", "F", "S", "S"];
+  const marks: Record<number, [string, string]> = { 3: ["Small Gods", "#4FA466"], 11: ["Dune", "#4FA466"], 20: ["The Salt Road", "#E58B63"], 27: ["Piranesi", "#9A9384"] };
+  const cell = (n: number) => {
+    const today = n === 4, m = marks[n];
+    return `<div style="height:62px;display:flex;flex-direction:column;align-items:center;gap:4px;padding-top:6px"><span style="width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:16px;${today ? `background:${PINK};color:#fff;font-weight:700` : ""}">${n}</span>${m ? `<span style="width:6px;height:6px;border-radius:50%;background:${m[1]}"></span>` : ""}</div>`;
+  };
+  const grid = Array.from({ length: 31 }, (_, i) => cell(i + 1));
+  const lead = Array.from({ length: 1 }, () => `<div></div>`);
+  const agenda = (d: string, t: string, a: string, col: string, st: string) => `<div style="display:flex;align-items:center;gap:12px;padding:12px 14px"><span style="width:44px;text-align:center"><span style="display:block;font-size:12px;font-weight:700;color:${MUT}">${d.split(" ")[0]}</span><span style="display:block;font-size:22px;line-height:24px;font-weight:700">${d.split(" ")[1]}</span></span><span style="width:4px;align-self:stretch;border-radius:2px;background:${col}"></span><span style="flex:1"><span style="display:block;font-size:17px;font-weight:600">${t}</span><span style="display:block;font-size:14px;color:${MUT}">${a}</span></span>${statusChip(st)}</div>`;
+  boards["PhoneDbCalendar"] = phone(
+    "Compact · Phone · Folder as a database · Calendar",
+    `${bHead("Reading list", "5 notes · by Finished")}${lineTabs("Calendar")}
+<div style="margin:14px 16px 0;border-radius:24px;corner-shape:squircle;background:#FDFCF9;border:1px solid ${LINE};padding:12px 8px 6px"><div style="display:flex;align-items:center;justify-content:space-between;padding:0 8px 8px"><span style="font-size:20px;font-weight:700">December 2026</span><span style="display:flex;gap:6px">${["M15 5l-7 7 7 7", "M9 5l7 7-7 7"].map((d) => `<span style="width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:#F3EFE6">${svg(d, 16, 2.2)}</span>`).join("")}</span></div><div style="display:grid;grid-template-columns:repeat(7,1fr);text-align:center;font-size:12px;font-weight:700;color:${MUT};padding-bottom:2px">${days.map((d) => `<span>${d}</span>`).join("")}</div><div style="display:grid;grid-template-columns:repeat(7,1fr);text-align:center">${[...Array.from({ length: 1 }, () => "<div></div>"), ...grid].join("")}</div></div>
+<div style="padding:18px 20px 6px;font-size:20px;font-weight:700">Coming up</div>${bGroup([agenda("DEC 20", "The Salt Road", "Imara Teru", "#E58B63", "Reading"), agenda("DEC 27", "Piranesi", "Susanna Clarke", "#9A9384", "To read")], 0)}`,
+    bBar, { top: bTop([I.search, I.more]), bg: BEIGE, pad: "0" },
+  );
+
+  // Gallery: covers
+  const authors = ["Imara Teru", "Terry Pratchett", "Susanna Clarke", "Frank Herbert", "Dan Simmons"];
+  const cov = (i: number, t: string, st: string) => `<div><div style="position:relative;height:196px;border-radius:8px 14px 14px 8px;corner-shape:squircle;background:linear-gradient(160deg,${PAL[(i + 3) % 6][0]},${PAL[(i + 3) % 6][1]});box-shadow:inset 5px 0 0 rgba(255,255,255,.3),0 10px 22px rgba(40,30,0,.2);display:flex;align-items:flex-end;padding:14px"><span style="${serif};font-size:21px;line-height:24px;font-weight:600;color:rgba(255,255,255,.96);text-shadow:0 1px 6px rgba(0,0,0,.2)">${t}</span></div><div style="margin-top:10px;font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${authors[i]}</div><div style="margin-top:4px;display:flex">${statusChip(st)}</div></div>`;
+  boards["PhoneDbGallery"] = phone(
+    "Compact · Phone · Folder as a database · Gallery",
+    `${bHead("Reading list", "5 notes · cover as image")}${lineTabs("Gallery")}<div style="margin:18px 20px 0;display:grid;grid-template-columns:1fr 1fr;gap:22px 16px">${books.map(([t, st], i) => cov(i, t, st)).join("")}</div>`,
+    bBar, { top: bTop([I.search, I.more]), bg: BEIGE, pad: "0" },
+  );
+
+  // Tags: every tag as a capsule, then the notes of one
+  const tags: [string, number, string][] = [["travel", 12, "#D16988"], ["2026", 9, "#4A7FBF"], ["home", 7, "#E58B63"], ["family", 5, "#4FA466"], ["plans", 4, "#C4A15A"], ["recipes", 3, "#7B6FC4"], ["receipts", 3, "#2F7F78"]];
+  boards["PhoneTags"] = phone(
+    "Compact · Phone · Tags",
+    `${bHead("Tags", "7 tags · across every folder")}
+<div style="padding:16px 20px 0;display:flex;flex-wrap:wrap;gap:10px">${tags.map(([t, n, c], i) => `<span style="height:40px;padding:0 8px 0 14px;border-radius:20px;display:inline-flex;align-items:center;gap:8px;font-size:17px;font-weight:600;${i === 0 ? `background:${c};color:#fff` : `background:#FDFCF9;box-shadow:0 0 0 1px ${LINE} inset`}"><span style="${i === 0 ? "" : `color:${c}`}">#</span>${t}<span style="min-width:24px;height:24px;border-radius:12px;display:grid;place-items:center;padding:0 6px;font-size:13px;${i === 0 ? "background:rgba(255,255,255,.25)" : `background:#F3EFE6;color:${MUT}`}">${n}</span></span>`).join("")}</div>
+<div style="padding:22px 20px 6px;display:flex;align-items:baseline;justify-content:space-between"><span style="font-size:20px;font-weight:700">#travel</span><span style="font-size:14px;color:${MUT}">12 notes</span></div>
+${bGroup([brow(I.doc, "note", "Lisbon, October", "Trips · edited today"), brow(I.check, "note", "Packing list", "Trips · 3 of 8 done"), brow(I.table, "sheet", "Flights", "Notes · table"), brow(I.lock, "pass", "Passport", "Documents · secret")], 0)}`,
+    bBar, { top: bTop([I.search, I.more]), bg: BEIGE, pad: "0" },
+  );
+}
+
 const wrote: string[] = [];
 for (const [k, v] of Object.entries(boards)) {
   writeFileSync(`${DIR}/${k}.dc.html`, v);

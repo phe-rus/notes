@@ -435,6 +435,20 @@
       "w": 393,
       "x": 1479,
       "y": 12450
+    },
+    "TabletBudget.dc.html": {
+      "h": 834,
+      "title": "Medium · iPad landscape · Budget sheet",
+      "w": 1194,
+      "x": 7764,
+      "y": 2320
+    },
+    "TabletPlan.dc.html": {
+      "h": 834,
+      "title": "Medium · iPad landscape · Planning canvas",
+      "w": 1194,
+      "x": 9058,
+      "y": 2320
     }
   },
   "createdOnFiles": {
@@ -570,6 +584,8 @@
     "IpadSearch.dc.html",
     "IpadSettings.dc.html",
     "IpadLocked.dc.html",
+    "TabletBudget.dc.html",
+    "TabletPlan.dc.html",
     "Portrait.dc.html",
     "PortraitLibrary.dc.html",
     "IpadPortraitGallery.dc.html",

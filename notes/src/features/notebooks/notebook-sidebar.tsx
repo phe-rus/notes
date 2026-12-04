@@ -80,7 +80,7 @@ export function NotebookSidebar({ children }: PropsWithChildren) {
 							artifacts={notebook.artifacts}
 							folderId={listFolderId}
 							className={cn(
-								"min-h-0 w-85 shrink-0 overflow-y-auto",
+								"min-h-0 w-72 shrink-0 overflow-y-auto",
 								note ? "max-lg:hidden" : "max-md:w-full",
 							)}
 						/>

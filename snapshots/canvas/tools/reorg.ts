@@ -20,8 +20,10 @@ const secs:Sec[]=[
   S("Foldable · Folding tablet (cover, inner, flex mode)","FoldCover FoldInner FoldInnerBook FoldFlex"),
  S("Desktop · 1 Start & browse","DesktopLocked DesktopGallery DesktopList DesktopGalleryTypes DesktopListTypes DesktopSearch DesktopSettings"),
  S("Desktop · 2 Write & note types","Main DesktopBudget DesktopSheet DesktopPlan"),
- S("Website · Marketing (desktop + mobile)","SiteHome SiteHomeMobile"),
- S("Website · Public books (desktop)","SiteDiscover SiteBook SiteAuthor SiteReader"),
+ S("Website · Marketing (1440 and 1706 browser, mobile)","SiteHome SiteHomeWide SiteHomeMobile"),
+ S("Website · Public books (1440 browser)","SiteDiscover SiteBook SiteAuthor SiteReader"),
+ S("Website · Public books (1706 browser)","SiteDiscoverWide SiteBookWide SiteAuthorWide SiteReaderWide"),
+ S("Website · Public books (tablet browser)","SiteDiscoverTablet SiteBookTablet SiteAuthorTablet SiteReaderTablet"),
  S("Website · Public books (mobile)","SiteDiscoverMobile SiteBookMobile"),
 ];
 const all=secs.flatMap(s=>s.files.map(f=>f+".dc.html"));

@@ -340,13 +340,31 @@ function readerPage(W = 1440, flip = false, toc = false): string {
   const leftPage = half(col(title + t1, "24", "THE SALT ROAD"), "L");
   const rightPage = half(col(t2, "25", "CHAPTER 3", true), "R");
   const single = half(col(title + t1 + p("“We will not reach it tonight,” he said, when she dropped back beside him.") + p("“We will reach it tomorrow,” she said. “That is not the same thing, and it is better."), "24", "THE SALT ROAD"), "L");
+  // A real page peel: the sheet is folded along a slightly slanted line. Left of the fold the front still lies flat,
+  // the folded-over part is the same sheet reflected about the fold (showing the back, text ghosting through),
+  // curl shading follows the fold, and the flap throws a soft shadow on the page below.
+  const fold = (x0: number, pw: number, frontInner: string, underInner: string, ft: number, fb: number) => {
+    const at = (inner: string) => `<div style="position:absolute;left:${x0}px;top:0;width:${pw}px;height:${H}px">${inner.replace("flex:1;", "width:100%;")}</div>`;
+    const X0 = x0 + ft * pw, X1 = x0 + fb * pw, R = x0 + pw;
+    const dx = X1 - X0, len = Math.hypot(dx, H), ux = dx / len, uy = H / len;
+    const A = 2 * ux * ux - 1, B = 2 * ux * uy, D = 2 * uy * uy - 1;
+    const m = `matrix(${A},${B},${B},${D},${X0 - (A * X0)},${0 - (B * X0)})`;
+    const alpha = (Math.asin(-dx / len) * 180) / Math.PI;
+    const flapClip = `polygon(${X0}px 0,${R}px 0,${R}px ${H}px,${X1}px ${H}px)`;
+    const rot = (w: number, left: number, bg: string) => `<div style="position:absolute;left:${X0 + left}px;top:0;width:${w}px;height:${len}px;transform-origin:${-left}px 0;transform:rotate(${alpha}deg);background:${bg}"></div>`;
+    const front = `<div style="position:absolute;inset:0;clip-path:polygon(${x0}px 0,${X0}px 0,${X1}px ${H}px,${x0}px ${H}px)">${at(frontInner)}</div>`;
+    const under = `<div style="position:absolute;inset:0;clip-path:inset(0 0 0 ${x0}px)">${at(underInner)}${rot(170, 0, "linear-gradient(90deg,rgba(40,30,0,.22),rgba(40,30,0,.08) 38%,rgba(40,30,0,0))")}</div>`;
+    const castOnFront = `<div style="position:absolute;inset:0;clip-path:polygon(${x0}px 0,${X0}px 0,${X1}px ${H}px,${x0}px ${H}px)"><div style="position:absolute;inset:0;transform-origin:0 0;transform:${m};clip-path:${flapClip};background:rgba(40,30,0,.38);filter:blur(16px)"></div></div>`;
+    const flap = `<div style="position:absolute;inset:0;transform-origin:0 0;transform:${m};clip-path:${flapClip}"><div style="position:absolute;inset:0;background:#F7F2E5"></div><div style="opacity:.1">${at(frontInner)}</div>${rot(120, 0, "linear-gradient(90deg,rgba(40,30,0,.38),rgba(40,30,0,.16) 14%,rgba(255,255,255,.0) 40%,rgba(255,255,255,.35) 64%,rgba(40,30,0,.06))")}${rot(2, 0, "rgba(255,255,255,.7)")}</div>`;
+    return under + front + castOnFront + flap;
+  };
   let pages: string;
   if (!spread) {
     pages = flip
-      ? `<div style="position:absolute;inset:0;display:flex">${half(col(t3, "25", "CHAPTER 3"), "L")}</div><div style="position:absolute;left:0;top:0;width:100%;height:100%;perspective:3200px;perspective-origin:0 50%"><div style="width:100%;height:100%;transform-origin:0 50%;transform:rotateY(-24deg);position:relative;box-shadow:0 0 60px rgba(40,30,0,.3)">${single}<div style="position:absolute;inset:0;background:linear-gradient(90deg,rgba(40,30,0,0),rgba(40,30,0,.14))"></div></div></div>`
+      ? `<div style="position:absolute;inset:0;background:#FFFDF8"></div>${fold(0, W, single, half(col(t3, "25", "CHAPTER 3"), "L"), 0.72, 0.62)}`
       : `<div style="position:absolute;inset:0;display:flex">${single}</div>`;
   } else if (flip) {
-    pages = `<div style="position:absolute;inset:0;display:flex"><div style="width:50%;height:100%;flex-shrink:0;display:flex">${leftPage}</div><div style="width:50%;height:100%;flex-shrink:0;position:relative">${half(col(t3, "27", "CHAPTER 3", true), "R").replace("flex:1;", "width:100%;")}<div style="position:absolute;left:55%;top:0;width:35%;height:100%;background:linear-gradient(90deg,rgba(40,30,0,.28),rgba(40,30,0,0))"></div></div></div><div style="position:absolute;left:50%;top:0;width:50%;height:100%;perspective:3000px;perspective-origin:0 50%"><div style="width:100%;height:100%;transform-origin:0 50%;transform:rotateY(-52deg);position:relative;box-shadow:-6px 0 40px rgba(40,30,0,.25)">${rightPage.replace("flex:1;", "width:100%;")}<div style="position:absolute;inset:0;background:linear-gradient(90deg,rgba(40,30,0,.02),rgba(40,30,0,.2))"></div></div></div>`;
+    pages = `<div style="position:absolute;left:0;top:0;width:50%;height:100%;display:flex">${leftPage}</div>${fold(W / 2, W / 2, rightPage, half(col(t3, "27", "CHAPTER 3", true), "R"), 0.74, 0.64)}<div style="position:absolute;left:${W / 2}px;top:0;width:1px;height:100%;background:#E3DCCB"></div>`;
   } else {
     pages = `<div style="position:absolute;inset:0;display:flex">${leftPage}<div style="width:1px;background:#E3DCCB"></div>${rightPage}</div>`;
   }

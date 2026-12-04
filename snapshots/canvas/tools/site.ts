@@ -355,7 +355,7 @@ function readerPage(W = 1440, flip = false, toc = false): string {
     const front = `<div style="position:absolute;inset:0;clip-path:polygon(${x0}px 0,${X0}px 0,${X1}px ${H}px,${x0}px ${H}px)">${at(frontInner)}</div>`;
     const under = `<div style="position:absolute;inset:0;clip-path:inset(0 0 0 ${x0}px)">${at(underInner)}${rot(170, 0, "linear-gradient(90deg,rgba(40,30,0,.22),rgba(40,30,0,.08) 38%,rgba(40,30,0,0))")}</div>`;
     const castOnFront = `<div style="position:absolute;inset:0;clip-path:polygon(${x0}px 0,${X0}px 0,${X1}px ${H}px,${x0}px ${H}px)"><div style="position:absolute;inset:0;transform-origin:0 0;transform:${m};clip-path:${flapClip};background:rgba(40,30,0,.38);filter:blur(16px)"></div></div>`;
-    const flap = `<div style="position:absolute;inset:0;transform-origin:0 0;transform:${m};clip-path:${flapClip}"><div style="position:absolute;inset:0;background:#F7F2E5"></div><div style="opacity:.1">${at(frontInner)}</div>${rot(120, 0, "linear-gradient(90deg,rgba(40,30,0,.38),rgba(40,30,0,.16) 14%,rgba(255,255,255,.0) 40%,rgba(255,255,255,.35) 64%,rgba(40,30,0,.06))")}${rot(2, 0, "rgba(255,255,255,.7)")}</div>`;
+    const flap = `<div style="position:absolute;inset:0;transform-origin:0 0;transform:${m};clip-path:${flapClip}"><div style="position:absolute;inset:0;background:#F7F2E5"></div><div style="opacity:.025;filter:blur(1.2px)">${at(frontInner)}</div>${rot(120, 0, "linear-gradient(90deg,rgba(40,30,0,.38),rgba(40,30,0,.16) 14%,rgba(255,255,255,.0) 40%,rgba(255,255,255,.35) 64%,rgba(40,30,0,.06))")}${rot(2, 0, "rgba(255,255,255,.7)")}</div>`;
     return under + front + castOnFront + flap;
   };
   let pages: string;

@@ -4,14 +4,20 @@ import {
 	EmptyHeader,
 	EmptyTitle,
 } from "@passui/react/empty";
-import { ItemGroup } from "@passui/react/item";
 import { Text } from "@passui/react/text";
 import {
 	ALL_NOTES_ID,
 	type Artifact,
 	isWithin,
 } from "@/features/notebooks/notebook";
-import { NotebookItem } from "@/features/notebooks/notebook-item";
+import { NotebookNoteRow } from "@/features/notebooks/notebook-note-row";
+import { type AgeGroup, ageGroup } from "@/lib/format-age";
+
+const SECTIONS: { id: AgeGroup; title: string }[] = [
+	{ id: "today", title: "Today" },
+	{ id: "week", title: "Previous 7 days" },
+	{ id: "older", title: "Older" },
+];
 
 type Props = {
 	artifacts: Artifact[];
@@ -20,46 +26,67 @@ type Props = {
 	className?: string;
 };
 
-/** The notes of one folder, and of the folders inside it: the middle pane of the design. */
+/** The notes of one folder, and of the folders inside it, newest first in date sections: the middle pane of the design. */
 export function NotebookNoteList({ artifacts, folderId, className }: Props) {
 	const byId = new Map(artifacts.map((artifact) => [artifact.id, artifact]));
-	const folder = byId.get(folderId);
-	const notes = artifacts.filter(
-		(artifact) =>
-			artifact.kind === "file" &&
-			(folderId === ALL_NOTES_ID || isWithin(byId, folderId, artifact.id)),
-	);
+	const now = Date.now();
+	const notes = artifacts
+		.filter(
+			(artifact) =>
+				artifact.kind === "file" &&
+				(folderId === ALL_NOTES_ID || isWithin(byId, folderId, artifact.id)),
+		)
+		.sort((a, b) => b.updatedAt - a.updatedAt);
 
 	return (
 		<section aria-label="Notes" className={className}>
 			<header className="grid px-4 py-2">
 				<Text as="h2" size="title3" weight="semibold">
-					{folder?.name ?? "Notes"}
+					{byId.get(folderId)?.name ?? "Notes"}
 				</Text>
 				<Text as="p" size="footnote" tone="secondary">
 					{notes.length === 1 ? "1 note" : `${notes.length} notes`}
 				</Text>
 			</header>
-			{notes.length === 0 ? (
+
+			{notes.length === 0 && (
 				<Empty>
 					<EmptyHeader>
 						<EmptyTitle>Nothing here yet</EmptyTitle>
 						<EmptyDescription>Notes you add show up here.</EmptyDescription>
 					</EmptyHeader>
 				</Empty>
-			) : (
-				<ItemGroup>
-					{notes.map((note) => (
-						<NotebookItem
-							key={note.id}
-							artifact={note}
-							description={
-								note.parentId ? byId.get(note.parentId)?.name : undefined
-							}
-						/>
-					))}
-				</ItemGroup>
 			)}
+
+			{SECTIONS.map(({ id, title }) => {
+				const inSection = notes.filter(
+					(note) => ageGroup(note.updatedAt, now) === id,
+				);
+				if (inSection.length === 0) return null;
+
+				return (
+					<section key={id} className="grid gap-0.5 px-1 pb-3">
+						<Text
+							as="h3"
+							size="footnote"
+							tone="secondary"
+							weight="medium"
+							className="px-3 py-1"
+						>
+							{title}
+						</Text>
+						{inSection.map((note) => (
+							<NotebookNoteRow
+								key={note.id}
+								note={note}
+								where={
+									note.parentId ? byId.get(note.parentId)?.name : undefined
+								}
+							/>
+						))}
+					</section>
+				);
+			})}
 		</section>
 	);
 }

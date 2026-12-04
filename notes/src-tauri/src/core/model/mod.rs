@@ -1,3 +1,3 @@
 mod artifact;
 
-pub use artifact::{Artifact, Kind};
+pub use artifact::{now, Artifact, Kind};

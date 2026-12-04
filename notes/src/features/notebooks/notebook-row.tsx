@@ -4,11 +4,13 @@ import { FolderIcon } from "@passui/icons/folder";
 import { NoteIcon } from "@passui/icons/note";
 import { Input } from "@passui/react/input";
 import { SidebarMenuButton, SidebarMenuItem } from "@passui/react/sidebar";
+import { Text } from "@passui/react/text";
 import { ALL_NOTES_ID, type Artifact } from "@/features/notebooks/notebook";
 import type { useTreeDrag } from "@/features/notebooks/notebook-drag";
 import { NotebookRowActions } from "@/features/notebooks/notebook-row-actions";
 import type { Notebook } from "@/features/notebooks/notebook-state";
 import { INDENT } from "@/features/notebooks/notebook-styles";
+import { formatAge } from "@/lib/format-age";
 
 type Props = {
 	notebook: Notebook;
@@ -78,6 +80,18 @@ export function NotebookRow({
 									}
 								/>
 							</span>
+						}
+						badge={
+							!fixed && (
+								<Text
+									as="span"
+									size="caption"
+									tone="secondary"
+									className="group-hover/row:hidden max-md:group-hover/row:inline"
+								>
+									{formatAge(artifact.updatedAt, Date.now())}
+								</Text>
+							)
 						}
 					>
 						<span className="truncate">{name}</span>

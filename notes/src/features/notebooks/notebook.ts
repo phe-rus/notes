@@ -20,6 +20,8 @@ export const artifactSchema = z.object({
 	name: z.string(),
 	kind: artifactKindSchema,
 	parentId: z.string().nullable(),
+	/** Milliseconds since the Unix epoch. */
+	updatedAt: z.number(),
 });
 
 export const artifactsSchema = z.array(artifactSchema);

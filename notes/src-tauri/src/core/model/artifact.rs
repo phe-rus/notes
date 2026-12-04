@@ -14,6 +14,16 @@ pub struct Artifact {
     pub kind: Kind,
     #[serde(rename = "parentId")]
     pub parent_id: Option<String>,
+    /// When it last changed, in milliseconds since the Unix epoch.
+    #[serde(rename = "updatedAt")]
+    pub updated_at: u64,
+}
+
+/// The current time in milliseconds since the Unix epoch.
+pub fn now() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |elapsed| elapsed.as_millis() as u64)
 }
 
 impl Artifact {
@@ -30,6 +40,7 @@ impl Artifact {
             name: name.into(),
             kind: Kind::Folder,
             parent_id: None,
+            updated_at: now(),
         }
     }
 }

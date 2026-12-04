@@ -7,8 +7,20 @@ import type { Artifact } from "@/features/notebooks/notebook";
 const PROTECTED_ID = "all";
 
 let items: Artifact[] = [
-	{ id: "all", name: "All notes", kind: "folder", parentId: null },
-	{ id: "basics", name: "Basics", kind: "folder", parentId: null },
+	{
+		id: "all",
+		name: "All notes",
+		kind: "folder",
+		parentId: null,
+		updatedAt: Date.now(),
+	},
+	{
+		id: "basics",
+		name: "Basics",
+		kind: "folder",
+		parentId: null,
+		updatedAt: Date.now(),
+	},
 ];
 let next = 1;
 
@@ -49,6 +61,7 @@ export const browserCommands: Record<string, (args: Args) => unknown> = {
 			name: clean(name),
 			kind: kind === "folder" ? "folder" : "file",
 			parentId: parent,
+			updatedAt: Date.now(),
 		};
 		items = [...items, artifact];
 		return artifact;
@@ -57,6 +70,7 @@ export const browserCommands: Record<string, (args: Args) => unknown> = {
 		guard(id);
 		const artifact = find(id);
 		artifact.name = clean(name);
+		artifact.updatedAt = Date.now();
 		return artifact;
 	},
 	delete_artifact({ id }) {
@@ -76,7 +90,7 @@ export const browserCommands: Record<string, (args: Args) => unknown> = {
 			throw new Error("An artifact cannot be moved into itself");
 		}
 		const rest = items.filter((item) => item.id !== artifact.id);
-		const moved = { ...artifact, parentId: parent };
+		const moved = { ...artifact, parentId: parent, updatedAt: Date.now() };
 		const index = before
 			? rest.findIndex((item) => item.id === before.id)
 			: rest.length;

@@ -1,4 +1,4 @@
-use crate::core::model::{Artifact, Kind};
+use crate::core::model::{now, Artifact, Kind};
 use crate::error::Error;
 
 const ALL_NOTES: &str = "all";
@@ -37,6 +37,7 @@ impl Artifacts {
             name,
             kind,
             parent_id,
+            updated_at: now(),
         };
         self.next += 1;
         self.items.push(artifact.clone());
@@ -53,6 +54,7 @@ impl Artifacts {
             .find(|artifact| artifact.id == id)
             .ok_or(Error::NotFound)?;
         artifact.name = name;
+        artifact.updated_at = now();
 
         Ok(artifact.clone())
     }
@@ -112,6 +114,7 @@ impl Artifacts {
             .ok_or(Error::NotFound)?;
         let mut artifact = self.items.remove(from);
         artifact.parent_id = parent_id;
+        artifact.updated_at = now();
         let to = match &before_id {
             Some(before_id) => self
                 .items

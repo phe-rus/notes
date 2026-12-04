@@ -23,8 +23,8 @@ const secs:Sec[]=[
  S("Website · Marketing pages","SiteHome SiteNotes SiteSecurity SitePublish SitePlatforms"),
  S("Website · Marketing (1706 browser, mobile)","SiteHomeWide SiteHomeMobile"),
  S("Website · Public books (1440 browser)","SiteDiscover SiteBook SiteAuthor SiteReader"),
- S("Website · Public books (1706 browser)","SiteDiscoverWide SiteBookWide SiteAuthorWide SiteReaderWide"),
- S("Website · Public books (tablet browser)","SiteDiscoverTablet SiteBookTablet SiteAuthorTablet SiteReaderTablet"),
+ S("Website · Public books (1706 browser)","SiteDiscoverWide SiteBookWide SiteAuthorWide SiteReaderWide SiteReaderFlipWide"),
+ S("Website · Public books (tablet browser)","SiteDiscoverTablet SiteBookTablet SiteAuthorTablet SiteReaderTablet SiteReaderFlipTablet"),
  S("Website · Public books (mobile)","SiteDiscoverMobile SiteBookMobile"),
 ];
 const all=secs.flatMap(s=>s.files.map(f=>f+".dc.html"));

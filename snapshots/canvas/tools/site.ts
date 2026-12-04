@@ -269,18 +269,36 @@ function authorPage(W = 1440): string {
   return page(W, 1424, `Website · Books · Author${W < 1100 ? " (tablet)" : ""}`, body);
 }
 
-function readerPage(W = 1440): string {
-  // Same reader as the in-app book spread: a desk, round icon buttons, a page (or two), a progress bar.
+function readerPage(W = 1440, flip = false): string {
+  // The screen is the page: full-bleed paper, controls float on top, no desk and no card.
   const spread = W >= 1100;
-  const SW = spread ? Math.min(1400, W - 80) : W - 48;
-  const PH = spread ? 760 : 880;
+  const H = spread ? 960 : 1060;
   const sf = "font-family:'Newsreader','New York','Iowan Old Style',Georgia,serif";
-  const rb = (d: string) => `<span style="width:44px;height:44px;flex-shrink:0;border-radius:50%;display:grid;place-items:center;background:rgba(253,252,249,.92);color:#1C1C1E;box-shadow:0 0 0 .5px rgba(40,30,0,.14),0 2px 8px rgba(40,30,0,.08)">${svg(d, 20)}</span>`;
-  const p = (t: string) => `<p style="${sf};margin:0 0 19px;font-size:21px;line-height:33px;color:#24221F">${t}</p>`;
-  const left = `<div style="flex:1;min-width:0;height:100%;box-sizing:border-box;padding:56px ${spread ? 52 : 64}px 40px;display:flex;flex-direction:column;background:${spread ? "linear-gradient(90deg,#FFFDF8 88%,#F1ECDD)" : "#FFFDF8"};overflow:hidden"><div style="${sf};font-size:13px;letter-spacing:.5px;color:#8A8372;margin-bottom:22px">THE SALT ROAD</div><h2 style="${sf};margin:0 0 22px;font-size:33px;line-height:39px;font-weight:500">Chapter 3<br>The caravan left before the heat</h2>${p("The dunes were still the colour of ash and the camels walked as if they were asleep. Imara counted the water skins twice, then a third time, because counting was the only part of the journey she could control.")}${p("By noon the road had become a rumour. Somewhere ahead was the well at Teru, and behind them, everything they had agreed not to talk about.")}${p("Hamid rode at the back, as he always did, watching the line of the caravan the way a shepherd watches weather.")}${spread ? "" : p("“We will not reach it tonight,” he said, when she dropped back beside him.") + p("“We will reach it tomorrow,” she said. “That is not the same thing, and it is better.”")}<div style="margin-top:auto;text-align:center;${sf};font-size:13px;color:#8A8372">24</div></div>`;
-  const right = spread ? `<div style="width:1px;background:#DDD6C6"></div><div style="flex:1;min-width:0;height:100%;box-sizing:border-box;padding:56px 52px 40px;display:flex;flex-direction:column;background:linear-gradient(270deg,#FFFDF8 88%,#F1ECDD);overflow:hidden"><div style="${sf};font-size:13px;letter-spacing:.5px;color:#8A8372;margin-bottom:22px;text-align:right">CHAPTER 3</div>${p("“We will not reach it tonight,” he said, when she dropped back beside him.")}${p("“We will reach it tomorrow,” she said. “That is not the same thing, and it is better.”")}${p("He laughed, the first time in three days, and the sound carried further than either of them expected across the flat grey sand.")}<div style="margin-top:auto;text-align:center;${sf};font-size:13px;color:#8A8372">25</div></div>` : "";
-  const body = `<div style="position:absolute;inset:0;background:#E9E3D3"></div><div style="position:absolute;left:0;right:0;top:0;bottom:0;display:flex;flex-direction:column;align-items:center;padding:24px 40px 0;box-sizing:border-box"><div style="width:${SW}px;height:52px;display:flex;align-items:center;justify-content:space-between"><div style="display:flex;align-items:center;gap:8px">${rb(I.back)}<span style="font-size:15px;color:#6B6458">The Salt Road · Chapter 3</span></div><div style="display:flex;gap:8px">${rb(I.list)}${rb(I.search)}${rb(I.aa)}</div></div><div style="margin-top:12px;width:${SW}px;height:${PH}px;display:flex;border-radius:16px;corner-shape:squircle;overflow:hidden;box-shadow:0 0 0 1px #E3DCCB,0 18px 48px rgba(40,30,0,.14)">${left}${right}</div><div style="width:${SW}px;margin-top:22px;display:flex;align-items:center;gap:14px;font-size:13px;color:#6B6458"><span>24${spread ? "–25" : ""}</span><span style="flex:1;height:4px;border-radius:2px;background:#D9D2BF;overflow:hidden"><i style="display:block;width:31%;height:100%;background:${PINK}"></i></span><span>31% · 1 h 12 m left</span></div></div>`;
-  return page(W, spread ? 960 : 1060, `Website · Books · Chapter reader${W < 1100 ? " (tablet)" : ""}`, body);
+  const rb = (d: string) => `<span style="width:44px;height:44px;flex-shrink:0;border-radius:50%;display:grid;place-items:center;background:rgba(253,252,249,.9);color:#1C1C1E;box-shadow:0 0 0 .5px rgba(40,30,0,.14),0 2px 8px rgba(40,30,0,.08)">${svg(d, 20)}</span>`;
+  const p = (t: string) => `<p style="${sf};margin:0 0 20px;font-size:22px;line-height:35px;color:#24221F">${t}</p>`;
+  const pad = spread ? "112px 96px 96px" : "120px 80px 100px";
+  const col = (inner: string, num: string, head: string, right = false) => `<div style="max-width:560px;margin:0 auto;width:100%;height:100%;display:flex;flex-direction:column"><div style="${sf};font-size:13px;letter-spacing:.5px;color:#8A8372;margin-bottom:26px;${right ? "text-align:right" : ""}">${head}</div>${inner}<div style="margin-top:auto;text-align:center;${sf};font-size:13px;color:#8A8372">${num}</div></div>`;
+  const half = (inner: string, side: "L" | "R") => `<div style="flex:1;min-width:0;height:100%;box-sizing:border-box;padding:${pad};position:relative;overflow:hidden;background:${spread ? (side === "L" ? "linear-gradient(90deg,#FFFDF8 90%,#F3EEDF)" : "linear-gradient(270deg,#FFFDF8 90%,#F3EEDF)") : "#FFFDF8"}">${inner}</div>`;
+  const title = `<h2 style="${sf};margin:0 0 26px;font-size:36px;line-height:42px;font-weight:500">Chapter 3<br>The caravan left before the heat</h2>`;
+  const t1 = p("The dunes were still the colour of ash and the camels walked as if they were asleep. Imara counted the water skins twice, then a third time, because counting was the only part of the journey she could control.") + p("By noon the road had become a rumour. Somewhere ahead was the well at Teru, and behind them, everything they had agreed not to talk about.") + p("Hamid rode at the back, as he always did, watching the line of the caravan the way a shepherd watches weather.");
+  const t2 = p("“We will not reach it tonight,” he said, when she dropped back beside him.") + p("“We will reach it tomorrow,” she said. “That is not the same thing, and it is better.”") + p("He laughed, the first time in three days, and the sound carried further than either of them expected across the flat grey sand.");
+  const t3 = p("The well at Teru was a dark coin in the plain, ringed by the bones of other caravans.") + p("Imara counted the skins one last time. Twelve full, two soft, one she did not trust.");
+  const leftPage = half(col(title + t1, "24", "THE SALT ROAD"), "L");
+  const rightPage = half(col(t2, "25", "CHAPTER 3", true), "R");
+  const single = half(col(title + t1 + p("“We will not reach it tonight,” he said, when she dropped back beside him.") + p("“We will reach it tomorrow,” she said. “That is not the same thing, and it is better."), "24", "THE SALT ROAD"), "L");
+  let pages: string;
+  if (!spread) {
+    pages = flip
+      ? `<div style="position:absolute;inset:0;display:flex">${half(col(t3, "25", "CHAPTER 3"), "L")}</div><div style="position:absolute;left:0;top:0;width:100%;height:100%;perspective:3200px;perspective-origin:0 50%"><div style="width:100%;height:100%;transform-origin:0 50%;transform:rotateY(-24deg);position:relative;box-shadow:0 0 60px rgba(40,30,0,.3)">${single}<div style="position:absolute;inset:0;background:linear-gradient(90deg,rgba(40,30,0,0),rgba(40,30,0,.14))"></div></div></div>`
+      : `<div style="position:absolute;inset:0;display:flex">${single}</div>`;
+  } else if (flip) {
+    pages = `<div style="position:absolute;inset:0;display:flex"><div style="width:50%;height:100%;flex-shrink:0;display:flex">${leftPage}</div><div style="width:50%;height:100%;flex-shrink:0;position:relative">${half(col(t3, "27", "CHAPTER 3", true), "R").replace("flex:1;", "width:100%;")}<div style="position:absolute;left:55%;top:0;width:35%;height:100%;background:linear-gradient(90deg,rgba(40,30,0,.28),rgba(40,30,0,0))"></div></div></div><div style="position:absolute;left:50%;top:0;width:50%;height:100%;perspective:3000px;perspective-origin:0 50%"><div style="width:100%;height:100%;transform-origin:0 50%;transform:rotateY(-52deg);position:relative;box-shadow:-6px 0 40px rgba(40,30,0,.25)">${rightPage.replace("flex:1;", "width:100%;")}<div style="position:absolute;inset:0;background:linear-gradient(90deg,rgba(40,30,0,.02),rgba(40,30,0,.2))"></div></div></div>`;
+  } else {
+    pages = `<div style="position:absolute;inset:0;display:flex">${leftPage}<div style="width:1px;background:#E3DCCB"></div>${rightPage}</div>`;
+  }
+  const chrome = `<div style="position:absolute;left:24px;right:24px;top:24px;height:52px;display:flex;align-items:center;justify-content:space-between"><div style="display:flex;align-items:center;gap:8px">${rb(I.back)}<span style="font-size:15px;color:#6B6458">The Salt Road · Chapter 3</span></div><div style="display:flex;gap:8px">${rb(I.list)}${rb(I.search)}${rb(I.aa)}</div></div><div style="position:absolute;left:40px;right:40px;bottom:26px;display:flex;align-items:center;gap:14px;font-size:13px;color:#6B6458"><span>${spread ? "24–25" : "24"}</span><span style="flex:1;height:3px;border-radius:2px;background:#E6DFCD;overflow:hidden"><i style="display:block;width:31%;height:100%;background:${PINK}"></i></span><span>31% · 1 h 12 m left</span></div>`;
+  const name = flip ? (spread ? "Chapter reader · turning a page" : "Chapter reader · turning a page (tablet)") : `Chapter reader${W < 1100 ? " (tablet)" : ""}`;
+  return page(W, H, `Website · Books · ${name}`, `<div style="position:absolute;inset:0;background:#FFFDF8"></div>${pages}${chrome}`);
 }
 const circ2 = "width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:rgba(253,252,249,.92);box-shadow:0 0 0 .5px rgba(40,30,0,.14),0 2px 8px rgba(40,30,0,.08)";
 
@@ -305,7 +323,7 @@ const files: Record<string, string> = {
   SiteHome: landing(), SiteHomeMobile: landingMobile(), SiteDiscover: discover(), SiteBook: bookPage(), SiteAuthor: authorPage(), SiteReader: readerPage(),
   SiteDiscoverMobile: discoverMobile(), SiteBookMobile: bookMobile(),
   SiteHomeWide: landing(1706), SiteNotes: notesPage(), SiteSecurity: securityPage(), SitePublish: publishPage(), SitePlatforms: platformsPage(), SiteDiscoverWide: discover(1706), SiteBookWide: bookPage(1706), SiteAuthorWide: authorPage(1706), SiteReaderWide: readerPage(1706),
-  SiteDiscoverTablet: discover(834), SiteBookTablet: bookPage(834), SiteAuthorTablet: authorPage(834), SiteReaderTablet: readerPage(834),
+  SiteDiscoverTablet: discover(834), SiteBookTablet: bookPage(834), SiteAuthorTablet: authorPage(834), SiteReaderTablet: readerPage(834), SiteReaderFlipWide: readerPage(1706, true), SiteReaderFlipTablet: readerPage(834, true),
 };
 for (const [n, h] of Object.entries(files)) {
   writeFileSync(`${OUT}/${n}.dc.html`, h);

@@ -792,6 +792,20 @@
       "w": 1440,
       "h": 1688,
       "title": "Website · Marketing · Platforms"
+    },
+    "SiteReaderFlipWide.dc.html": {
+      "x": 7224,
+      "y": 28380,
+      "w": 1706,
+      "h": 960,
+      "title": "Website · Books · Chapter reader · turning a page"
+    },
+    "SiteReaderFlipTablet.dc.html": {
+      "x": 3736,
+      "y": 32206,
+      "w": 834,
+      "h": 1060,
+      "title": "Website · Books · Chapter reader · turning a page (tablet)"
     }
   },
   "createdOnFiles": {
@@ -1130,10 +1144,12 @@
     "SiteBookWide.dc.html",
     "SiteAuthorWide.dc.html",
     "SiteReaderWide.dc.html",
+    "SiteReaderFlipWide.dc.html",
     "SiteDiscoverTablet.dc.html",
     "SiteBookTablet.dc.html",
     "SiteAuthorTablet.dc.html",
     "SiteReaderTablet.dc.html",
+    "SiteReaderFlipTablet.dc.html",
     "SiteDiscoverMobile.dc.html",
     "SiteBookMobile.dc.html"
   ],

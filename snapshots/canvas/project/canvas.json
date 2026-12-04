@@ -858,21 +858,21 @@
     },
     "LogoExplore.dc.html": {
       "x": 7224,
-      "y": 30977,
+      "y": 32667,
       "w": 1706,
       "h": 1290,
       "title": "Brand · Logo directions"
     },
     "LogoSystem.dc.html": {
       "x": 0,
-      "y": 34067,
+      "y": 35757,
       "w": 1706,
       "h": 1000,
       "title": "Brand · Logo system"
     },
     "LogoConstruction.dc.html": {
       "x": 1806,
-      "y": 34067,
+      "y": 35757,
       "w": 1706,
       "h": 900,
       "title": "Brand · Construction and app icons"
@@ -907,52 +907,59 @@
     },
     "BrandMark.dc.html": {
       "x": 0,
-      "y": 32557,
+      "y": 34247,
       "w": 1706,
       "h": 1270,
       "title": "Brand · The mark"
     },
     "BrandFavicon.dc.html": {
       "x": 1806,
-      "y": 32557,
+      "y": 34247,
       "w": 1706,
       "h": 1230,
       "title": "Brand · Favicon and web assets"
     },
     "BrandColourType.dc.html": {
       "x": 3612,
-      "y": 32557,
+      "y": 34247,
       "w": 1706,
       "h": 1230,
       "title": "Brand · Colour and type"
     },
     "BrandGoogleStyle.dc.html": {
       "x": 5418,
-      "y": 30977,
+      "y": 32667,
       "w": 1706,
       "h": 1230,
       "title": "Brand · Google-style direction"
     },
     "BrandAllLogos.dc.html": {
       "x": 3612,
-      "y": 30977,
+      "y": 32667,
       "w": 1706,
       "h": 1070,
       "title": "Brand · All logos side by side"
     },
     "BrandBare.dc.html": {
       "x": 1806,
-      "y": 30977,
+      "y": 32667,
       "w": 1706,
       "h": 1340,
       "title": "Brand · The mark with no container"
     },
     "BrandPad.dc.html": {
       "x": 0,
-      "y": 30977,
+      "y": 32667,
       "w": 1706,
       "h": 1040,
       "title": "Brand · The notepad direction"
+    },
+    "BrandLogo.dc.html": {
+      "x": 0,
+      "y": 30977,
+      "w": 1706,
+      "h": 1450,
+      "title": "Brand · The logo"
     }
   },
   "createdOnFiles": {
@@ -991,7 +998,8 @@
     "sec23",
     "sec24",
     "sec25",
-    "sec26"
+    "sec26",
+    "sec27"
   ],
   "notes": {
     "t1": {
@@ -1197,7 +1205,7 @@
     "sec24": {
       "kind": "title1",
       "maxW": 1100,
-      "text": "Brand · Every logo direction",
+      "text": "Brand · The logo",
       "w": 240,
       "x": 0,
       "y": 30867
@@ -1205,18 +1213,26 @@
     "sec25": {
       "kind": "title1",
       "maxW": 1100,
+      "text": "Brand · Every logo direction",
+      "w": 240,
+      "x": 0,
+      "y": 32557
+    },
+    "sec26": {
+      "kind": "title1",
+      "maxW": 1100,
       "text": "Brand · The N that turns (identity, favicon, colour)",
       "w": 240,
       "x": 0,
-      "y": 32447
+      "y": 34137
     },
-    "sec26": {
+    "sec27": {
       "kind": "title1",
       "maxW": 1100,
       "text": "Brand · Turning page (the mark in the app today)",
       "w": 240,
       "x": 0,
-      "y": 33957
+      "y": 35647
     }
   },
   "order": [
@@ -1346,6 +1362,7 @@
     "SiteReaderFlipLateTablet.dc.html",
     "SiteDiscoverMobile.dc.html",
     "SiteBookMobile.dc.html",
+    "BrandLogo.dc.html",
     "BrandPad.dc.html",
     "BrandBare.dc.html",
     "BrandAllLogos.dc.html",

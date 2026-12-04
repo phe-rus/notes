@@ -10,7 +10,7 @@ type Cfg = { src: string; out: string; surface: string; rh: number; scale: numbe
 const CFGS: Cfg[] = [
   { src: "Tablet", out: "Tablet", surface: "Medium · iPad landscape", rh: 48, scale: 1, ox: 0, mmb: 16 },
   { src: "Main", out: "Desktop", surface: "Large · Desktop app", rh: 58, scale: 1.12, ox: 60, mmb: 16 },
-  { src: "Android", out: "Android", surface: "Medium · Android tablet", rh: 50, scale: 1, ox: 24, mmb: 88 },
+  { src: "Android", out: "Android", surface: "Medium · Android tablet", rh: 50, scale: 1, ox: 24, mmb: 16 },
   { src: "Portrait", out: "Portrait", surface: "Medium · iPad portrait", rh: 60, scale: 1.2, ox: 60, mmb: 16, portrait: true },
 ];
 let cfg: Cfg = CFGS[0];
@@ -153,6 +153,8 @@ function out(file: string, title: string, main: string, src: string) {
   if (m0 < 0 || m1 < m0) throw new Error(`main pane not found in ${src}.dc.html`);
   let s = (base.slice(0, m0) + main + base.slice(m1)).replace(/<title>[^<]*<\/title>/, `<title>${title}</title>`);
   // Main.dc.html stages an open row menu after </main>; drop it (keep the root's closing div).
+  // Android's editor board stages a floating "New note" button; these note-type screens have their own primary actions.
+  s = s.replace(/<button aria-label="New note" style="position: absolute[^\n]*<\/button>\n?/, "");
   const mi = s.indexOf("<!-- Row menu");
   if (mi >= 0) s = s.slice(0, mi) + "</div>\n" + s.slice(s.indexOf("</x-dc>"));
   writeFileSync(`${DIR}/${file}`, s);

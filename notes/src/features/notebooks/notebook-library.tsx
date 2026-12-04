@@ -7,6 +7,7 @@ import { SearchIcon } from "@passui/icons/search";
 import { SettingsIcon } from "@passui/icons/settings";
 import { SidebarIcon } from "@passui/icons/sidebar";
 import { TrashIcon } from "@passui/icons/trash";
+import { Avatar, AvatarFallback } from "@passui/react/avatar";
 import { buttonVariants } from "@passui/react/button";
 import { cn } from "@passui/react/cn";
 import { Kbd, KbdGroup } from "@passui/react/kbd";
@@ -161,23 +162,37 @@ export function NotebookLibrary({ notebook, tab, onHide }: Props) {
 
 				<footer
 					className={cn(
-						"flex items-center justify-between px-2 pt-3",
+						"flex items-center gap-2 border-t border-separator px-1 pt-2",
 						tab !== "settings" && "max-md:hidden",
 					)}
 				>
-					<span className="flex items-center gap-1.5 text-label-tertiary">
-						<LockIcon className="size-3.5" aria-hidden />
-						<Text as="span" size="caption" tone="secondary">
-							Private · encrypted
-						</Text>
-					</span>
+					<Link
+						to="/settings/$section"
+						params={{ section: "general" }}
+						className="flex min-w-0 grow items-center gap-2 rounded-xl p-1 text-start hover:bg-fill/70"
+					>
+						<Avatar className="size-8">
+							<AvatarFallback>N</AvatarFallback>
+						</Avatar>
+						<span className="grid min-w-0">
+							<Text as="span" size="footnote" weight="semibold" truncate>
+								My notebook
+							</Text>
+							<span className="flex items-center gap-1 text-label-tertiary">
+								<LockIcon className="size-3" aria-hidden />
+								<Text as="span" size="caption" tone="secondary" truncate>
+									Private · encrypted
+								</Text>
+							</span>
+						</span>
+					</Link>
 					<Link
 						to="/settings/$section"
 						params={{ section: "general" }}
 						aria-label="Settings"
 						className={buttonVariants({ variant: "ghost", size: "icon-sm" })}
 					>
-						<SettingsIcon />
+						<SettingsIcon className="size-4" />
 					</Link>
 				</footer>
 			</Sidebar>

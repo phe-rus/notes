@@ -210,16 +210,14 @@ export function NotebookLibrary({ notebook, tab, onHide }: Props) {
 /** A keyboard shortcut shown at the end of an action, in the platform's own symbols. */
 function Shortcut({ keys }: { keys: string[] }) {
 	return (
-		<KbdGroup>
+		<KbdGroup className="gap-0.5">
 			{keys.map((key, index) => (
 				<Kbd
 					key={key}
-					// The modifier takes Badge's default tone and the letter its warning tone.
+					// Bare keys, no cap: the modifier in the accent colour, the letter in warning.
 					className={cn(
-						"h-4! min-w-4! px-1!",
-						index === 0
-							? "bg-accent! text-on-accent!"
-							: "bg-warning/15! text-warning!",
+						"h-4! min-w-0! bg-transparent! px-0! shadow-none!",
+						index === 0 ? "text-accent-text!" : "text-warning!",
 					)}
 				>
 					{key}

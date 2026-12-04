@@ -608,21 +608,21 @@
       "x": 0,
       "y": 23948,
       "w": 1440,
-      "h": 1896,
+      "h": 1573,
       "title": "Website · Books · Discover"
     },
     "SiteBook.dc.html": {
       "x": 1540,
       "y": 23948,
       "w": 1440,
-      "h": 2296,
+      "h": 1452,
       "title": "Website · Books · Book page"
     },
     "SiteAuthor.dc.html": {
       "x": 3080,
       "y": 23948,
       "w": 1440,
-      "h": 1445,
+      "h": 1424,
       "title": "Website · Books · Author"
     },
     "SiteReader.dc.html": {
@@ -634,16 +634,16 @@
     },
     "SiteDiscoverMobile.dc.html": {
       "x": 0,
-      "y": 26484,
+      "y": 25761,
       "w": 393,
-      "h": 1461,
+      "h": 1029,
       "title": "Website · Books · Discover (mobile)"
     },
     "SiteBookMobile.dc.html": {
       "x": 493,
-      "y": 26484,
+      "y": 25761,
       "w": 393,
-      "h": 1773,
+      "h": 1172,
       "title": "Website · Books · Book page (mobile)"
     }
   },
@@ -845,7 +845,7 @@
       "text": "Website · Public books (mobile)",
       "w": 240,
       "x": 0,
-      "y": 26374
+      "y": 25651
     }
   },
   "order": [

@@ -1,10 +1,14 @@
-import { ChevronDownIcon } from "@passui/icons/chevron-down";
 import { ChevronRightIcon } from "@passui/icons/chevron-right";
 import { FolderIcon } from "@passui/icons/folder";
 import { NoteIcon } from "@passui/icons/note";
 import { cn } from "@passui/react/cn";
-import { SidebarMenuButton, SidebarMenuItem } from "@passui/react/sidebar";
+import {
+	SidebarMenu,
+	SidebarMenuButton,
+	SidebarMenuItem,
+} from "@passui/react/sidebar";
 import { Text } from "@passui/react/text";
+import type { ReactNode } from "react";
 import { ALL_NOTES_ID, type Artifact } from "@/features/notebooks/notebook";
 import type { useTreeDrag } from "@/features/notebooks/notebook-drag";
 import { NotebookRowActions } from "@/features/notebooks/notebook-row-actions";
@@ -19,6 +23,8 @@ type Props = {
 	isOpen: boolean;
 	drag: ReturnType<ReturnType<typeof useTreeDrag>>;
 	onToggle: (id: string, to?: boolean) => void;
+	/** The rows inside a folder, shown while it is open. */
+	children?: ReactNode;
 };
 
 /** One line of the tree: a folder or note with its rename box and actions. */
@@ -29,6 +35,7 @@ export function NotebookRow({
 	isOpen,
 	drag,
 	onToggle,
+	children,
 }: Props) {
 	const { id, name, kind } = artifact;
 	const fixed = id === ALL_NOTES_ID;
@@ -37,87 +44,121 @@ export function NotebookRow({
 		? notebook.folderId === id || (fixed && notebook.atFront)
 		: notebook.selectedId === id;
 	const Icon = isFolder ? FolderIcon : NoteIcon;
-	const Chevron = isOpen ? ChevronDownIcon : ChevronRightIcon;
 	// The folder icon gives its place to the chevron while the row is hovered.
 	const icon = (
-		<span className="relative grid size-4 shrink-0 place-items-center">
+		<span
+			data-chevron
+			className="relative grid size-4 shrink-0 place-items-center"
+		>
 			<Icon
 				className={cn(
-					"size-4",
+					"size-4 transition-opacity duration-(--duration-instant)",
 					isFolder && "fill-accent text-accent group-hover/row:opacity-0",
 				)}
 			/>
 			{isFolder && (
-				<Chevron className="absolute size-4 text-label-tertiary opacity-0 group-hover/row:opacity-100" />
+				<ChevronRightIcon
+					className={cn(
+						"absolute size-4 text-label-tertiary opacity-0 transition-[opacity,rotate] duration-(--duration-fast) ease-standard group-hover/row:opacity-100 motion-reduce:transition-none",
+						isOpen && "rotate-90",
+					)}
+				/>
 			)}
 		</span>
 	);
 
 	return (
-		<SidebarMenuItem
-			{...drag.target}
-			className="group/row relative rounded-lg data-[zone=before]:shadow-[0_-2px_0_0_var(--color-accent)] data-[zone=after]:shadow-[0_2px_0_0_var(--color-accent)] data-[zone=inside]:ring-2 data-[zone=inside]:ring-accent/60"
-		>
-			<div style={{ paddingInlineStart: depth * INDENT }}>
-				{notebook.editingId === id ? (
-					<span className="flex min-h-7 items-center gap-2 rounded-lg bg-fill px-2">
-						{icon}
-						<input
-							{...notebook.nameInput(artifact)}
-							className="min-w-0 grow bg-transparent text-footnote text-label outline-none"
-						/>
-					</span>
-				) : (
-					<SidebarMenuButton
-						className="text-start"
-						size="sm"
-						isActive={isCurrent}
-						render={
-							<button
-								type="button"
-								{...drag.source}
-								aria-expanded={isFolder ? isOpen : undefined}
-								onClick={() => {
-									if (isFolder) onToggle(id, fixed ? undefined : true);
-									if (isFolder) notebook.openFolder(id);
-									else notebook.select(id);
-								}}
-								onDoubleClick={() => !fixed && notebook.startEditing(id)}
-								onKeyDown={(event) => {
-									if (fixed) return;
-									if (event.key === "F2") notebook.startEditing(id);
-									if (event.key === "Delete") notebook.askDelete(artifact);
-								}}
+		<SidebarMenuItem>
+			<div
+				{...drag.target}
+				className="group/row relative rounded-lg data-[zone=before]:shadow-[0_-2px_0_0_var(--color-accent)] data-[zone=after]:shadow-[0_2px_0_0_var(--color-accent)] data-[zone=inside]:ring-2 data-[zone=inside]:ring-accent/60"
+			>
+				<div style={{ paddingInlineStart: depth * INDENT }}>
+					{notebook.editingId === id ? (
+						<span className="flex min-h-7 items-center gap-2 rounded-lg bg-fill px-2">
+							{icon}
+							<input
+								{...notebook.nameInput(artifact)}
+								className="min-w-0 grow bg-transparent text-footnote text-label outline-none"
 							/>
-						}
-						icon={icon}
-						badge={
-							!fixed && (
-								<Text
-									as="span"
-									size="caption2"
-									tone="secondary"
-									className="shrink-0 whitespace-nowrap group-hover/row:hidden max-md:group-hover/row:inline"
-								>
-									{formatAge(artifact.updatedAt, Date.now())}
-								</Text>
-							)
-						}
-					>
-						<span className="truncate">{name}</span>
-					</SidebarMenuButton>
+						</span>
+					) : (
+						<SidebarMenuButton
+							className="text-start"
+							size="sm"
+							isActive={isCurrent}
+							render={
+								<button
+									type="button"
+									{...drag.source}
+									aria-expanded={isFolder ? isOpen : undefined}
+									onClick={(event) => {
+										// The chevron only toggles the folder, without opening its page.
+										if (
+											isFolder &&
+											(event.target as Element).closest("[data-chevron]")
+										) {
+											onToggle(id);
+											return;
+										}
+										// An open folder that is already showing closes; otherwise it opens.
+										if (isFolder) onToggle(id, !(isOpen && isCurrent));
+										if (isFolder) notebook.openFolder(id);
+										else notebook.select(id);
+									}}
+									onDoubleClick={() => !fixed && notebook.startEditing(id)}
+									onKeyDown={(event) => {
+										if (fixed) return;
+										if (event.key === "F2") notebook.startEditing(id);
+										if (event.key === "Delete") notebook.askDelete(artifact);
+									}}
+								/>
+							}
+							icon={icon}
+							badge={
+								!fixed && (
+									<Text
+										as="span"
+										size="caption2"
+										tone="secondary"
+										className="shrink-0 whitespace-nowrap group-hover/row:hidden max-md:group-hover/row:inline"
+									>
+										{formatAge(artifact.updatedAt, Date.now())}
+									</Text>
+								)
+							}
+						>
+							<span className="truncate">{name}</span>
+						</SidebarMenuButton>
+					)}
+				</div>
+
+				{notebook.editingId !== id && (
+					<NotebookRowActions
+						notebook={notebook}
+						artifact={artifact}
+						onAdd={() => {
+							onToggle(id, true);
+							void notebook.create(fixed ? null : id);
+						}}
+					/>
 				)}
 			</div>
 
-			{notebook.editingId !== id && (
-				<NotebookRowActions
-					notebook={notebook}
-					artifact={artifact}
-					onAdd={() => {
-						onToggle(id, true);
-						void notebook.create(fixed ? null : id);
-					}}
-				/>
+			{children && (
+				<div
+					inert={!isOpen}
+					className={cn(
+						"grid transition-[grid-template-rows,opacity] duration-(--duration-fast) ease-standard motion-reduce:transition-none",
+						isOpen
+							? "grid-rows-[1fr] opacity-100"
+							: "grid-rows-[0fr] opacity-0",
+					)}
+				>
+					<div className="min-h-0 overflow-hidden">
+						<SidebarMenu>{children}</SidebarMenu>
+					</div>
+				</div>
 			)}
 		</SidebarMenuItem>
 	);

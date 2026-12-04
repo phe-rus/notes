@@ -1,9 +1,8 @@
 import { SidebarGroup, SidebarMenu } from "@passui/react/sidebar";
 import { Text } from "@passui/react/text";
 import { useState } from "react";
-import { ALL_NOTES_ID, type Artifact } from "@/features/notebooks/notebook";
+import { NotebookBranch } from "@/features/notebooks/notebook-branch";
 import { useTreeDrag } from "@/features/notebooks/notebook-drag";
-import { NotebookRow } from "@/features/notebooks/notebook-row";
 import type { Notebook } from "@/features/notebooks/notebook-state";
 
 type Props = { notebook: Notebook; className?: string };
@@ -34,33 +33,15 @@ export function NotebookTree({ notebook, className }: Props) {
 				Notebook
 			</Text>
 			<SidebarMenu>
-				{visibleRows(notebook, open).map(({ artifact, depth }) => (
-					<NotebookRow
-						key={artifact.id}
-						notebook={notebook}
-						artifact={artifact}
-						depth={depth}
-						isOpen={open.has(artifact.id)}
-						drag={dragFor(artifact)}
-						onToggle={toggle}
-					/>
-				))}
+				<NotebookBranch
+					notebook={notebook}
+					parentId={null}
+					depth={0}
+					open={open}
+					dragFor={dragFor}
+					onToggle={toggle}
+				/>
 			</SidebarMenu>
 		</SidebarGroup>
 	);
-}
-
-/** Every row that is showing, in order, with how deep it sits. */
-function visibleRows(notebook: Notebook, open: ReadonlySet<string>) {
-	const rows: { artifact: Artifact; depth: number }[] = [];
-	const walk = (parentId: string | null, depth: number) => {
-		for (const artifact of notebook.childrenOf(parentId)) {
-			// "All notes" is the front page, not a place in the tree.
-			if (artifact.id === ALL_NOTES_ID) continue;
-			rows.push({ artifact, depth });
-			if (open.has(artifact.id)) walk(artifact.id, depth + 1);
-		}
-	};
-	walk(null, 0);
-	return rows;
 }

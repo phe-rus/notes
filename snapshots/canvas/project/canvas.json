@@ -589,6 +589,62 @@
       "w": 1040,
       "h": 960,
       "title": "Foldable · Folding tablet · Flex mode (listening)"
+    },
+    "SiteHome.dc.html": {
+      "x": 0,
+      "y": 19420,
+      "w": 1440,
+      "h": 4288,
+      "title": "Website · Marketing · Home"
+    },
+    "SiteHomeMobile.dc.html": {
+      "x": 1540,
+      "y": 19420,
+      "w": 393,
+      "h": 3495,
+      "title": "Website · Marketing · Home (mobile)"
+    },
+    "SiteDiscover.dc.html": {
+      "x": 0,
+      "y": 23948,
+      "w": 1440,
+      "h": 1896,
+      "title": "Website · Books · Discover"
+    },
+    "SiteBook.dc.html": {
+      "x": 1540,
+      "y": 23948,
+      "w": 1440,
+      "h": 2296,
+      "title": "Website · Books · Book page"
+    },
+    "SiteAuthor.dc.html": {
+      "x": 3080,
+      "y": 23948,
+      "w": 1440,
+      "h": 1445,
+      "title": "Website · Books · Author"
+    },
+    "SiteReader.dc.html": {
+      "x": 4620,
+      "y": 23948,
+      "w": 1440,
+      "h": 1400,
+      "title": "Website · Books · Chapter reader"
+    },
+    "SiteDiscoverMobile.dc.html": {
+      "x": 0,
+      "y": 26484,
+      "w": 393,
+      "h": 1461,
+      "title": "Website · Books · Discover (mobile)"
+    },
+    "SiteBookMobile.dc.html": {
+      "x": 493,
+      "y": 26484,
+      "w": 393,
+      "h": 1773,
+      "title": "Website · Books · Book page (mobile)"
     }
   },
   "createdOnFiles": {
@@ -617,7 +673,10 @@
     "sec13",
     "sec14",
     "sec15",
-    "sec16"
+    "sec16",
+    "sec17",
+    "sec18",
+    "sec19"
   ],
   "notes": {
     "t1": {
@@ -763,6 +822,30 @@
       "w": 240,
       "x": 0,
       "y": 18170
+    },
+    "sec17": {
+      "kind": "title1",
+      "maxW": 1100,
+      "text": "Website · Marketing (desktop + mobile)",
+      "w": 240,
+      "x": 0,
+      "y": 19310
+    },
+    "sec18": {
+      "kind": "title1",
+      "maxW": 1100,
+      "text": "Website · Public books (desktop)",
+      "w": 240,
+      "x": 0,
+      "y": 23838
+    },
+    "sec19": {
+      "kind": "title1",
+      "maxW": 1100,
+      "text": "Website · Public books (mobile)",
+      "w": 240,
+      "x": 0,
+      "y": 26374
     }
   },
   "order": [
@@ -849,7 +932,15 @@
     "Main.dc.html",
     "DesktopBudget.dc.html",
     "DesktopSheet.dc.html",
-    "DesktopPlan.dc.html"
+    "DesktopPlan.dc.html",
+    "SiteHome.dc.html",
+    "SiteHomeMobile.dc.html",
+    "SiteDiscover.dc.html",
+    "SiteBook.dc.html",
+    "SiteAuthor.dc.html",
+    "SiteReader.dc.html",
+    "SiteDiscoverMobile.dc.html",
+    "SiteBookMobile.dc.html"
   ],
   "pages": [],
   "title": "Notables design canvas"

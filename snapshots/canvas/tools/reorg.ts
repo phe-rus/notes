@@ -20,6 +20,9 @@ const secs:Sec[]=[
   S("Foldable · Folding tablet (cover, inner, flex mode)","FoldCover FoldInner FoldInnerBook FoldFlex"),
  S("Desktop · 1 Start & browse","DesktopLocked DesktopGallery DesktopList DesktopSearch DesktopSettings"),
  S("Desktop · 2 Write & note types","Main DesktopBudget DesktopSheet DesktopPlan"),
+ S("Website · Marketing (desktop + mobile)","SiteHome SiteHomeMobile"),
+ S("Website · Public books (desktop)","SiteDiscover SiteBook SiteAuthor SiteReader"),
+ S("Website · Public books (mobile)","SiteDiscoverMobile SiteBookMobile"),
 ];
 const all=secs.flatMap(s=>s.files.map(f=>f+".dc.html"));
 const miss=Object.keys(j.boards).filter(k=>!all.includes(k)),extra=all.filter(k=>!j.boards[k]);

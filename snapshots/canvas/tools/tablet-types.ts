@@ -146,6 +146,55 @@ ${sticky(230, 564, 180, "#F9D3DC", "Inspection · wk 4", "BLOCKER")}
   );
 }
 
+// ───────────────────────── Spreadsheet ─────────────────────────
+function sheetMain() {
+  const G = "#248A3D", GT = "#E6F1E8";
+  const cols = ["A", "B", "C", "D", "E", "F"];
+  const data: string[][] = [
+    ["Item", "Q1", "Q2", "Q3", "Q4", "Total"],
+    ["Subscriptions", "4,200", "4,650", "5,100", "5,400", "19,350"],
+    ["Books", "1,150", "1,420", "1,980", "2,640", "7,190"],
+    ["Services", "900", "750", "1,100", "1,300", "4,050"],
+    ["Revenue", "6,250", "6,820", "8,180", "9,340", "30,590"],
+    ["Payroll", "3,800", "3,800", "3,950", "3,950", "15,500"],
+    ["Hosting", "420", "460", "520", "610", "2,010"],
+    ["Marketing", "600", "750", "900", "1,200", "3,450"],
+    ["Costs", "4,820", "5,010", "5,370", "5,760", "20,960"],
+    ["Profit", "1,430", "1,810", "2,810", "3,580", "9,630"],
+    ["Margin", "23%", "27%", "34%", "38%", "31%"],
+  ];
+  const bold = new Set([0, 4, 8, 9]);
+  const colW = (i: number) => (i === 0 ? "flex:1.6;" : "flex:1;");
+  const head = `<div style="display:flex;height:30px;background:#EFEBE2;border-bottom:1px solid #D9D2C1"><span style="width:40px;border-right:1px solid #D9D2C1"></span>${cols.map((c, i) => `<span style="${colW(i)}min-width:0;display:grid;place-items:center;font-size:12px;font-weight:600;border-right:1px solid #D9D2C1;${i >= 1 && i <= 4 ? `background:#DCEBDF;color:${G}` : "color:#6B6458"}">${c}</span>`).join("")}</div>`;
+  const body = data.map((r, ri) => {
+    const sel = ri === 4;
+    return `<div style="display:flex;height:${cfg.rh - 8}px;border-bottom:1px solid #EFEBE2;background:${ri === 0 ? "#F7F3EA" : "#FFFDF8"}"><span style="width:40px;flex-shrink:0;display:grid;place-items:center;font-size:12px;color:${sel ? G : "#9A9384"};background:${sel ? "#DCEBDF" : "#EFEBE2"};border-right:1px solid #D9D2C1">${ri + 1}</span>${r.map((cell, ci) => {
+      const num = ci > 0 && ri > 0;
+      const inSel = sel && ci >= 1 && ci <= 4;
+      const active = sel && ci === 1;
+      return `<span style="${colW(ci)}min-width:0;box-sizing:border-box;display:flex;align-items:center;justify-content:${num ? "flex-end" : "flex-start"};padding:0 12px;font-size:15px;${num ? mono + ";" : ""}font-weight:${bold.has(ri) ? 600 : 400};color:${ri === 9 && ci > 0 ? G : "#1C1C1E"};border-right:1px solid #EFEBE2;${inSel ? "background:rgba(36,138,61,.12);" : ""}${active ? `box-shadow:inset 0 0 0 2px ${G};background:#fff;` : ""}">${cell}</span>`;
+    }).join("")}</div>`;
+  }).join("");
+  const toolbar = `<div style="display:flex;align-items:center;gap:10px;padding:12px 16px"><span style="height:30px;padding:0 10px;border-radius:8px;display:grid;place-items:center;font-size:13px;font-weight:600;background:${GT};color:${G};${mono}">B5:E5</span><span style="flex:1;height:30px;border-radius:8px;background:#F3EFE6;display:flex;align-items:center;padding:0 12px;${mono};font-size:14px"><span style="color:${G};font-weight:600;margin-right:8px">fx</span>=SUM(B2:B4)</span>${[["Σ", "Sum"], ["Aa", "Format"], ["↕", "Sort"], ["▽", "Filter"]].map(([g, t]) => `<span style="height:30px;padding:0 14px;border-radius:15px;display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;background:#EFEBE2"><span style="color:${G}">${g}</span>${t}</span>`).join("")}</div>`;
+  const grid = `<div style="margin:0 16px;border:1px solid #D9D2C1;border-radius:12px;corner-shape:squircle;overflow:hidden;background:#FFFDF8">${head}${body}</div>`;
+  const status = `<div style="margin:12px 16px 0;height:34px;display:flex;align-items:center;gap:20px;padding:0 16px;border-radius:17px;background:#FDFCF9;box-shadow:0 0 0 1px #E3DCCB inset;font-size:13px;color:#6B6458">${[["Sum", "30,590"], ["Average", "7,648"], ["Count", "4"]].map(([a, b]) => `<span>${a} <b style="color:#1C1C1E;${mono}">${b}</b></span>`).join("")}</div>`;
+  const bars = [6250, 6820, 8180, 9340];
+  const side = `<aside style="${cfg.portrait ? "padding:12px 16px 0;display:flex;gap:12px" : "width:280px;flex-shrink:0;padding:12px 16px 16px 4px;display:flex;flex-direction:column;gap:12px"}">
+<div style="${cfg.portrait ? "flex:1;" : ""}border:1px solid #E3DCCB;border-radius:20px;corner-shape:squircle;background:#FDFCF9;padding:16px"><div style="font-size:13px;font-weight:600;color:#6B6458">Revenue by quarter</div><div style="margin-top:10px;display:flex;align-items:flex-end;gap:10px;height:120px">${bars.map((b, i) => `<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;justify-content:flex-end"><i style="display:block;width:100%;height:${Math.round((b / 9340) * 92)}px;border-radius:8px 8px 2px 2px;background:${i === 3 ? G : "rgba(36,138,61,.4)"}"></i><span style="font-size:11px;color:#6B6458">Q${i + 1}</span></div>`).join("")}</div></div>
+<div style="${cfg.portrait ? "flex:1;" : ""}border:1px solid #E3DCCB;border-radius:20px;corner-shape:squircle;background:#FDFCF9;padding:16px"><div style="font-size:13px;font-weight:600;color:#6B6458;margin-bottom:6px">Number format</div>${[["Category", "Number"], ["Decimals", "0"], ["Separator", "1,000"], ["Negative", "−1,000"]].map(([a, b], i) => `<div style="${i ? "border-top:1px solid #EFEBE2;" : ""}display:flex;justify-content:space-between;min-height:38px;align-items:center;font-size:14px"><span style="color:#6B6458">${a}</span><span style="font-weight:500">${b}</span></div>`).join("")}</div>
+</aside>`;
+  const tabs = `<div style="flex-shrink:0;height:44px;padding:0 16px;display:flex;align-items:center;gap:8px;border-top:1px solid #EFEBE2;background:#FDFCF9"><span style="height:30px;padding:0 14px;border-radius:15px;display:inline-flex;align-items:center;font-size:14px;font-weight:600;background:${GT};color:${G}">Revenue</span><span style="height:30px;padding:0 14px;display:inline-flex;align-items:center;font-size:14px;color:#6B6458">Costs</span><span style="height:30px;padding:0 14px;display:inline-flex;align-items:center;font-size:14px;color:#6B6458">Summary</span><span style="width:30px;height:30px;border-radius:15px;display:grid;place-items:center;color:#6B6458">${svg(I.plus, 16, 2)}</span></div>`;
+  const left = `<div style="flex:1;min-width:0;display:flex;flex-direction:column">${toolbar}${grid}${status}</div>`;
+  const actions = icoBtn(I.hist, "History") + icoBtn(I.share, "Share") + icoBtn(I.more, "More");
+  return (
+    mainOpen() +
+    header({ icon: I.table, tint: GT, ink: G, title: "Q4 forecast", chip: "Sheet", meta: "Work · Edited today", actions }) +
+    `<div style="flex:1;min-height:0;display:flex;${cfg.portrait ? "flex-direction:column;" : ""}overflow:hidden">${cfg.portrait ? side + left : left + side}</div>` +
+    tabs +
+    `</main>`
+  );
+}
+
 function out(file: string, title: string, main: string, src: string) {
   const base = readFileSync(`${DIR}/${src}.dc.html`, "utf8");
   const m0 = base.indexOf("<!-- One quiet sheet of paper");
@@ -162,7 +211,7 @@ function out(file: string, title: string, main: string, src: string) {
 const wrote: string[] = [];
 for (const c of CFGS) {
   cfg = c;
-  for (const [suffix, label, build] of [["Budget", "Budget sheet", budgetMain], ["Plan", "Planning canvas", planMain]] as const) {
+  for (const [suffix, label, build] of [["Budget", "Budget sheet", budgetMain], ["Plan", "Planning canvas", planMain], ["Sheet", "Spreadsheet", sheetMain]] as const) {
     const f = `${c.out}${suffix}.dc.html`;
     out(f, `${c.surface} · ${label}`, build(), c.src);
     wrote.push(f);

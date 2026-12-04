@@ -155,7 +155,7 @@ function landing(W = 1440): string {
 }
 function notesPage(W = 1440): string {
   const shots = `<section style="padding:96px 64px 0;display:flex;gap:36px;justify-content:center;align-items:flex-start">${phone("PhoneFolderTypes", 0.62)}${phone("PhoneFolderTypesGallery", 0.62)}${phone("PhoneNoteSheet", 0.62)}</section>`;
-  const grid = `<section style="padding:64px 64px 0;display:grid;grid-template-columns:repeat(4,1fr);gap:20px">${typesList.map(noteCard).join("")}</section>`;
+  const grid = `<section style="padding:64px 64px 0;display:grid;grid-template-columns:repeat(4,1fr);gap:20px">${typesList.map((k, i) => (i === typesList.length - 1 ? `<div style="grid-column:span 2;display:grid">${noteCard(k)}</div>` : noteCard(k))).join("")}</section>`;
   return mpage(W, "Marketing · Notes", "Notes", mhead("Seven kinds of note", "Every note knows what it is.", "Your library never looks like a pile of the same page. Each type has its own tools, thumbnail and colour, and they all live in the same folders.") + grid + shots, 2200);
 }
 function securityPage(W = 1440): string {
@@ -324,7 +324,7 @@ function nowPlayingPage(W = 1706): string {
   return appShell(W, shellDims(W), "Audiobooks", "Web app · Now playing (1706)", body, 0, "Now playing", false);
 }
 
-function readerPage(W = 1440, flip = false, toc = false): string {
+function readerPage(W = 1440, flip: boolean | "early" | "late" = false, toc = false): string {
   // The screen is the page: full-bleed paper, controls float on top, no desk and no card.
   const spread = W >= 1100;
   const H = spread ? 960 : 1060;
@@ -349,7 +349,7 @@ function readerPage(W = 1440, flip = false, toc = false): string {
     const at = (inner: string) => `<div style="position:absolute;left:${x0}px;top:0;width:${pw}px;height:${H}px">${inner.replace("flex:1;", "width:100%;")}</div>`;
     const r = 78, ang = 7, al = (ang * Math.PI) / 180, ca = Math.cos(al), ta = Math.tan(al);
     const Xc = x0 + q * pw - r, R = x0 + pw;
-    const flapW = Math.max(40, R - Xc - Math.PI * r);
+    const tmax = Math.min(Math.PI, (R - Xc) / r), flapW = Math.max(0, R - Xc - Math.PI * r), edgeU = tmax < Math.PI ? r * Math.sin(tmax) : -flapW;
     const line = (u: number, y: number) => Xc + u / ca - y * ta;
     const poly = (pts: [number, number][]) => `polygon(${pts.map(([x, y]) => `${x.toFixed(1)}px ${y}px`).join(",")})`;
     const front = `<div style="position:absolute;inset:0;clip-path:${poly([[x0, 0], [line(r, 0), 0], [line(r, H), H], [x0, H]])}">${at(frontInner)}</div>`;
@@ -359,32 +359,34 @@ function readerPage(W = 1440, flip = false, toc = false): string {
     const N = 44;
     let roll = "";
     for (let i = 0; i < N; i++) {
-      const t0 = Math.PI / 2 + (i / N) * (Math.PI / 2), t1 = Math.PI / 2 + ((i + 1) / N) * (Math.PI / 2), tm = (t0 + t1) / 2;
+      const span = tmax - Math.PI / 2, t0 = Math.PI / 2 + (i / N) * span, t1 = Math.PI / 2 + ((i + 1) / N) * span, tm = (t0 + t1) / 2;
       const ua = r * Math.sin(t0), ub = r * Math.sin(t1);
       const dark = 0.4 * Math.max(0, 1 - (tm - Math.PI / 2) / 0.7) + 0.06;
       const hi = 0.55 * Math.exp(-(((tm - 2.35) / 0.3) ** 2));
       roll += strip(ub, ua - ub + 1.4, `linear-gradient(rgba(255,255,255,${hi.toFixed(3)}),rgba(255,255,255,${hi.toFixed(3)})),linear-gradient(rgba(40,30,0,${dark.toFixed(3)}),rgba(40,30,0,${dark.toFixed(3)})),#F7F2E5`);
     }
-    const flap = strip(-flapW, flapW + 1, "linear-gradient(90deg,rgba(255,255,255,.3),rgba(255,255,255,0) 45%,rgba(40,30,0,.06)),#F2EAD6", "box-shadow:-1px 0 0 rgba(40,30,0,.22),-6px 0 14px rgba(40,30,0,.12)");
-    const castFront = strip(-flapW - 60, 60, "linear-gradient(90deg,rgba(40,30,0,0),rgba(40,30,0,.14))");
+    const flap = flapW <= 0 ? "" : strip(-flapW, flapW + 1, "linear-gradient(90deg,rgba(255,255,255,.3),rgba(255,255,255,0) 45%,rgba(40,30,0,.06)),#F2EAD6", "box-shadow:-1px 0 0 rgba(40,30,0,.22),-6px 0 14px rgba(40,30,0,.12)");
+    const castFront = strip(edgeU - 60, 60, "linear-gradient(90deg,rgba(40,30,0,0),rgba(40,30,0,.14))");
     const castUnder = strip(r, 130, "linear-gradient(90deg,rgba(40,30,0,.26),rgba(40,30,0,.1) 40%,rgba(40,30,0,0))");
-    const grp = `<div style="position:absolute;inset:0;clip-path:inset(0 0 0 ${x0}px)"><div style="position:absolute;left:${Xc}px;top:0;width:0;height:0;transform-origin:0 0;transform:rotate(${ang}deg)">${castUnder}${castFront}${flap}${roll}</div></div>`;
+    const grp = `<div style="position:absolute;inset:0;clip-path:inset(0)"><div style="position:absolute;left:${Xc}px;top:0;width:0;height:0;transform-origin:0 0;transform:rotate(${ang}deg)">${castUnder}${castFront}${flap}${roll}</div></div>`;
     return under + front + grp;
   };
+  const fq = flip === "early" ? 0.86 : flip === "late" ? 0.3 : spread ? 0.74 : 0.72;
   let pages: string;
   if (!spread) {
     pages = flip
-      ? `<div style="position:absolute;inset:0;background:#FFFDF8"></div>${fold(0, W, single, half(col(t3, "25", "CHAPTER 3"), "L"), 0.72, 0.62)}`
+      ? `<div style="position:absolute;inset:0;background:#FFFDF8"></div>${fold(0, W, single, half(col(t3, "25", "CHAPTER 3"), "L"), fq, 0)}`
       : `<div style="position:absolute;inset:0;display:flex">${single}</div>`;
   } else if (flip) {
-    pages = `<div style="position:absolute;left:0;top:0;width:50%;height:100%;display:flex">${leftPage}</div>${fold(W / 2, W / 2, rightPage, half(col(t3, "27", "CHAPTER 3", true), "R"), 0.74, 0.64)}<div style="position:absolute;left:${W / 2}px;top:0;width:1px;height:100%;background:#E3DCCB"></div>`;
+    pages = `<div style="position:absolute;left:0;top:0;width:50%;height:100%;display:flex">${leftPage}</div><div style="position:absolute;left:${W / 2}px;top:0;width:1px;height:100%;background:#E3DCCB"></div>${fold(W / 2, W / 2, rightPage, half(col(t3, "27", "CHAPTER 3", true), "R"), fq, 0)}`;
   } else {
     pages = `<div style="position:absolute;inset:0;display:flex">${leftPage}<div style="width:1px;background:#E3DCCB"></div>${rightPage}</div>`;
   }
   const chrome = `<div style="position:absolute;left:24px;right:24px;top:24px;height:52px;display:flex;align-items:center;justify-content:space-between"><div style="display:flex;align-items:center;gap:8px">${rb(I.back)}<span style="font-size:15px;color:#6B6458">The Salt Road · Chapter 3</span></div><div style="display:flex;gap:8px">${rb(I.list)}${rb(I.search)}${rb(I.aa)}</div></div><div style="position:absolute;left:40px;right:40px;bottom:26px;display:flex;align-items:center;gap:14px;font-size:13px;color:#6B6458"><span>${spread ? "24–25" : "24"}</span><span style="flex:1;height:3px;border-radius:2px;background:#E6DFCD;overflow:hidden"><i style="display:block;width:31%;height:100%;background:${PINK}"></i></span><span>31% · 1 h 12 m left</span></div>`;
   const tocRows: [string, string, string][] = [["1", "The caravan left before the heat", "done"], ["2", "Counting the water", "done"], ["3", "A rumour of roads", "now"], ["4", "What the dunes keep", ""], ["5", "The scale and the lie", ""]];
   const tocPanel = toc ? `<div style="position:absolute;inset:0;background:rgba(40,30,0,.14);z-index:7"></div><aside style="position:absolute;right:0;top:0;bottom:0;width:420px;box-sizing:border-box;padding:24px 24px 28px;background:#FDFCF9;box-shadow:-18px 0 48px rgba(40,30,0,.16);z-index:8;overflow:hidden"><div style="display:flex;align-items:center;justify-content:space-between;height:44px"><span style="font-size:18px;font-weight:600">Contents</span>${rb(I.chev)}</div><div style="display:flex;align-items:center;gap:14px;margin-top:14px">${bk(0, 56, 84)}<div><div style="${sf};font-size:22px">The Salt Road</div><div style="font-size:14px;color:#6B6458">42 chapters · 3 volumes · Ongoing</div></div></div><div style="margin-top:18px;display:flex;gap:24px;border-bottom:1px solid #E8E1D0">${["All", "Unread", "Bookmarked"].map((t, i) => `<span style="padding:10px 0;font-size:15px;font-weight:${i ? 500 : 600};color:${i ? "#6B6458" : "#9E3B4F"};${i ? "" : `box-shadow:0 2px 0 ${PINK}`}">${t}</span>`).join("")}</div><div style="margin-top:14px;font-size:16px;font-weight:700">Volume 1 · The Salt Road</div><div style="font-size:13px;color:#6B6458;margin:2px 0 6px">Chapters 1–14 · 52k words</div>${tocRows.map(([n, t, st]) => `<div style="display:flex;align-items:center;gap:14px;min-height:50px;padding:0 10px;border-radius:12px;${st === "now" ? "background:#FBEFF0" : ""}"><span style="width:18px;font-size:14px;color:#8A8372">${n}</span><span style="flex:1;font-size:16px;${st === "now" ? "font-weight:600" : ""}">${t}</span>${st === "done" ? `<span style="color:#248A3D">${svg(I.check, 16, 2.2)}</span>` : st === "now" ? `<span style="height:24px;padding:0 10px;border-radius:12px;display:inline-flex;align-items:center;font-size:12px;font-weight:700;background:#F7E3E5;color:#9E3B4F">Reading</span>` : ""}</div>`).join("")}<div style="margin-top:14px;font-size:16px;font-weight:700">Volume 2 · Ember Season</div><div style="font-size:13px;color:#6B6458;margin:2px 0 14px">Chapters 15–28 · 61k words</div><div style="font-size:16px;font-weight:700">Volume 3 · The Well at Teru</div><div style="font-size:13px;color:#6B6458;margin-top:2px">Chapters 29–42 · 58k words</div></aside>` : "";
-  const name = toc ? "Chapter reader · contents" : flip ? (spread ? "Chapter reader · turning a page" : "Chapter reader · turning a page (tablet)") : `Chapter reader${W < 1100 ? " (tablet)" : ""}`;
+  const turn = flip === "early" ? "corner lifting" : flip === "late" ? "almost over" : "turning a page";
+  const name = toc ? "Chapter reader · contents" : flip ? (spread ? `Chapter reader · ${turn}` : `Chapter reader · ${turn} (tablet)`) : `Chapter reader${W < 1100 ? " (tablet)" : ""}`;
   return page(W, H, `Web app · ${name}`, `<div style="position:absolute;inset:0;background:#FFFDF8"></div>${pages}${chrome}${tocPanel}`);
 }
 const circ2 = "width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:rgba(253,252,249,.92);box-shadow:0 0 0 .5px rgba(40,30,0,.14),0 2px 8px rgba(40,30,0,.08)";
@@ -410,7 +412,7 @@ const files: Record<string, string> = {
   SiteHome: landing(), SiteHomeMobile: landingMobile(), SiteDiscover: discover(), SiteBook: bookPage(), SiteAuthor: authorPage(), SiteReader: readerPage(),
   SiteDiscoverMobile: discoverMobile(), SiteBookMobile: bookMobile(),
   SiteHomeWide: landing(1706), SiteNotes: notesPage(), SiteSecurity: securityPage(), SitePublish: publishPage(), SitePlatforms: platformsPage(), SiteLibraryWide: libraryPage(1706), SiteSearchWide: searchPage(1706), SiteNowPlayingWide: nowPlayingPage(1706), SiteReaderContentsWide: readerPage(1706, false, true), SiteDiscoverWide: discover(1706), SiteDiscoverWideScrolled: discover(1706, 1100), SiteBookWideScrolled: bookPage(1706, 780), SiteAuthorWideScrolled: authorPage(1706, 420), SiteBookWide: bookPage(1706), SiteAuthorWide: authorPage(1706), SiteReaderWide: readerPage(1706),
-  SiteDiscoverTablet: discover(834), SiteBookTablet: bookPage(834), SiteAuthorTablet: authorPage(834), SiteReaderTablet: readerPage(834), SiteReaderFlipWide: readerPage(1706, true), SiteReaderFlipTablet: readerPage(834, true),
+  SiteDiscoverTablet: discover(834), SiteBookTablet: bookPage(834), SiteAuthorTablet: authorPage(834), SiteReaderTablet: readerPage(834), SiteReaderFlipWide: readerPage(1706, true), SiteReaderFlipEarlyWide: readerPage(1706, "early"), SiteReaderFlipLateWide: readerPage(1706, "late"), SiteReaderFlipEarlyTablet: readerPage(834, "early"), SiteReaderFlipLateTablet: readerPage(834, "late"), SiteReaderFlipTablet: readerPage(834, true),
 };
 for (const [n, h] of Object.entries(files)) {
   writeFileSync(`${OUT}/${n}.dc.html`, h);

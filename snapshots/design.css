@@ -1,0 +1,3 @@
+@import "../src/globals.css";
+/* Screens live outside src/, so Tailwind has to be told to scan them. */
+@source "./**/*.tsx";

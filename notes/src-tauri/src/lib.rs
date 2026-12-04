@@ -2,6 +2,7 @@ mod commands;
 mod core;
 mod error;
 mod state;
+mod window;
 
 // Learn more about Tauri commands at https://tauri.app/develop/calling-rust/
 #[tauri::command]
@@ -13,7 +14,12 @@ fn greet(name: &str) -> String {
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_window_state::Builder::default().build())
         .manage(state::AppState::default())
+        .setup(|app| {
+            window::fit_first_window(app);
+            Ok(())
+        })
         .invoke_handler(tauri::generate_handler![
             greet,
             commands::artifact::list_artifacts,

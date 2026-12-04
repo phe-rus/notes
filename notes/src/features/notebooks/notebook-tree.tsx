@@ -1,7 +1,7 @@
 import { SidebarGroup, SidebarMenu } from "@passui/react/sidebar";
 import { Text } from "@passui/react/text";
 import { useState } from "react";
-import type { Artifact } from "@/features/notebooks/notebook";
+import { ALL_NOTES_ID, type Artifact } from "@/features/notebooks/notebook";
 import { useTreeDrag } from "@/features/notebooks/notebook-drag";
 import { NotebookRow } from "@/features/notebooks/notebook-row";
 import type { Notebook } from "@/features/notebooks/notebook-state";
@@ -55,6 +55,8 @@ function visibleRows(notebook: Notebook, open: ReadonlySet<string>) {
 	const rows: { artifact: Artifact; depth: number }[] = [];
 	const walk = (parentId: string | null, depth: number) => {
 		for (const artifact of notebook.childrenOf(parentId)) {
+			// "All notes" is the front page, not a place in the tree.
+			if (artifact.id === ALL_NOTES_ID) continue;
 			rows.push({ artifact, depth });
 			if (open.has(artifact.id)) walk(artifact.id, depth + 1);
 		}

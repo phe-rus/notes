@@ -27,7 +27,7 @@ export function NotebookPageHeader({
 	return (
 		<header
 			data-tauri-drag-region
-			className="flex h-12 shrink-0 items-center gap-2 px-4 select-none"
+			className="flex h-12 shrink-0 items-center gap-2 px-3 select-none"
 		>
 			{/* Back to the list on a phone. */}
 			<IconButton

@@ -11,14 +11,14 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as NotesRouteRouteImport } from './routes/_notes/route'
 import { Route as BooksRouteRouteImport } from './routes/books/route'
-import { Route as UnlockRouteImport } from './routes/unlock'
-import { Route as WelcomeRouteImport } from './routes/welcome'
 import { Route as NotesIndexRouteImport } from './routes/_notes/index'
 import { Route as NotesGraphRouteImport } from './routes/_notes/graph'
 import { Route as NotesInboxRouteImport } from './routes/_notes/inbox'
 import { Route as NotesSearchRouteImport } from './routes/_notes/search'
 import { Route as NotesTagsRouteImport } from './routes/_notes/tags'
 import { Route as NotesTrashRouteImport } from './routes/_notes/trash'
+import { Route as ProtectedUnlockRouteImport } from './routes/_protected/unlock'
+import { Route as ProtectedWelcomeRouteImport } from './routes/_protected/welcome'
 import { Route as BooksIndexRouteImport } from './routes/books/index'
 import { Route as BooksLibraryRouteImport } from './routes/books/library'
 import { Route as BooksSearchRouteImport } from './routes/books/search'
@@ -35,16 +35,6 @@ const NotesRouteRoute = NotesRouteRouteImport.update({
 const BooksRouteRoute = BooksRouteRouteImport.update({
   id: '/books',
   path: '/books',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const UnlockRoute = UnlockRouteImport.update({
-  id: '/unlock',
-  path: '/unlock',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const WelcomeRoute = WelcomeRouteImport.update({
-  id: '/welcome',
-  path: '/welcome',
   getParentRoute: () => rootRouteImport,
 } as any)
 const NotesIndexRoute = NotesIndexRouteImport.update({
@@ -76,6 +66,16 @@ const NotesTrashRoute = NotesTrashRouteImport.update({
   id: '/trash',
   path: '/trash',
   getParentRoute: () => NotesRouteRoute,
+} as any)
+const ProtectedUnlockRoute = ProtectedUnlockRouteImport.update({
+  id: '/_protected/unlock',
+  path: '/unlock',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ProtectedWelcomeRoute = ProtectedWelcomeRouteImport.update({
+  id: '/_protected/welcome',
+  path: '/welcome',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const BooksIndexRoute = BooksIndexRouteImport.update({
   id: '/',
@@ -121,13 +121,13 @@ const BooksBookIdRoute = BooksBookIdRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof NotesIndexRoute
   '/books': typeof BooksRouteRouteWithChildren
-  '/unlock': typeof UnlockRoute
-  '/welcome': typeof WelcomeRoute
   '/graph': typeof NotesGraphRoute
   '/inbox': typeof NotesInboxRoute
   '/search': typeof NotesSearchRoute
   '/tags': typeof NotesTagsRoute
   '/trash': typeof NotesTrashRoute
+  '/unlock': typeof ProtectedUnlockRoute
+  '/welcome': typeof ProtectedWelcomeRoute
   '/books/library': typeof BooksLibraryRoute
   '/books/search': typeof BooksSearchRoute
   '/books/store': typeof BooksStoreRoute
@@ -138,13 +138,13 @@ export interface FileRoutesByFullPath {
   '/books/book/$id': typeof BooksBookIdRoute
 }
 export interface FileRoutesByTo {
-  '/unlock': typeof UnlockRoute
-  '/welcome': typeof WelcomeRoute
   '/graph': typeof NotesGraphRoute
   '/inbox': typeof NotesInboxRoute
   '/search': typeof NotesSearchRoute
   '/tags': typeof NotesTagsRoute
   '/trash': typeof NotesTrashRoute
+  '/unlock': typeof ProtectedUnlockRoute
+  '/welcome': typeof ProtectedWelcomeRoute
   '/books/library': typeof BooksLibraryRoute
   '/books/search': typeof BooksSearchRoute
   '/books/store': typeof BooksStoreRoute
@@ -159,13 +159,13 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_notes': typeof NotesRouteRouteWithChildren
   '/books': typeof BooksRouteRouteWithChildren
-  '/unlock': typeof UnlockRoute
-  '/welcome': typeof WelcomeRoute
   '/_notes/graph': typeof NotesGraphRoute
   '/_notes/inbox': typeof NotesInboxRoute
   '/_notes/search': typeof NotesSearchRoute
   '/_notes/tags': typeof NotesTagsRoute
   '/_notes/trash': typeof NotesTrashRoute
+  '/_protected/unlock': typeof ProtectedUnlockRoute
+  '/_protected/welcome': typeof ProtectedWelcomeRoute
   '/books/library': typeof BooksLibraryRoute
   '/books/search': typeof BooksSearchRoute
   '/books/store': typeof BooksStoreRoute
@@ -181,13 +181,13 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/books'
-    | '/unlock'
-    | '/welcome'
     | '/graph'
     | '/inbox'
     | '/search'
     | '/tags'
     | '/trash'
+    | '/unlock'
+    | '/welcome'
     | '/books/library'
     | '/books/search'
     | '/books/store'
@@ -198,13 +198,13 @@ export interface FileRouteTypes {
     | '/books/book/$id'
   fileRoutesByTo: FileRoutesByTo
   to:
-    | '/unlock'
-    | '/welcome'
     | '/graph'
     | '/inbox'
     | '/search'
     | '/tags'
     | '/trash'
+    | '/unlock'
+    | '/welcome'
     | '/books/library'
     | '/books/search'
     | '/books/store'
@@ -218,13 +218,13 @@ export interface FileRouteTypes {
     | '__root__'
     | '/_notes'
     | '/books'
-    | '/unlock'
-    | '/welcome'
     | '/_notes/graph'
     | '/_notes/inbox'
     | '/_notes/search'
     | '/_notes/tags'
     | '/_notes/trash'
+    | '/_protected/unlock'
+    | '/_protected/welcome'
     | '/books/library'
     | '/books/search'
     | '/books/store'
@@ -239,8 +239,8 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   NotesRouteRoute: typeof NotesRouteRouteWithChildren
   BooksRouteRoute: typeof BooksRouteRouteWithChildren
-  UnlockRoute: typeof UnlockRoute
-  WelcomeRoute: typeof WelcomeRoute
+  ProtectedUnlockRoute: typeof ProtectedUnlockRoute
+  ProtectedWelcomeRoute: typeof ProtectedWelcomeRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -257,20 +257,6 @@ declare module '@tanstack/react-router' {
       path: '/books'
       fullPath: '/books'
       preLoaderRoute: typeof BooksRouteRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/unlock': {
-      id: '/unlock'
-      path: '/unlock'
-      fullPath: '/unlock'
-      preLoaderRoute: typeof UnlockRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/welcome': {
-      id: '/welcome'
-      path: '/welcome'
-      fullPath: '/welcome'
-      preLoaderRoute: typeof WelcomeRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_notes/': {
@@ -314,6 +300,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/trash'
       preLoaderRoute: typeof NotesTrashRouteImport
       parentRoute: typeof NotesRouteRoute
+    }
+    '/_protected/unlock': {
+      id: '/_protected/unlock'
+      path: '/unlock'
+      fullPath: '/unlock'
+      preLoaderRoute: typeof ProtectedUnlockRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_protected/welcome': {
+      id: '/_protected/welcome'
+      path: '/welcome'
+      fullPath: '/welcome'
+      preLoaderRoute: typeof ProtectedWelcomeRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/books/': {
       id: '/books/'
@@ -425,8 +425,8 @@ const BooksRouteRouteWithChildren = BooksRouteRoute._addFileChildren(
 const rootRouteChildren: RootRouteChildren = {
   NotesRouteRoute: NotesRouteRouteWithChildren,
   BooksRouteRoute: BooksRouteRouteWithChildren,
-  UnlockRoute: UnlockRoute,
-  WelcomeRoute: WelcomeRoute,
+  ProtectedUnlockRoute: ProtectedUnlockRoute,
+  ProtectedWelcomeRoute: ProtectedWelcomeRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

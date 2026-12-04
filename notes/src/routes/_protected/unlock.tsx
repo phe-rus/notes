@@ -3,7 +3,7 @@ import { Input } from "@passui/react/input";
 import { Text } from "@passui/react/text";
 import { createFileRoute } from "@tanstack/react-router";
 
-export const Route = createFileRoute("/unlock")({
+export const Route = createFileRoute("/_protected/unlock")({
 	staticData: { title: "Unlock" },
 	component: RouteComponent,
 });
@@ -12,7 +12,7 @@ function RouteComponent() {
 	const navigate = Route.useNavigate();
 
 	return (
-		<main className="grid h-dvh place-items-center bg-paper px-4">
+		<main className="grid h-dvh place-items-center bg-background px-4">
 			<form
 				className="grid w-full max-w-sm gap-4"
 				onSubmit={(event) => {

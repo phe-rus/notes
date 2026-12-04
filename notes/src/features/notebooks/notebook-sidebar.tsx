@@ -64,8 +64,8 @@ export function NotebookSidebar({ children }: PropsWithChildren) {
 
 			<main
 				className={cn(
-					"my-3 me-3 flex min-w-0 flex-1 flex-col overflow-hidden rounded-2xl border border-separator bg-paper max-md:m-0 max-md:rounded-none max-md:border-0",
-					hidden && "md:ms-3",
+					"card-surface squircle m-1.5 ms-0 flex min-w-0 flex-1 flex-col overflow-hidden max-md:m-0 max-md:[--squircle-radius:0px]",
+					hidden && "md:ms-1.5",
 					atFront && "max-md:hidden",
 				)}
 			>

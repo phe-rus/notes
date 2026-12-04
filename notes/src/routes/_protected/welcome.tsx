@@ -8,13 +8,13 @@ import {
 } from "@passui/react/empty";
 import { createFileRoute, Link } from "@tanstack/react-router";
 
-export const Route = createFileRoute("/welcome")({
+export const Route = createFileRoute("/_protected/welcome")({
 	component: RouteComponent,
 });
 
 function RouteComponent() {
 	return (
-		<main className="grid h-dvh place-items-center bg-paper">
+		<main className="grid h-dvh place-items-center bg-background">
 			<Empty>
 				<EmptyHeader>
 					<EmptyTitle>Welcome to Notables</EmptyTitle>

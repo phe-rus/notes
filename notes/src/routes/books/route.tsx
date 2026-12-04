@@ -14,7 +14,7 @@ export const Route = createFileRoute("/books")({
 function RouteComponent() {
 	return (
 		<WindowFrame>
-			<main className="flex min-w-0 flex-1 flex-col bg-paper">
+			<main className="flex min-w-0 flex-1 flex-col">
 				<Header>
 					<WindowControls />
 					<Link

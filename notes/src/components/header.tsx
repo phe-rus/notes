@@ -12,7 +12,7 @@ export function Header({
 	return (
 		<header
 			data-tauri-drag-region
-			className="flex h-12 shrink-0 items-center gap-1 px-4 select-none"
+			className="flex h-12 shrink-0 items-center gap-1 px-3 select-none"
 		>
 			{children}
 			<div

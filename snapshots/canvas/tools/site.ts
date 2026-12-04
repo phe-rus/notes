@@ -343,20 +343,32 @@ function readerPage(W = 1440, flip = false, toc = false): string {
   // A real page peel: the sheet is folded along a slightly slanted line. Left of the fold the front still lies flat,
   // the folded-over part is the same sheet reflected about the fold (showing the back, text ghosting through),
   // curl shading follows the fold, and the flap throws a soft shadow on the page below.
-  const fold = (x0: number, pw: number, frontInner: string, underInner: string, ft: number, fb: number) => {
+  const fold = (x0: number, pw: number, frontInner: string, underInner: string, q: number, _q2: number) => {
+    // A rounded curl: the sheet lifts and wraps a roll of radius r, then lies back over itself, seen from its reverse.
     const at = (inner: string) => `<div style="position:absolute;left:${x0}px;top:0;width:${pw}px;height:${H}px">${inner.replace("flex:1;", "width:100%;")}</div>`;
-    const X0 = x0 + ft * pw, X1 = x0 + fb * pw, R = x0 + pw;
-    const dx = X1 - X0, len = Math.hypot(dx, H), ux = dx / len, uy = H / len;
-    const A = 2 * ux * ux - 1, B = 2 * ux * uy, D = 2 * uy * uy - 1;
-    const m = `matrix(${A},${B},${B},${D},${X0 - (A * X0)},${0 - (B * X0)})`;
-    const alpha = (Math.asin(-dx / len) * 180) / Math.PI;
-    const flapClip = `polygon(${X0}px 0,${R}px 0,${R}px ${H}px,${X1}px ${H}px)`;
-    const rot = (w: number, left: number, bg: string) => `<div style="position:absolute;left:${X0 + left}px;top:0;width:${w}px;height:${len}px;transform-origin:${-left}px 0;transform:rotate(${alpha}deg);background:${bg}"></div>`;
-    const front = `<div style="position:absolute;inset:0;clip-path:polygon(${x0}px 0,${X0}px 0,${X1}px ${H}px,${x0}px ${H}px)">${at(frontInner)}</div>`;
-    const under = `<div style="position:absolute;inset:0;clip-path:inset(0 0 0 ${x0}px)">${at(underInner)}${rot(170, 0, "linear-gradient(90deg,rgba(40,30,0,.22),rgba(40,30,0,.08) 38%,rgba(40,30,0,0))")}</div>`;
-    const castOnFront = `<div style="position:absolute;inset:0;clip-path:polygon(${x0}px 0,${X0}px 0,${X1}px ${H}px,${x0}px ${H}px)"><div style="position:absolute;inset:0;transform-origin:0 0;transform:${m};clip-path:${flapClip};background:rgba(40,30,0,.38);filter:blur(16px)"></div></div>`;
-    const flap = `<div style="position:absolute;inset:0;transform-origin:0 0;transform:${m};clip-path:${flapClip}"><div style="position:absolute;inset:0;background:#F7F2E5"></div><div style="opacity:.025;filter:blur(1.2px)">${at(frontInner)}</div>${rot(120, 0, "linear-gradient(90deg,rgba(40,30,0,.38),rgba(40,30,0,.16) 14%,rgba(255,255,255,.0) 40%,rgba(255,255,255,.35) 64%,rgba(40,30,0,.06))")}${rot(2, 0, "rgba(255,255,255,.7)")}</div>`;
-    return under + front + castOnFront + flap;
+    const r = 78, ang = 7, al = (ang * Math.PI) / 180, ca = Math.cos(al), ta = Math.tan(al);
+    const Xc = x0 + q * pw - r, R = x0 + pw;
+    const flapW = Math.max(40, R - Xc - Math.PI * r);
+    const line = (u: number, y: number) => Xc + u / ca - y * ta;
+    const poly = (pts: [number, number][]) => `polygon(${pts.map(([x, y]) => `${x.toFixed(1)}px ${y}px`).join(",")})`;
+    const front = `<div style="position:absolute;inset:0;clip-path:${poly([[x0, 0], [line(r, 0), 0], [line(r, H), H], [x0, H]])}">${at(frontInner)}</div>`;
+    const under = `<div style="position:absolute;inset:0;clip-path:${poly([[line(r, 0), 0], [R, 0], [R, H], [line(r, H), H]])}">${at(underInner)}</div>`;
+    const lenV = H / ca + 240;
+    const strip = (u: number, w: number, bg: string, extra = "") => `<div style="position:absolute;left:${u.toFixed(2)}px;top:-120px;width:${w.toFixed(2)}px;height:${lenV}px;background:${bg};${extra}"></div>`;
+    const N = 44;
+    let roll = "";
+    for (let i = 0; i < N; i++) {
+      const t0 = Math.PI / 2 + (i / N) * (Math.PI / 2), t1 = Math.PI / 2 + ((i + 1) / N) * (Math.PI / 2), tm = (t0 + t1) / 2;
+      const ua = r * Math.sin(t0), ub = r * Math.sin(t1);
+      const dark = 0.4 * Math.max(0, 1 - (tm - Math.PI / 2) / 0.7) + 0.06;
+      const hi = 0.55 * Math.exp(-(((tm - 2.35) / 0.3) ** 2));
+      roll += strip(ub, ua - ub + 1.4, `linear-gradient(rgba(255,255,255,${hi.toFixed(3)}),rgba(255,255,255,${hi.toFixed(3)})),linear-gradient(rgba(40,30,0,${dark.toFixed(3)}),rgba(40,30,0,${dark.toFixed(3)})),#F7F2E5`);
+    }
+    const flap = strip(-flapW, flapW + 1, "linear-gradient(90deg,rgba(255,255,255,.3),rgba(255,255,255,0) 45%,rgba(40,30,0,.06)),#F2EAD6", "box-shadow:-1px 0 0 rgba(40,30,0,.22),-6px 0 14px rgba(40,30,0,.12)");
+    const castFront = strip(-flapW - 60, 60, "linear-gradient(90deg,rgba(40,30,0,0),rgba(40,30,0,.14))");
+    const castUnder = strip(r, 130, "linear-gradient(90deg,rgba(40,30,0,.26),rgba(40,30,0,.1) 40%,rgba(40,30,0,0))");
+    const grp = `<div style="position:absolute;inset:0;clip-path:inset(0 0 0 ${x0}px)"><div style="position:absolute;left:${Xc}px;top:0;width:0;height:0;transform-origin:0 0;transform:rotate(${ang}deg)">${castUnder}${castFront}${flap}${roll}</div></div>`;
+    return under + front + grp;
   };
   let pages: string;
   if (!spread) {

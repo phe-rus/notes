@@ -31,6 +31,7 @@ export function NotebookRecent({ notebook, className }: Props) {
 				{recent.map(({ artifact, at }) => (
 					<SidebarMenuItem key={artifact.id}>
 						<SidebarMenuButton
+							className="text-start"
 							size="sm"
 							isActive={selectedId === artifact.id}
 							icon={<NoteIcon className="size-4" />}

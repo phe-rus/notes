@@ -89,6 +89,7 @@ export function NotebookLibrary({ notebook, tab, onHide }: Props) {
 					<SidebarMenu>
 						<SidebarMenuItem>
 							<SidebarMenuButton
+								className="text-start"
 								icon={<EditIcon />}
 								badge={<Shortcut keys={["Mod", "N"]} />}
 								render={
@@ -100,6 +101,7 @@ export function NotebookLibrary({ notebook, tab, onHide }: Props) {
 						</SidebarMenuItem>
 						<SidebarMenuItem>
 							<SidebarMenuButton
+								className="text-start"
 								icon={<FolderAddIcon />}
 								render={
 									<button

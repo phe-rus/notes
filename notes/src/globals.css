@@ -1,14 +1,18 @@
+/* PassUI's type stack names Inter and Newsreader but does not ship them. They
+   are bundled here so the app looks the same with no network and on any system. */
+@import "@fontsource/inter/400.css";
+@import "@fontsource/inter/500.css";
+@import "@fontsource/inter/600.css";
+@import "@fontsource/inter/700.css";
+@import "@fontsource/newsreader/400.css";
+@import "@fontsource/newsreader/500.css";
+@import "@fontsource/newsreader/400-italic.css";
 @import "@passui/react/styles.css";
 @source "**/**/**.{ts,tsx}";
 
-/* The desktop window is transparent so the app can draw its own rounded corners. */
-html,
-body,
-#root {
-	background: transparent;
-}
-
-/* A sidebar row rendered as a native button would center its label; rows read from the start. */
-[data-slot="sidebar-menu-button"] {
-	text-align: start;
+/* PassUI paints html and body with the page colour. A transparent desktop
+   window needs them clear, so the rounded frame shows its own corners. */
+html[data-desktop],
+html[data-desktop] body {
+	background-color: transparent;
 }

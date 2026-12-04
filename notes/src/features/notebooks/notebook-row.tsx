@@ -49,6 +49,7 @@ export function NotebookRow({
 					<Input {...notebook.nameInput(artifact)} size="sm" />
 				) : (
 					<SidebarMenuButton
+						className="text-start"
 						size="sm"
 						isActive={isCurrent}
 						render={

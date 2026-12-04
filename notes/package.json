@@ -11,8 +11,8 @@
     "tauri": "tauri"
   },
   "dependencies": {
-    "@fontsource-variable/inter": "5.3.0",
-    "@fontsource-variable/newsreader": "5.3.0",
+    "@fontsource/inter": "5.3.0",
+    "@fontsource/newsreader": "5.3.0",
     "@passui/icons": "^0.3.0",
     "@passui/react": "^0.3.10",
     "@passui/tanstack": "^0.5.0",

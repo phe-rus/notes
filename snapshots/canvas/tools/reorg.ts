@@ -20,7 +20,7 @@ const secs:Sec[]=[
   S("Foldable · Folding tablet (cover, inner, flex mode)","FoldCover FoldInner FoldInnerBook FoldFlex"),
  S("Desktop · 1 Start & browse","DesktopLocked DesktopGallery DesktopList DesktopGalleryTypes DesktopListTypes DesktopSearch DesktopSettings"),
  S("Desktop · 2 Write & note types","Main DesktopBudget DesktopSheet DesktopPlan"),
- S("Brand · Logo","LogoExplore LogoSystem"),
+ S("Brand · Logo","LogoSystem LogoConstruction LogoExplore"),
  S("Website · Marketing pages","SiteHome SiteNotes SiteSecurity SitePublish SitePlatforms"),
  S("Website · Marketing (1706 browser, mobile)","SiteHomeWide SiteHomeMobile"),
  S("Web app · Books (1440 browser)","SiteDiscover SiteBook SiteAuthor SiteReader"),

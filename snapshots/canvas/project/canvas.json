@@ -857,21 +857,21 @@
       "title": "Web app · Chapter reader · contents"
     },
     "LogoExplore.dc.html": {
-      "x": 3612,
+      "x": 9030,
       "y": 19420,
       "w": 1706,
       "h": 1290,
       "title": "Brand · Logo directions"
     },
     "LogoSystem.dc.html": {
-      "x": 0,
+      "x": 5418,
       "y": 19420,
       "w": 1706,
       "h": 1000,
       "title": "Brand · Logo system"
     },
     "LogoConstruction.dc.html": {
-      "x": 1806,
+      "x": 7224,
       "y": 19420,
       "w": 1706,
       "h": 900,
@@ -904,6 +904,27 @@
       "w": 834,
       "h": 1060,
       "title": "Web app · Chapter reader · almost over (tablet)"
+    },
+    "BrandMark.dc.html": {
+      "x": 0,
+      "y": 19420,
+      "w": 1706,
+      "h": 1270,
+      "title": "Brand · The mark"
+    },
+    "BrandFavicon.dc.html": {
+      "x": 1806,
+      "y": 19420,
+      "w": 1706,
+      "h": 1230,
+      "title": "Brand · Favicon and web assets"
+    },
+    "BrandColourType.dc.html": {
+      "x": 3612,
+      "y": 19420,
+      "w": 1706,
+      "h": 1230,
+      "title": "Brand · Colour and type"
     }
   },
   "createdOnFiles": {
@@ -1090,7 +1111,7 @@
     "sec17": {
       "kind": "title1",
       "maxW": 1100,
-      "text": "Brand · Logo",
+      "text": "Brand · Identity",
       "w": 240,
       "x": 0,
       "y": 19310
@@ -1245,6 +1266,9 @@
     "DesktopBudget.dc.html",
     "DesktopSheet.dc.html",
     "DesktopPlan.dc.html",
+    "BrandMark.dc.html",
+    "BrandFavicon.dc.html",
+    "BrandColourType.dc.html",
     "LogoSystem.dc.html",
     "LogoConstruction.dc.html",
     "LogoExplore.dc.html",

@@ -75,14 +75,23 @@ export function NotebookSidebar({ children }: PropsWithChildren) {
 				)}
 			>
 				{showList && (
-					<NotebookNoteList
-						artifacts={notebook.artifacts}
-						folderId={listFolderId}
-						className={cn(
-							"min-h-0 w-80 shrink-0 overflow-y-auto xl:w-96",
-							note ? "max-lg:hidden" : "max-md:w-full",
-						)}
-					/>
+					<>
+						<NotebookNoteList
+							artifacts={notebook.artifacts}
+							folderId={listFolderId}
+							className={cn(
+								"min-h-0 w-85 shrink-0 overflow-y-auto",
+								note ? "max-lg:hidden" : "max-md:w-full",
+							)}
+						/>
+						<div
+							aria-hidden
+							className={cn(
+								"w-px shrink-0 bg-[linear-gradient(to_bottom,transparent,var(--color-separator)_14%,var(--color-separator)_86%,transparent)]",
+								note ? "max-lg:hidden" : "max-md:hidden",
+							)}
+						/>
+					</>
 				)}
 				<div
 					className={cn(

@@ -321,7 +321,7 @@
       "h": 852,
       "title": "Compact · Phone · Secret blocks (Pass template)",
       "w": 393,
-      "x": 1479,
+      "x": 1972,
       "y": 2184
     },
     "PhoneNoteSelection.dc.html": {
@@ -846,28 +846,28 @@
       "h": 852,
       "title": "Compact · Phone · A sheet inside a note",
       "w": 393,
-      "x": 493,
+      "x": 986,
       "y": 2184
     },
     "PhoneNoteInk.dc.html": {
       "h": 852,
       "title": "Compact · Phone · Pen inside the note",
       "w": 393,
-      "x": 986,
+      "x": 1479,
       "y": 2184
     },
     "PhoneNoteDate.dc.html": {
       "h": 852,
       "title": "Compact · Phone · Date and reminders (Date template)",
       "w": 393,
-      "x": 1972,
+      "x": 2465,
       "y": 2184
     },
     "PhoneNoteForm.dc.html": {
       "h": 852,
       "title": "Compact · Phone · Fields and lines (Form template)",
       "w": 393,
-      "x": 2465,
+      "x": 2958,
       "y": 2184
     },
     "PhoneNoteLinks.dc.html": {
@@ -995,6 +995,20 @@
       "w": 1480,
       "x": 1580,
       "y": 15832
+    },
+    "PhoneNoteGallery.dc.html": {
+      "h": 852,
+      "title": "Compact · Phone · Photo gallery layouts",
+      "w": 393,
+      "x": 493,
+      "y": 2184
+    },
+    "PhoneNoteTemplates.dc.html": {
+      "h": 852,
+      "title": "Compact · Phone · Start from a template",
+      "w": 393,
+      "x": 2958,
+      "y": 1092
     }
   },
   "createdOnFiles": {
@@ -1294,7 +1308,9 @@
     "PhoneNoteFormat.dc.html",
     "PhoneNoteEmpty.dc.html",
     "PhoneNoteInsert.dc.html",
+    "PhoneNoteTemplates.dc.html",
     "PhoneNoteMixed.dc.html",
+    "PhoneNoteGallery.dc.html",
     "PhoneNoteSheetBlock.dc.html",
     "PhoneNoteInk.dc.html",
     "PhoneNotePass.dc.html",

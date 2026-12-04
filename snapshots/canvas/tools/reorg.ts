@@ -4,8 +4,8 @@ type Sec={title:string;files:string[]};
 const S=(title:string,files:string)=>({title,files:files.split(/\s+/)});
 const secs:Sec[]=[
  S("Phone · 1 Start & browse","PhoneLocked PhoneLibrary PhoneFolderList PhoneFolderTypes PhoneFolderTypesGallery PhoneFolderGallery PhoneSearch PhoneSettings"),
- S("Phone · 2 Write","PhoneNote PhoneNoteKeyboard PhoneNoteSelection PhoneNoteFormat PhoneNoteEmpty PhoneNoteInsert"),
- S("Phone · 3 One note, any blocks","PhoneNoteMixed PhoneNoteSheetBlock PhoneNoteInk PhoneNotePass PhoneNoteDate PhoneNoteForm"),
+ S("Phone · 2 Write","PhoneNote PhoneNoteKeyboard PhoneNoteSelection PhoneNoteFormat PhoneNoteEmpty PhoneNoteInsert PhoneNoteTemplates"),
+ S("Phone · 3 One note, any blocks","PhoneNoteMixed PhoneNoteGallery PhoneNoteSheetBlock PhoneNoteInk PhoneNotePass PhoneNoteDate PhoneNoteForm"),
  S("Phone · 3b Connect, organise and capture","PhoneNoteLinks PhoneGraph PhoneDbTable PhoneDbBoard PhoneCapture"),
  S("Phone · 4 Details & history","PhoneDetails PhoneDetailsOutline PhoneDetailsPublishing"),
  S("Phone · 5 A notebook becomes a book (publish)","PhoneBookFolder PhoneBookSetup PhoneBookStructure PhoneBookCharacters PhoneMangaPages PhoneBookDisclosure PhonePublishCheck"),

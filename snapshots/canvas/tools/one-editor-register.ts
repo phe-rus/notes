@@ -5,7 +5,7 @@ const p = `${DIR}/canvas.json`;
 const j = JSON.parse(readFileSync(p, "utf8"));
 const old = ["PhoneNoteSheet","PhoneNoteBudget","PhoneNoteTax","PhoneNotePlan","PhoneNoteBirthday","PhoneNoteDraw","PhoneNoteImage","TabletBudget","TabletSheet","TabletPlan","DesktopBudget","DesktopSheet","DesktopPlan","AndroidBudget","AndroidSheet","AndroidPlan","PortraitBudget","PortraitSheet","PortraitPlan","DuoSheet"];
 for (const o of old) { delete j.boards[`${o}.dc.html`]; if (existsSync(`${DIR}/${o}.dc.html`)) rmSync(`${DIR}/${o}.dc.html`); }
-const phone = ["PhoneNoteMixed","PhoneNoteInsert","PhoneNoteSheetBlock","PhoneNoteInk","PhoneNotePass","PhoneNoteDate","PhoneNoteForm","PhoneNoteLinks","PhoneGraph","PhoneDbTable","PhoneDbBoard","PhoneCapture"];
+const phone = ["PhoneNoteMixed","PhoneNoteGallery","PhoneNoteTemplates","PhoneNoteInsert","PhoneNoteSheetBlock","PhoneNoteInk","PhoneNotePass","PhoneNoteDate","PhoneNoteForm","PhoneNoteLinks","PhoneGraph","PhoneDbTable","PhoneDbBoard","PhoneCapture"];
 const size: Record<string, [number, number]> = { Tablet: [1194, 834], Desktop: [1440, 900], Android: [1280, 800], Portrait: [834, 1194] };
 const adds: [string, number, number][] = phone.map((n) => [n, 393, 852]);
 for (const [k, [w, h]] of Object.entries(size)) for (const s of ["Mixed", "Database", "Graph"]) adds.push([`${k}${s}`, w, h]);

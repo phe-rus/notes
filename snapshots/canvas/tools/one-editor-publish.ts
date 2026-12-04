@@ -3,10 +3,10 @@
 import { readFileSync } from "node:fs";
 const live = JSON.parse(readFileSync(process.argv[2], "utf8"));
 const loc = JSON.parse(readFileSync("/home/laniina/projects/notes/snapshots/canvas/project/canvas.json", "utf8"));
-const old = ["PhoneNoteSheet","PhoneNoteBudget","PhoneNoteTax","PhoneNotePlan","PhoneNoteBirthday","PhoneNoteDraw","PhoneNoteImage","TabletBudget","TabletSheet","TabletPlan","DesktopBudget","DesktopSheet","DesktopPlan","AndroidBudget","AndroidSheet","AndroidPlan","PortraitBudget","PortraitSheet","PortraitPlan","DuoSheet","PhoneNoteTemplates"];
+const old = ["PhoneNoteSheet","PhoneNoteBudget","PhoneNoteTax","PhoneNotePlan","PhoneNoteBirthday","PhoneNoteDraw","PhoneNoteImage","TabletBudget","TabletSheet","TabletPlan","DesktopBudget","DesktopSheet","DesktopPlan","AndroidBudget","AndroidSheet","AndroidPlan","PortraitBudget","PortraitSheet","PortraitPlan","DuoSheet"];
 for (const o of old) delete live.boards[`${o}.dc.html`];
 const added: string[] = [];
-for (const [k, b] of Object.entries<any>(loc.boards)) if (!live.boards[k] && /^(Phone(NoteMixed|NoteInsert|NoteSheetBlock|NoteInk|NoteDate|NoteForm|NoteLinks|Graph|DbTable|DbBoard|Capture)|(Tablet|Desktop|Android|Portrait)(Mixed|Database|Graph)|DuoMixed)\.dc\.html$/.test(k)) { live.boards[k] = { ...b }; added.push(k); }
+for (const [k, b] of Object.entries<any>(loc.boards)) if (!live.boards[k] && /^(Phone(NoteMixed|NoteGallery|NoteTemplates|NoteInsert|NoteSheetBlock|NoteInk|NoteDate|NoteForm|NoteLinks|Graph|DbTable|DbBoard|Capture)|(Tablet|Desktop|Android|Portrait)(Mixed|Database|Graph)|DuoMixed)\.dc\.html$/.test(k)) { live.boards[k] = { ...b }; added.push(k); }
 live.boards["PhoneNotePass.dc.html"].title = loc.boards["PhoneNotePass.dc.html"].title;
 const src = readFileSync("/home/laniina/projects/notes/snapshots/canvas/tools/reorg.ts", "utf8");
 const body = src.slice(src.indexOf("const secs:Sec[]=[") + "const secs:Sec[]=[".length, src.indexOf("\n];") + 1);

@@ -1,2 +1,2 @@
-/** Pixels of indent per tree level, as in the design. */
-export const INDENT = 16;
+/** Pixels each tree level steps its content in. Small, because the chevron shares the folder icon's slot. */
+export const INDENT = 10;

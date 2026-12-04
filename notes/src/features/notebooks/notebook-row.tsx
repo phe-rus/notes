@@ -73,9 +73,12 @@ export function NotebookRow({
 				{...drag.target}
 				className="group/row relative rounded-lg data-[zone=before]:shadow-[0_-2px_0_0_var(--color-accent)] data-[zone=after]:shadow-[0_2px_0_0_var(--color-accent)] data-[zone=inside]:ring-2 data-[zone=inside]:ring-accent/60"
 			>
-				<div style={{ paddingInlineStart: depth * INDENT }}>
+				<div>
 					{notebook.editingId === id ? (
-						<span className="flex min-h-7 items-center gap-2 rounded-lg bg-fill px-2">
+						<span
+							className="flex min-h-7 items-center gap-2 rounded-lg bg-fill px-2"
+							style={{ paddingInlineStart: 8 + depth * INDENT }}
+						>
 							{icon}
 							<input
 								{...notebook.nameInput(artifact)}
@@ -86,6 +89,8 @@ export function NotebookRow({
 						<SidebarMenuButton
 							className="text-start"
 							size="sm"
+							// The row stays full width; only what is in it steps in per level.
+							style={{ paddingInlineStart: 8 + depth * INDENT }}
 							isActive={isCurrent}
 							render={
 								<button

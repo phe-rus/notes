@@ -1,5 +1,6 @@
 import { cn } from "@passui/react/cn";
 import { useMatches, useNavigate } from "@tanstack/react-router";
+import { useSelector } from "@tanstack/react-store";
 import { type PropsWithChildren, useEffect, useState } from "react";
 import { WindowFrame } from "@/components/window-frame";
 import { ALL_NOTES_ID } from "@/features/notebooks/notebook";
@@ -9,6 +10,7 @@ import { NotebookNoteList } from "@/features/notebooks/notebook-note-list";
 import { NotebookPageHeader } from "@/features/notebooks/notebook-page-header";
 import { useNotebook } from "@/features/notebooks/notebook-state";
 import { NotebookTabs, type TabId } from "@/features/notebooks/notebook-tabs";
+import { View, viewAtom } from "@/features/notebooks/view";
 
 /**
  * The notebook window: the Library on the sidebar surface and the page on a
@@ -46,6 +48,9 @@ export function NotebookSidebar({ children }: PropsWithChildren) {
 	const note = byId.get(selectedId ?? "");
 	const folder = byId.get(note?.parentId ?? folderId ?? "");
 	const listFolderId = note?.parentId ?? folderId ?? ALL_NOTES_ID;
+	const view = useSelector(viewAtom);
+	// With nothing open the gallery takes the whole page.
+	const gallery = view === View.Gallery && !note;
 
 	return (
 		<WindowFrame>
@@ -77,6 +82,7 @@ export function NotebookSidebar({ children }: PropsWithChildren) {
 				{showList && (
 					<>
 						<NotebookNoteList
+							gallery={gallery}
 							artifacts={notebook.artifacts}
 							folderId={listFolderId}
 							onCreate={() =>
@@ -85,7 +91,8 @@ export function NotebookSidebar({ children }: PropsWithChildren) {
 								)
 							}
 							className={cn(
-								"min-h-0 w-72 shrink-0 overflow-y-auto",
+								"min-h-0 shrink-0 overflow-y-auto",
+								gallery ? "min-w-0 grow" : "w-72",
 								note ? "max-lg:hidden" : "max-md:w-full",
 							)}
 						/>
@@ -93,6 +100,7 @@ export function NotebookSidebar({ children }: PropsWithChildren) {
 							aria-hidden
 							className={cn(
 								"w-px shrink-0 bg-[linear-gradient(to_bottom,transparent,var(--color-separator)_14%,var(--color-separator)_86%,transparent)]",
+								gallery && "hidden",
 								note ? "max-lg:hidden" : "max-md:hidden",
 							)}
 						/>
@@ -102,6 +110,7 @@ export function NotebookSidebar({ children }: PropsWithChildren) {
 					className={cn(
 						"flex min-h-0 min-w-0 grow flex-col",
 						showList && !note && "max-md:hidden",
+						gallery && "hidden",
 					)}
 				>
 					<NotebookPageHeader

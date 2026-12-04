@@ -2,6 +2,7 @@ import { EditIcon } from "@passui/icons/edit";
 import { GridIcon } from "@passui/icons/grid";
 import { ListIcon } from "@passui/icons/list";
 import { Button } from "@passui/react/button";
+import { cn } from "@passui/react/cn";
 import {
 	Empty,
 	EmptyDescription,
@@ -10,12 +11,15 @@ import {
 } from "@passui/react/empty";
 import { Text } from "@passui/react/text";
 import { ToggleGroup, ToggleGroupItem } from "@passui/react/toggle-group";
+import { useSelector } from "@tanstack/react-store";
 import {
 	ALL_NOTES_ID,
 	type Artifact,
 	isWithin,
 } from "@/features/notebooks/notebook";
+import { NotebookNoteCard } from "@/features/notebooks/notebook-note-card";
 import { NotebookNoteRow } from "@/features/notebooks/notebook-note-row";
+import { type View, viewAtom } from "@/features/notebooks/view";
 import { type AgeGroup, ageGroup } from "@/lib/format-age";
 
 const SECTIONS: { id: AgeGroup; title: string }[] = [
@@ -29,6 +33,8 @@ type Props = {
 	/** The folder to list. "All notes" lists every note. */
 	folderId: string;
 	className?: string;
+	/** Lay the notes out as a gallery across the whole page. */
+	gallery?: boolean;
 	/** Makes a note in the folder being listed. */
 	onCreate: () => void;
 };
@@ -38,9 +44,11 @@ export function NotebookNoteList({
 	artifacts,
 	folderId,
 	className,
+	gallery = false,
 	onCreate,
 }: Props) {
 	const byId = new Map(artifacts.map((artifact) => [artifact.id, artifact]));
+	const view = useSelector(viewAtom);
 	const now = Date.now();
 	const notes = artifacts
 		.filter(
@@ -65,7 +73,8 @@ export function NotebookNoteList({
 					<ToggleGroup
 						aria-label="View"
 						size="sm"
-						value={["list"]}
+						value={[view]}
+						onValueChange={([next]) => next && viewAtom.set(next as View)}
 						className="gap-0! bg-fill! bg-none! p-0.5! shadow-none! backdrop-filter-none! [&_[data-slot=toggle-group-indicator]]:bg-elevated! [&_[data-slot=toggle-group-indicator]]:bg-none! [&_[data-slot=toggle-group-indicator]]:shadow-none!"
 					>
 						<ToggleGroupItem
@@ -78,7 +87,6 @@ export function NotebookNoteList({
 						<ToggleGroupItem
 							value="gallery"
 							aria-label="Gallery"
-							disabled
 							className="h-6! min-w-7! px-0!"
 						>
 							<GridIcon className="size-3.5" />
@@ -112,24 +120,47 @@ export function NotebookNoteList({
 				if (inSection.length === 0) return null;
 
 				return (
-					<section key={id} className="grid gap-0.5 px-1 pb-3">
+					<section
+						key={id}
+						className={cn(
+							"grid grid-cols-[minmax(0,1fr)] pb-3",
+							gallery ? "gap-3.5 px-6" : "gap-0.5 px-1",
+						)}
+					>
 						<Text
 							as="h3"
-							size="headline"
+							size={gallery ? "title2" : "headline"}
 							weight="bold"
-							className="mt-1 mb-1.5 px-3"
+							className={gallery ? "mt-2" : "mt-1 mb-1.5 px-3"}
 						>
 							{title}
 						</Text>
-						{inSection.map((note) => (
-							<NotebookNoteRow
-								key={note.id}
-								artifact={note}
-								where={
-									note.parentId ? byId.get(note.parentId)?.name : undefined
-								}
-							/>
-						))}
+						<div
+							className={
+								gallery
+									? "grid grid-cols-[repeat(auto-fill,minmax(9rem,1fr))] gap-x-5 gap-y-6"
+									: "grid grid-cols-[minmax(0,1fr)] gap-0.5"
+							}
+						>
+							{inSection.map((note) => {
+								const where = note.parentId
+									? byId.get(note.parentId)?.name
+									: undefined;
+								return gallery ? (
+									<NotebookNoteCard
+										key={note.id}
+										artifact={note}
+										where={where}
+									/>
+								) : (
+									<NotebookNoteRow
+										key={note.id}
+										artifact={note}
+										where={where}
+									/>
+								);
+							})}
+						</div>
 					</section>
 				);
 			})}

@@ -82,95 +82,95 @@ export function NotebookLibrary({ notebook, tab, onHide }: Props) {
 				</Text>
 			</div>
 
-			<Sidebar
-				aria-label="Library"
-				className="min-h-0 flex-1 gap-4 overflow-y-auto"
-			>
-				<SidebarGroup className={cn(tab !== "workspace" && "max-md:hidden")}>
-					<SidebarMenu>
-						<SidebarMenuItem>
-							<SidebarMenuButton
-								className="text-start"
-								size="sm"
-								icon={<EditIcon className="size-4" />}
-								badge={<Shortcut keys={["Mod", "N"]} />}
-								render={
-									<button type="button" onClick={() => notebook.create(null)} />
-								}
-							>
-								New note
-							</SidebarMenuButton>
-						</SidebarMenuItem>
-						<SidebarMenuItem>
-							<SidebarMenuButton
-								className="text-start"
-								size="sm"
-								icon={<FolderAddIcon className="size-4" />}
-								render={
-									<button
-										type="button"
-										onClick={() => notebook.createFolder(null)}
-									/>
-								}
-							>
-								New folder
-							</SidebarMenuButton>
-						</SidebarMenuItem>
-						<SidebarMenuItem>
-							<SidebarMenuButton
-								size="sm"
-								icon={<SearchIcon className="size-4" />}
-								badge={<Shortcut keys={["Mod", "K"]} />}
-								render={<Link to="/search" />}
-							>
-								Search
-							</SidebarMenuButton>
-						</SidebarMenuItem>
-					</SidebarMenu>
-				</SidebarGroup>
+			<Sidebar aria-label="Library" className="min-h-0 flex-1 gap-2">
+				<div className="flex min-h-0 grow flex-col gap-4 overflow-y-auto">
+					<SidebarGroup className={cn(tab !== "workspace" && "max-md:hidden")}>
+						<SidebarMenu>
+							<SidebarMenuItem>
+								<SidebarMenuButton
+									className="text-start"
+									size="sm"
+									icon={<EditIcon className="size-4" />}
+									badge={<Shortcut keys={["Mod", "N"]} />}
+									render={
+										<button
+											type="button"
+											onClick={() => notebook.create(null)}
+										/>
+									}
+								>
+									New note
+								</SidebarMenuButton>
+							</SidebarMenuItem>
+							<SidebarMenuItem>
+								<SidebarMenuButton
+									className="text-start"
+									size="sm"
+									icon={<FolderAddIcon className="size-4" />}
+									render={
+										<button
+											type="button"
+											onClick={() => notebook.createFolder(null)}
+										/>
+									}
+								>
+									New folder
+								</SidebarMenuButton>
+							</SidebarMenuItem>
+							<SidebarMenuItem>
+								<SidebarMenuButton
+									size="sm"
+									icon={<SearchIcon className="size-4" />}
+									badge={<Shortcut keys={["Mod", "K"]} />}
+									render={<Link to="/search" />}
+								>
+									Search
+								</SidebarMenuButton>
+							</SidebarMenuItem>
+						</SidebarMenu>
+					</SidebarGroup>
 
-				<NotebookTree
-					notebook={notebook}
-					className={cn(
-						"min-h-0 shrink",
-						tab !== "workspace" && "max-md:hidden",
-					)}
-				/>
-				<NotebookRecent
-					notebook={notebook}
-					className={cn(tab !== "recent" && "max-md:hidden")}
-				/>
-				<NotebookTags
-					notebook={notebook}
-					className={cn(tab !== "workspace" && "max-md:hidden")}
-				/>
+					<NotebookTree
+						notebook={notebook}
+						className={cn(
+							"min-h-0 shrink",
+							tab !== "workspace" && "max-md:hidden",
+						)}
+					/>
+					<NotebookRecent
+						notebook={notebook}
+						className={cn(tab !== "recent" && "max-md:hidden")}
+					/>
+					<NotebookTags
+						notebook={notebook}
+						className={cn(tab !== "workspace" && "max-md:hidden")}
+					/>
 
-				<SidebarGroup className={cn(tab !== "workspace" && "max-md:hidden")}>
-					<SidebarMenu>
-						<SidebarMenuItem>
-							<SidebarMenuButton
-								size="sm"
-								className="text-danger! hover:text-danger!"
-								icon={<TrashIcon className="size-4" />}
-								badge={
-									<Text as="span" size="caption" tone="secondary">
-										30d
-									</Text>
-								}
-								render={<Link to="/trash" />}
-							>
-								Recently deleted
-							</SidebarMenuButton>
-						</SidebarMenuItem>
-					</SidebarMenu>
-				</SidebarGroup>
+					<SidebarGroup className={cn(tab !== "workspace" && "max-md:hidden")}>
+						<SidebarMenu>
+							<SidebarMenuItem>
+								<SidebarMenuButton
+									size="sm"
+									className="text-danger! hover:text-danger!"
+									icon={<TrashIcon className="size-4" />}
+									badge={
+										<Text as="span" size="caption" tone="secondary">
+											30d
+										</Text>
+									}
+									render={<Link to="/trash" />}
+								>
+									Recently deleted
+								</SidebarMenuButton>
+							</SidebarMenuItem>
+						</SidebarMenu>
+					</SidebarGroup>
+				</div>
 
-				{/* Only the profile row is pinned to the bottom. */}
-				<div aria-hidden className="grow" />
-
+				{/* Only the profile row is pinned: everything above it scrolls. */}
 				<footer
 					className={cn(
-						"flex items-center gap-2 px-2 pt-2",
+						"flex h-7 shrink-0 items-center gap-2 px-2",
 						tab !== "settings" && "max-md:hidden",
 					)}
 				>
@@ -194,7 +194,7 @@ export function NotebookLibrary({ notebook, tab, onHide }: Props) {
 						aria-label="Settings"
 						className={buttonVariants({ variant: "ghost", size: "icon-xs" })}
 					>
-						<SettingsIcon className="size-3.5" />
+						<SettingsIcon className="size-4" />
 					</Link>
 				</footer>
 			</Sidebar>

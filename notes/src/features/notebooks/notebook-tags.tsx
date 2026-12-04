@@ -44,7 +44,7 @@ export function NotebookTags({ notebook, className }: Props) {
 					>
 						<Badge
 							variant="secondary"
-							className="h-6.5 bg-separator! px-2.5! text-footnote! font-normal!"
+							className="h-5 bg-separator! px-2! text-caption! font-normal! leading-none"
 						>
 							All Tags
 						</Badge>
@@ -54,7 +54,7 @@ export function NotebookTags({ notebook, className }: Props) {
 					<li key={tag}>
 						<Badge
 							variant="secondary"
-							className="h-6.5 px-2.5! text-footnote! font-normal! text-label-secondary!"
+							className="h-5 px-2! text-caption! font-normal! leading-none text-label-secondary!"
 						>
 							{tag}
 						</Badge>

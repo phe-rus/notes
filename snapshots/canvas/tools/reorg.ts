@@ -27,7 +27,7 @@ const secs:Sec[]=[
  S("Web app · Library, search, player and contents (1706 browser)","SiteLibraryWide SiteSearchWide SiteNowPlayingWide SiteReaderContentsWide"),
  S("Web app · Books (tablet browser)","SiteDiscoverTablet SiteBookTablet SiteAuthorTablet SiteReaderTablet SiteReaderFlipEarlyTablet SiteReaderFlipTablet SiteReaderFlipLateTablet"),
  S("Website · Public books (mobile)","SiteDiscoverMobile SiteBookMobile"),
- S("Brand · Every logo direction","BrandAllLogos BrandGoogleStyle LogoExplore"),
+ S("Brand · Every logo direction","BrandBare BrandAllLogos BrandGoogleStyle LogoExplore"),
  S("Brand · The N that turns (identity, favicon, colour)","BrandMark BrandFavicon BrandColourType"),
  S("Brand · Turning page (the mark in the app today)","LogoSystem LogoConstruction"),
 ];

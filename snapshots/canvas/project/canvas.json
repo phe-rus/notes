@@ -857,7 +857,7 @@
       "title": "Web app · Chapter reader · contents"
     },
     "LogoExplore.dc.html": {
-      "x": 3612,
+      "x": 5418,
       "y": 30977,
       "w": 1706,
       "h": 1290,
@@ -865,14 +865,14 @@
     },
     "LogoSystem.dc.html": {
       "x": 0,
-      "y": 34017,
+      "y": 34067,
       "w": 1706,
       "h": 1000,
       "title": "Brand · Logo system"
     },
     "LogoConstruction.dc.html": {
       "x": 1806,
-      "y": 34017,
+      "y": 34067,
       "w": 1706,
       "h": 900,
       "title": "Brand · Construction and app icons"
@@ -907,38 +907,45 @@
     },
     "BrandMark.dc.html": {
       "x": 0,
-      "y": 32507,
+      "y": 32557,
       "w": 1706,
       "h": 1270,
       "title": "Brand · The mark"
     },
     "BrandFavicon.dc.html": {
       "x": 1806,
-      "y": 32507,
+      "y": 32557,
       "w": 1706,
       "h": 1230,
       "title": "Brand · Favicon and web assets"
     },
     "BrandColourType.dc.html": {
       "x": 3612,
-      "y": 32507,
+      "y": 32557,
       "w": 1706,
       "h": 1230,
       "title": "Brand · Colour and type"
     },
     "BrandGoogleStyle.dc.html": {
-      "x": 1806,
+      "x": 3612,
       "y": 30977,
       "w": 1706,
       "h": 1230,
       "title": "Brand · Google-style direction"
     },
     "BrandAllLogos.dc.html": {
-      "x": 0,
+      "x": 1806,
       "y": 30977,
       "w": 1706,
       "h": 1070,
       "title": "Brand · All logos side by side"
+    },
+    "BrandBare.dc.html": {
+      "x": 0,
+      "y": 30977,
+      "w": 1706,
+      "h": 1340,
+      "title": "Brand · The mark with no container"
     }
   },
   "createdOnFiles": {
@@ -1194,7 +1201,7 @@
       "text": "Brand · The N that turns (identity, favicon, colour)",
       "w": 240,
       "x": 0,
-      "y": 32397
+      "y": 32447
     },
     "sec26": {
       "kind": "title1",
@@ -1202,7 +1209,7 @@
       "text": "Brand · Turning page (the mark in the app today)",
       "w": 240,
       "x": 0,
-      "y": 33907
+      "y": 33957
     }
   },
   "order": [
@@ -1332,6 +1339,7 @@
     "SiteReaderFlipLateTablet.dc.html",
     "SiteDiscoverMobile.dc.html",
     "SiteBookMobile.dc.html",
+    "BrandBare.dc.html",
     "BrandAllLogos.dc.html",
     "BrandGoogleStyle.dc.html",
     "LogoExplore.dc.html",

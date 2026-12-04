@@ -857,7 +857,7 @@
       "title": "Web app · Chapter reader · contents"
     },
     "LogoExplore.dc.html": {
-      "x": 5418,
+      "x": 7224,
       "y": 30977,
       "w": 1706,
       "h": 1290,
@@ -927,25 +927,32 @@
       "title": "Brand · Colour and type"
     },
     "BrandGoogleStyle.dc.html": {
-      "x": 3612,
+      "x": 5418,
       "y": 30977,
       "w": 1706,
       "h": 1230,
       "title": "Brand · Google-style direction"
     },
     "BrandAllLogos.dc.html": {
-      "x": 1806,
+      "x": 3612,
       "y": 30977,
       "w": 1706,
       "h": 1070,
       "title": "Brand · All logos side by side"
     },
     "BrandBare.dc.html": {
-      "x": 0,
+      "x": 1806,
       "y": 30977,
       "w": 1706,
       "h": 1340,
       "title": "Brand · The mark with no container"
+    },
+    "BrandPad.dc.html": {
+      "x": 0,
+      "y": 30977,
+      "w": 1706,
+      "h": 1040,
+      "title": "Brand · The notepad direction"
     }
   },
   "createdOnFiles": {
@@ -1339,6 +1346,7 @@
     "SiteReaderFlipLateTablet.dc.html",
     "SiteDiscoverMobile.dc.html",
     "SiteBookMobile.dc.html",
+    "BrandPad.dc.html",
     "BrandBare.dc.html",
     "BrandAllLogos.dc.html",
     "BrandGoogleStyle.dc.html",

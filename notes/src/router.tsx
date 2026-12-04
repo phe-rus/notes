@@ -3,6 +3,7 @@ import { createRouter, RouterProvider } from "@tanstack/react-router";
 import { StrictMode } from "react";
 import ReactDOM from "react-dom/client";
 import { QueryProvider } from "@/components/query-provider";
+import { isDesktopApp } from "@/lib/platform";
 import { getContext } from "@/lib/query-client";
 import { watchWindow } from "@/lib/window";
 import { routeTree } from "./routeTree.gen";
@@ -32,8 +33,11 @@ export function getRouter() {
 	router.subscribe("onBeforeNavigate", () => {
 		router.update({
 			context: { queryClient },
+			// A page-wide cross-fade flashes in the transparent desktop window, so
+			// only the browser gets it.
 			defaultViewTransition:
 				typeof window !== "undefined" &&
+				!isDesktopApp() &&
 				!window.matchMedia("(prefers-reduced-motion: reduce)").matches,
 		});
 	});

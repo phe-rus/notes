@@ -477,6 +477,20 @@
       "w": 1280,
       "x": 9660,
       "y": 4868
+    },
+    "PortraitBudget.dc.html": {
+      "h": 1194,
+      "title": "Medium · iPad portrait · Budget sheet",
+      "w": 834,
+      "x": 6538,
+      "y": 3414
+    },
+    "PortraitPlan.dc.html": {
+      "h": 1194,
+      "title": "Medium · iPad portrait · Planning canvas",
+      "w": 834,
+      "x": 7472,
+      "y": 3414
     }
   },
   "createdOnFiles": {
@@ -623,6 +637,8 @@
     "IpadPortraitSearch.dc.html",
     "IpadPortraitSettings.dc.html",
     "IpadPortraitLocked.dc.html",
+    "PortraitBudget.dc.html",
+    "PortraitPlan.dc.html",
     "Android.dc.html",
     "AndroidGallery.dc.html",
     "AndroidList.dc.html",

@@ -594,54 +594,54 @@
       "x": 0,
       "y": 19420,
       "w": 1440,
-      "h": 4612,
+      "h": 1781,
       "title": "Website · Marketing · Home"
     },
     "SiteHomeMobile.dc.html": {
-      "x": 3346,
-      "y": 19420,
+      "x": 1806,
+      "y": 21670,
       "w": 393,
-      "h": 3495,
+      "h": 2644,
       "title": "Website · Marketing · Home (mobile)"
     },
     "SiteDiscover.dc.html": {
       "x": 0,
-      "y": 24272,
+      "y": 24554,
       "w": 1440,
-      "h": 1423,
+      "h": 2209,
       "title": "Website · Books · Discover"
     },
     "SiteBook.dc.html": {
       "x": 1540,
-      "y": 24272,
+      "y": 24554,
       "w": 1440,
-      "h": 1392,
+      "h": 2369,
       "title": "Website · Books · Book page"
     },
     "SiteAuthor.dc.html": {
       "x": 3080,
-      "y": 24272,
+      "y": 24554,
       "w": 1440,
-      "h": 1424,
+      "h": 1423,
       "title": "Website · Books · Author"
     },
     "SiteReader.dc.html": {
       "x": 4620,
-      "y": 24272,
+      "y": 24554,
       "w": 1440,
       "h": 1180,
       "title": "Website · Books · Chapter reader"
     },
     "SiteDiscoverMobile.dc.html": {
       "x": 0,
-      "y": 29650,
+      "y": 32884,
       "w": 393,
       "h": 1029,
       "title": "Website · Books · Discover (mobile)"
     },
     "SiteBookMobile.dc.html": {
       "x": 493,
-      "y": 29650,
+      "y": 32884,
       "w": 393,
       "h": 1172,
       "title": "Website · Books · Book page (mobile)"
@@ -704,66 +704,94 @@
     },
     "SiteDiscoverTablet.dc.html": {
       "x": 0,
-      "y": 27600,
+      "y": 29772,
       "w": 834,
-      "h": 1415,
+      "h": 2354,
       "title": "Website · Books · Discover (tablet)"
     },
     "SiteBookTablet.dc.html": {
       "x": 934,
-      "y": 27600,
+      "y": 29772,
       "w": 834,
-      "h": 1810,
+      "h": 2872,
       "title": "Website · Books · Book page (tablet)"
     },
     "SiteAuthorTablet.dc.html": {
       "x": 1868,
-      "y": 27600,
+      "y": 29772,
       "w": 834,
-      "h": 1688,
+      "h": 1642,
       "title": "Website · Books · Author (tablet)"
     },
     "SiteReaderTablet.dc.html": {
       "x": 2802,
-      "y": 27600,
+      "y": 29772,
       "w": 834,
       "h": 1100,
       "title": "Website · Books · Chapter reader (tablet)"
     },
     "SiteHomeWide.dc.html": {
-      "x": 1540,
-      "y": 19420,
+      "x": 0,
+      "y": 21670,
       "w": 1706,
-      "h": 4612,
+      "h": 1781,
       "title": "Website · Marketing · Home (1706 wide)"
     },
     "SiteDiscoverWide.dc.html": {
       "x": 0,
-      "y": 25936,
+      "y": 27163,
       "w": 1706,
-      "h": 1423,
+      "h": 2209,
       "title": "Website · Books · Discover"
     },
     "SiteBookWide.dc.html": {
       "x": 1806,
-      "y": 25936,
+      "y": 27163,
       "w": 1706,
-      "h": 1392,
+      "h": 2369,
       "title": "Website · Books · Book page"
     },
     "SiteAuthorWide.dc.html": {
       "x": 3612,
-      "y": 25936,
+      "y": 27163,
       "w": 1706,
-      "h": 1424,
+      "h": 1423,
       "title": "Website · Books · Author"
     },
     "SiteReaderWide.dc.html": {
       "x": 5418,
-      "y": 25936,
+      "y": 27163,
       "w": 1706,
       "h": 1180,
       "title": "Website · Books · Chapter reader"
+    },
+    "SiteNotes.dc.html": {
+      "x": 1540,
+      "y": 19420,
+      "w": 1440,
+      "h": 2010,
+      "title": "Website · Marketing · Notes"
+    },
+    "SiteSecurity.dc.html": {
+      "x": 3080,
+      "y": 19420,
+      "w": 1440,
+      "h": 1776,
+      "title": "Website · Marketing · Security"
+    },
+    "SitePublish.dc.html": {
+      "x": 4620,
+      "y": 19420,
+      "w": 1440,
+      "h": 1491,
+      "title": "Website · Marketing · Publish"
+    },
+    "SitePlatforms.dc.html": {
+      "x": 6160,
+      "y": 19420,
+      "w": 1440,
+      "h": 1688,
+      "title": "Website · Marketing · Platforms"
     }
   },
   "createdOnFiles": {
@@ -797,7 +825,8 @@
     "sec18",
     "sec19",
     "sec20",
-    "sec21"
+    "sec21",
+    "sec22"
   ],
   "notes": {
     "t1": {
@@ -947,7 +976,7 @@
     "sec17": {
       "kind": "title1",
       "maxW": 1100,
-      "text": "Website · Marketing (1440 and 1706 browser, mobile)",
+      "text": "Website · Marketing pages",
       "w": 240,
       "x": 0,
       "y": 19310
@@ -955,34 +984,42 @@
     "sec18": {
       "kind": "title1",
       "maxW": 1100,
+      "text": "Website · Marketing (1706 browser, mobile)",
+      "w": 240,
+      "x": 0,
+      "y": 21560
+    },
+    "sec19": {
+      "kind": "title1",
+      "maxW": 1100,
       "text": "Website · Public books (1440 browser)",
       "w": 240,
       "x": 0,
-      "y": 24162
+      "y": 24444
     },
-    "sec19": {
+    "sec20": {
       "kind": "title1",
       "maxW": 1100,
       "text": "Website · Public books (1706 browser)",
       "w": 240,
       "x": 0,
-      "y": 25826
+      "y": 27053
     },
-    "sec20": {
+    "sec21": {
       "kind": "title1",
       "maxW": 1100,
       "text": "Website · Public books (tablet browser)",
       "w": 240,
       "x": 0,
-      "y": 27490
+      "y": 29662
     },
-    "sec21": {
+    "sec22": {
       "kind": "title1",
       "maxW": 1100,
       "text": "Website · Public books (mobile)",
       "w": 240,
       "x": 0,
-      "y": 29540
+      "y": 32774
     }
   },
   "order": [
@@ -1079,6 +1116,10 @@
     "DesktopSheet.dc.html",
     "DesktopPlan.dc.html",
     "SiteHome.dc.html",
+    "SiteNotes.dc.html",
+    "SiteSecurity.dc.html",
+    "SitePublish.dc.html",
+    "SitePlatforms.dc.html",
     "SiteHomeWide.dc.html",
     "SiteHomeMobile.dc.html",
     "SiteDiscover.dc.html",

@@ -64,7 +64,7 @@ export function NotebookSidebar({ children }: PropsWithChildren) {
 
 			<main
 				className={cn(
-					"squircle border border-separator bg-surface [--squircle-radius:0.625rem] m-1.5 ms-0 flex min-w-0 flex-1 flex-col overflow-hidden max-md:m-0 max-md:border-0 max-md:[--squircle-radius:0px]",
+					"glass squircle [--squircle-radius:0.625rem] m-1.5 ms-0 flex min-w-0 flex-1 flex-col overflow-hidden max-md:m-0 max-md:[--squircle-radius:0px]",
 					hidden && "md:ms-1.5",
 					atFront && "max-md:hidden",
 				)}

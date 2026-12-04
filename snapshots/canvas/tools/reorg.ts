@@ -24,6 +24,7 @@ const secs:Sec[]=[
  S("Website · Marketing (1706 browser, mobile)","SiteHomeWide SiteHomeMobile"),
  S("Web app · Books (1440 browser)","SiteDiscover SiteBook SiteAuthor SiteReader"),
  S("Web app · Books (1706 browser)","SiteDiscoverWide SiteDiscoverWideScrolled SiteBookWide SiteBookWideScrolled SiteAuthorWide SiteAuthorWideScrolled SiteReaderWide SiteReaderFlipWide"),
+ S("Web app · Library, search, player and contents (1706 browser)","SiteLibraryWide SiteSearchWide SiteNowPlayingWide SiteReaderContentsWide"),
  S("Web app · Books (tablet browser)","SiteDiscoverTablet SiteBookTablet SiteAuthorTablet SiteReaderTablet SiteReaderFlipTablet"),
  S("Website · Public books (mobile)","SiteDiscoverMobile SiteBookMobile"),
 ];

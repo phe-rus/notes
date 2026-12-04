@@ -189,10 +189,16 @@ export function NotebookLibrary({ notebook, tab, onHide }: Props) {
 function Shortcut({ keys }: { keys: string[] }) {
 	return (
 		<KbdGroup>
-			{keys.map((key) => (
+			{keys.map((key, index) => (
 				<Kbd
 					key={key}
-					className="h-4! min-w-4! bg-accent! px-1! text-on-accent!"
+					// The modifier takes Badge's default tone and the letter its warning tone.
+					className={cn(
+						"h-4! min-w-4! px-1!",
+						index === 0
+							? "bg-accent! text-on-accent!"
+							: "bg-warning/15! text-warning!",
+					)}
 				>
 					{key}
 				</Kbd>

@@ -11,7 +11,7 @@ export function WindowFrame({ children }: PropsWithChildren) {
 		<div
 			className={cn(
 				"relative flex h-dvh overflow-hidden bg-background text-label",
-				"in-data-[desktop]:squircle in-data-[desktop]:ring-[0.5px] in-data-[desktop]:ring-separator",
+				"in-data-[desktop]:squircle in-data-[desktop]:[--squircle-radius:0.75rem] in-data-[desktop]:ring-[0.5px] in-data-[desktop]:ring-separator",
 				"in-data-[maximized]:[--squircle-radius:0px] in-data-[maximized]:ring-0",
 			)}
 		>

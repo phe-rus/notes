@@ -64,7 +64,7 @@ export function NotebookSidebar({ children }: PropsWithChildren) {
 
 			<main
 				className={cn(
-					"card-surface squircle m-1.5 ms-0 flex min-w-0 flex-1 flex-col overflow-hidden max-md:m-0 max-md:[--squircle-radius:0px]",
+					"card-surface squircle [--squircle-radius:0.625rem] m-1.5 ms-0 flex min-w-0 flex-1 flex-col overflow-hidden max-md:m-0 max-md:[--squircle-radius:0px]",
 					hidden && "md:ms-1.5",
 					atFront && "max-md:hidden",
 				)}

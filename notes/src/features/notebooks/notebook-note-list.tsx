@@ -62,22 +62,36 @@ export function NotebookNoteList({
 					</Text>
 				</div>
 				<div className="flex items-center gap-1">
-					<ToggleGroup aria-label="View" size="sm" value={["list"]}>
-						<ToggleGroupItem value="list" aria-label="List">
-							<ListIcon className="size-4" />
+					<ToggleGroup
+						aria-label="View"
+						size="sm"
+						value={["list"]}
+						className="gap-0 bg-fill! bg-none! p-0.5 shadow-none! backdrop-filter-none! [&_[data-slot=toggle-group-indicator]]:bg-elevated! [&_[data-slot=toggle-group-indicator]]:bg-none! [&_[data-slot=toggle-group-indicator]]:shadow-none!"
+					>
+						<ToggleGroupItem
+							value="list"
+							aria-label="List"
+							className="h-6! min-w-7! px-0!"
+						>
+							<ListIcon className="size-3.5" />
 						</ToggleGroupItem>
-						<ToggleGroupItem value="gallery" aria-label="Gallery" disabled>
-							<GridIcon className="size-4" />
+						<ToggleGroupItem
+							value="gallery"
+							aria-label="Gallery"
+							disabled
+							className="h-6! min-w-7! px-0!"
+						>
+							<GridIcon className="size-3.5" />
 						</ToggleGroupItem>
 					</ToggleGroup>
 					<Button
 						variant="secondary"
-						size="icon-sm"
+						size="icon-xs"
 						aria-label="New note"
 						className="rounded-full bg-accent-soft! text-accent-text!"
 						onClick={onCreate}
 					>
-						<EditIcon className="size-4" />
+						<EditIcon className="size-3.5" />
 					</Button>
 				</div>
 			</header>

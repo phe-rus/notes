@@ -1,3 +1,5 @@
+import { EditIcon } from "@passui/icons/edit";
+import { FolderAddIcon } from "@passui/icons/folder-add";
 import { MoreIcon } from "@passui/icons/more";
 import { PlusIcon } from "@passui/icons/plus";
 import { RenameIcon } from "@passui/icons/rename";
@@ -15,7 +17,8 @@ import type { Notebook } from "@/features/notebooks/notebook-state";
 type Props = {
 	notebook: Notebook;
 	artifact: Artifact;
-	onAdd: () => void;
+	/** Makes a note or a folder inside this row. */
+	onAdd: (kind: "file" | "folder") => void;
 };
 
 /** The options menu and the add button that appear at the end of a row. */
@@ -43,27 +46,50 @@ export function NotebookRowActions({ notebook, artifact, onAdd }: Props) {
 							value="rename"
 							onSelect={() => notebook.startEditing(id)}
 						>
-							<RenameIcon />
+							<RenameIcon className="size-4" />
 							Rename
 						</DropdownMenuItem>
 						<DropdownMenuItem
 							value="delete"
 							onSelect={() => notebook.askDelete(artifact)}
 						>
-							<TrashIcon />
+							<TrashIcon className="size-4" />
 							Delete
 						</DropdownMenuItem>
 					</DropdownMenuContent>
 				</DropdownMenu>
 			)}
-			<Button
-				variant="ghost"
-				size="icon-xs"
-				aria-label={`Add inside ${name}`}
-				onClick={onAdd}
-			>
-				<PlusIcon />
-			</Button>
+			<DropdownMenu placement="bottom-end">
+				<DropdownMenuTrigger
+					render={
+						<Button
+							variant="ghost"
+							size="icon-xs"
+							aria-label={`Add inside ${name}`}
+						/>
+					}
+				>
+					<PlusIcon />
+				</DropdownMenuTrigger>
+				<DropdownMenuContent>
+					<DropdownMenuItem
+						className="gap-2 text-footnote!"
+						value="note"
+						onSelect={() => onAdd("file")}
+					>
+						<EditIcon className="size-4" />
+						New note
+					</DropdownMenuItem>
+					<DropdownMenuItem
+						className="gap-2 text-footnote!"
+						value="folder"
+						onSelect={() => onAdd("folder")}
+					>
+						<FolderAddIcon className="size-4" />
+						New folder
+					</DropdownMenuItem>
+				</DropdownMenuContent>
+			</DropdownMenu>
 		</div>
 	);
 }

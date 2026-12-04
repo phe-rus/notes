@@ -142,9 +142,11 @@ export function NotebookRow({
 					<NotebookRowActions
 						notebook={notebook}
 						artifact={artifact}
-						onAdd={() => {
+						onAdd={(kind) => {
 							onToggle(id, true);
-							void notebook.create(fixed ? null : id);
+							void (kind === "folder"
+								? notebook.createFolder(id)
+								: notebook.create(id));
 						}}
 					/>
 				)}

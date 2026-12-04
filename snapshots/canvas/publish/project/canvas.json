@@ -1,0 +1,1361 @@
+{
+  "v": 3,
+  "attachments": {},
+  "boards": {
+    "Android.dc.html": {
+      "h": 800,
+      "title": "Medium · Android tablet · Note editor",
+      "w": 1280,
+      "x": 0,
+      "y": 14792
+    },
+    "AndroidGallery.dc.html": {
+      "h": 800,
+      "title": "Medium · Android tablet · Folder · Gallery",
+      "w": 1280,
+      "x": 1380,
+      "y": 13752
+    },
+    "AndroidGalleryTypes.dc.html": {
+      "h": 800,
+      "title": "Medium · Android tablet · Folder ·  · Mixed types · Gallery",
+      "w": 1280,
+      "x": 4140,
+      "y": 13752
+    },
+    "AndroidList.dc.html": {
+      "h": 800,
+      "title": "Medium · Android tablet · Folder · List + editor",
+      "w": 1280,
+      "x": 2760,
+      "y": 13752
+    },
+    "AndroidListTypes.dc.html": {
+      "h": 800,
+      "title": "Medium · Android tablet · Folder · List + editor · Mixed types · List",
+      "w": 1280,
+      "x": 5520,
+      "y": 13752
+    },
+    "AndroidLocked.dc.html": {
+      "h": 800,
+      "title": "Medium · Android tablet · Locked",
+      "w": 1280,
+      "x": 0,
+      "y": 13752
+    },
+    "AndroidSearch.dc.html": {
+      "h": 800,
+      "title": "Medium · Android tablet · Search",
+      "w": 1280,
+      "x": 6900,
+      "y": 13752
+    },
+    "AndroidSettings.dc.html": {
+      "h": 800,
+      "title": "Medium · Android tablet · Settings",
+      "w": 1280,
+      "x": 8280,
+      "y": 13752
+    },
+    "DesktopGallery.dc.html": {
+      "h": 900,
+      "title": "Large · Desktop app · Folder · Gallery",
+      "w": 1440,
+      "x": 1540,
+      "y": 18232
+    },
+    "DesktopGalleryTypes.dc.html": {
+      "h": 900,
+      "title": "Large · Desktop app · Folder ·  · Mixed types · Gallery",
+      "w": 1440,
+      "x": 4620,
+      "y": 18232
+    },
+    "DesktopList.dc.html": {
+      "h": 900,
+      "title": "Large · Desktop app · Folder · List + editor",
+      "w": 1440,
+      "x": 3080,
+      "y": 18232
+    },
+    "DesktopListTypes.dc.html": {
+      "h": 900,
+      "title": "Large · Desktop app · Folder · List + editor · Mixed types · List",
+      "w": 1440,
+      "x": 6160,
+      "y": 18232
+    },
+    "DesktopLocked.dc.html": {
+      "h": 900,
+      "title": "Large · Desktop app · Locked",
+      "w": 1440,
+      "x": 0,
+      "y": 18232
+    },
+    "DesktopSearch.dc.html": {
+      "h": 900,
+      "title": "Large · Desktop app · Search",
+      "w": 1440,
+      "x": 7700,
+      "y": 18232
+    },
+    "DesktopSettings.dc.html": {
+      "h": 900,
+      "title": "Large · Desktop app · Settings",
+      "w": 1440,
+      "x": 9240,
+      "y": 18232
+    },
+    "DuoBook.dc.html": {
+      "h": 960,
+      "title": "Foldable · Dual-screen · Book spread",
+      "w": 1480,
+      "x": 1580,
+      "y": 15832
+    },
+    "FoldCover.dc.html": {
+      "h": 852,
+      "title": "Foldable · Folding tablet · Cover screen",
+      "w": 393,
+      "x": 0,
+      "y": 17032
+    },
+    "FoldFlex.dc.html": {
+      "h": 960,
+      "title": "Foldable · Folding tablet · Flex mode (listening)",
+      "w": 1040,
+      "x": 2773,
+      "y": 17032
+    },
+    "FoldInner.dc.html": {
+      "h": 960,
+      "title": "Foldable · Folding tablet · Inner screen",
+      "w": 1040,
+      "x": 493,
+      "y": 17032
+    },
+    "FoldInnerBook.dc.html": {
+      "h": 960,
+      "title": "Foldable · Folding tablet · Inner screen · Book",
+      "w": 1040,
+      "x": 1633,
+      "y": 17032
+    },
+    "IpadGallery.dc.html": {
+      "h": 834,
+      "title": "Medium · iPad landscape · Folder · Gallery",
+      "w": 1194,
+      "x": 1294,
+      "y": 8736
+    },
+    "IpadGalleryTypes.dc.html": {
+      "h": 834,
+      "title": "Medium · iPad landscape · Folder ·  · Mixed types · Gallery",
+      "w": 1194,
+      "x": 3882,
+      "y": 8736
+    },
+    "IpadList.dc.html": {
+      "h": 834,
+      "title": "Medium · iPad landscape · Folder · List + editor",
+      "w": 1194,
+      "x": 2588,
+      "y": 8736
+    },
+    "IpadListTypes.dc.html": {
+      "h": 834,
+      "title": "Medium · iPad landscape · Folder · List + editor · Mixed types · List",
+      "w": 1194,
+      "x": 5176,
+      "y": 8736
+    },
+    "IpadLocked.dc.html": {
+      "h": 834,
+      "title": "Medium · iPad landscape · Locked",
+      "w": 1194,
+      "x": 0,
+      "y": 8736
+    },
+    "IpadPortraitGallery.dc.html": {
+      "h": 1194,
+      "title": "Medium · iPad portrait · Folder · Gallery",
+      "w": 834,
+      "x": 1868,
+      "y": 10884
+    },
+    "IpadPortraitGalleryTypes.dc.html": {
+      "h": 1194,
+      "title": "Medium · iPad portrait · Folder ·  · Mixed types · Gallery",
+      "w": 834,
+      "x": 3736,
+      "y": 10884
+    },
+    "IpadPortraitList.dc.html": {
+      "h": 1194,
+      "title": "Medium · iPad portrait · Folder · List",
+      "w": 834,
+      "x": 2802,
+      "y": 10884
+    },
+    "IpadPortraitListTypes.dc.html": {
+      "h": 1194,
+      "title": "Medium · iPad portrait · Folder ·  · Mixed types · List",
+      "w": 834,
+      "x": 4670,
+      "y": 10884
+    },
+    "IpadPortraitLocked.dc.html": {
+      "h": 1194,
+      "title": "Medium · iPad portrait · Locked",
+      "w": 834,
+      "x": 0,
+      "y": 10884
+    },
+    "IpadPortraitSearch.dc.html": {
+      "h": 1194,
+      "title": "Medium · iPad portrait · Search",
+      "w": 834,
+      "x": 5604,
+      "y": 10884
+    },
+    "IpadPortraitSettings.dc.html": {
+      "h": 1194,
+      "title": "Medium · iPad portrait · Settings",
+      "w": 834,
+      "x": 6538,
+      "y": 10884
+    },
+    "IpadSearch.dc.html": {
+      "h": 834,
+      "title": "Medium · iPad landscape · Search",
+      "w": 1194,
+      "x": 6470,
+      "y": 8736
+    },
+    "IpadSettings.dc.html": {
+      "h": 834,
+      "title": "Medium · iPad landscape · Settings",
+      "w": 1194,
+      "x": 7764,
+      "y": 8736
+    },
+    "Main.dc.html": {
+      "h": 900,
+      "title": "Large · Desktop · Note editor",
+      "w": 1440,
+      "x": 0,
+      "y": 19372
+    },
+    "PhoneAuthor.dc.html": {
+      "h": 852,
+      "title": "Compact · Phone · Author profile",
+      "w": 393,
+      "x": 1479,
+      "y": 6552
+    },
+    "PhoneBook.dc.html": {
+      "h": 852,
+      "title": "Compact · Phone · Book page",
+      "w": 393,
+      "x": 493,
+      "y": 6552
+    },
+    "PhoneBookCharacters.dc.html": {
+      "h": 852,
+      "title": "Compact · Phone · Characters (optional)",
+      "w": 393,
+      "x": 1479,
+      "y": 5460
+    },
+    "PhoneBookDisclosure.dc.html": {
+      "h": 852,
+      "title": "Compact · Phone · Originality & credits",
+      "w": 393,
+      "x": 2465,
+      "y": 5460
+    },
+    "PhoneBookFolder.dc.html": {
+      "h": 852,
+      "title": "Compact · Phone · Fiction notebook as a book",
+      "w": 393,
+      "x": 0,
+      "y": 5460
+    },
+    "PhoneBookSetup.dc.html": {
+      "h": 852,
+      "title": "Compact · Phone · Book details & cover",
+      "w": 393,
+      "x": 493,
+      "y": 5460
+    },
+    "PhoneBookStructure.dc.html": {
+      "h": 852,
+      "title": "Compact · Phone · Structure (volumes & chapters)",
+      "w": 393,
+      "x": 986,
+      "y": 5460
+    },
+    "PhoneBookToc.dc.html": {
+      "h": 852,
+      "title": "Compact · Phone · Contents (volumes & chapters)",
+      "w": 393,
+      "x": 986,
+      "y": 6552
+    },
+    "PhoneComments.dc.html": {
+      "h": 852,
+      "title": "Compact · Phone · Chapter comments",
+      "w": 393,
+      "x": 986,
+      "y": 7644
+    },
+    "PhoneDetails.dc.html": {
+      "h": 852,
+      "title": "Compact · Phone · Details · Versions",
+      "w": 393,
+      "x": 0,
+      "y": 4368
+    },
+    "PhoneDetailsOutline.dc.html": {
+      "h": 852,
+      "title": "Compact · Phone · Details · Outline",
+      "w": 393,
+      "x": 493,
+      "y": 4368
+    },
+    "PhoneDetailsPublishing.dc.html": {
+      "h": 852,
+      "title": "Compact · Phone · Details · Publishing",
+      "w": 393,
+      "x": 986,
+      "y": 4368
+    },
+    "PhoneDiscover.dc.html": {
+      "h": 852,
+      "title": "Compact · Phone · Home",
+      "w": 393,
+      "x": 0,
+      "y": 6552
+    },
+    "PhoneFolderGallery.dc.html": {
+      "h": 852,
+      "title": "Compact · Phone · Folder · Gallery",
+      "w": 393,
+      "x": 2465,
+      "y": 0
+    },
+    "PhoneFolderList.dc.html": {
+      "h": 852,
+      "title": "Compact · Phone · Folder · List",
+      "w": 393,
+      "x": 986,
+      "y": 0
+    },
+    "PhoneFolderTypes.dc.html": {
+      "h": 852,
+      "title": "Compact · Phone · Folder · Mixed types · List",
+      "w": 393,
+      "x": 1479,
+      "y": 0
+    },
+    "PhoneFolderTypesGallery.dc.html": {
+      "h": 852,
+      "title": "Compact · Phone · Folder · Mixed types · Gallery",
+      "w": 393,
+      "x": 1972,
+      "y": 0
+    },
+    "PhoneLibrary.dc.html": {
+      "h": 852,
+      "title": "Compact · Phone · Library",
+      "w": 393,
+      "x": 493,
+      "y": 0
+    },
+    "PhoneListen.dc.html": {
+      "h": 852,
+      "title": "Compact · Phone · Listening",
+      "w": 393,
+      "x": 493,
+      "y": 7644
+    },
+    "PhoneLocked.dc.html": {
+      "h": 852,
+      "title": "Compact · Phone · Locked",
+      "w": 393,
+      "x": 0,
+      "y": 0
+    },
+    "PhoneMangaPages.dc.html": {
+      "h": 852,
+      "title": "Compact · Phone · Manga chapter pages",
+      "w": 393,
+      "x": 1972,
+      "y": 5460
+    },
+    "PhoneNote.dc.html": {
+      "h": 852,
+      "title": "Compact · Phone · Note editor",
+      "w": 393,
+      "x": 0,
+      "y": 1092
+    },
+    "PhoneNoteEmpty.dc.html": {
+      "h": 852,
+      "title": "Compact · Phone · Note · Empty",
+      "w": 393,
+      "x": 1972,
+      "y": 1092
+    },
+    "PhoneNoteFormat.dc.html": {
+      "h": 852,
+      "title": "Compact · Phone · Note · Format panel",
+      "w": 393,
+      "x": 1479,
+      "y": 1092
+    },
+    "PhoneNoteKeyboard.dc.html": {
+      "h": 852,
+      "title": "Compact · Phone · Note · Keyboard",
+      "w": 393,
+      "x": 493,
+      "y": 1092
+    },
+    "PhoneNotePass.dc.html": {
+      "h": 852,
+      "title": "Compact · Phone · Secret blocks (Pass template)",
+      "w": 393,
+      "x": 1972,
+      "y": 2184
+    },
+    "PhoneNoteSelection.dc.html": {
+      "h": 852,
+      "title": "Compact · Phone · Note · Text selection",
+      "w": 393,
+      "x": 986,
+      "y": 1092
+    },
+    "PhonePublishCheck.dc.html": {
+      "h": 852,
+      "title": "Compact · Phone · Publish checklist",
+      "w": 393,
+      "x": 2958,
+      "y": 5460
+    },
+    "PhoneReader.dc.html": {
+      "h": 852,
+      "title": "Compact · Phone · Reading a chapter",
+      "w": 393,
+      "x": 0,
+      "y": 7644
+    },
+    "PhoneReport.dc.html": {
+      "h": 852,
+      "title": "Compact · Phone · Report",
+      "w": 393,
+      "x": 1479,
+      "y": 7644
+    },
+    "PhoneSearch.dc.html": {
+      "h": 852,
+      "title": "Compact · Phone · Search",
+      "w": 393,
+      "x": 2958,
+      "y": 0
+    },
+    "PhoneSettings.dc.html": {
+      "h": 852,
+      "title": "Compact · Phone · Settings",
+      "w": 393,
+      "x": 3451,
+      "y": 0
+    },
+    "PhoneShelf.dc.html": {
+      "h": 852,
+      "title": "Compact · Phone · Library (reader)",
+      "w": 393,
+      "x": 1972,
+      "y": 6552
+    },
+    "Portrait.dc.html": {
+      "h": 1194,
+      "title": "Medium · iPad portrait · Note editor",
+      "w": 834,
+      "x": 0,
+      "y": 12318
+    },
+    "PortraitLibrary.dc.html": {
+      "h": 1194,
+      "title": "Medium · iPad portrait · Library open",
+      "w": 834,
+      "x": 934,
+      "y": 10884
+    },
+    "SiteAuthor.dc.html": {
+      "h": 900,
+      "title": "Web app · Author",
+      "w": 1440,
+      "x": 3080,
+      "y": 25627
+    },
+    "SiteAuthorTablet.dc.html": {
+      "h": 1194,
+      "title": "Web app · Author (tablet)",
+      "w": 834,
+      "x": 1868,
+      "y": 29227
+    },
+    "SiteAuthorWide.dc.html": {
+      "h": 960,
+      "title": "Web app · Author (1706)",
+      "w": 1706,
+      "x": 7224,
+      "y": 26827
+    },
+    "SiteAuthorWideScrolled.dc.html": {
+      "h": 960,
+      "title": "Web app · Author (1706) · scrolled",
+      "w": 1706,
+      "x": 9030,
+      "y": 26827
+    },
+    "SiteBook.dc.html": {
+      "h": 900,
+      "title": "Web app · Book",
+      "w": 1440,
+      "x": 1540,
+      "y": 25627
+    },
+    "SiteBookMobile.dc.html": {
+      "h": 1172,
+      "title": "Website · Books · Book page (mobile)",
+      "w": 393,
+      "x": 493,
+      "y": 30661
+    },
+    "SiteBookTablet.dc.html": {
+      "h": 1194,
+      "title": "Web app · Book (tablet)",
+      "w": 834,
+      "x": 934,
+      "y": 29227
+    },
+    "SiteBookWide.dc.html": {
+      "h": 960,
+      "title": "Web app · Book (1706)",
+      "w": 1706,
+      "x": 3612,
+      "y": 26827
+    },
+    "SiteBookWideScrolled.dc.html": {
+      "h": 960,
+      "title": "Web app · Book (1706) · scrolled",
+      "w": 1706,
+      "x": 5418,
+      "y": 26827
+    },
+    "SiteDiscover.dc.html": {
+      "h": 900,
+      "title": "Web app · Home",
+      "w": 1440,
+      "x": 0,
+      "y": 25627
+    },
+    "SiteDiscoverMobile.dc.html": {
+      "h": 1029,
+      "title": "Website · Books · Discover (mobile)",
+      "w": 393,
+      "x": 0,
+      "y": 30661
+    },
+    "SiteDiscoverTablet.dc.html": {
+      "h": 1194,
+      "title": "Web app · Home (tablet)",
+      "w": 834,
+      "x": 0,
+      "y": 29227
+    },
+    "SiteDiscoverWide.dc.html": {
+      "h": 960,
+      "title": "Web app · Home (1706)",
+      "w": 1706,
+      "x": 0,
+      "y": 26827
+    },
+    "SiteDiscoverWideScrolled.dc.html": {
+      "h": 960,
+      "title": "Web app · Home (1706) · scrolled",
+      "w": 1706,
+      "x": 1806,
+      "y": 26827
+    },
+    "SiteHome.dc.html": {
+      "h": 1781,
+      "title": "Website · Marketing · Home",
+      "w": 1440,
+      "x": 0,
+      "y": 20512
+    },
+    "SiteHomeMobile.dc.html": {
+      "h": 2625,
+      "title": "Website · Marketing · Home (mobile)",
+      "w": 393,
+      "x": 1806,
+      "y": 22762
+    },
+    "SiteHomeWide.dc.html": {
+      "h": 1781,
+      "title": "Website · Marketing · Home (1706 wide)",
+      "w": 1706,
+      "x": 0,
+      "y": 22762
+    },
+    "SiteLibraryWide.dc.html": {
+      "h": 960,
+      "title": "Web app · Library (1706)",
+      "w": 1706,
+      "x": 0,
+      "y": 28027
+    },
+    "SiteNotes.dc.html": {
+      "h": 2010,
+      "title": "Website · Marketing · Notes",
+      "w": 1440,
+      "x": 1540,
+      "y": 20512
+    },
+    "SiteNowPlayingWide.dc.html": {
+      "h": 960,
+      "title": "Web app · Now playing (1706)",
+      "w": 1706,
+      "x": 3612,
+      "y": 28027
+    },
+    "SitePlatforms.dc.html": {
+      "h": 1688,
+      "title": "Website · Marketing · Platforms",
+      "w": 1440,
+      "x": 6160,
+      "y": 20512
+    },
+    "SitePublish.dc.html": {
+      "h": 1491,
+      "title": "Website · Marketing · Publish",
+      "w": 1440,
+      "x": 4620,
+      "y": 20512
+    },
+    "SiteReader.dc.html": {
+      "h": 960,
+      "title": "Web app · Chapter reader",
+      "w": 1440,
+      "x": 4620,
+      "y": 25627
+    },
+    "SiteReaderContentsWide.dc.html": {
+      "h": 960,
+      "title": "Web app · Chapter reader · contents",
+      "w": 1706,
+      "x": 5418,
+      "y": 28027
+    },
+    "SiteReaderFlipEarlyTablet.dc.html": {
+      "h": 1060,
+      "title": "Web app · Chapter reader · corner lifting (tablet)",
+      "w": 834,
+      "x": 3736,
+      "y": 29227
+    },
+    "SiteReaderFlipEarlyWide.dc.html": {
+      "h": 960,
+      "title": "Web app · Chapter reader · corner lifting",
+      "w": 1706,
+      "x": 12642,
+      "y": 26827
+    },
+    "SiteReaderFlipLateTablet.dc.html": {
+      "h": 1060,
+      "title": "Web app · Chapter reader · almost over (tablet)",
+      "w": 834,
+      "x": 5604,
+      "y": 29227
+    },
+    "SiteReaderFlipLateWide.dc.html": {
+      "h": 960,
+      "title": "Web app · Chapter reader · almost over",
+      "w": 1706,
+      "x": 16254,
+      "y": 26827
+    },
+    "SiteReaderFlipTablet.dc.html": {
+      "h": 1060,
+      "title": "Web app · Chapter reader · turning a page (tablet)",
+      "w": 834,
+      "x": 4670,
+      "y": 29227
+    },
+    "SiteReaderFlipWide.dc.html": {
+      "h": 960,
+      "title": "Web app · Chapter reader · turning a page",
+      "w": 1706,
+      "x": 14448,
+      "y": 26827
+    },
+    "SiteReaderTablet.dc.html": {
+      "h": 1060,
+      "title": "Web app · Chapter reader (tablet)",
+      "w": 834,
+      "x": 2802,
+      "y": 29227
+    },
+    "SiteReaderWide.dc.html": {
+      "h": 960,
+      "title": "Web app · Chapter reader",
+      "w": 1706,
+      "x": 10836,
+      "y": 26827
+    },
+    "SiteSearchWide.dc.html": {
+      "h": 960,
+      "title": "Web app · Search (1706)",
+      "w": 1706,
+      "x": 1806,
+      "y": 28027
+    },
+    "SiteSecurity.dc.html": {
+      "h": 1776,
+      "title": "Website · Marketing · Security",
+      "w": 1440,
+      "x": 3080,
+      "y": 20512
+    },
+    "Tablet.dc.html": {
+      "h": 834,
+      "title": "Medium · iPad landscape · Note editor",
+      "w": 1194,
+      "x": 0,
+      "y": 9810
+    },
+    "LogoFinal.dc.html": {
+      "x": 0,
+      "y": 32073,
+      "w": 1706,
+      "h": 1030,
+      "title": "Brand · The logo (final)"
+    },
+    "PhoneNoteMixed.dc.html": {
+      "h": 852,
+      "title": "Compact · Phone · One note, any blocks",
+      "w": 393,
+      "x": 0,
+      "y": 2184
+    },
+    "PhoneNoteInsert.dc.html": {
+      "h": 852,
+      "title": "Compact · Phone · Insert a block",
+      "w": 393,
+      "x": 2465,
+      "y": 1092
+    },
+    "PhoneNoteSheetBlock.dc.html": {
+      "h": 852,
+      "title": "Compact · Phone · A sheet inside a note",
+      "w": 393,
+      "x": 986,
+      "y": 2184
+    },
+    "PhoneNoteInk.dc.html": {
+      "h": 852,
+      "title": "Compact · Phone · Pen inside the note",
+      "w": 393,
+      "x": 1479,
+      "y": 2184
+    },
+    "PhoneNoteDate.dc.html": {
+      "h": 852,
+      "title": "Compact · Phone · Date and reminders (Date template)",
+      "w": 393,
+      "x": 2465,
+      "y": 2184
+    },
+    "PhoneNoteForm.dc.html": {
+      "h": 852,
+      "title": "Compact · Phone · Fields and lines (Form template)",
+      "w": 393,
+      "x": 2958,
+      "y": 2184
+    },
+    "PhoneNoteLinks.dc.html": {
+      "h": 852,
+      "title": "Compact · Phone · Links, mentions and backlinks",
+      "w": 393,
+      "x": 0,
+      "y": 3276
+    },
+    "PhoneGraph.dc.html": {
+      "h": 852,
+      "title": "Compact · Phone · Graph view",
+      "w": 393,
+      "x": 493,
+      "y": 3276
+    },
+    "PhoneDbTable.dc.html": {
+      "h": 852,
+      "title": "Compact · Phone · Folder as a database · Table",
+      "w": 393,
+      "x": 1479,
+      "y": 3276
+    },
+    "PhoneDbBoard.dc.html": {
+      "h": 852,
+      "title": "Compact · Phone · Folder as a database · Board",
+      "w": 393,
+      "x": 1972,
+      "y": 3276
+    },
+    "PhoneCapture.dc.html": {
+      "h": 852,
+      "title": "Compact · Phone · Capture and Inbox",
+      "w": 393,
+      "x": 3451,
+      "y": 3276
+    },
+    "TabletMixed.dc.html": {
+      "h": 834,
+      "title": "Medium · iPad landscape · One note, any blocks",
+      "w": 1194,
+      "x": 1294,
+      "y": 9810
+    },
+    "TabletDatabase.dc.html": {
+      "h": 834,
+      "title": "Medium · iPad landscape · Folder as a database",
+      "w": 1194,
+      "x": 2588,
+      "y": 9810
+    },
+    "TabletGraph.dc.html": {
+      "h": 834,
+      "title": "Medium · iPad landscape · Graph view",
+      "w": 1194,
+      "x": 3882,
+      "y": 9810
+    },
+    "DesktopMixed.dc.html": {
+      "h": 900,
+      "title": "Large · Desktop app · One note, any blocks",
+      "w": 1440,
+      "x": 1540,
+      "y": 19372
+    },
+    "DesktopDatabase.dc.html": {
+      "h": 900,
+      "title": "Large · Desktop app · Folder as a database",
+      "w": 1440,
+      "x": 3080,
+      "y": 19372
+    },
+    "DesktopGraph.dc.html": {
+      "h": 900,
+      "title": "Large · Desktop app · Graph view",
+      "w": 1440,
+      "x": 4620,
+      "y": 19372
+    },
+    "AndroidMixed.dc.html": {
+      "h": 800,
+      "title": "Medium · Android tablet · One note, any blocks",
+      "w": 1280,
+      "x": 1380,
+      "y": 14792
+    },
+    "AndroidDatabase.dc.html": {
+      "h": 800,
+      "title": "Medium · Android tablet · Folder as a database",
+      "w": 1280,
+      "x": 2760,
+      "y": 14792
+    },
+    "AndroidGraph.dc.html": {
+      "h": 800,
+      "title": "Medium · Android tablet · Graph view",
+      "w": 1280,
+      "x": 4140,
+      "y": 14792
+    },
+    "PortraitMixed.dc.html": {
+      "h": 1194,
+      "title": "Medium · iPad portrait · One note, any blocks",
+      "w": 834,
+      "x": 934,
+      "y": 12318
+    },
+    "PortraitDatabase.dc.html": {
+      "h": 1194,
+      "title": "Medium · iPad portrait · Folder as a database",
+      "w": 834,
+      "x": 1868,
+      "y": 12318
+    },
+    "PortraitGraph.dc.html": {
+      "h": 1194,
+      "title": "Medium · iPad portrait · Graph view",
+      "w": 834,
+      "x": 2802,
+      "y": 12318
+    },
+    "DuoMixed.dc.html": {
+      "h": 960,
+      "title": "Foldable · Dual-screen · One note, any blocks",
+      "w": 1480,
+      "x": 0,
+      "y": 15832
+    },
+    "PhoneNoteGallery.dc.html": {
+      "h": 852,
+      "title": "Compact · Phone · Photo gallery layouts",
+      "w": 393,
+      "x": 493,
+      "y": 2184
+    },
+    "PhoneNoteTemplates.dc.html": {
+      "h": 852,
+      "title": "Compact · Phone · Start from a template",
+      "w": 393,
+      "x": 2958,
+      "y": 1092
+    },
+    "PhoneTags.dc.html": {
+      "h": 852,
+      "title": "Compact · Phone · Tags",
+      "w": 393,
+      "x": 986,
+      "y": 3276
+    },
+    "PhoneDbCalendar.dc.html": {
+      "h": 852,
+      "title": "Compact · Phone · Folder as a database · Calendar",
+      "w": 393,
+      "x": 2465,
+      "y": 3276
+    },
+    "PhoneDbGallery.dc.html": {
+      "h": 852,
+      "title": "Compact · Phone · Folder as a database · Gallery",
+      "w": 393,
+      "x": 2958,
+      "y": 3276
+    },
+    "PhoneSyncMerged.dc.html": {
+      "h": 852,
+      "title": "Compact · Phone · Sync · Auto-merged",
+      "w": 393,
+      "x": 1479,
+      "y": 4368
+    },
+    "PhoneSyncConflict.dc.html": {
+      "h": 852,
+      "title": "Compact · Phone · Sync · Same paragraph on two devices",
+      "w": 393,
+      "x": 1972,
+      "y": 4368
+    }
+  },
+  "createdOnFiles": {
+    "at": "2026-12-03T12:00:00Z",
+    "v": 1
+  },
+  "designSystems": [],
+  "launch": {
+    "view": "canvas"
+  },
+  "noteOrder": [
+    "t1",
+    "sec0",
+    "sec1",
+    "sec2",
+    "sec3",
+    "sec4",
+    "sec5",
+    "sec6",
+    "sec7",
+    "sec8",
+    "sec9",
+    "sec10",
+    "sec11",
+    "sec12",
+    "sec13",
+    "sec14",
+    "sec15",
+    "sec16",
+    "sec17",
+    "sec18",
+    "sec19",
+    "sec20",
+    "sec21",
+    "sec22",
+    "sec23",
+    "sec24",
+    "sec25"
+  ],
+  "notes": {
+    "t1": {
+      "kind": "title1",
+      "maxW": 1440,
+      "text": "Notables · review board",
+      "w": 240,
+      "x": 0,
+      "y": -300
+    },
+    "sec0": {
+      "kind": "title1",
+      "maxW": 1100,
+      "text": "Phone · 1 Start & browse",
+      "w": 240,
+      "x": 0,
+      "y": -110
+    },
+    "sec1": {
+      "kind": "title1",
+      "maxW": 1100,
+      "text": "Phone · 2 Write",
+      "w": 240,
+      "x": 0,
+      "y": 982
+    },
+    "sec2": {
+      "kind": "title1",
+      "maxW": 1100,
+      "text": "Phone · 3 One note, any blocks",
+      "w": 240,
+      "x": 0,
+      "y": 2074
+    },
+    "sec3": {
+      "kind": "title1",
+      "maxW": 1100,
+      "text": "Phone · 3b Connect, organise and capture",
+      "w": 240,
+      "x": 0,
+      "y": 3166
+    },
+    "sec4": {
+      "kind": "title1",
+      "maxW": 1100,
+      "text": "Phone · 4 Details & history",
+      "w": 240,
+      "x": 0,
+      "y": 4258
+    },
+    "sec5": {
+      "kind": "title1",
+      "maxW": 1100,
+      "text": "Phone · 5 A notebook becomes a book (publish)",
+      "w": 240,
+      "x": 0,
+      "y": 5350
+    },
+    "sec6": {
+      "kind": "title1",
+      "maxW": 1100,
+      "text": "Phone · 6 Public: discover",
+      "w": 240,
+      "x": 0,
+      "y": 6442
+    },
+    "sec7": {
+      "kind": "title1",
+      "maxW": 1100,
+      "text": "Phone · 7 Public: read, listen, discuss",
+      "w": 240,
+      "x": 0,
+      "y": 7534
+    },
+    "sec8": {
+      "kind": "title1",
+      "maxW": 1100,
+      "text": "iPad landscape · 1 Start & browse",
+      "w": 240,
+      "x": 0,
+      "y": 8626
+    },
+    "sec9": {
+      "kind": "title1",
+      "maxW": 1100,
+      "text": "iPad landscape · 2 Write, one note",
+      "w": 240,
+      "x": 0,
+      "y": 9700
+    },
+    "sec10": {
+      "kind": "title1",
+      "maxW": 1100,
+      "text": "iPad portrait · 1 Start & browse",
+      "w": 240,
+      "x": 0,
+      "y": 10774
+    },
+    "sec11": {
+      "kind": "title1",
+      "maxW": 1100,
+      "text": "iPad portrait · 2 Write, one note",
+      "w": 240,
+      "x": 0,
+      "y": 12208
+    },
+    "sec12": {
+      "kind": "title1",
+      "maxW": 1100,
+      "text": "Android tablet · 1 Start & browse",
+      "w": 240,
+      "x": 0,
+      "y": 13642
+    },
+    "sec13": {
+      "kind": "title1",
+      "maxW": 1100,
+      "text": "Android tablet · 2 Write, one note",
+      "w": 240,
+      "x": 0,
+      "y": 14682
+    },
+    "sec14": {
+      "kind": "title1",
+      "maxW": 1100,
+      "text": "Foldable · Dual-screen (two panels, hinge)",
+      "w": 240,
+      "x": 0,
+      "y": 15722
+    },
+    "sec15": {
+      "kind": "title1",
+      "maxW": 1100,
+      "text": "Foldable · Folding tablet (cover, inner, flex mode)",
+      "w": 240,
+      "x": 0,
+      "y": 16922
+    },
+    "sec16": {
+      "kind": "title1",
+      "maxW": 1100,
+      "text": "Desktop · 1 Start & browse",
+      "w": 240,
+      "x": 0,
+      "y": 18122
+    },
+    "sec17": {
+      "kind": "title1",
+      "maxW": 1100,
+      "text": "Desktop · 2 Write, one note",
+      "w": 240,
+      "x": 0,
+      "y": 19262
+    },
+    "sec18": {
+      "kind": "title1",
+      "maxW": 1100,
+      "text": "Website · Marketing pages",
+      "w": 240,
+      "x": 0,
+      "y": 20402
+    },
+    "sec19": {
+      "kind": "title1",
+      "maxW": 1100,
+      "text": "Website · Marketing (1706 browser, mobile)",
+      "w": 240,
+      "x": 0,
+      "y": 22652
+    },
+    "sec20": {
+      "kind": "title1",
+      "maxW": 1100,
+      "text": "Web app · Books (1440 browser)",
+      "w": 240,
+      "x": 0,
+      "y": 25517
+    },
+    "sec21": {
+      "kind": "title1",
+      "maxW": 1100,
+      "text": "Web app · Books (1706 browser)",
+      "w": 240,
+      "x": 0,
+      "y": 26717
+    },
+    "sec22": {
+      "kind": "title1",
+      "maxW": 1100,
+      "text": "Web app · Library, search, player and contents (1706 browser)",
+      "w": 240,
+      "x": 0,
+      "y": 27917
+    },
+    "sec23": {
+      "kind": "title1",
+      "maxW": 1100,
+      "text": "Web app · Books (tablet browser)",
+      "w": 240,
+      "x": 0,
+      "y": 29117
+    },
+    "sec24": {
+      "kind": "title1",
+      "maxW": 1100,
+      "text": "Website · Public books (mobile)",
+      "w": 240,
+      "x": 0,
+      "y": 30551
+    },
+    "sec25": {
+      "kind": "title1",
+      "maxW": 1100,
+      "text": "Brand · Final logo",
+      "w": 240,
+      "x": 0,
+      "y": 31963
+    }
+  },
+  "order": [
+    "PhoneLocked.dc.html",
+    "PhoneLibrary.dc.html",
+    "PhoneFolderList.dc.html",
+    "PhoneFolderTypes.dc.html",
+    "PhoneFolderTypesGallery.dc.html",
+    "PhoneFolderGallery.dc.html",
+    "PhoneSearch.dc.html",
+    "PhoneSettings.dc.html",
+    "PhoneNote.dc.html",
+    "PhoneNoteKeyboard.dc.html",
+    "PhoneNoteSelection.dc.html",
+    "PhoneNoteFormat.dc.html",
+    "PhoneNoteEmpty.dc.html",
+    "PhoneNoteInsert.dc.html",
+    "PhoneNoteTemplates.dc.html",
+    "PhoneNoteMixed.dc.html",
+    "PhoneNoteGallery.dc.html",
+    "PhoneNoteSheetBlock.dc.html",
+    "PhoneNoteInk.dc.html",
+    "PhoneNotePass.dc.html",
+    "PhoneNoteDate.dc.html",
+    "PhoneNoteForm.dc.html",
+    "PhoneNoteLinks.dc.html",
+    "PhoneGraph.dc.html",
+    "PhoneTags.dc.html",
+    "PhoneDbTable.dc.html",
+    "PhoneDbBoard.dc.html",
+    "PhoneDbCalendar.dc.html",
+    "PhoneDbGallery.dc.html",
+    "PhoneCapture.dc.html",
+    "PhoneDetails.dc.html",
+    "PhoneDetailsOutline.dc.html",
+    "PhoneDetailsPublishing.dc.html",
+    "PhoneSyncMerged.dc.html",
+    "PhoneSyncConflict.dc.html",
+    "PhoneBookFolder.dc.html",
+    "PhoneBookSetup.dc.html",
+    "PhoneBookStructure.dc.html",
+    "PhoneBookCharacters.dc.html",
+    "PhoneMangaPages.dc.html",
+    "PhoneBookDisclosure.dc.html",
+    "PhonePublishCheck.dc.html",
+    "PhoneDiscover.dc.html",
+    "PhoneBook.dc.html",
+    "PhoneBookToc.dc.html",
+    "PhoneAuthor.dc.html",
+    "PhoneShelf.dc.html",
+    "PhoneReader.dc.html",
+    "PhoneListen.dc.html",
+    "PhoneComments.dc.html",
+    "PhoneReport.dc.html",
+    "IpadLocked.dc.html",
+    "IpadGallery.dc.html",
+    "IpadList.dc.html",
+    "IpadGalleryTypes.dc.html",
+    "IpadListTypes.dc.html",
+    "IpadSearch.dc.html",
+    "IpadSettings.dc.html",
+    "Tablet.dc.html",
+    "TabletMixed.dc.html",
+    "TabletDatabase.dc.html",
+    "TabletGraph.dc.html",
+    "IpadPortraitLocked.dc.html",
+    "PortraitLibrary.dc.html",
+    "IpadPortraitGallery.dc.html",
+    "IpadPortraitList.dc.html",
+    "IpadPortraitGalleryTypes.dc.html",
+    "IpadPortraitListTypes.dc.html",
+    "IpadPortraitSearch.dc.html",
+    "IpadPortraitSettings.dc.html",
+    "Portrait.dc.html",
+    "PortraitMixed.dc.html",
+    "PortraitDatabase.dc.html",
+    "PortraitGraph.dc.html",
+    "AndroidLocked.dc.html",
+    "AndroidGallery.dc.html",
+    "AndroidList.dc.html",
+    "AndroidGalleryTypes.dc.html",
+    "AndroidListTypes.dc.html",
+    "AndroidSearch.dc.html",
+    "AndroidSettings.dc.html",
+    "Android.dc.html",
+    "AndroidMixed.dc.html",
+    "AndroidDatabase.dc.html",
+    "AndroidGraph.dc.html",
+    "DuoMixed.dc.html",
+    "DuoBook.dc.html",
+    "FoldCover.dc.html",
+    "FoldInner.dc.html",
+    "FoldInnerBook.dc.html",
+    "FoldFlex.dc.html",
+    "DesktopLocked.dc.html",
+    "DesktopGallery.dc.html",
+    "DesktopList.dc.html",
+    "DesktopGalleryTypes.dc.html",
+    "DesktopListTypes.dc.html",
+    "DesktopSearch.dc.html",
+    "DesktopSettings.dc.html",
+    "Main.dc.html",
+    "DesktopMixed.dc.html",
+    "DesktopDatabase.dc.html",
+    "DesktopGraph.dc.html",
+    "SiteHome.dc.html",
+    "SiteNotes.dc.html",
+    "SiteSecurity.dc.html",
+    "SitePublish.dc.html",
+    "SitePlatforms.dc.html",
+    "SiteHomeWide.dc.html",
+    "SiteHomeMobile.dc.html",
+    "SiteDiscover.dc.html",
+    "SiteBook.dc.html",
+    "SiteAuthor.dc.html",
+    "SiteReader.dc.html",
+    "SiteDiscoverWide.dc.html",
+    "SiteDiscoverWideScrolled.dc.html",
+    "SiteBookWide.dc.html",
+    "SiteBookWideScrolled.dc.html",
+    "SiteAuthorWide.dc.html",
+    "SiteAuthorWideScrolled.dc.html",
+    "SiteReaderWide.dc.html",
+    "SiteReaderFlipEarlyWide.dc.html",
+    "SiteReaderFlipWide.dc.html",
+    "SiteReaderFlipLateWide.dc.html",
+    "SiteLibraryWide.dc.html",
+    "SiteSearchWide.dc.html",
+    "SiteNowPlayingWide.dc.html",
+    "SiteReaderContentsWide.dc.html",
+    "SiteDiscoverTablet.dc.html",
+    "SiteBookTablet.dc.html",
+    "SiteAuthorTablet.dc.html",
+    "SiteReaderTablet.dc.html",
+    "SiteReaderFlipEarlyTablet.dc.html",
+    "SiteReaderFlipTablet.dc.html",
+    "SiteReaderFlipLateTablet.dc.html",
+    "SiteDiscoverMobile.dc.html",
+    "SiteBookMobile.dc.html",
+    "LogoFinal.dc.html"
+  ],
+  "pages": [],
+  "title": "Notables design canvas"
+}

@@ -1023,6 +1023,20 @@
       "w": 393,
       "x": 2958,
       "y": 3276
+    },
+    "PhoneSyncMerged.dc.html": {
+      "h": 852,
+      "title": "Compact · Phone · Sync · Auto-merged",
+      "w": 393,
+      "x": 1479,
+      "y": 4368
+    },
+    "PhoneSyncConflict.dc.html": {
+      "h": 852,
+      "title": "Compact · Phone · Sync · Same paragraph on two devices",
+      "w": 393,
+      "x": 1972,
+      "y": 4368
     }
   },
   "createdOnFiles": {
@@ -1341,6 +1355,8 @@
     "PhoneDetails.dc.html",
     "PhoneDetailsOutline.dc.html",
     "PhoneDetailsPublishing.dc.html",
+    "PhoneSyncMerged.dc.html",
+    "PhoneSyncConflict.dc.html",
     "PhoneBookFolder.dc.html",
     "PhoneBookSetup.dc.html",
     "PhoneBookStructure.dc.html",

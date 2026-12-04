@@ -20,8 +20,12 @@ Principles:
 | Term | Meaning |
 |---|---|
 | **Notebook** | One folder holding your notes. The unit you copy, move, open and (optionally) sync. Like a repo. |
-| **Notebook folder** | The visible root, e.g. `Notables/`. Holds `.notes/` plus any other files the user puts there. The app ignores everything except `.notes/`. |
-| **`.notes/`** | The encrypted store inside the notebook folder (spec 0002). Like `.git/`. |
+| **Notebook folder** | The visible root, e.g. `notables/` (lowercase). Holds your readable folders and files (the mirror) and `.notes/`. Any other files the user puts there are left alone. |
+| **`.notes/`** | The sealed store inside the notebook folder (spec 0002). Like `.git/`: the truth, and the only part that syncs. |
+| **Mirror** | The readable folders and files beside `.notes/`, kept per device and never synced. Off with the Private switch. |
+| **Locked item** | A note or folder sealed a second time with its own passcode. Shows as a `.locked` file. |
+| **Recovery words** | 5 random words the app generates on request, to recover the notebook if every device is lost. |
+| **Identity** | A local name and key pair made on the device with no password, which a PassID account can later attach to. |
 | **Folder** | An organising container inside a notebook. A folder may become a book. |
 | **Note** | One document of blocks, edited in one editor. A note can mix text, checks, tables, ink, images, stickers, embedded notes and links. |
 | **Kind** | A starting template for a note (Note, Sheet, Pass, Canvas, Date, Drawing, Form): which blocks it begins with, default fields, icon and tint. It never changes storage. |
@@ -34,6 +38,27 @@ Principles:
 | **Publication** | The platform's hosted, plaintext snapshot of a book's chosen chapters. |
 | **Reader** | The public side of the app and website: read, listen, like, rate, comment, report. |
 | **PassID** | The account. Used only for Notables Cloud, publishing, voting and the reader library. |
+
+## The folder you see, and the store behind it
+
+```
+~/notables/                      lowercase, any location
+├── .notes/                      the store: sealed, the only part that syncs or is copied (like .git/)
+├── Fiction/                     your folders and notes as real folders and files
+│   ├── The Salt Road/           a book is a folder
+│   │   ├── 01 Leaving the coast.md
+│   │   └── …
+│   └── Chapter plan.md
+└── Money/
+    └── Household budget 2026.csv
+```
+
+- **`.notes/` is the truth, the folders and files are a readable mirror** each device keeps for itself, like a git working tree beside `.git/`. Text edits made outside the app flow back in. Ink, formulas, stickers and free layout live only in `.notes/`.
+- **Readable by default.** A per notebook Private switch turns the mirror off. Sensitive notes, secret blocks and locked items are never written readable.
+- **Locked items.** A note or folder can be locked with its own passcode (at least 8 characters or 3 words, with Face ID or Touch ID for daily use, auto lock after 1 minute on a phone and 5 on a desktop). It is sealed twice and shows in the folder as an encrypted `.locked` file. A forgotten lock passcode cannot be recovered, and the app says so when you lock something.
+- **Identity.** Every owner gets a local identity automatically: a name and a key pair made on the device, no password, no screen. Linking a PassID account later attaches it to the account. Nothing moves and nothing restarts.
+- **Recovery.** Most people never need it: Apple devices share the key through iCloud Keychain, and a new device can be approved from a nearby one with a short code. If every device is lost, 5 random words the app generates on request recover the notebook. They are never chosen by the user, because chosen words are guessable. A 24 word phrase stays as an advanced option.
+- **Sync is one switch.** No device lists, no pairing screens, no choosing a route. The cloud is a plain mirror of `.notes/`. Files are small and never rewritten, so only new bytes travel and the cloud stays cheap. Images are compressed on import and downloaded when opened.
 
 ## The note: one editor, one document of blocks
 
@@ -82,7 +107,7 @@ Every note is the same thing: a document of **blocks**, edited in **one editor**
 
 | Layer | Account? | What it holds | Who can read it |
 |---|---|---|---|
-| **Notebook** | Never | All notes, sealed | Only someone with the passcode |
+| **Notebook** | Never | All notes, sealed in `.notes/`, plus a readable mirror on each device | Sealed part: only someone with the key. Mirror: anyone with the device |
 | **Remote** | Only for Notables Cloud | Copies of sealed files | No one but the owner. A remote never needs the key |
 | **Publication** | Yes | Plaintext chapters chosen for publishing | The public, with chapter gating |
 
@@ -91,16 +116,16 @@ The notebook is complete without the other two. Remotes and publication are addi
 ## Rules
 
 **Notebook**
-- Created automatically on first run in the app's own folder. The user may point to any other folder.
+- Created automatically on first run as `~/notables/`. The user may point to any other folder.
 - Devices are the source of truth. A copy on a device is complete and works offline.
-- The key is made on the device and protected by a passcode. It is never derived from PassID.
-- A recovery phrase is optional and offered once, calmly. Losing the device, the passcode and the phrase means losing the notes, and the app says so plainly.
-- Sensitive notes and secret blocks can never be published and are left out of the search index, so a mistake cannot leak them.
+- The key is made on the device and kept in its keychain (iCloud Keychain syncs it between Apple devices). It is never derived from PassID and never in `.notes/`.
+- Recovery words are optional and offered once, calmly. Losing every device and the words means losing the notes, and the app says so plainly.
+- Sensitive notes, secret blocks and locked items can never be published, are left out of the search index, and are never written to the readable mirror, so a mistake cannot leak them.
 
 **Copying and sync**
 - Photocopy: one tap exports a zip. A zip or folder can be opened as a notebook on any device.
 - A remote is any place that can list, read and write files. Because every device writes only its own immutable files (spec 0002), no remote needs merge logic.
-- Remotes, in the order they would be built: a pointed folder (covers iCloud Drive, Dropbox, Syncthing, a USB stick), Notables Cloud (R2 behind a Worker, PassID login), an S3 compatible bucket (bring your own).
+- Remotes, in the order they would be built: a pointed folder (covers iCloud Drive, Dropbox, Syncthing, a USB stick), Notables Cloud (R2 behind a Worker, PassID login), an S3 compatible bucket (bring your own). **A remote receives only sealed files.** The app copies `.notes/` content there, so the notebook folder and its readable mirror are never what a sync tool watches, like a git working tree and a bare remote. The notebook folder itself must not live in iCloud, Dropbox or similar: the app detects that and keeps the mirror off there (spec 0002, AC-17).
 - Third party connectors beyond these are the user's to set up. A user who wants git or GitHub can run `git init` in the notebook folder. Notables builds no GitHub connector.
 - Sync is automatic when a remote is connected. There is no button and no conflict screen.
 
@@ -120,7 +145,7 @@ The notebook is complete without the other two. Remotes and publication are addi
 
 - **Spec 0001 and scope features 1 and 9:** desktop first stays, but sync (feature 9) becomes "remotes", and a pointed folder is the first remote.
 - **Spec 0002:** rewritten around one block document: `bodyType` (today `blocks`), flow and free layout, tags, links, embeds, folder schema and views, the sensitive flag, and no "book" or "budget" kinds.
-- **Spec 0003:** unchanged. The recovery phrase becomes optional in the UX. Apple key sync stays an iOS convenience.
+- **Spec 0003 (revised 2026-12-04):** one plain file `notebook.json` replaces `keys.json`, recovery becomes 5 generated words (24 words advanced), locked items add a second seal. Apple key sync stays an iOS convenience.
 - **Scope features 3, 9, 10, 11, 12, 18:** reworded to match this file. Tags and links, databases, and templates are added as features.
 - **Design canvas:** the two-sides switch (Notes and Reader) already matches this model.
 
@@ -133,12 +158,14 @@ The notebook is complete without the other two. Remotes and publication are addi
 5. **Pointed folder safety.** How to behave when a pointed folder is on a drive that disappears (USB removed, cloud folder offline).
 6. **Shared notebooks.** A later possibility using the same merge machinery. Out of scope until the single-owner notebook is solid.
 7. **iOS iCloud.** Whether Tauri mobile can reach the iCloud container, or a native plugin is needed.
+8. **New device without Apple Keychain.** Approval from a nearby device with a short code, over an encrypted local channel, is the proposal. It needs spec 0004 (remotes), which also covers Notables Cloud quotas, image compression and same network sync.
+9. **Mirror edge cases.** How outside edits merge with edits from another device, behaviour when the notebook folder sits in a synced place, and name rules per OS (spec 0002 follow-ups).
 
 ## Build order (feel first)
 
 1. Local notebook: create, edit, search, one-tap photocopy.
 2. Open a notebook from a zip or a folder.
-3. Point the notebook at another folder (the first remote).
+3. Add a pointed folder as the first remote (the app copies sealed files there; the notebook stays local).
 4. Phone defaults per platform.
 5. Notables Cloud, then bring-your-own bucket.
 6. Publication and the reader.

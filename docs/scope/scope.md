@@ -21,7 +21,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 6 | Write, store, find, and open one note | Slice 1 | planned |
 | 7 | Folders & everyday organization | Slice 2 | planned |
 | 8 | Full text search | Slice 2 | planned |
-| 9 | Copies and remotes: the pointed folder first | Slice 3 | planned |
+| 9 | Copies and remotes: the pointed folder first | Slice 3 | in-progress |
 | 10 | Recovery phrase & new device restore | Slice 3 | planned |
 | 11 | Attachments & images | Slice 4 | planned |
 | 12 | Blocks, templates & kinds | Slice 4 | planned |
@@ -103,10 +103,16 @@ Search across every note from the local index, which lives in the Rust core and 
 
 ## Slice 3: Your notebook on every device
 
-### 9. Copies and remotes: the pointed folder first · needs a decision
+### 9. Copies and remotes: the pointed folder first · in-progress
 Keeping a copy is always the user's choice. First: a one tap photocopy (zip export), opening a notebook from a zip or folder, and pointing the notebook at another folder, which doubles as the first remote (iCloud Drive, Dropbox, Syncthing, a USB stick). Notables notices changes made by another device and indexes them safely. Later remotes (Notables Cloud, a bring your own bucket) are separate features under the Deferred list, all behind one small interface: list, read, write, delete your own file.
 **Done when:** a user can export and reopen a copy, and with `.notes/` on a synced folder a note written on one device appears on another, and two edits to one note never silently lose data.
-- [ ] Design it (spec): `/architect copies and remotes: the pointed folder first`
+Spec [0004](../specs/0004-remotes-and-sync/index.md)
+- [x] Design it (spec): `/architect copies and remotes: the pointed folder first`
+- [ ] Build it: `/develop copies and remotes: the pointed folder first`
+  - [ ] Remote trait, sync engine and the pointed folder tracer thread, safe deletes (AC-2 to AC-8)
+  - [ ] Status, photocopy export and open from zip (AC-15, AC-16, AC-18, AC-19)
+  - [ ] Nearby sync after the spike, then new device approval (AC-13, AC-14)
+  - [ ] Notables Cloud Worker and the cloud remote (AC-1, AC-9 to AC-11, AC-17)
 
 ### 10. Recovery phrase & new device restore · needs a decision · GA
 An optional recovery phrase as the fallback to the device keychain, offered once and calmly, so a new device or wiped keychain can reopen an existing `.notes/`. Without it, losing the device and the passcode means the notes are gone, and the app says so plainly.

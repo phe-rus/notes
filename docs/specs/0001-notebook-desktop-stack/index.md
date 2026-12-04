@@ -11,7 +11,7 @@ Notables is one desktop app made of one Rust program (`src-tauri`) and one React
 
 **Chosen option**: Option 1: One Tauri 2 app, one Rust crate with a clean internal core, Lexical for text, and our own canvas layer.
 
-Keep the project as exactly two code areas, `src-tauri/` (Rust) and `src/` (React), with no extra crates, workspaces, or services. All file, crypto, index, and sync access lives in Rust. React reaches it only through Tauri commands.
+The app is one Tauri project with two code areas, `src-tauri/` (Rust) and `src/` (React), with no extra crates or services. Since 2026-12-05 it lives at `notes/` inside a monorepo, and [spec 0005](../0005-repo-and-code-structure/index.md) owns the repository layout and the code structure. All file, crypto, index, and sync access lives in Rust. React reaches it only through Tauri commands.
 
 **Slice 1 is text only.** The first slice (scope feature 6) ships Lexical text notes. The canvas layer (free placement and ink) comes in a later slice, so the tracer bullet never waits on it. The stored format still allows canvas items from day one (see feature 3).
 
@@ -29,12 +29,12 @@ Keep the project as exactly two code areas, `src-tauri/` (Rust) and `src/` (Reac
 | Text editor | Lexical (current v0.53.0), used for text blocks | Lexical is a text engine with no canvas, so it is used for what it is good at: typing and formatting. |
 | Canvas and ink | Our own layer: text blocks as DOM items placed with CSS transforms, pen strokes on a Canvas 2D layer, pointer events with pressure | Gives the infinite canvas feel. DOM keeps text selection, input methods, and accessibility working. Stays slim, no WebGL. |
 | Call path React to Rust | Tauri commands (`invoke`) for request and reply, a Tauri `Channel` for streams (indexing progress, search results), Tauri events for short notices (the folder changed) | This is Tauri's native mechanism, no extra layer. |
-| Types across the boundary | Hand written TypeScript types in one typed client module, checked by a test that round trips each command | `tauri-specta` is still a release candidate for Tauri 2. A pre release dependency is a poor bet for a foundation. |
+| Types across the boundary | Generated from Rust with `tauri-specta` into `src/lib/bindings.ts` (revised 2026-12-05, see spec 0005). Hand written client and round trip test stay as the fallback. | Two languages that must agree are safer with generated types. The version is pinned exactly. |
 | What a note is on disk | A document tree (text blocks, drawings, placed items) stored encrypted inside `.notes/`. Markdown is an import and export, not the stored truth. | Needed so drawings and canvas layout survive. Exact layout is decided in feature 3. |
 | Index and search | SQLite with FTS5, encrypted with SQLCipher, through `rusqlite` (`bundled-sqlcipher`, and the vendored OpenSSL option on Windows). One file, always rebuildable from `.notes/`. A startup check asserts FTS5 is compiled in. | One embedded engine covers metadata, links, and full text search. Rebuildable means it can never be the only copy of anything. |
 | Where the index lives | Per device, in the app local data folder, keyed by notebook id. Never inside the synced `.notes/` folder. | Two devices would otherwise overwrite one SQLite file, and its WAL side files sync badly. |
 | Text for search | Rust extracts plain text from the stored document itself, so a rebuild needs no UI. | The index must be rebuildable with the app closed to the UI. |
-| Notebook location | The user picks the folder with a Rust side picker. The path is saved, unencrypted, in the app config folder. Default is `~/Notables/.notes`. | The UI gets no file plugin, so the choice and its memory both live in Rust. |
+| Notebook location | The user picks the folder with a Rust side picker. The path is saved, unencrypted, in the app config folder. Default is `~/notables/` with `.notes/` inside (lowercase, revised 2026-12-04). A chosen folder inside a synced location keeps the readable mirror off (spec 0002, AC-17). | The UI gets no file plugin, so the choice and its memory both live in Rust. |
 | Session state | `AppState` (managed by Tauri) holds a session: no notebook, locked, or unlocked with keys and index. Commands against a locked session return a typed `Locked` error. | Gives first run and reopen one clear state machine. |
 | Write order | The note file first, written atomically (temp file, rename, flush to disk). Then an index job. If indexing fails it is logged and queued for rebuild. | The files are the truth and the index never is. A crash mid write leaves the old note intact. |
 | File watching | `notify` 9.0.0 with debouncing. It ignores the app's own writes and temp files, and falls back to polling on iCloud and network folders. Rust sends one `notebook://changed` event with the changed ids, and the UI refreshes the matching Query keys. | Synced folders produce partial writes, renames, and echoes of our own saves. |
@@ -50,28 +50,21 @@ Keep the project as exactly two code areas, `src-tauri/` (Rust) and `src/` (Reac
 
 **Code layout (the rule that keeps it clean):**
 
+The layout moved to [spec 0005](../0005-repo-and-code-structure/index.md) (2026-12-05). In short, the app is `notes/` in a monorepo:
+
 ```
-src-tauri/src/
-  lib.rs          # builds the app, registers commands, nothing else
-  main.rs
-  commands/       # thin #[tauri::command] handlers, one file per area, no logic
-  core/           # all real logic; never imports `tauri`
-    notebook/     # the .notes/ folder: layout, read, write
-    model/        # document tree types
-    crypto/       # decided in feature 4
-    index/        # SQLite and FTS5
-    watch/        # file watching
-  state.rs        # shared app state
-  error.rs        # the one error type
-src/
-  routes/         # TanStack Router files
-  features/<area>/   # screens and logic per feature
-  editor/         # Lexical setup and nodes
-  canvas/         # pan, zoom, ink, placed items
-  lib/core/       # the typed Tauri client, the only file group that calls invoke
+notes/src-tauri/src/
+  lib.rs  main.rs  commands.rs  state.rs   # the only files that import `tauri`
+  error.rs  device.rs  storage.rs
+  features/       # one plain Rust file per area: notebook, note, folder, search,
+                  # security, sync, history, publish, capture, ai
+notes/src/
+  routes/  components/  lib/
+  features/<area>/   # screens and queries, mirrors the Rust features
+                     # (the one editor lives in packages/kernel/src/document)
 ```
 
-Two rules hold this together: `core/` never imports `tauri`, and `commands/` holds no logic. React code outside `lib/core/` never calls `invoke` directly.
+Two rules hold this together: feature files never import `tauri`, and `commands.rs` holds no logic. React code never calls `invoke` directly; it uses the generated bindings through each feature's file. The module name `core` is not used, because it shadows Rust's own `core` crate.
 
 **Access rule:** the UI gets no direct file access. Remove `tauri-plugin-fs` and the sample `greet` command from `Cargo.toml`, `lib.rs`, and `capabilities/default.json` together.
 
@@ -99,7 +92,8 @@ In development only, also allow the Vite hot reload socket (`ws://localhost:1420
 - The stored format being a document tree means plain markdown tools (Obsidian style) cannot read `.notes/` directly. Markdown export is the bridge.
 
 **Neutral**:
-- The existing prototype sidebar, placeholder routes, and `src-tauri/src/utils/storage-util.rs` are removed when slice 1 lands.
+- The existing prototype sidebar, placeholder routes, and `src-tauri/src/utils/storage-util.rs` are removed when slice 1 lands (or in the monorepo move of spec 0005).
+- Text and canvas are one editor (spec 0005): one document of blocks, flow or free, in `packages/kernel/src/document`. The "canvas layer" above is that editor's layout and viewport code, not a second module.
 - Mobile later uses the same crate and UI through Tauri 2 mobile targets. Folder access on mobile is a separate risk, handled in feature 9.
 
 ## Follow-up

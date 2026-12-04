@@ -50,7 +50,7 @@ export function NotebookSidebar({ children }: PropsWithChildren) {
 				className={cn(
 					"shrink-0 overflow-hidden select-none md:transition-[width] md:duration-(--duration-fast) md:ease-standard motion-reduce:transition-none",
 					"max-md:w-full",
-					hidden ? "md:w-0" : "md:w-72",
+					hidden ? "md:w-0" : "md:w-64",
 					// On a phone the page takes the whole screen once you leave the front.
 					!atFront && "max-md:hidden",
 				)}

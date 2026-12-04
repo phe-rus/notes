@@ -42,7 +42,7 @@ export function NotebookLibrary({ notebook, tab, onHide }: Props) {
 	const canGoBack = useCanGoBack();
 
 	return (
-		<div className="flex h-full w-full flex-col px-2 pb-2 md:w-72">
+		<div className="flex h-full w-full flex-col px-2 pb-2 md:w-64">
 			<div
 				data-tauri-drag-region
 				className="flex h-12 shrink-0 items-center gap-1"

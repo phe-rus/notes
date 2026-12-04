@@ -22,9 +22,9 @@ const secs:Sec[]=[
  S("Desktop · 2 Write & note types","Main DesktopBudget DesktopSheet DesktopPlan"),
  S("Website · Marketing pages","SiteHome SiteNotes SiteSecurity SitePublish SitePlatforms"),
  S("Website · Marketing (1706 browser, mobile)","SiteHomeWide SiteHomeMobile"),
- S("Website · Public books (1440 browser)","SiteDiscover SiteBook SiteAuthor SiteReader"),
- S("Website · Public books (1706 browser)","SiteDiscoverWide SiteBookWide SiteAuthorWide SiteReaderWide SiteReaderFlipWide"),
- S("Website · Public books (tablet browser)","SiteDiscoverTablet SiteBookTablet SiteAuthorTablet SiteReaderTablet SiteReaderFlipTablet"),
+ S("Web app · Books (1440 browser)","SiteDiscover SiteBook SiteAuthor SiteReader"),
+ S("Web app · Books (1706 browser)","SiteDiscoverWide SiteDiscoverWideScrolled SiteBookWide SiteBookWideScrolled SiteAuthorWide SiteAuthorWideScrolled SiteReaderWide SiteReaderFlipWide"),
+ S("Web app · Books (tablet browser)","SiteDiscoverTablet SiteBookTablet SiteAuthorTablet SiteReaderTablet SiteReaderFlipTablet"),
  S("Website · Public books (mobile)","SiteDiscoverMobile SiteBookMobile"),
 ];
 const all=secs.flatMap(s=>s.files.map(f=>f+".dc.html"));

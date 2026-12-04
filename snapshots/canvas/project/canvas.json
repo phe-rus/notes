@@ -608,22 +608,22 @@
       "x": 0,
       "y": 24554,
       "w": 1440,
-      "h": 3586,
-      "title": "Website · Books · Discover"
+      "h": 900,
+      "title": "Web app · Home"
     },
     "SiteBook.dc.html": {
       "x": 1540,
       "y": 24554,
       "w": 1440,
-      "h": 2369,
-      "title": "Website · Books · Book page"
+      "h": 900,
+      "title": "Web app · Book"
     },
     "SiteAuthor.dc.html": {
       "x": 3080,
       "y": 24554,
       "w": 1440,
-      "h": 1328,
-      "title": "Website · Books · Author"
+      "h": 900,
+      "title": "Web app · Author"
     },
     "SiteReader.dc.html": {
       "x": 4620,
@@ -634,14 +634,14 @@
     },
     "SiteDiscoverMobile.dc.html": {
       "x": 0,
-      "y": 36255,
+      "y": 28388,
       "w": 393,
       "h": 1029,
       "title": "Website · Books · Discover (mobile)"
     },
     "SiteBookMobile.dc.html": {
       "x": 493,
-      "y": 36255,
+      "y": 28388,
       "w": 393,
       "h": 1172,
       "title": "Website · Books · Book page (mobile)"
@@ -704,28 +704,28 @@
     },
     "SiteDiscoverTablet.dc.html": {
       "x": 0,
-      "y": 32206,
+      "y": 26954,
       "w": 834,
-      "h": 3809,
-      "title": "Website · Books · Discover (tablet)"
+      "h": 1194,
+      "title": "Web app · Home (tablet)"
     },
     "SiteBookTablet.dc.html": {
       "x": 934,
-      "y": 32206,
+      "y": 26954,
       "w": 834,
-      "h": 2872,
-      "title": "Website · Books · Book page (tablet)"
+      "h": 1194,
+      "title": "Web app · Book (tablet)"
     },
     "SiteAuthorTablet.dc.html": {
       "x": 1868,
-      "y": 32206,
+      "y": 26954,
       "w": 834,
-      "h": 1615,
-      "title": "Website · Books · Author (tablet)"
+      "h": 1194,
+      "title": "Web app · Author (tablet)"
     },
     "SiteReaderTablet.dc.html": {
       "x": 2802,
-      "y": 32206,
+      "y": 26954,
       "w": 834,
       "h": 1060,
       "title": "Website · Books · Chapter reader (tablet)"
@@ -739,28 +739,28 @@
     },
     "SiteDiscoverWide.dc.html": {
       "x": 0,
-      "y": 28380,
+      "y": 25754,
       "w": 1706,
-      "h": 3586,
-      "title": "Website · Books · Discover"
+      "h": 960,
+      "title": "Web app · Home (1706)"
     },
     "SiteBookWide.dc.html": {
-      "x": 1806,
-      "y": 28380,
+      "x": 3612,
+      "y": 25754,
       "w": 1706,
-      "h": 2369,
-      "title": "Website · Books · Book page"
+      "h": 960,
+      "title": "Web app · Book (1706)"
     },
     "SiteAuthorWide.dc.html": {
-      "x": 3612,
-      "y": 28380,
+      "x": 7224,
+      "y": 25754,
       "w": 1706,
-      "h": 1328,
-      "title": "Website · Books · Author"
+      "h": 960,
+      "title": "Web app · Author (1706)"
     },
     "SiteReaderWide.dc.html": {
-      "x": 5418,
-      "y": 28380,
+      "x": 10836,
+      "y": 25754,
       "w": 1706,
       "h": 960,
       "title": "Website · Books · Chapter reader"
@@ -794,18 +794,39 @@
       "title": "Website · Marketing · Platforms"
     },
     "SiteReaderFlipWide.dc.html": {
-      "x": 7224,
-      "y": 28380,
+      "x": 12642,
+      "y": 25754,
       "w": 1706,
       "h": 960,
       "title": "Website · Books · Chapter reader · turning a page"
     },
     "SiteReaderFlipTablet.dc.html": {
       "x": 3736,
-      "y": 32206,
+      "y": 26954,
       "w": 834,
       "h": 1060,
       "title": "Website · Books · Chapter reader · turning a page (tablet)"
+    },
+    "SiteDiscoverWideScrolled.dc.html": {
+      "x": 1806,
+      "y": 25754,
+      "w": 1706,
+      "h": 960,
+      "title": "Web app · Home (1706) · scrolled"
+    },
+    "SiteBookWideScrolled.dc.html": {
+      "x": 5418,
+      "y": 25754,
+      "w": 1706,
+      "h": 960,
+      "title": "Web app · Book (1706) · scrolled"
+    },
+    "SiteAuthorWideScrolled.dc.html": {
+      "x": 9030,
+      "y": 25754,
+      "w": 1706,
+      "h": 960,
+      "title": "Web app · Author (1706) · scrolled"
     }
   },
   "createdOnFiles": {
@@ -1006,7 +1027,7 @@
     "sec19": {
       "kind": "title1",
       "maxW": 1100,
-      "text": "Website · Public books (1440 browser)",
+      "text": "Web app · Books (1440 browser)",
       "w": 240,
       "x": 0,
       "y": 24444
@@ -1014,18 +1035,18 @@
     "sec20": {
       "kind": "title1",
       "maxW": 1100,
-      "text": "Website · Public books (1706 browser)",
+      "text": "Web app · Books (1706 browser)",
       "w": 240,
       "x": 0,
-      "y": 28270
+      "y": 25644
     },
     "sec21": {
       "kind": "title1",
       "maxW": 1100,
-      "text": "Website · Public books (tablet browser)",
+      "text": "Web app · Books (tablet browser)",
       "w": 240,
       "x": 0,
-      "y": 32096
+      "y": 26844
     },
     "sec22": {
       "kind": "title1",
@@ -1033,7 +1054,7 @@
       "text": "Website · Public books (mobile)",
       "w": 240,
       "x": 0,
-      "y": 36145
+      "y": 28278
     }
   },
   "order": [
@@ -1141,8 +1162,11 @@
     "SiteAuthor.dc.html",
     "SiteReader.dc.html",
     "SiteDiscoverWide.dc.html",
+    "SiteDiscoverWideScrolled.dc.html",
     "SiteBookWide.dc.html",
+    "SiteBookWideScrolled.dc.html",
     "SiteAuthorWide.dc.html",
+    "SiteAuthorWideScrolled.dc.html",
     "SiteReaderWide.dc.html",
     "SiteReaderFlipWide.dc.html",
     "SiteDiscoverTablet.dc.html",

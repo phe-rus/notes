@@ -190,7 +190,12 @@ function Shortcut({ keys }: { keys: string[] }) {
 	return (
 		<KbdGroup>
 			{keys.map((key) => (
-				<Kbd key={key}>{key}</Kbd>
+				<Kbd
+					key={key}
+					className="h-4! min-w-4! bg-accent-soft! px-1! text-accent-text!"
+				>
+					{key}
+				</Kbd>
 			))}
 		</KbdGroup>
 	);

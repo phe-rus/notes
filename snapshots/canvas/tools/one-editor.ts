@@ -43,6 +43,10 @@ const I = {
   eraser: "M7 21h12M5 14l8-8 6 6-6 6H8z",
   lasso: "M12 4c-4.4 0-8 2-8 4.5S7.6 13 12 13s8-2 8-4.5S16.4 4 12 4zM12 13c0 3-2 4-3 6",
 };
+const rd = (n: string) => readFileSync(`${DIR}/${n}.dc.html`, "utf8");
+const EDIT_TOP = rd("PhoneNoteEmpty").split("\n").find((l) => l.startsWith('<div style="position: relative; z-index: 5; height: 60px;'))!;
+const ORIG_TB = rd("PhoneNote").split("\n").find((l) => l.startsWith('<div style="position: absolute; left: 16px; right: 16px; bottom: 24px;'))!;
+const PINK = "#D16988", BEIGE = "#F3EFE6";
 const PAPER = "#FFFDF8", CARD = "#FDFCF9", LINE = "#E3DCCB", SOFT = "#EFEBE2", INK = "#1C1C1E", MUT = "#6B6458", ROSE = "#9E3B4F", ROSET = "#FBEFF0";
 const serif = "font-family:'Newsreader','New York','Iowan Old Style',Georgia,serif";
 const mono = "font-family:ui-monospace,'SF Mono',Menlo,monospace;font-variant-numeric:tabular-nums";
@@ -56,11 +60,11 @@ const PEN = "#2F4A8A";
 const tag = (t: string) => `<span style="height:24px;padding:0 10px;border-radius:12px;display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:500;background:${SOFT};color:${MUT}">${svg(I.tag, 12, 2)}${t}</span>`;
 const chip = (kind: keyof typeof T, label: string) => `<span style="display:inline-flex;align-items:center;gap:4px;font-size:12px;line-height:16px;font-weight:600;color:${T[kind][1]}">${label}</span>`;
 const sel = (label: string, inner: string, extra = "") =>
-  `<div style="position:relative;border-radius:14px;corner-shape:squircle;box-shadow:0 0 0 2px ${ROSE};${extra}"><span style="position:absolute;left:10px;top:-11px;z-index:3;height:20px;padding:0 8px;border-radius:10px;display:inline-flex;align-items:center;font-size:11px;font-weight:600;color:#fff;background:${ROSE}">${label}</span>${inner}</div>`;
-const para = (t: string, mt = 0) => `<p style="margin:${mt}px 0 0;${serif};font-size:18px;line-height:28px;color:#24221F">${t}</p>`;
-const h = (t: string) => `<div style="${serif};font-size:30px;line-height:36px;font-weight:500;letter-spacing:-.3px;margin:6px 0 4px">${t}</div>`;
+  `<div style="position:relative;border-radius:14px;corner-shape:squircle;box-shadow:0 0 0 2px ${PINK};${extra}"><span style="position:absolute;left:10px;top:-11px;z-index:3;height:20px;padding:0 8px;border-radius:10px;display:inline-flex;align-items:center;font-size:11px;font-weight:600;color:#fff;background:${PINK}">${label}</span>${inner}</div>`;
+const para = (t: string, mt = 0) => `<p style="margin:${mt}px 0 0;${serif};font-size:19px;line-height:30px;color:#24221F">${t}</p>`;
+const h = (t: string) => `<div style="${serif};font-size:30px;line-height:36px;font-weight:500;letter-spacing:-.3px;margin:8px 0 12px">${t}</div>`;
 const checkRow = (done: boolean, t: string, meta = "") =>
-  `<div style="display:flex;align-items:center;gap:10px;min-height:34px"><span style="color:${done ? ROSE : "#B9B09C"}">${svg(done ? I.circleCheck : I.circle, 22, 1.8)}</span><span style="flex:1;${serif};font-size:18px;line-height:26px;color:${done ? "#9A9384" : "#24221F"};${done ? "text-decoration:line-through" : ""}">${t}</span>${meta ? `<span style="height:22px;padding:0 8px;border-radius:11px;display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;background:${ROSET};color:${ROSE}">${svg(I.bell, 11, 2)}${meta}</span>` : ""}</div>`;
+  `<div style="display:flex;align-items:center;gap:10px;min-height:34px"><span style="color:${done ? PINK : "#B9B09C"}">${svg(done ? I.circleCheck : I.circle, 22, 1.8)}</span><span style="flex:1;${serif};font-size:19px;line-height:28px;color:${done ? "#9A9384" : "#24221F"};${done ? "text-decoration:line-through" : ""}">${t}</span>${meta ? `<span style="height:22px;padding:0 8px;border-radius:11px;display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;background:${ROSET};color:${ROSE}">${svg(I.bell, 11, 2)}${meta}</span>` : ""}</div>`;
 const linkChip = (t: string) => `<span style="display:inline-flex;align-items:center;gap:3px;padding:0 7px;border-radius:7px;background:${ROSET};color:${ROSE};font-weight:500">${svg(I.link, 14, 2)}${t}</span>`;
 function tableBlock(rows: string[][], selCell = "", widths = "1fr 1.2fr .6fr") {
   const head = rows[0], body = rows.slice(1);
@@ -85,10 +89,9 @@ const topBar = (right = [I.share, I.more]) =>
 const pill = (inner: string, extra = "") =>
   `<div style="position:absolute;left:16px;right:16px;bottom:24px;z-index:6;height:52px;box-sizing:border-box;padding:6px;display:flex;align-items:center;justify-content:space-between;border-radius:999px;corner-shape:squircle;background:rgba(253,252,249,.94);box-shadow:0 0 0 .5px rgba(40,30,0,.14),0 8px 24px rgba(40,30,0,.12);${extra}">${inner}</div>`;
 const tbBtn = (d: string, on = false) => `<span style="width:40px;height:40px;display:grid;place-items:center;border-radius:20px;${on ? `background:${ROSET};color:${ROSE}` : "color:#24221F"}">${svg(d, 22)}</span>`;
-const toolbar = (active = "") =>
-  pill(`<span style="width:44px;height:40px;display:grid;place-items:center;font-size:17px;font-weight:500">Aa</span>${[["check", I.check], ["table", I.table], ["link", I.link], ["image", I.image], ["mic", I.mic], ["pen", I.pen]].map(([k, d]) => tbBtn(d, k === active)).join("")}<span style="width:40px;height:40px;display:grid;place-items:center;border-radius:20px;background:${ROSE};color:#fff">${svg(I.plus, 22, 2.2)}</span>`);
+const toolbar = (_active = "") => ORIG_TB;
 
-function phone(title: string, body: string, bottom = "", o: { bg?: string; top?: string; fade?: boolean } = {}) {
+function phone(title: string, body: string, bottom = "", o: { bg?: string; top?: string; fade?: boolean; pad?: string } = {}) {
   const bg = o.bg ?? PAPER;
   return `<!doctype html>
 <html lang="en">
@@ -109,8 +112,8 @@ body{margin:0}
 </helmet>
 <div style="width:393px;height:852px;box-sizing:border-box;position:relative;isolation:isolate;contain:paint;overflow:hidden;background:${bg};color:${INK};font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','Inter','Segoe UI',Roboto,sans-serif;font-size:17px;line-height:22px">
 ${o.top ?? topBar()}
-<div style="position:absolute;left:0;right:0;top:60px;bottom:0;overflow:hidden;padding:4px 22px 0">${body}</div>
-${o.fade === false ? "" : `<div style="position:absolute;left:0;right:0;bottom:0;height:130px;z-index:5;pointer-events:none;background:linear-gradient(rgba(255,253,248,0),${bg} 70%)"></div>`}
+<div style="position:absolute;left:0;right:0;top:60px;bottom:0;overflow:hidden;padding:${o.pad ?? "4px 22px 0"}">${body}</div>
+${o.fade === false ? "" : `<div style="position:absolute;left:0;right:0;bottom:0;height:130px;z-index:5;pointer-events:none;background:linear-gradient(${bg}00,${bg} 70%)"></div>`}
 ${bottom}
 </div>
 </x-dc>
@@ -125,13 +128,14 @@ return {};
 </html>
 `;
 }
-const meta = (folder: string, tags: string[], kind?: [keyof typeof T, string]) =>
-  `<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;color:${MUT};margin-bottom:6px"><span style="display:inline-flex;align-items:center;gap:4px">${svg(I.folder, 13, 2)}${folder}</span>${kind ? chip(kind[0], kind[1]) : ""}${tags.map(tag).join("")}</div>`;
+const head = (folder: string, title: string, tags: string[], kind?: [string, string]) =>
+  `<div style="padding-top:10px;display:flex;align-items:center;gap:6px;font-size:13px;line-height:18px;color:${MUT}"><svg width="14" height="14" viewBox="0 0 24 24" fill="${PINK}" stroke="none" aria-hidden="true"><path d="${I.folder}"/></svg>${folder} · ${kind ? kind[1] : "Today"}</div>${h(title)}${tags.length ? `<div style="${serif};font-size:19px;line-height:28px;color:${PINK};margin:-6px 0 8px">${tags.map((t) => "#" + t).join(" ")}</div>` : ""}`;
+const meta = (folder: string, tags: string[], kind?: [keyof typeof T, string]) => "";
 
 // ───────────── the flow of the main example note ─────────────
 function lisbonFlow(w: "phone" | "wide") {
   const gal = `<div style="position:relative;display:grid;grid-template-columns:1.25fr 1fr;gap:8px;align-items:start">${photo("#E8B7A0", "#C97C5D", w === "wide" ? 190 : 150)}<div style="margin-top:22px">${photo("#9EC1C9", "#4F8793", w === "wide" ? 150 : 120)}</div>${`<span style="position:absolute;left:46%;top:-18px">${stickerStar(54, -14)}</span>`}</div>`;
-  return `${h("Lisbon, October")}${meta("Trips", ["travel", "2026"])}
+  return `${head("Trips", "Lisbon, October", ["travel", "2026"])}
 ${para(`Land at noon, tram 28 up to Alfama before the crowds. Dinner is booked at ${`<span style="position:relative;display:inline-block">Taberna da Rua${inkLoop(150, 40, "M6 22 C 14 2, 130 -2, 148 18 C 158 34, 30 42, 8 30 C 0 26, 4 16, 14 12", "left:-10px;top:-6px")}</span>`}; ask for the table by the window. See ${linkChip("Packing list")} before Friday.`, 4)}
 ${sp(14)}
 ${checkRow(true, "Book flights", "")}${checkRow(false, "Print hotel confirmation", "Fri")}${checkRow(false, "Change euros", "")}
@@ -144,7 +148,7 @@ ${sp(14)}${embedCard("Flights", "Notes · Sheet · 3 rows", "sheet", I.table)}`;
 // ───────────── phone boards ─────────────
 const boards: Record<string, string> = {};
 
-boards["PhoneNoteMixed"] = phone("Compact · Phone · One note, any blocks", lisbonFlow("phone"), toolbar());
+boards["PhoneNoteMixed"] = phone("Compact · Phone · One note, any blocks", lisbonFlow("phone"), toolbar(), { top: EDIT_TOP });
 
 // insert sheet
 const blockTile = (icon: string, label: string, kind: keyof typeof T) =>
@@ -165,25 +169,25 @@ boards["PhoneNoteInsert"] = phone(
 // sheet block focused: toolbar adapts
 boards["PhoneNoteSheetBlock"] = phone(
   "Compact · Phone · A sheet inside a note",
-  `${h("December budget")}${meta("Money", ["home"], ["sheet", "Template · Budget"])}
+  `${head("Money", "December budget", ["home"], ["sheet", "Template · Budget"])}
 ${para("Rent goes out on the 1st, so the real room is what's left after Subscriptions.", 4)}
 ${sp(18)}${sel("Sheet · D4", `<div style="border-radius:14px;corner-shape:squircle;overflow:hidden;background:${PAPER}">
 <div style="display:grid;grid-template-columns:22px 1.3fr 1fr 1fr 1fr;height:28px;align-items:center;background:#F7F3EA;font-size:11px;font-weight:600;color:${MUT};text-align:right"><span></span><span style="text-align:left;padding-left:6px">A</span><span>B</span><span>C</span><span style="padding-right:8px">D</span></div>
 ${[["Rent", 1450, 1450], ["Groceries", 420, 318], ["Transport", 160, 92], ["Eating out", 200, 236], ["Savings", 300, 300]].map(([n, p, s], i) => `<div style="display:grid;grid-template-columns:22px 1.3fr 1fr 1fr 1fr;height:38px;align-items:center;border-top:1px solid #EFEBE2;font-size:14px;${i === 3 ? `background:${T.sheet[0]}` : ""}"><span style="text-align:center;font-size:10px;color:#9A9384">${i + 1}</span><span style="padding-left:6px">${n}</span><span style="text-align:right;${mono}">${p}</span><span style="text-align:right;${mono};">${s}</span><span style="text-align:right;padding-right:8px;${mono};${i === 3 ? `box-shadow:inset 0 0 0 1.5px ${T.sheet[1]};height:38px;display:flex;align-items:center;justify-content:flex-end;` : ""}color:${(p as number) - (s as number) < 0 ? "#C0392B" : "#248A3D"}">${(p as number) - (s as number)}</span></div>`).join("")}</div>`)}
 ${sp(16)}<div style="display:flex;align-items:flex-end;gap:10px;height:76px;padding:10px 14px;border:1px solid ${LINE};border-radius:14px;corner-shape:squircle;background:${CARD}">${[60, 44, 30, 70, 26].map((x, i) => `<span style="flex:1;height:${x}px;border-radius:5px 5px 2px 2px;background:${i === 3 ? "#C0392B" : "#248A3D"}"></span>`).join("")}<span style="font-size:12px;color:${MUT};align-self:flex-start;margin-left:6px">Chart</span></div>
 ${sp(14)}${checkRow(false, "Pay electricity", "Mon")}${checkRow(false, "Move 300 to savings")}`,
-  pill(`<span style="height:36px;padding:0 10px;border-radius:10px;display:grid;place-items:center;font-size:13px;font-weight:600;background:${T.sheet[0]};color:${T.sheet[1]};${mono}">D4</span><span style="flex:1;margin:0 8px;height:36px;border-radius:10px;background:${SOFT};display:flex;align-items:center;gap:6px;padding:0 10px;font-size:14px;color:${MUT}">${svg(I.fx, 15, 2)}<span style="${mono};color:${INK}">=B4−C4</span></span><span style="width:40px;height:40px;display:grid;place-items:center;border-radius:20px;background:${ROSE};color:#fff">${svg(I.circleCheck, 22, 2)}</span>`),
+  pill(`<span style="height:36px;padding:0 10px;border-radius:10px;display:grid;place-items:center;font-size:13px;font-weight:600;background:${T.sheet[0]};color:${T.sheet[1]};${mono}">D4</span><span style="flex:1;margin:0 8px;height:36px;border-radius:10px;background:${SOFT};display:flex;align-items:center;gap:6px;padding:0 10px;font-size:14px;color:${MUT}">${svg(I.fx, 15, 2)}<span style="${mono};color:${INK}">=B4−C4</span></span><span style="width:40px;height:40px;display:grid;place-items:center;border-radius:20px;background:${PINK};color:#fff">${svg(I.circleCheck, 22, 2)}</span>`),
 );
 
 // ink between lines
 boards["PhoneNoteInk"] = phone(
   "Compact · Phone · Pen inside the note",
-  `${h("Kitchen idea")}${meta("Home", ["plans"])}
+  `${head("Home", "Kitchen idea", ["plans"])}
 <div style="position:relative">${para("Move the sink under the window and keep the island, or swap them.", 4)}
 <div style="position:relative;height:96px">${inkLoop(300, 96, "M6 70 C 20 20, 40 20, 52 60 C 62 90, 74 30, 90 34 C 106 40, 100 80, 124 62 C 140 50, 150 26, 168 40 C 180 50, 186 74, 206 52 C 218 40, 232 36, 246 48 M250 20 L 292 36 M 292 36 L 278 24 M 292 36 L 276 44")}<span style="position:absolute;right:8px;top:2px;font-size:11px;font-weight:600;color:${PEN};padding:2px 8px;border-radius:9px;background:#E9EDF8">Pinned to paragraph</span></div>
 ${para("Measure the wall first. Ask Dan about the pipe.")}
 <div style="position:relative;margin-top:14px">${photo("#D9CDB6", "#A89677", 150)}${inkLoop(120, 60, "M20 40 C 20 8, 100 6, 104 36 C 108 62, 28 66, 20 40", "left:90px;top:40px")}<span style="position:absolute;right:24px;bottom:-14px">${stickerStar(48, 10)}</span></div></div>`,
-  `<div style="position:absolute;left:16px;right:16px;bottom:24px;z-index:6;border-radius:26px;corner-shape:squircle;background:rgba(253,252,249,.96);box-shadow:0 0 0 .5px rgba(40,30,0,.14),0 8px 24px rgba(40,30,0,.12);padding:8px 10px 10px"><div style="display:flex;align-items:center;justify-content:space-between"><div style="display:flex;gap:4px">${["#1C1C1E", PEN, ROSE, "#248A3D"].map((c, i) => `<span style="width:30px;height:30px;border-radius:15px;display:grid;place-items:center;${i === 1 ? `box-shadow:0 0 0 2px ${c}` : ""}"><span style="width:18px;height:18px;border-radius:9px;background:${c}"></span></span>`).join("")}</div><div style="display:flex;gap:2px;color:#24221F"><span style="width:38px;height:38px;display:grid;place-items:center;border-radius:19px;background:${ROSET};color:${ROSE}">${svg(I.pen, 20)}</span><span style="width:38px;height:38px;display:grid;place-items:center">${svg(I.eraser, 20)}</span><span style="width:38px;height:38px;display:grid;place-items:center">${svg(I.lasso, 20)}</span><span style="width:38px;height:38px;display:grid;place-items:center;border-radius:19px;background:${ROSE};color:#fff">${svg(I.check, 20, 2.2)}</span></div></div><div style="display:flex;align-items:center;gap:10px;margin-top:6px;padding:0 4px"><span style="font-size:12px;color:${MUT}">Width</span><span style="flex:1;height:4px;border-radius:2px;background:#E3DCCB;position:relative"><span style="position:absolute;left:34%;top:-6px;width:16px;height:16px;border-radius:8px;background:#fff;box-shadow:0 1px 4px rgba(40,30,0,.3)"></span></span><span style="font-size:12px;color:${MUT}">Strokes stay with the text</span></div></div>`,
+  `<div style="position:absolute;left:16px;right:16px;bottom:24px;z-index:6;border-radius:26px;corner-shape:squircle;background:rgba(253,252,249,.96);box-shadow:0 0 0 .5px rgba(40,30,0,.14),0 8px 24px rgba(40,30,0,.12);padding:8px 10px 10px"><div style="display:flex;align-items:center;justify-content:space-between"><div style="display:flex;gap:4px">${["#1C1C1E", PEN, ROSE, "#248A3D"].map((c, i) => `<span style="width:30px;height:30px;border-radius:15px;display:grid;place-items:center;${i === 1 ? `box-shadow:0 0 0 2px ${c}` : ""}"><span style="width:18px;height:18px;border-radius:9px;background:${c}"></span></span>`).join("")}</div><div style="display:flex;gap:2px;color:#24221F"><span style="width:38px;height:38px;display:grid;place-items:center;border-radius:19px;background:${ROSET};color:${ROSE}">${svg(I.pen, 20)}</span><span style="width:38px;height:38px;display:grid;place-items:center">${svg(I.eraser, 20)}</span><span style="width:38px;height:38px;display:grid;place-items:center">${svg(I.lasso, 20)}</span><span style="width:38px;height:38px;display:grid;place-items:center;border-radius:19px;background:${PINK};color:#fff">${svg(I.check, 20, 2.2)}</span></div></div><div style="display:flex;align-items:center;gap:10px;margin-top:6px;padding:0 4px"><span style="font-size:12px;color:${MUT}">Width</span><span style="flex:1;height:4px;border-radius:2px;background:#E3DCCB;position:relative"><span style="position:absolute;left:34%;top:-6px;width:16px;height:16px;border-radius:8px;background:#fff;box-shadow:0 1px 4px rgba(40,30,0,.3)"></span></span><span style="font-size:12px;color:${MUT}">Strokes stay with the text</span></div></div>`,
 );
 
 // pass: secret blocks
@@ -191,7 +195,7 @@ const secret = (label: string, val: string, shown = false) =>
   `<div style="display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:14px;corner-shape:squircle;background:${CARD};border:1px solid ${LINE}"><span style="flex:1"><span style="display:block;font-size:12px;font-weight:600;color:${MUT}">${label}</span><span style="display:block;margin-top:2px;${mono};font-size:18px;letter-spacing:${shown ? ".5px" : "3px"}">${shown ? val : "••••••••"}</span></span><span style="color:${T.pass[1]}">${svg(shown ? I.eye : I.lock, 20)}</span></div>`;
 boards["PhoneNotePass"] = phone(
   "Compact · Phone · Secret blocks (Pass template)",
-  `${h("Passport")}${meta("Documents", ["travel"], ["pass", "Pass"])}
+  `${head("Documents", "Passport", ["travel"], ["pass", "Pass"])}
 <div style="display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:12px;background:${T.pass[0]};color:${T.pass[1]};font-size:13px;line-height:17px;font-weight:500">${svg(I.lock, 16, 2)}Sensitive. Hidden from search and can never be published.</div>
 ${sp(14)}<div style="display:flex;flex-direction:column;gap:10px">${secret("Number", "X4821 9937", true)}${secret("Issued by", "")}${secret("PIN", "")}</div>
 ${sp(14)}${para("Expires in 2031. Renew in the spring, the office needs an appointment.")}
@@ -202,9 +206,9 @@ ${sp(12)}${checkRow(false, "Book renewal appointment", "Mar")}${sp(6)}${photo("#
 // date template
 boards["PhoneNoteDate"] = phone(
   "Compact · Phone · Date and reminders (Date template)",
-  `${h("Imara's birthday")}${meta("People", ["family"], ["date", "Date"])}
+  `${head("People", "Imara's birthday", ["family"], ["date", "Date"])}
 <div style="display:flex;align-items:center;gap:14px;padding:16px;border-radius:20px;corner-shape:squircle;background:${T.date[0]}"><span style="width:62px;height:66px;border-radius:14px;corner-shape:squircle;background:${PAPER};display:flex;flex-direction:column;align-items:center;justify-content:center;color:${T.date[1]}"><span style="font-size:11px;font-weight:700;letter-spacing:.4px">DEC</span><span style="font-size:28px;line-height:30px;font-weight:700">16</span></span><span style="flex:1"><span style="display:block;font-size:20px;line-height:24px;font-weight:600">Turns 34</span><span style="display:block;font-size:14px;color:${T.date[1]};margin-top:2px">In 12 days · repeats every year</span></span></div>
-${sp(12)}<div style="display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:14px;corner-shape:squircle;background:${CARD};border:1px solid ${LINE}">${svg(I.bell, 18, 2)}<span style="flex:1;font-size:16px">Remind me</span><span style="font-size:15px;color:${MUT}">1 day before</span><span style="width:46px;height:28px;border-radius:14px;background:${ROSE};position:relative"><span style="position:absolute;right:3px;top:3px;width:22px;height:22px;border-radius:11px;background:#fff"></span></span></div>
+${sp(12)}<div style="display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:14px;corner-shape:squircle;background:${CARD};border:1px solid ${LINE}">${svg(I.bell, 18, 2)}<span style="flex:1;font-size:16px">Remind me</span><span style="font-size:15px;color:${MUT}">1 day before</span><span style="width:46px;height:28px;border-radius:14px;background:${PINK};position:relative"><span style="position:absolute;right:3px;top:3px;width:22px;height:22px;border-radius:11px;background:#fff"></span></span></div>
 ${sp(16)}${para("Gift ideas. She mentioned the ceramics class twice.")}
 ${sp(10)}${checkRow(true, "Order the book")}${checkRow(false, "Wrap and write a card")}${checkRow(false, "Book dinner", "Sat")}
 ${sp(10)}${embedCard("Dinner places", "Notes · Table · 6 rows", "sheet", I.table)}`,
@@ -214,7 +218,7 @@ ${sp(10)}${embedCard("Dinner places", "Notes · Table · 6 rows", "sheet", I.tab
 // form template
 boards["PhoneNoteForm"] = phone(
   "Compact · Phone · Fields and lines (Form template)",
-  `${h("Hardware store")}${meta("Receipts", ["home"], ["form", "Form · Receipt"])}
+  `${head("Receipts", "Hardware store", ["home"], ["form", "Form · Receipt"])}
 <div style="border:1px solid ${LINE};border-radius:16px;corner-shape:squircle;background:${CARD};overflow:hidden">${[["Vendor", "Brico Depot"], ["Date", "Oct 14"], ["Category", "Home repair"], ["Paid with", "Visa 4821"]].map(([a, b], i) => `<div style="display:flex;justify-content:space-between;align-items:center;height:44px;padding:0 14px;${i ? "border-top:1px solid #EFEBE2;" : ""}font-size:16px"><span style="color:${MUT}">${a}</span><span style="font-weight:500">${b}</span></div>`).join("")}</div>
 ${sp(14)}<div style="font-size:13px;font-weight:600;color:${MUT};margin-bottom:6px">Lines</div>
 ${tableBlock([["Item", "Qty", "Price"], ["Wall plugs", "2", "8.40"], ["Paint roller", "1", "12.90"], ["Silicone", "3", "17.70"]], "", "1.6fr .5fr .8fr")}
@@ -239,7 +243,7 @@ boards["PhoneNoteTemplates"] = phone(
 // links and backlinks
 boards["PhoneNoteLinks"] = phone(
   "Compact · Phone · Links, mentions and backlinks",
-  `${h("Packing list")}${meta("Trips", ["travel"])}
+  `${head("Trips", "Packing list", ["travel"])}
 ${para(`Everything for ${linkChip("Lisbon, October")} fits in the small bag. Ask about ${"<span style='color:" + ROSE + "'>[[Lis</span>"}`, 4)}
 <div style="margin:6px 0 0 16px;width:280px;border-radius:16px;corner-shape:squircle;background:${CARD};box-shadow:0 0 0 .5px rgba(40,30,0,.14),0 10px 30px rgba(40,30,0,.16);overflow:hidden">${[["Lisbon, October", "Trips", I.doc, "note"], ["Lisbon hotels", "Notes", I.table, "sheet"], ["List of chargers", "Home", I.check, "note"]].map(([a, b, c, d], i) => `<div style="display:flex;align-items:center;gap:10px;padding:9px 12px;${i === 0 ? `background:${ROSET}` : ""}"><span style="width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:${T[d as keyof typeof T][0]};color:${T[d as keyof typeof T][1]}">${svg(c, 16)}</span><span style="flex:1"><span style="display:block;font-size:15px;font-weight:600">${a}</span><span style="display:block;font-size:12px;color:${MUT}">${b}</span></span></div>`).join("")}<div style="padding:8px 12px;border-top:1px solid #EFEBE2;font-size:13px;color:${ROSE};font-weight:600">Create "Lis" as a new note</div></div>
 ${sp(20)}${checkRow(true, "Passport")}${checkRow(false, "Power adapter")}${checkRow(false, "Rain jacket")}
@@ -275,13 +279,13 @@ const statusChip = (s: string) => {
 const books: [string, string, string, string][] = [["The Salt Road", "Reading", "4.5", "Dec 20"], ["Small Gods", "Done", "5", "Nov 3"], ["Piranesi", "To read", "–", "–"], ["Dune", "Done", "4", "Oct 11"], ["Hyperion", "To read", "–", "–"]];
 function dbTop(active: string) {
   return `<div style="font-size:34px;line-height:41px;font-weight:700;letter-spacing:-.4px;display:flex;align-items:center;gap:10px">Reading list<span style="font-size:12px;font-weight:600;padding:3px 9px;border-radius:10px;background:${SOFT};color:${MUT};letter-spacing:0">Database</span></div><div style="font-size:15px;color:${MUT};margin-top:2px">5 notes · 3 properties</div>
-<div style="display:flex;gap:4px;margin-top:12px;border-bottom:1px solid ${LINE}">${[["Table", I.table], ["Board", I.board], ["Calendar", I.cal], ["Gallery", I.grid]].map(([t, d]) => `<span style="height:36px;padding:0 10px;display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:600;${t === active ? `color:${ROSE};box-shadow:inset 0 -2px 0 ${ROSE}` : `color:${MUT}`}">${svg(d, 15, 2)}${t}</span>`).join("")}</div>`;
+<div style="display:flex;gap:4px;margin-top:12px;border-bottom:1px solid ${LINE}">${[["Table", I.table], ["Board", I.board], ["Calendar", I.cal], ["Gallery", I.grid]].map(([t, d]) => `<span style="height:36px;padding:0 10px;display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:600;${t === active ? `color:${ROSE};box-shadow:inset 0 -2px 0 ${PINK}` : `color:${MUT}`}">${svg(d, 15, 2)}${t}</span>`).join("")}</div>`;
 }
 boards["PhoneDbTable"] = phone(
   "Compact · Phone · Folder as a database · Table",
   `${dbTop("Table")}<div style="margin-top:8px"><div style="display:grid;grid-template-columns:1.5fr .9fr .5fr;height:30px;align-items:center;font-size:12px;font-weight:600;color:${MUT}"><span>Name</span><span>Status</span><span style="text-align:right">Rating</span></div>${books.map(([a, s, r]) => `<div style="display:grid;grid-template-columns:1.5fr .9fr .5fr;min-height:50px;align-items:center;border-top:1px solid #EFEBE2"><span style="${serif};font-size:17px;font-weight:500;padding-right:6px">${a}</span><span>${statusChip(s)}</span><span style="text-align:right;${mono};font-size:15px">${r}</span></div>`).join("")}</div>
 <div style="margin-top:6px;height:44px;display:flex;align-items:center;gap:8px;color:${MUT};font-size:15px;border-top:1px solid #EFEBE2">${svg(I.plus, 16, 2)}New note</div>`,
-  `${pill(`<span style="display:inline-flex;align-items:center;gap:6px;padding:0 12px;font-size:14px;font-weight:600">${svg(I.list, 16, 2)}Filter</span><span style="display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:600">${svg(I.list, 16, 2)}Sort</span><span style="display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:600">${svg(I.db, 16, 2)}Properties</span><span style="width:40px;height:40px;display:grid;place-items:center;border-radius:20px;background:${ROSE};color:#fff">${svg(I.plus, 22, 2.2)}</span>`)}`,
+  `${pill(`<span style="display:inline-flex;align-items:center;gap:6px;padding:0 12px;font-size:14px;font-weight:600">${svg(I.list, 16, 2)}Filter</span><span style="display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:600">${svg(I.list, 16, 2)}Sort</span><span style="display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:600">${svg(I.db, 16, 2)}Properties</span><span style="width:40px;height:40px;display:grid;place-items:center;border-radius:20px;background:${PINK};color:#fff">${svg(I.plus, 22, 2.2)}</span>`)}`,
   { top: topBar([I.search, I.more]) },
 );
 boards["PhoneDbBoard"] = phone(
@@ -313,7 +317,7 @@ const mainOpen = (c: Cfg) =>
 const wHeader = (title: string, sub: string, icons: string[]) =>
   `<header style="height:60px;flex-shrink:0;box-sizing:border-box;padding:0 16px 0 24px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #EFEBE2"><div style="display:flex;align-items:baseline;gap:10px;min-width:0"><span style="font-size:17px;font-weight:600;white-space:nowrap">${title}</span><span style="font-size:13px;color:${MUT};white-space:nowrap">${sub}</span></div><div style="display:flex;gap:2px">${icons.map((d) => `<span style="width:36px;height:36px;display:grid;place-items:center;border-radius:18px">${svg(d, 18)}</span>`).join("")}</div></header>`;
 const insp = (title: string, inner: string) => `<div style="border:1px solid ${LINE};border-radius:18px;corner-shape:squircle;background:${CARD};padding:14px 16px"><div style="font-size:13px;font-weight:600;color:${MUT};margin-bottom:8px">${title}</div>${inner}</div>`;
-const fmtBar = `<div style="flex-shrink:0;height:46px;display:flex;align-items:center;gap:4px;padding:0 20px;border-top:1px solid #EFEBE2;background:${CARD}"><span style="padding:0 10px;font-weight:500">Aa</span>${[I.check, I.table, I.link, I.image, I.mic, I.pen, I.sticker, I.embed].map((d) => `<span style="width:38px;height:34px;display:grid;place-items:center">${svg(d, 19)}</span>`).join("")}<span style="margin-left:auto;height:32px;padding:0 14px;border-radius:16px;display:inline-flex;align-items:center;gap:6px;background:${ROSE};color:#fff;font-size:14px;font-weight:600">${svg(I.plus, 15, 2.4)}Insert</span></div>`;
+const fmtBar = `<div style="flex-shrink:0;height:46px;display:flex;align-items:center;gap:4px;padding:0 20px;border-top:1px solid #EFEBE2;background:${CARD}"><span style="width:44px;height:36px;display:grid;place-items:center;font-weight:600;border-radius:18px;background:${ROSET};color:${ROSE}">Aa</span>${[I.check, I.table, I.link, I.image, I.mic, I.pen, I.sticker, I.embed].map((d) => `<span style="width:38px;height:34px;display:grid;place-items:center">${svg(d, 19)}</span>`).join("")}</div>`;
 
 function wideMixed(c: Cfg) {
   const aside = c.portrait
@@ -325,7 +329,7 @@ function wideMixed(c: Cfg) {
 function wideDb(c: Cfg) {
   const cols = ["To read", "Reading", "Done"].map((col) => `<div style="flex:1;min-width:0"><div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">${statusChip(col)}<span style="font-size:13px;color:${MUT}">${books.filter((b) => b[1] === col).length}</span></div><div style="display:flex;flex-direction:column;gap:10px">${books.filter((b) => b[1] === col).map(([a, , r, d]) => `<div style="padding:14px;border-radius:16px;corner-shape:squircle;background:${CARD};border:1px solid ${LINE}"><div style="${serif};font-size:19px;line-height:24px;font-weight:500">${a}</div><div style="margin-top:8px;display:flex;gap:10px;font-size:13px;color:${MUT}"><span>${r !== "–" ? "★ " + r : "No rating"}</span>${d !== "–" ? `<span>${d}</span>` : ""}</div></div>`).join("")}</div></div>`).join("");
   return `${mainOpen(c)}${wHeader("Reading list", "Database · 5 notes", [I.search, I.list, I.more])}
-<div style="padding:14px 24px 0;display:flex;gap:4px;border-bottom:1px solid ${LINE}">${[["Table", I.table], ["Board", I.board], ["Calendar", I.cal], ["Gallery", I.grid]].map(([t, d]) => `<span style="height:38px;padding:0 12px;display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:600;${t === "Board" ? `color:${ROSE};box-shadow:inset 0 -2px 0 ${ROSE}` : `color:${MUT}`}">${svg(d, 15, 2)}${t}</span>`).join("")}</div>
+<div style="padding:14px 24px 0;display:flex;gap:4px;border-bottom:1px solid ${LINE}">${[["Table", I.table], ["Board", I.board], ["Calendar", I.cal], ["Gallery", I.grid]].map(([t, d]) => `<span style="height:38px;padding:0 12px;display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:600;${t === "Board" ? `color:${ROSE};box-shadow:inset 0 -2px 0 ${PINK}` : `color:${MUT}`}">${svg(d, 15, 2)}${t}</span>`).join("")}</div>
 <div style="flex:1;min-height:0;display:flex;gap:16px;padding:20px 24px;overflow:hidden">${cols}</div></main>`;
 }
 function wideGraph(c: Cfg) {
@@ -343,6 +347,40 @@ function swapMain(src: string, file: string, title: string, main: string) {
   writeFileSync(`${DIR}/${file}`, s);
 }
 
+// ───────────── identity pass: rebuild the sheets and browse boards in the existing grammar ─────────────
+const sheetOpen = (title: string, inner: string) =>
+  `<div style="position:absolute;left:8px;right:8px;bottom:8px;z-index:7;box-sizing:border-box;padding:16px 16px 22px;border-radius:34px;corner-shape:squircle;background:${BEIGE};box-shadow:0 0 0 .5px rgba(40,30,0,.16),0 20px 60px rgba(40,30,0,.22)"><div style="height:44px;display:flex;align-items:center;justify-content:space-between"><span style="padding-left:4px;font-size:22px;font-weight:700;letter-spacing:-.2px">${title}</span><button aria-label="Close" style="width:44px;height:44px;border:0;border-radius:50%;display:grid;place-items:center;background:#FDFCF9;color:#1C1C1E;box-shadow:0 0 0 1px #E3DCCB inset,0 2px 8px rgba(40,30,0,.06)">${svg("M6 6l12 12M18 6L6 18")}</button></div>${inner}</div>`;
+const tile = (icon: string, label: string, sub: string, kind: keyof typeof T) =>
+  `<div style="min-width:0;padding:9px 2px 8px;border-radius:16px;corner-shape:squircle;display:flex;flex-direction:column;align-items:center;gap:5px;box-shadow:0 0 0 1px #E3DCCB inset"><span style="width:36px;height:36px;border-radius:12px;display:grid;place-items:center;background:${T[kind][0]};color:${T[kind][1]}">${svg(icon, 20)}</span><span style="font-size:13px;font-weight:600;line-height:16px">${label}</span><span style="font-size:10.5px;line-height:13px;color:${MUT};margin-top:-3px;white-space:nowrap">${sub}</span></div>`;
+const sectionLabel = (t: string) => `<div style="margin-top:14px;font-size:13px;line-height:18px;font-weight:600;letter-spacing:.2px;color:${MUT}">${t}</div>`;
+boards["PhoneNoteInsert"] = phone("Compact · Phone · Insert a block", `<div style="opacity:.45">${lisbonFlow("phone")}</div>`, sheetOpen("Insert", `${sectionLabel("Write")}<div style="margin-top:8px;display:grid;grid-template-columns:repeat(4,1fr);gap:8px">${[[I.doc, "Text", "Paragraph", "note"], [I.check, "Checklist", "Tasks", "note"], [I.table, "Table", "Rows", "sheet"], [I.fx, "Sheet", "Formulas", "sheet"], [I.pen, "Ink", "Pen", "draw"], [I.image, "Photos", "Anywhere", "canvas"], [I.sticker, "Sticker", "Place it", "form"], [I.mic, "Voice", "Record", "date"]].map(([a, b, c, d]) => tile(a, b, c, d as any)).join("")}</div>${sectionLabel("Connect")}<div style="margin-top:8px;display:grid;grid-template-columns:repeat(4,1fr);gap:8px">${[[I.link, "Link", "A note", "form"], [I.embed, "Embed", "A note", "pass"], [I.cal, "Date", "Remind", "date"], [I.lock, "Secret", "Hidden", "pass"]].map(([a, b, c, d]) => tile(a, b, c, d as any)).join("")}</div>`), { top: EDIT_TOP, fade: false });
+delete boards["PhoneNoteTemplates"];
+
+const bHead = (t: string, sub: string) => `<div style="padding:4px 20px 0"><div style="font-size:34px;line-height:41px;font-weight:700;letter-spacing:-.4px">${t}</div><div style="font-size:15px;line-height:20px;color:${MUT};margin-top:2px">${sub}</div></div>`;
+const bGroup = (rows: string[], mt = 14) => `<div style="margin:${mt}px 16px 0;border-radius:20px;corner-shape:squircle;overflow:hidden;background:#FDFCF9;border:1px solid #E3DCCB">${rows.map((r, i) => `<div style="${i ? "border-top:1px solid #EFEBE2" : ""}">${r}</div>`).join("")}</div>`;
+const bHd = (t: string, top = 20) => `<div style="padding:${top}px 20px 4px;font-size:20px;font-weight:700">${t}</div>`;
+const bBar = `<div style="position:absolute;left:16px;right:16px;bottom:24px;z-index:6;display:flex;gap:10px;align-items:center"><div style="flex:1;height:48px;display:flex;align-items:center;gap:10px;padding:0 16px;border-radius:999px;background:rgba(253,252,249,.94);box-shadow:0 0 0 .5px rgba(40,30,0,.14),0 6px 20px rgba(40,30,0,.1);color:${MUT};font-size:17px">${svg(I.search)}Search</div><button aria-label="New note" style="width:48px;height:48px;flex-shrink:0;border:0;border-radius:50%;display:grid;place-items:center;background:#FBEFF0;color:#9E3B4F;box-shadow:0 0 0 .5px rgba(40,30,0,.14),0 2px 8px rgba(40,30,0,.08)">${svg(I.compose ?? "M12 5H6a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-6M17.5 3.5l3 3L12 15l-4 1 1-4z")}</button></div>`;
+const bTop = (right = [I.more]) => topBar(right);
+const brow = (icon: string, kind: keyof typeof T, title: string, sub: string, trail = "") => `<div style="display:flex;align-items:center;gap:12px;padding:11px 14px 11px 12px"><span style="width:40px;height:40px;flex-shrink:0;border-radius:12px;corner-shape:squircle;display:grid;place-items:center;background:${T[kind][0]};color:${T[kind][1]}">${svg(icon, 20)}</span><span style="flex:1;min-width:0"><span style="display:block;font-size:17px;line-height:22px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${title}</span><span style="display:block;font-size:15px;line-height:20px;color:${MUT};white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${sub}</span></span>${trail || svg(I.chev, 16, 2)}</div>`;
+const chipsRow = (items: string[]) => `<div style="display:flex;gap:8px;padding:12px 20px 0">${items.map((t, i) => `<span style="height:32px;padding:0 14px;border-radius:999px;display:inline-flex;align-items:center;font-size:15px;font-weight:600;${i === 0 ? "background:#1C1C1E;color:#fff" : "background:#FDFCF9;box-shadow:0 0 0 1px #E3DCCB inset;color:#1C1C1E"}">${t}</span>`).join("")}</div>`;
+const lineTabs = (active: string) => `<div style="display:flex;gap:8px;padding:12px 20px 0;border-bottom:1px solid #E3DCCB;margin:0">${[["Table", I.table], ["Board", I.board], ["Calendar", I.cal], ["Gallery", I.grid]].map(([t, d]) => `<span style="padding:0 2px 9px;display:inline-flex;align-items:center;gap:6px;font-size:15px;font-weight:600;${t === active ? `color:#1C1C1E;box-shadow:inset 0 -2px 0 ${PINK}` : `color:${MUT}`}">${svg(d, 15, 2)}${t}</span>`).join("")}</div>`;
+
+boards["PhoneGraph"] = phone("Compact · Phone · Graph view", `${bHead("Graph", "9 notes · 11 links")}${chipsRow(["All", "Tags", "Folder"])}<div style="margin:14px 16px 0;border-radius:20px;corner-shape:squircle;overflow:hidden;background:#FDFCF9;border:1px solid #E3DCCB">${graph(361, 520)}</div>`, bBar, { top: bTop([I.search]), bg: BEIGE, pad: "0" });
+const dbRow = (a: string, st: string, r: string) => brow(I.doc, "note", a, st === "To read" ? "Not started" : r !== "–" ? "★ " + r : "In progress", statusChip(st));
+boards["PhoneDbTable"] = phone("Compact · Phone · Folder as a database · Table", `${bHead("Reading list", "5 notes · Database")}${lineTabs("Table")}${bGroup(books.map(([a, st, r]) => dbRow(a, st, r)))}`, bBar, { top: bTop([I.search, I.more]), bg: BEIGE, pad: "0" });
+boards["PhoneDbBoard"] = phone("Compact · Phone · Folder as a database · Board", `${bHead("Reading list", "5 notes · Database")}${lineTabs("Board")}<div style="margin-top:14px;padding:0 16px;display:flex;gap:12px;overflow:hidden">${["To read", "Reading", "Done"].map((col) => `<div style="width:236px;flex-shrink:0"><div style="display:flex;align-items:center;gap:8px;padding:0 4px 8px">${statusChip(col)}<span style="font-size:13px;color:${MUT}">${books.filter((b) => b[1] === col).length}</span></div>${bGroup(books.filter((b) => b[1] === col).map(([a, , r, d]) => `<div style="padding:12px 14px"><div style="font-size:17px;line-height:22px;font-weight:600">${a}</div><div style="font-size:15px;line-height:20px;color:${MUT}">${r !== "–" ? "★ " + r + " · " + d : "Not rated"}</div></div>`), 0)}</div>`).join("")}</div>`, bBar, { top: bTop([I.search, I.more]), bg: BEIGE, pad: "0" });
+boards["PhoneCapture"] = phone("Compact · Phone · Capture and Inbox", `${bHead("Inbox", "4 captured · nothing filed yet")}${bGroup([brow(I.clip, "form", "How tram 28 works", "Clipped from a web page · 2 min ago"), brow(I.scan, "pass", "Hotel confirmation", "Scanned · 3 pages · searchable"), brow(I.mic, "date", "Voice note, 0:42", "Transcript ready"), brow(I.doc, "note", "Ask Dan about the pipe", "Quick note · yesterday")])}`, sheetOpen("Capture", `<div style="margin-top:8px;display:grid;grid-template-columns:repeat(4,1fr);gap:8px">${[[I.doc, "Note", "Quick", "note"], [I.scan, "Scan", "Document", "pass"], [I.mic, "Voice", "Record", "date"], [I.image, "Photo", "Library", "canvas"]].map(([a, b, c, d]) => tile(a, b, c, d as any)).join("")}</div>`), { top: bTop([I.search, I.more]), bg: BEIGE, pad: "0", fade: false });
+
+// the existing Start-as picker is the template picker: a book is a folder now, so swap that tile for Budget
+{
+  const f = `${DIR}/PhoneNoteEmpty.dc.html`;
+  let e = readFileSync(f, "utf8");
+  if (e.includes(">Chapters</span>")) {
+    e = e.replace("background: #F7E3E5; color: #9E3B4F", "background: #E6F1E8; color: #248A3D").replace(/<path d="M6 4h11a1 1 0 0 1 1 1v14H7a2 2 0 0 0-2 2V5a1 1 0 0 1 1-1zM5 19a2 2 0 0 1 2-2h11"\/>/, `<path d="${I.chart}"/>`).replace(">Book</span>", ">Budget</span>").replace(">Chapters</span>", ">Sheet template</span>");
+    writeFileSync(f, e);
+  }
+}
+
 const wrote: string[] = [];
 for (const [k, v] of Object.entries(boards)) {
   writeFileSync(`${DIR}/${k}.dc.html`, v);
@@ -358,16 +396,16 @@ console.log("wrote", wrote.length, wrote.join(" "));
 
 // ───────────── dual-screen foldable: the note on one panel, an embedded note opened on the other ─────────────
 {
-  const base = readFileSync(`${DIR}/DuoSheet.dc.html`, "utf8");
+  const base = readFileSync(`${DIR}/DuoNotes.dc.html`, "utf8");
   const a = base.indexOf('<div style="position:absolute;inset:0;display:flex;background:#D9D2C1">');
   const hs = base.indexOf('<div style="width:40px;height:960px;background:linear-gradient');
   const he = base.indexOf("</div>", hs) + 6;
   const tail = base.indexOf("\n</div>\n</div>\n</x-dc>");
-  if (a < 0 || hs < 0 || tail < 0) throw new Error("DuoSheet structure changed");
+  if (a < 0 || hs < 0 || tail < 0) throw new Error("DuoNotes structure changed");
   const hinge = base.slice(hs, he);
   const left = `<div style="width:720px;height:960px;background:${PAPER};overflow:hidden;position:relative"><section style="width:720px;height:960px;box-sizing:border-box;display:flex;flex-direction:column">${wHeader("Lisbon, October", "Trips · Edited today", [I.hist, I.share, I.more])}<div style="flex:1;overflow:hidden;padding:20px 48px 0"><div style="max-width:600px;margin:0 auto">${lisbonFlow("wide")}</div></div>${fmtBar}</section></div>`;
   const rightRows = [["Tue", "Alfama", "85"], ["Wed", "Sintra", "120"], ["Thu", "Belém", "64"], ["Fri", "Cascais", "70"]];
-  const right = `<div style="width:720px;height:960px;background:#F7F3EA;overflow:hidden;position:relative"><section style="width:720px;height:960px;box-sizing:border-box;display:flex;flex-direction:column;background:${PAPER}">${wHeader("Flights", "Notes · opened from Lisbon, October", [I.hist, I.share, I.more])}<div style="flex:1;overflow:hidden;padding:20px 48px 0"><div style="max-width:600px;margin:0 auto">${h("Flights")}${meta("Notes", ["travel"], ["sheet", "Sheet"])}${para("Same note, edited here or on the other screen. Changes show on both.", 4)}${sp(14)}${tableBlock([["Day", "Where", "€"], ...rightRows], "")}${sp(16)}<div style="display:flex;align-items:flex-end;gap:12px;height:110px;padding:12px 16px;border:1px solid ${LINE};border-radius:14px;corner-shape:squircle;background:${CARD}">${[85, 120, 64, 70].map((v) => `<span style="flex:1;height:${Math.round(v * 0.75)}px;border-radius:6px 6px 2px 2px;background:#248A3D"></span>`).join("")}</div>${sp(16)}${checkRow(false, "Compare return flights", "Mon")}</div></div>${fmtBar}</section></div>`;
+  const right = `<div style="width:720px;height:960px;background:#F7F3EA;overflow:hidden;position:relative"><section style="width:720px;height:960px;box-sizing:border-box;display:flex;flex-direction:column;background:${PAPER}">${wHeader("Flights", "Notes · opened from Lisbon, October", [I.hist, I.share, I.more])}<div style="flex:1;overflow:hidden;padding:20px 48px 0"><div style="max-width:600px;margin:0 auto">${head("Notes", "Flights", ["travel"], ["sheet", "Sheet"])}${para("Same note, edited here or on the other screen. Changes show on both.", 4)}${sp(14)}${tableBlock([["Day", "Where", "€"], ...rightRows], "")}${sp(16)}<div style="display:flex;align-items:flex-end;gap:12px;height:110px;padding:12px 16px;border:1px solid ${LINE};border-radius:14px;corner-shape:squircle;background:${CARD}">${[85, 120, 64, 70].map((v) => `<span style="flex:1;height:${Math.round(v * 0.75)}px;border-radius:6px 6px 2px 2px;background:#248A3D"></span>`).join("")}</div>${sp(16)}${checkRow(false, "Compare return flights", "Mon")}</div></div>${fmtBar}</section></div>`;
   const shell = `<div style="position:absolute;inset:0;display:flex;background:#D9D2C1">\n${left}\n${hinge}\n${right}`;
   const out = (base.slice(0, a) + shell + base.slice(tail)).replace(/<title>[^<]*<\/title>/, "<title>Foldable · Dual-screen · One note, any blocks</title>");
   writeFileSync(`${DIR}/DuoMixed.dc.html`, out);

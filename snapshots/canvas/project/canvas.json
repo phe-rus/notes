@@ -870,13 +870,6 @@
       "x": 2465,
       "y": 2184
     },
-    "PhoneNoteTemplates.dc.html": {
-      "h": 852,
-      "title": "Compact · Phone · Start from a template",
-      "w": 393,
-      "x": 2958,
-      "y": 1092
-    },
     "PhoneNoteLinks.dc.html": {
       "h": 852,
       "title": "Compact · Phone · Links, mentions and backlinks",
@@ -1301,7 +1294,6 @@
     "PhoneNoteFormat.dc.html",
     "PhoneNoteEmpty.dc.html",
     "PhoneNoteInsert.dc.html",
-    "PhoneNoteTemplates.dc.html",
     "PhoneNoteMixed.dc.html",
     "PhoneNoteSheetBlock.dc.html",
     "PhoneNoteInk.dc.html",

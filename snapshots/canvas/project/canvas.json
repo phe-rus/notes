@@ -491,6 +491,27 @@
       "w": 834,
       "x": 7472,
       "y": 3414
+    },
+    "PhoneFolderTypes.dc.html": {
+      "h": 852,
+      "title": "Compact · Phone · Folder · Mixed types · List",
+      "w": 393,
+      "x": 2958,
+      "y": 5928
+    },
+    "PhoneFolderTypesGallery.dc.html": {
+      "h": 852,
+      "title": "Compact · Phone · Folder · Mixed types · Gallery",
+      "w": 393,
+      "x": 3451,
+      "y": 5928
+    },
+    "PhoneNoteSheet.dc.html": {
+      "h": 852,
+      "title": "Compact · Phone · Note · Spreadsheet",
+      "w": 393,
+      "x": 3944,
+      "y": 7018
     }
   },
   "createdOnFiles": {
@@ -652,6 +673,8 @@
     "PhoneFolderGallery.dc.html",
     "PhoneSearch.dc.html",
     "PhoneSettings.dc.html",
+    "PhoneFolderTypes.dc.html",
+    "PhoneFolderTypesGallery.dc.html",
     "PhoneLocked.dc.html",
     "PhoneNote.dc.html",
     "PhoneNoteKeyboard.dc.html",
@@ -661,6 +684,7 @@
     "PhoneNotePass.dc.html",
     "PhoneNoteDraw.dc.html",
     "PhoneNoteImage.dc.html",
+    "PhoneNoteSheet.dc.html",
     "PhoneDetails.dc.html",
     "PhoneDetailsOutline.dc.html",
     "PhoneDetailsPublishing.dc.html",

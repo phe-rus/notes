@@ -202,7 +202,7 @@ ${sticky(130, 476, 124, "#F9D3DC", "Inspection · wk 4", "BLOCKER")}
 
 // ───────────────────────── 4. Birthday (date note) ─────────────────────────
 function birthday() {
-  const K = "#D16988", KT = "#F8E6EC";
+  const K = "#2F7F78", KT = "#E3F1EF";
   const hero = card(
     `<div style="padding:18px 18px 16px;background:linear-gradient(160deg,${KT},#FDFCF9 70%)"><div style="display:flex;justify-content:space-between;align-items:flex-start"><div><div style="font-size:13px;line-height:17px;color:#6B6458">Turning</div><div style="font-size:64px;line-height:64px;font-weight:700;letter-spacing:-2px;color:${K}">7</div></div><div style="text-align:right"><div style="${mono};font-size:34px;line-height:38px;font-weight:600">12</div><div style="font-size:13px;line-height:17px;color:#6B6458">days to go</div></div></div><div style="margin-top:14px;display:flex;align-items:center;gap:8px;font-size:15px;line-height:20px">${svg("M5 5h14v15H5zM5 10h14M9 3v4M15 3v4", 17)}Saturday, December 16 · 2:00 pm</div><div style="margin-top:6px;display:flex;align-items:center;gap:8px;font-size:15px;line-height:20px;color:#3A362F">${svg("M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11zM12 12a2 2 0 1 0 0-4 2 2 0 0 0 0 4z", 17)}Bounce Park, Hall B</div></div>`,
     14
@@ -231,7 +231,7 @@ function birthday() {
     `<div style="min-height:52px;display:flex;align-items:center;gap:12px;padding:0 16px"><span style="display:flex;color:${K}">${svg(I.bell, 22)}</span><div style="flex:1"><div style="font-size:16px;line-height:21px">Remind me</div><div style="font-size:13px;line-height:17px;color:#6B6458">1 week, 1 day before · every year</div></div><span style="width:51px;height:31px;border-radius:16px;background:${K};position:relative"><i style="position:absolute;right:2px;top:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25)"></i></span></div>`,
     14
   );
-  const bottom = `<div style="position:absolute;left:16px;right:16px;bottom:24px;z-index:6;display:flex;gap:10px;align-items:center"><button style="flex:1;height:48px;border:0;border-radius:24px;display:flex;align-items:center;justify-content:center;gap:8px;font-size:17px;font-weight:600;background:${K};color:#fff;box-shadow:0 6px 20px rgba(209,105,136,.35)">${svg(I.plus, 20, 2)}Add gift idea</button><button aria-label="Share" style="width:48px;height:48px;flex-shrink:0;border:0;border-radius:50%;display:grid;place-items:center;background:rgba(253,252,249,.96);color:#1C1C1E;box-shadow:0 0 0 .5px rgba(40,30,0,.14),0 6px 20px rgba(40,30,0,.1)">${svg(I.share)}</button></div>`;
+  const bottom = `<div style="position:absolute;left:16px;right:16px;bottom:24px;z-index:6;display:flex;gap:10px;align-items:center"><button style="flex:1;height:48px;border:0;border-radius:24px;display:flex;align-items:center;justify-content:center;gap:8px;font-size:17px;font-weight:600;background:${K};color:#fff;box-shadow:0 6px 20px rgba(47,127,120,.35)">${svg(I.plus, 20, 2)}Add gift idea</button><button aria-label="Share" style="width:48px;height:48px;flex-shrink:0;border:0;border-radius:50%;display:grid;place-items:center;background:rgba(253,252,249,.96);color:#1C1C1E;box-shadow:0 0 0 .5px rgba(40,30,0,.14),0 6px 20px rgba(40,30,0,.1)">${svg(I.share)}</button></div>`;
   return page(
     "Compact · Phone · Birthday",
     header({ icon: I.cake, tint: KT, ink: K, title: "Maya's birthday", chip: "Date", chipIcon: I.cake, folder: "Family", meta: "Yearly" }) + hero + ideas + guests + remind,

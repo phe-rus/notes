@@ -66,7 +66,7 @@ export function NotebookNoteList({
 						aria-label="View"
 						size="sm"
 						value={["list"]}
-						className="gap-0 bg-fill! bg-none! p-0.5 shadow-none! backdrop-filter-none! [&_[data-slot=toggle-group-indicator]]:bg-elevated! [&_[data-slot=toggle-group-indicator]]:bg-none! [&_[data-slot=toggle-group-indicator]]:shadow-none!"
+						className="gap-0! bg-fill! bg-none! p-0.5! shadow-none! backdrop-filter-none! [&_[data-slot=toggle-group-indicator]]:bg-elevated! [&_[data-slot=toggle-group-indicator]]:bg-none! [&_[data-slot=toggle-group-indicator]]:shadow-none!"
 					>
 						<ToggleGroupItem
 							value="list"
@@ -88,7 +88,7 @@ export function NotebookNoteList({
 						variant="secondary"
 						size="icon-xs"
 						aria-label="New note"
-						className="rounded-full bg-accent-soft! text-accent-text!"
+						className="size-7! rounded-full bg-accent-soft! text-accent-text!"
 						onClick={onCreate}
 					>
 						<EditIcon className="size-3.5" />

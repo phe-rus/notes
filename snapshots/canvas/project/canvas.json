@@ -34,14 +34,14 @@
       "h": 800,
       "title": "Medium · Android tablet · Search",
       "w": 1280,
-      "x": 4140,
+      "x": 6900,
       "y": 12660
     },
     "AndroidSettings.dc.html": {
       "h": 800,
       "title": "Medium · Android tablet · Settings",
       "w": 1280,
-      "x": 5520,
+      "x": 8280,
       "y": 12660
     },
     "DesktopGallery.dc.html": {
@@ -69,14 +69,14 @@
       "h": 900,
       "title": "Large · Desktop app · Search",
       "w": 1440,
-      "x": 4620,
+      "x": 7700,
       "y": 17140
     },
     "DesktopSettings.dc.html": {
       "h": 900,
       "title": "Large · Desktop app · Settings",
       "w": 1440,
-      "x": 6160,
+      "x": 9240,
       "y": 17140
     },
     "IpadGallery.dc.html": {
@@ -125,28 +125,28 @@
       "h": 1194,
       "title": "Medium · iPad portrait · Search",
       "w": 834,
-      "x": 3736,
+      "x": 5604,
       "y": 9792
     },
     "IpadPortraitSettings.dc.html": {
       "h": 1194,
       "title": "Medium · iPad portrait · Settings",
       "w": 834,
-      "x": 4670,
+      "x": 6538,
       "y": 9792
     },
     "IpadSearch.dc.html": {
       "h": 834,
       "title": "Medium · iPad landscape · Search",
       "w": 1194,
-      "x": 3882,
+      "x": 6470,
       "y": 7644
     },
     "IpadSettings.dc.html": {
       "h": 834,
       "title": "Medium · iPad landscape · Settings",
       "w": 1194,
-      "x": 5176,
+      "x": 7764,
       "y": 7644
     },
     "Main.dc.html": {
@@ -645,6 +645,62 @@
       "w": 393,
       "h": 1172,
       "title": "Website · Books · Book page (mobile)"
+    },
+    "IpadGalleryTypes.dc.html": {
+      "x": 3882,
+      "y": 7644,
+      "w": 1194,
+      "h": 834,
+      "title": "Medium · iPad landscape · Folder ·  · Mixed types · Gallery"
+    },
+    "IpadListTypes.dc.html": {
+      "x": 5176,
+      "y": 7644,
+      "w": 1194,
+      "h": 834,
+      "title": "Medium · iPad landscape · Folder · List + editor · Mixed types · List"
+    },
+    "IpadPortraitGalleryTypes.dc.html": {
+      "x": 3736,
+      "y": 9792,
+      "w": 834,
+      "h": 1194,
+      "title": "Medium · iPad portrait · Folder ·  · Mixed types · Gallery"
+    },
+    "IpadPortraitListTypes.dc.html": {
+      "x": 4670,
+      "y": 9792,
+      "w": 834,
+      "h": 1194,
+      "title": "Medium · iPad portrait · Folder ·  · Mixed types · List"
+    },
+    "AndroidGalleryTypes.dc.html": {
+      "x": 4140,
+      "y": 12660,
+      "w": 1280,
+      "h": 800,
+      "title": "Medium · Android tablet · Folder ·  · Mixed types · Gallery"
+    },
+    "AndroidListTypes.dc.html": {
+      "x": 5520,
+      "y": 12660,
+      "w": 1280,
+      "h": 800,
+      "title": "Medium · Android tablet · Folder · List + editor · Mixed types · List"
+    },
+    "DesktopGalleryTypes.dc.html": {
+      "x": 4620,
+      "y": 17140,
+      "w": 1440,
+      "h": 900,
+      "title": "Large · Desktop app · Folder ·  · Mixed types · Gallery"
+    },
+    "DesktopListTypes.dc.html": {
+      "x": 6160,
+      "y": 17140,
+      "w": 1440,
+      "h": 900,
+      "title": "Large · Desktop app · Folder · List + editor · Mixed types · List"
     }
   },
   "createdOnFiles": {
@@ -892,6 +948,8 @@
     "IpadLocked.dc.html",
     "IpadGallery.dc.html",
     "IpadList.dc.html",
+    "IpadGalleryTypes.dc.html",
+    "IpadListTypes.dc.html",
     "IpadSearch.dc.html",
     "IpadSettings.dc.html",
     "Tablet.dc.html",
@@ -902,6 +960,8 @@
     "PortraitLibrary.dc.html",
     "IpadPortraitGallery.dc.html",
     "IpadPortraitList.dc.html",
+    "IpadPortraitGalleryTypes.dc.html",
+    "IpadPortraitListTypes.dc.html",
     "IpadPortraitSearch.dc.html",
     "IpadPortraitSettings.dc.html",
     "Portrait.dc.html",
@@ -911,6 +971,8 @@
     "AndroidLocked.dc.html",
     "AndroidGallery.dc.html",
     "AndroidList.dc.html",
+    "AndroidGalleryTypes.dc.html",
+    "AndroidListTypes.dc.html",
     "AndroidSearch.dc.html",
     "AndroidSettings.dc.html",
     "Android.dc.html",
@@ -927,6 +989,8 @@
     "DesktopLocked.dc.html",
     "DesktopGallery.dc.html",
     "DesktopList.dc.html",
+    "DesktopGalleryTypes.dc.html",
+    "DesktopListTypes.dc.html",
     "DesktopSearch.dc.html",
     "DesktopSettings.dc.html",
     "Main.dc.html",

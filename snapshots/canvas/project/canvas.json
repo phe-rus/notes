@@ -49,35 +49,35 @@
       "title": "Large · Desktop app · Folder · Gallery",
       "w": 1440,
       "x": 1540,
-      "y": 14740
+      "y": 17140
     },
     "DesktopList.dc.html": {
       "h": 900,
       "title": "Large · Desktop app · Folder · List + editor",
       "w": 1440,
       "x": 3080,
-      "y": 14740
+      "y": 17140
     },
     "DesktopLocked.dc.html": {
       "h": 900,
       "title": "Large · Desktop app · Locked",
       "w": 1440,
       "x": 0,
-      "y": 14740
+      "y": 17140
     },
     "DesktopSearch.dc.html": {
       "h": 900,
       "title": "Large · Desktop app · Search",
       "w": 1440,
       "x": 4620,
-      "y": 14740
+      "y": 17140
     },
     "DesktopSettings.dc.html": {
       "h": 900,
       "title": "Large · Desktop app · Settings",
       "w": 1440,
       "x": 6160,
-      "y": 14740
+      "y": 17140
     },
     "IpadGallery.dc.html": {
       "h": 834,
@@ -154,7 +154,7 @@
       "title": "Large · Desktop · Note editor",
       "w": 1440,
       "x": 0,
-      "y": 15880
+      "y": 18280
     },
     "PhoneAuthor.dc.html": {
       "h": 852,
@@ -455,14 +455,14 @@
       "title": "Large · Desktop app · Budget sheet",
       "w": 1440,
       "x": 1540,
-      "y": 15880
+      "y": 18280
     },
     "DesktopPlan.dc.html": {
       "h": 900,
       "title": "Large · Desktop app · Planning canvas",
       "w": 1440,
       "x": 4620,
-      "y": 15880
+      "y": 18280
     },
     "AndroidBudget.dc.html": {
       "h": 800,
@@ -522,7 +522,7 @@
     },
     "DesktopSheet.dc.html": {
       "x": 3080,
-      "y": 15880,
+      "y": 18280,
       "w": 1440,
       "h": 900,
       "title": "Large · Desktop app · Spreadsheet"
@@ -540,6 +540,55 @@
       "w": 834,
       "h": 1194,
       "title": "Medium · iPad portrait · Spreadsheet"
+    },
+    "DuoNotes.dc.html": {
+      "x": 0,
+      "y": 14740,
+      "w": 1480,
+      "h": 960,
+      "title": "Foldable · Dual-screen · Library + note"
+    },
+    "DuoSheet.dc.html": {
+      "x": 1580,
+      "y": 14740,
+      "w": 1480,
+      "h": 960,
+      "title": "Foldable · Dual-screen · Spreadsheet"
+    },
+    "DuoBook.dc.html": {
+      "x": 3160,
+      "y": 14740,
+      "w": 1480,
+      "h": 960,
+      "title": "Foldable · Dual-screen · Book spread"
+    },
+    "FoldCover.dc.html": {
+      "x": 0,
+      "y": 15940,
+      "w": 393,
+      "h": 852,
+      "title": "Foldable · Folding tablet · Cover screen"
+    },
+    "FoldInner.dc.html": {
+      "x": 493,
+      "y": 15940,
+      "w": 1040,
+      "h": 960,
+      "title": "Foldable · Folding tablet · Inner screen"
+    },
+    "FoldInnerBook.dc.html": {
+      "x": 1633,
+      "y": 15940,
+      "w": 1040,
+      "h": 960,
+      "title": "Foldable · Folding tablet · Inner screen · Book"
+    },
+    "FoldFlex.dc.html": {
+      "x": 2773,
+      "y": 15940,
+      "w": 1040,
+      "h": 960,
+      "title": "Foldable · Folding tablet · Flex mode (listening)"
     }
   },
   "createdOnFiles": {
@@ -566,7 +615,9 @@
     "sec11",
     "sec12",
     "sec13",
-    "sec14"
+    "sec14",
+    "sec15",
+    "sec16"
   ],
   "notes": {
     "t1": {
@@ -684,7 +735,7 @@
     "sec13": {
       "kind": "title1",
       "maxW": 1100,
-      "text": "Desktop · 1 Start & browse",
+      "text": "Foldable · Dual-screen (two panels, hinge)",
       "w": 240,
       "x": 0,
       "y": 14630
@@ -692,10 +743,26 @@
     "sec14": {
       "kind": "title1",
       "maxW": 1100,
+      "text": "Foldable · Folding tablet (cover, inner, flex mode)",
+      "w": 240,
+      "x": 0,
+      "y": 15830
+    },
+    "sec15": {
+      "kind": "title1",
+      "maxW": 1100,
+      "text": "Desktop · 1 Start & browse",
+      "w": 240,
+      "x": 0,
+      "y": 17030
+    },
+    "sec16": {
+      "kind": "title1",
+      "maxW": 1100,
       "text": "Desktop · 2 Write & note types",
       "w": 240,
       "x": 0,
-      "y": 15770
+      "y": 18170
     }
   },
   "order": [
@@ -767,6 +834,13 @@
     "AndroidBudget.dc.html",
     "AndroidSheet.dc.html",
     "AndroidPlan.dc.html",
+    "DuoNotes.dc.html",
+    "DuoSheet.dc.html",
+    "DuoBook.dc.html",
+    "FoldCover.dc.html",
+    "FoldInner.dc.html",
+    "FoldInnerBook.dc.html",
+    "FoldFlex.dc.html",
     "DesktopLocked.dc.html",
     "DesktopGallery.dc.html",
     "DesktopList.dc.html",

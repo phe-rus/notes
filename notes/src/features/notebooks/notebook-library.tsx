@@ -170,12 +170,12 @@ export function NotebookLibrary({ notebook, tab, onHide }: Props) {
 				{/* Only the profile row is pinned: everything above it scrolls. */}
 				<footer
 					className={cn(
-						"flex h-7 shrink-0 items-center gap-2 px-2",
+						"flex h-8 shrink-0 items-center gap-2 px-2",
 						tab !== "settings" && "max-md:hidden",
 					)}
 				>
-					<Avatar className="bg-accent-soft! size-5!">
-						<AvatarFallback className="text-accent-text! text-caption2! font-semibold!">
+					<Avatar className="bg-accent-soft! size-6!">
+						<AvatarFallback className="text-accent-text! text-caption! font-semibold!">
 							L
 						</AvatarFallback>
 					</Avatar>

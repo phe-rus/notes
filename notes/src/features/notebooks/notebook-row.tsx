@@ -2,7 +2,7 @@ import { ChevronDownIcon } from "@passui/icons/chevron-down";
 import { ChevronRightIcon } from "@passui/icons/chevron-right";
 import { FolderIcon } from "@passui/icons/folder";
 import { NoteIcon } from "@passui/icons/note";
-import { Input } from "@passui/react/input";
+import { cn } from "@passui/react/cn";
 import { SidebarMenuButton, SidebarMenuItem } from "@passui/react/sidebar";
 import { Text } from "@passui/react/text";
 import { ALL_NOTES_ID, type Artifact } from "@/features/notebooks/notebook";
@@ -38,6 +38,20 @@ export function NotebookRow({
 		: notebook.selectedId === id;
 	const Icon = isFolder ? FolderIcon : NoteIcon;
 	const Chevron = isOpen ? ChevronDownIcon : ChevronRightIcon;
+	// The folder icon gives its place to the chevron while the row is hovered.
+	const icon = (
+		<span className="relative grid size-4 shrink-0 place-items-center">
+			<Icon
+				className={cn(
+					"size-4",
+					isFolder && "fill-accent text-accent group-hover/row:opacity-0",
+				)}
+			/>
+			{isFolder && (
+				<Chevron className="absolute size-4 text-label-tertiary opacity-0 group-hover/row:opacity-100" />
+			)}
+		</span>
+	);
 
 	return (
 		<SidebarMenuItem
@@ -46,7 +60,13 @@ export function NotebookRow({
 		>
 			<div style={{ paddingInlineStart: depth * INDENT }}>
 				{notebook.editingId === id ? (
-					<Input {...notebook.nameInput(artifact)} size="sm" />
+					<span className="flex min-h-7 items-center gap-2 rounded-lg bg-fill px-2">
+						{icon}
+						<input
+							{...notebook.nameInput(artifact)}
+							className="min-w-0 grow bg-transparent text-footnote text-label outline-none"
+						/>
+					</span>
 				) : (
 					<SidebarMenuButton
 						className="text-start"
@@ -70,18 +90,7 @@ export function NotebookRow({
 								}}
 							/>
 						}
-						icon={
-							<span className="flex items-center gap-1">
-								<span className="grid size-3 place-items-center text-label-tertiary">
-									{isFolder && !fixed && <Chevron className="size-3" />}
-								</span>
-								<Icon
-									className={
-										isFolder ? "size-4 fill-accent text-accent" : "size-4"
-									}
-								/>
-							</span>
-						}
+						icon={icon}
 						badge={
 							!fixed && (
 								<Text

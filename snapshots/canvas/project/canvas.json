@@ -449,6 +449,34 @@
       "w": 1194,
       "x": 9058,
       "y": 2320
+    },
+    "DesktopBudget.dc.html": {
+      "h": 900,
+      "title": "Large · Desktop app · Budget sheet",
+      "w": 1440,
+      "x": 9240,
+      "y": 0
+    },
+    "DesktopPlan.dc.html": {
+      "h": 900,
+      "title": "Large · Desktop app · Planning canvas",
+      "w": 1440,
+      "x": 10780,
+      "y": 0
+    },
+    "AndroidBudget.dc.html": {
+      "h": 800,
+      "title": "Medium · Android tablet · Budget sheet",
+      "w": 1280,
+      "x": 8280,
+      "y": 4868
+    },
+    "AndroidPlan.dc.html": {
+      "h": 800,
+      "title": "Medium · Android tablet · Planning canvas",
+      "w": 1280,
+      "x": 9660,
+      "y": 4868
     }
   },
   "createdOnFiles": {
@@ -578,6 +606,8 @@
     "DesktopSearch.dc.html",
     "DesktopSettings.dc.html",
     "DesktopLocked.dc.html",
+    "DesktopBudget.dc.html",
+    "DesktopPlan.dc.html",
     "Tablet.dc.html",
     "IpadGallery.dc.html",
     "IpadList.dc.html",
@@ -599,6 +629,8 @@
     "AndroidSearch.dc.html",
     "AndroidSettings.dc.html",
     "AndroidLocked.dc.html",
+    "AndroidBudget.dc.html",
+    "AndroidPlan.dc.html",
     "PhoneLibrary.dc.html",
     "PhoneFolderList.dc.html",
     "PhoneFolderGallery.dc.html",

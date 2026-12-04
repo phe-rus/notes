@@ -4,10 +4,15 @@
 import { readFileSync, writeFileSync } from "node:fs";
 
 const DIR = "/home/laniina/projects/notes/snapshots/canvas/project";
-const base = readFileSync(`${DIR}/Tablet.dc.html`, "utf8");
-const m0 = base.indexOf("<!-- One quiet sheet of paper");
-const m1 = base.indexOf("</main>") + "</main>".length;
-if (m0 < 0 || m1 < m0) throw new Error("main pane not found in Tablet.dc.html");
+// Per-surface settings: source board (sidebar + chrome reused verbatim), row height for the
+// budget grid, and scale/offset of the planning-canvas content inside the pane.
+type Cfg = { src: string; out: string; surface: string; rh: number; scale: number; ox: number; mmb: number };
+const CFGS: Cfg[] = [
+  { src: "Tablet", out: "Tablet", surface: "Medium · iPad landscape", rh: 48, scale: 1, ox: 0, mmb: 16 },
+  { src: "Main", out: "Desktop", surface: "Large · Desktop app", rh: 58, scale: 1.12, ox: 60, mmb: 16 },
+  { src: "Android", out: "Android", surface: "Medium · Android tablet", rh: 50, scale: 1, ox: 24, mmb: 88 },
+];
+let cfg: Cfg = CFGS[0];
 
 const svg = (d: string, s = 18, w = 1.8, fill = "none") =>
   `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="${fill}" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0"><path d="${d}"/></svg>`;
@@ -67,7 +72,7 @@ function budgetMain() {
       const over = l < 0;
       const sel = i === 3;
       const pct = Math.min(100, Math.round((s / p) * 100));
-      return `<div style="display:flex;align-items:center;height:48px;border-bottom:1px solid #EFEBE2;${sel ? "background:#FBF3F1" : ""}"><span style="width:36px;text-align:center;font-size:11px;color:#9A9384">${i + 1}</span><span style="flex:1;padding-left:6px;display:flex;align-items:center;gap:10px;font-size:16px"><i style="width:10px;height:10px;border-radius:50%;background:${c}"></i>${n}</span>${cell(money(p), 96)}${cell(money(s), 96, sel ? `box-shadow:inset 0 0 0 2px ${G};height:48px;line-height:48px;box-sizing:border-box;padding-right:6px;background:#fff` : "")}${cell(l === 0 ? "—" : money(l), 96, `font-weight:${over ? 600 : 400};color:${over ? R : l === 0 ? "#9A9384" : G}`)}<span style="width:150px;padding-left:24px;box-sizing:border-box;padding-right:16px"><span style="display:block;height:6px;border-radius:3px;background:#E3DCCB;overflow:hidden"><i style="display:block;width:${pct}%;height:100%;background:${over ? R : c}"></i></span></span></div>`;
+      return `<div style="display:flex;align-items:center;height:${cfg.rh}px;border-bottom:1px solid #EFEBE2;${sel ? "background:#FBF3F1" : ""}"><span style="width:36px;text-align:center;font-size:11px;color:#9A9384">${i + 1}</span><span style="flex:1;padding-left:6px;display:flex;align-items:center;gap:10px;font-size:16px"><i style="width:10px;height:10px;border-radius:50%;background:${c}"></i>${n}</span>${cell(money(p), 96)}${cell(money(s), 96, sel ? `box-shadow:inset 0 0 0 2px ${G};height:${cfg.rh}px;line-height:${cfg.rh}px;box-sizing:border-box;padding-right:6px;background:#fff` : "")}${cell(l === 0 ? "—" : money(l), 96, `font-weight:${over ? 600 : 400};color:${over ? R : l === 0 ? "#9A9384" : G}`)}<span style="width:150px;padding-left:24px;box-sizing:border-box;padding-right:16px"><span style="display:block;height:6px;border-radius:3px;background:#E3DCCB;overflow:hidden"><i style="display:block;width:${pct}%;height:100%;background:${over ? R : c}"></i></span></span></div>`;
     })
     .join("");
   const totalRow = `<div style="display:flex;align-items:center;height:52px;font-weight:700"><span style="width:36px;text-align:center;font-size:12px;color:#9A9384">Σ</span><span style="flex:1;padding-left:6px;font-size:16px">Total</span>${cell(money(plan), 96)}${cell(money(spent), 96)}${cell(money(left), 96, `color:${G}`)}<span style="width:150px"></span></div>`;
@@ -108,7 +113,7 @@ function planMain() {
     `<div style="position:absolute;left:${x}px;top:${y}px;width:${w}px;height:${h}px;border:1.5px dashed ${P};border-radius:20px;background:rgba(122,91,181,.05)"><span style="position:absolute;left:14px;top:-12px;padding:0 8px;background:#FFFDF8;font-size:12px;font-weight:700;color:${P}">${label}</span></div>`;
   const dots = "background-image:radial-gradient(#D5CDBB 1.2px,transparent 1.2px);background-size:24px 24px;";
   // canvas area is the pane minus header(60): 860 x 722
-  const canvas = `<div style="position:absolute;inset:0;${dots}">
+  const canvas = `<div style="position:absolute;inset:0;${dots}"><div style="position:absolute;left:${cfg.ox}px;top:0;width:860px;height:722px;transform:scale(${cfg.scale});transform-origin:0 0">
 ${frame(84, 70, 300, 250, "Layout")}
 ${sticky(100, 96, 128, "#FBE9A8", "Island seats 4", "IDEA")}
 ${sticky(240, 90, 130, "#CFE6D4", "Move sink to window")}
@@ -122,12 +127,13 @@ ${sticky(258, 474, 130, "#CFE6D4", "Plumbing · wk 2")}
 ${sticky(406, 474, 90, "#CFE6D4", "Tile · wk 3")}
 ${sticky(230, 564, 180, "#F9D3DC", "Inspection · wk 4", "BLOCKER")}
 <svg width="860" height="722" style="position:absolute;inset:0;pointer-events:none" fill="none" stroke="${P}" stroke-width="2" stroke-linecap="round"><path d="M370 124C400 124 400 200 436 200"/><path d="M210 272L210 380L180 474"/><path d="M240 504L258 504"/><path d="M388 504L406 504"/><path d="M323 530L323 564" stroke-dasharray="4 5"/></svg>
-<div style="position:absolute;left:704px;top:604px;width:140px;height:104px;border-radius:14px;background:#fff;border:1px solid #E3DCCB;box-shadow:0 2px 10px rgba(40,30,0,.1);overflow:hidden"><i style="position:absolute;left:14px;top:12px;width:46px;height:34px;border:1.5px solid ${P};border-radius:4px;background:rgba(122,91,181,.08)"></i><i style="position:absolute;left:82px;top:26px;width:34px;height:42px;border:1.5px solid #D8D0BF;border-radius:4px"></i><i style="position:absolute;left:24px;top:60px;width:60px;height:30px;border:1.5px solid #D8D0BF;border-radius:4px"></i><i style="position:absolute;left:6px;top:6px;width:70px;height:54px;border:2px solid ${P};border-radius:6px"></i></div>
+</div>
+<div style="position:absolute;right:16px;bottom:${cfg.mmb}px;width:140px;height:104px;border-radius:14px;background:#fff;border:1px solid #E3DCCB;box-shadow:0 2px 10px rgba(40,30,0,.1);overflow:hidden"><i style="position:absolute;left:14px;top:12px;width:46px;height:34px;border:1.5px solid ${P};border-radius:4px;background:rgba(122,91,181,.08)"></i><i style="position:absolute;left:82px;top:26px;width:34px;height:42px;border:1.5px solid #D8D0BF;border-radius:4px"></i><i style="position:absolute;left:24px;top:60px;width:60px;height:30px;border:1.5px solid #D8D0BF;border-radius:4px"></i><i style="position:absolute;left:6px;top:6px;width:70px;height:54px;border:2px solid ${P};border-radius:6px"></i></div>
 </div>`;
   const rail = (d: string, on = false) => `<span style="width:44px;height:44px;border-radius:22px;display:grid;place-items:center;${on ? `background:${P};color:#fff` : "color:#1C1C1E"}">${svg(d, 21, 1.9)}</span>`;
   const toolRail = `<div style="position:absolute;left:16px;top:50%;transform:translateY(-50%);z-index:3;padding:6px;display:flex;flex-direction:column;border-radius:28px;background:rgba(253,252,249,.96);box-shadow:0 0 0 .5px rgba(40,30,0,.14),0 8px 24px rgba(40,30,0,.14)">${rail(I.select, true)}${rail(I.note)}${rail(I.shape)}${rail(I.text)}${rail(I.conn)}${rail(I.pen)}${rail(I.frame)}</div>`;
   const row = (label: string, val: string) => `<div style="display:flex;align-items:center;justify-content:space-between;min-height:40px;font-size:14px"><span style="color:#6B6458">${label}</span><span style="font-weight:500">${val}</span></div>`;
-  const inspector = `<aside style="position:absolute;right:16px;top:16px;bottom:148px;width:232px;z-index:3;display:flex;flex-direction:column;gap:12px"><div style="border:1px solid #E3DCCB;border-radius:20px;corner-shape:squircle;background:rgba(253,252,249,.97);box-shadow:0 8px 24px rgba(40,30,0,.1);padding:14px 16px"><div style="font-size:13px;font-weight:700;color:${P};margin-bottom:6px">Sticky note · selected</div><div style="font-size:15px;line-height:20px;margin-bottom:10px">Pantry door clears fridge?</div><div style="display:flex;gap:8px;margin-bottom:6px">${["#FBE9A8", "#CFE6D4", "#F9D3DC", "#D6E2F3"].map((c, i) => `<i style="width:26px;height:26px;border-radius:50%;background:${c};${i === 2 ? `box-shadow:0 0 0 2px #fff,0 0 0 4px ${P}` : "box-shadow:0 0 0 .5px rgba(40,30,0,.2)"}"></i>`).join("")}</div><div style="border-top:1px solid #EFEBE2;margin-top:10px">${row("Tag", "OPEN")}<div style="border-top:1px solid #EFEBE2"></div>${row("Assigned", "Dana")}<div style="border-top:1px solid #EFEBE2"></div>${row("Linked", "2 notes")}</div></div><div style="border:1px solid #E3DCCB;border-radius:20px;corner-shape:squircle;background:rgba(253,252,249,.97);padding:12px 16px;font-size:13px;line-height:18px;color:#6B6458"><b style="color:#1C1C1E;font-size:14px">3 open · 1 blocker</b><br>Layout and Timeline frames are linked to this note's checklist.</div></aside>`;
+  const inspector = `<aside style="position:absolute;right:16px;top:16px;bottom:${cfg.mmb + 132}px;width:232px;z-index:3;display:flex;flex-direction:column;gap:12px"><div style="border:1px solid #E3DCCB;border-radius:20px;corner-shape:squircle;background:rgba(253,252,249,.97);box-shadow:0 8px 24px rgba(40,30,0,.1);padding:14px 16px"><div style="font-size:13px;font-weight:700;color:${P};margin-bottom:6px">Sticky note · selected</div><div style="font-size:15px;line-height:20px;margin-bottom:10px">Pantry door clears fridge?</div><div style="display:flex;gap:8px;margin-bottom:6px">${["#FBE9A8", "#CFE6D4", "#F9D3DC", "#D6E2F3"].map((c, i) => `<i style="width:26px;height:26px;border-radius:50%;background:${c};${i === 2 ? `box-shadow:0 0 0 2px #fff,0 0 0 4px ${P}` : "box-shadow:0 0 0 .5px rgba(40,30,0,.2)"}"></i>`).join("")}</div><div style="border-top:1px solid #EFEBE2;margin-top:10px">${row("Tag", "OPEN")}<div style="border-top:1px solid #EFEBE2"></div>${row("Assigned", "Dana")}<div style="border-top:1px solid #EFEBE2"></div>${row("Linked", "2 notes")}</div></div><div style="border:1px solid #E3DCCB;border-radius:20px;corner-shape:squircle;background:rgba(253,252,249,.97);padding:12px 16px;font-size:13px;line-height:18px;color:#6B6458"><b style="color:#1C1C1E;font-size:14px">3 open · 1 blocker</b><br>Layout and Timeline frames are linked to this note's checklist.</div></aside>`;
   const zoom = `<div style="position:absolute;left:16px;bottom:16px;z-index:3;height:36px;padding:0 8px 0 14px;display:flex;align-items:center;gap:8px;border-radius:18px;background:rgba(253,252,249,.96);box-shadow:0 0 0 .5px rgba(40,30,0,.14),0 2px 8px rgba(40,30,0,.08);font-size:13px;font-weight:600;${mono}">${svg(I.minus, 14, 2.2)}<span style="min-width:40px;text-align:center">62%</span>${svg(I.plus, 14, 2.2)}</div>`;
   const actions = `<span style="display:flex;margin-right:6px">${["#E8EEF6", "#F9D3DC", "#CFE6D4"].map((c, i) => `<span style="width:28px;height:28px;border-radius:50%;background:${c};border:2px solid #FFFDF8;margin-left:${i ? -8 : 0}px;display:grid;place-items:center;font-size:11px;font-weight:700">${"LDA"[i]}</span>`).join("")}</span>` + icoBtn(I.share, "Share") + icoBtn(I.more, "More");
   return (
@@ -138,11 +144,24 @@ ${sticky(230, 564, 180, "#F9D3DC", "Inspection · wk 4", "BLOCKER")}
   );
 }
 
-function out(file: string, title: string, main: string) {
-  let s = base.slice(0, m0) + main + base.slice(m1);
-  s = s.replace("<title>iPad landscape · note editor</title>", `<title>${title}</title>`);
+function out(file: string, title: string, main: string, src: string) {
+  const base = readFileSync(`${DIR}/${src}.dc.html`, "utf8");
+  const m0 = base.indexOf("<!-- One quiet sheet of paper");
+  const m1 = base.indexOf("</main>") + "</main>".length;
+  if (m0 < 0 || m1 < m0) throw new Error(`main pane not found in ${src}.dc.html`);
+  let s = (base.slice(0, m0) + main + base.slice(m1)).replace(/<title>[^<]*<\/title>/, `<title>${title}</title>`);
+  // Main.dc.html stages an open row menu after </main>; drop it (keep the root's closing div).
+  const mi = s.indexOf("<!-- Row menu");
+  if (mi >= 0) s = s.slice(0, mi) + "</div>\n" + s.slice(s.indexOf("</x-dc>"));
   writeFileSync(`${DIR}/${file}`, s);
 }
-out("TabletBudget.dc.html", "Medium · iPad landscape · Budget sheet", budgetMain());
-out("TabletPlan.dc.html", "Medium · iPad landscape · Planning canvas", planMain());
-console.log("wrote TabletBudget.dc.html, TabletPlan.dc.html");
+const wrote: string[] = [];
+for (const c of CFGS) {
+  cfg = c;
+  for (const [suffix, label, build] of [["Budget", "Budget sheet", budgetMain], ["Plan", "Planning canvas", planMain]] as const) {
+    const f = `${c.out}${suffix}.dc.html`;
+    out(f, `${c.surface} · ${label}`, build(), c.src);
+    wrote.push(f);
+  }
+}
+console.log("wrote", wrote.join(", "));

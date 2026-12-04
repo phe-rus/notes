@@ -2,11 +2,14 @@ import { InfoIcon } from "@passui/icons/info";
 import { SettingsIcon } from "@passui/icons/settings";
 import { SidebarIcon } from "@passui/icons/sidebar";
 import { cn } from "@passui/react/cn";
+import { Link, useMatches } from "@tanstack/react-router";
 import { type PropsWithChildren, useEffect, useState } from "react";
 import { Header } from "@/components/header";
 import { IconButton } from "@/components/icon-button";
 import { WindowControls } from "@/components/window-controls";
+import { WindowFrame } from "@/components/window-frame";
 import { NotebookDeleteDialog } from "@/features/notebooks/notebook-delete-dialog";
+import { NotebookNav } from "@/features/notebooks/notebook-nav";
 import { NotebookPageHeader } from "@/features/notebooks/notebook-page-header";
 import { NotebookRecent } from "@/features/notebooks/notebook-recent";
 import { useNotebook } from "@/features/notebooks/notebook-state";
@@ -23,6 +26,7 @@ import { NotebookTree } from "@/features/notebooks/notebook-tree";
 export function NotebookSidebar({ children }: PropsWithChildren) {
 	const notebook = useNotebook();
 	const { byId, selectedId } = notebook;
+	const pageTitle = useMatches().at(-1)?.staticData.title;
 	const [collapsed, setCollapsed] = useState(false);
 	const [tab, setTab] = useState<TabId>("workspace");
 
@@ -42,11 +46,7 @@ export function NotebookSidebar({ children }: PropsWithChildren) {
 	const selected = byId.get(selectedId ?? "");
 
 	return (
-		<div
-			className={cn(
-				"relative flex h-dvh overflow-hidden bg-background md:h-screen md:rounded-3xl md:[corner-shape:squircle] md:ring-[0.5px] md:ring-separator md:in-data-[maximized]:rounded-none md:in-data-[maximized]:ring-0",
-			)}
-		>
+		<WindowFrame>
 			<aside
 				aria-label="Notebook"
 				inert={collapsed}
@@ -88,6 +88,7 @@ export function NotebookSidebar({ children }: PropsWithChildren) {
 							"flex min-h-0 grow flex-col gap-4 overflow-y-auto px-1 py-1 max-md:pb-28",
 						)}
 					>
+						<NotebookNav active={tab === "workspace"} />
 						<NotebookTree notebook={notebook} active={tab === "workspace"} />
 						<NotebookRecent notebook={notebook} active={tab === "recent"} />
 
@@ -109,13 +110,17 @@ export function NotebookSidebar({ children }: PropsWithChildren) {
 							tab !== "settings" && "max-md:hidden",
 						)}
 					>
-						<button type="button" className={cn(row, "px-2")}>
+						<Link
+							to="/settings/$section"
+							params={{ section: "general" }}
+							className={cn(row, "px-2")}
+						>
 							<SettingsIcon
 								aria-hidden
 								className={cn("size-4 max-md:size-6")}
 							/>
 							Settings
-						</button>
+						</Link>
 						<button type="button" className={cn(row, "px-2")}>
 							<InfoIcon aria-hidden className={cn("size-4 max-md:size-6")} />
 							About
@@ -131,7 +136,7 @@ export function NotebookSidebar({ children }: PropsWithChildren) {
 				)}
 			>
 				<NotebookPageHeader
-					title={selected?.name}
+					title={selected?.name ?? pageTitle}
 					sidebarHidden={collapsed}
 					onBack={() => notebook.select(null)}
 					onShowSidebar={() => setCollapsed(false)}
@@ -148,6 +153,6 @@ export function NotebookSidebar({ children }: PropsWithChildren) {
 			)}
 
 			<NotebookDeleteDialog notebook={notebook} />
-		</div>
+		</WindowFrame>
 	);
 }

@@ -1,5 +1,5 @@
 import { toast } from "@passui/react/toast";
-import { useMatch, useNavigate } from "@tanstack/react-router";
+import { useMatch, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useSelector } from "@tanstack/react-store";
 import { type ComponentProps, useState } from "react";
 import {
@@ -22,6 +22,9 @@ export function useNotebook() {
 	const { artifacts, create, rename, remove, move } = useArtifacts();
 	const open = useMatch({ from: "/_notes/note/$id", shouldThrow: false });
 	const visits = useSelector(recentAtom);
+	const atFront = useRouterState({
+		select: (state) => state.location.pathname === "/",
+	});
 	const [editingId, setEditingId] = useState<string | null>(null);
 	const [deleting, setDeleting] = useState<Artifact | null>(null);
 
@@ -52,6 +55,8 @@ export function useNotebook() {
 
 		editingId,
 		selectedId,
+		/** True on the notebook's front page, where "All notes" is the current place. */
+		atFront,
 		recent: visits.flatMap(({ id, at }) => {
 			const artifact = byId.get(id);
 			return artifact ? [{ artifact, at }] : [];

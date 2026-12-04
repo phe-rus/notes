@@ -45,6 +45,11 @@ declare module "@tanstack/react-router" {
 	interface Register {
 		router: ReturnType<typeof getRouter>;
 	}
+
+	/** `title` is what the page header says when a route has no note open. */
+	interface StaticDataRouteOption {
+		title?: string;
+	}
 }
 
 const rootElement = document?.getElementById("root");

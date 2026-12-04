@@ -36,7 +36,7 @@ export function NotebookRow({
 	const { selectedId, editingId } = notebook;
 	const fixed = id === ALL_NOTES_ID;
 	const isBranch = notebook.countOf(artifact) > 0 && !fixed;
-	const isCurrent = selectedId === id || (fixed && selectedId === null);
+	const isCurrent = selectedId === id || (fixed && notebook.atFront);
 	const Icon = isBranch ? FolderIcon : FileIcon;
 	const style = { paddingInlineStart: ROW_PADDING + depth * INDENT };
 

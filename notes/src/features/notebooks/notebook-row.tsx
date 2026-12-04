@@ -86,7 +86,7 @@ export function NotebookRow({
 							!fixed && (
 								<Text
 									as="span"
-									size="caption"
+									size="caption2"
 									tone="secondary"
 									className="group-hover/row:hidden max-md:group-hover/row:inline"
 								>

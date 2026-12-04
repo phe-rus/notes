@@ -26,7 +26,7 @@ export function NotebookTree({ notebook, className }: Props) {
 		<SidebarGroup className={className}>
 			<Text
 				as="h2"
-				size="footnote"
+				size="caption"
 				tone="secondary"
 				weight="medium"
 				className="ps-2"

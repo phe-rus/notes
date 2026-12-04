@@ -20,7 +20,7 @@ export function NotebookRecent({ notebook, className }: Props) {
 		<SidebarGroup className={className}>
 			<Text
 				as="h2"
-				size="footnote"
+				size="caption"
 				tone="secondary"
 				weight="medium"
 				className="ps-2"
@@ -36,7 +36,7 @@ export function NotebookRecent({ notebook, className }: Props) {
 							isActive={selectedId === artifact.id}
 							icon={<NoteIcon className="size-4" />}
 							badge={
-								<Text as="span" size="caption" tone="secondary">
+								<Text as="span" size="caption2" tone="secondary">
 									{formatAge(at, Date.now())}
 								</Text>
 							}

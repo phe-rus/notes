@@ -1,4 +1,3 @@
-import { ChevronLeftIcon } from "@passui/icons/chevron-left";
 import { InfoIcon } from "@passui/icons/info";
 import { SettingsIcon } from "@passui/icons/settings";
 import { SidebarIcon } from "@passui/icons/sidebar";
@@ -8,6 +7,7 @@ import { Header } from "@/components/header";
 import { IconButton } from "@/components/icon-button";
 import { WindowControls } from "@/components/window-controls";
 import { NotebookDeleteDialog } from "@/features/notebooks/notebook-delete-dialog";
+import { NotebookPageHeader } from "@/features/notebooks/notebook-page-header";
 import { NotebookRecent } from "@/features/notebooks/notebook-recent";
 import { useNotebook } from "@/features/notebooks/notebook-state";
 import { row } from "@/features/notebooks/notebook-styles";
@@ -44,7 +44,7 @@ export function NotebookSidebar({ children }: PropsWithChildren) {
 	return (
 		<div
 			className={cn(
-				"relative flex h-dvh overflow-hidden bg-background md:h-screen md:rounded-3xl md:[corner-shape:squircle] md:ring-[0.5px] md:ring-separator",
+				"relative flex h-dvh overflow-hidden bg-background md:h-screen md:rounded-3xl md:[corner-shape:squircle] md:ring-[0.5px] md:ring-separator md:in-data-[maximized]:rounded-none md:in-data-[maximized]:ring-0",
 			)}
 		>
 			<aside
@@ -130,35 +130,12 @@ export function NotebookSidebar({ children }: PropsWithChildren) {
 					!selected && "max-md:hidden",
 				)}
 			>
-				{/* Says what is open, or the app name when nothing is. */}
-				<Header>
-					{/* Back to the list on a phone. */}
-					<IconButton
-						label="Back to notes"
-						onClick={() => notebook.select(null)}
-						className="-ms-2 text-accent-text md:hidden"
-					>
-						<ChevronLeftIcon aria-hidden className={cn("size-5")} />
-					</IconButton>
-					{collapsed && <WindowControls />}
-					{collapsed && (
-						<IconButton
-							label="Show sidebar"
-							onClick={() => setCollapsed(false)}
-							className="me-1 max-md:hidden"
-						>
-							<SidebarIcon aria-hidden className={cn("size-4")} />
-						</IconButton>
-					)}
-					<h1
-						data-tauri-drag-region
-						className={cn(
-							"truncate font-display text-headline font-semibold text-label",
-						)}
-					>
-						{selected?.name ?? "Notables"}
-					</h1>
-				</Header>
+				<NotebookPageHeader
+					title={selected?.name}
+					sidebarHidden={collapsed}
+					onBack={() => notebook.select(null)}
+					onShowSidebar={() => setCollapsed(false)}
+				/>
 				<div className={cn("min-h-0 grow overflow-y-auto")}>{children}</div>
 			</main>
 

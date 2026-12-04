@@ -4,6 +4,7 @@ import { StrictMode } from "react";
 import ReactDOM from "react-dom/client";
 import { QueryProvider } from "@/components/query-provider";
 import { getContext } from "@/lib/query-client";
+import { watchMaximized } from "@/lib/window";
 import { routeTree } from "./routeTree.gen";
 
 export function getRouter() {
@@ -49,6 +50,7 @@ declare module "@tanstack/react-router" {
 const rootElement = document?.getElementById("root");
 if (rootElement && !rootElement?.innerHTML) {
 	const root = ReactDOM.createRoot(rootElement);
+	void watchMaximized();
 
 	root.render(
 		<StrictMode>

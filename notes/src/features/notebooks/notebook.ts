@@ -22,6 +22,8 @@ export const artifactSchema = z.object({
 	parentId: z.string().nullable(),
 	/** Milliseconds since the Unix epoch. */
 	updatedAt: z.number(),
+	/** The note's text. Empty for a folder. */
+	body: z.string(),
 });
 
 export const artifactsSchema = z.array(artifactSchema);
@@ -85,7 +87,16 @@ export function useArtifacts() {
 		onSuccess,
 	});
 
-	return { artifacts, create, rename, remove, move };
+	const updateBody = useMutation({
+		mutationFn: async ({ id, body }: { id: string; body: string }) =>
+			artifactSchema.parse(
+				await invokeCommand("update_artifact_body", { args: { id, body } }),
+			),
+		// The editor already shows what was typed; refreshing the lists is enough.
+		onSuccess,
+	});
+
+	return { artifacts, create, rename, remove, move, updateBody };
 }
 
 /** True when `id` is `ancestorId` or sits anywhere beneath it. */
@@ -98,4 +109,11 @@ export function isWithin(
 		if (at.id === ancestorId) return true;
 	}
 	return false;
+}
+
+const PREVIEW_LENGTH = 140;
+
+/** The start of a note's text on one line, for lists. */
+export function previewOf(body: string) {
+	return body.replace(/\s+/g, " ").trim().slice(0, PREVIEW_LENGTH);
 }

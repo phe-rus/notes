@@ -17,6 +17,8 @@ pub struct Artifact {
     /// When it last changed, in milliseconds since the Unix epoch.
     #[serde(rename = "updatedAt")]
     pub updated_at: u64,
+    /// The note's text. Empty for a folder.
+    pub body: String,
 }
 
 /// The current time in milliseconds since the Unix epoch.
@@ -41,6 +43,7 @@ impl Artifact {
             kind: Kind::Folder,
             parent_id: None,
             updated_at: now(),
+            body: String::new(),
         }
     }
 }

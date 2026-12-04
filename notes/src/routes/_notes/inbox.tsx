@@ -4,11 +4,11 @@ import {
 	EmptyHeader,
 	EmptyTitle,
 } from "@passui/react/empty";
-import { ItemGroup } from "@passui/react/item";
+import { Layout } from "@passui/react/layout";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { artifactsQueryOptions } from "@/features/notebooks/notebook";
-import { NotebookItem } from "@/features/notebooks/notebook-item";
+import { NotebookNoteRow } from "@/features/notebooks/notebook-note-row";
 
 export const Route = createFileRoute("/_notes/inbox")({
 	staticData: { title: "Inbox" },
@@ -20,12 +20,17 @@ export const Route = createFileRoute("/_notes/inbox")({
 function RouteComponent() {
 	const { data: artifacts } = useSuspenseQuery(artifactsQueryOptions);
 	// Notes that have not been filed into a folder yet.
-	const loose = artifacts.filter(
-		(artifact) => artifact.kind === "file" && artifact.parentId === null,
-	);
+	const loose = artifacts
+		.filter(
+			(artifact) => artifact.kind === "file" && artifact.parentId === null,
+		)
+		.sort((a, b) => b.updatedAt - a.updatedAt);
 
 	return (
-		<main className="p-4">
+		<Layout
+			heading={<Layout.Heading title="Inbox" size="compact" />}
+			className="mx-auto w-full max-w-2xl px-4 py-2"
+		>
 			{loose.length === 0 ? (
 				<Empty>
 					<EmptyHeader>
@@ -36,12 +41,16 @@ function RouteComponent() {
 					</EmptyHeader>
 				</Empty>
 			) : (
-				<ItemGroup>
+				<section aria-label="Unfiled notes" className="grid gap-0.5">
 					{loose.map((artifact) => (
-						<NotebookItem key={artifact.id} artifact={artifact} />
+						<NotebookNoteRow
+							key={artifact.id}
+							artifact={artifact}
+							where={undefined}
+						/>
 					))}
-				</ItemGroup>
+				</section>
 			)}
-		</main>
+		</Layout>
 	);
 }

@@ -4,7 +4,6 @@ import {
 	EmptyHeader,
 	EmptyTitle,
 } from "@passui/react/empty";
-import { ItemGroup } from "@passui/react/item";
 import { Layout } from "@passui/react/layout";
 import { SearchField } from "@passui/react/search-field";
 import { useSuspenseQuery } from "@tanstack/react-query";
@@ -14,7 +13,7 @@ import {
 	ALL_NOTES_ID,
 	artifactsQueryOptions,
 } from "@/features/notebooks/notebook";
-import { NotebookItem } from "@/features/notebooks/notebook-item";
+import { NotebookNoteRow } from "@/features/notebooks/notebook-note-row";
 
 export const Route = createFileRoute("/_notes/search")({
 	staticData: { title: "Search" },
@@ -28,19 +27,20 @@ function RouteComponent() {
 	const { q = "" } = Route.useSearch();
 	const navigate = Route.useNavigate();
 	const { data: artifacts } = useSuspenseQuery(artifactsQueryOptions);
+	const byId = new Map(artifacts.map((artifact) => [artifact.id, artifact]));
 	const needle = q.trim().toLowerCase();
 	const results = needle
 		? artifacts.filter(
 				(artifact) =>
 					artifact.id !== ALL_NOTES_ID &&
-					artifact.name.toLowerCase().includes(needle),
+					`${artifact.name} ${artifact.body}`.toLowerCase().includes(needle),
 			)
 		: [];
 
 	return (
 		<Layout
 			heading={<Layout.Heading title="Search" size="compact" />}
-			className="px-4 py-2"
+			className="mx-auto w-full max-w-2xl px-4 py-2"
 		>
 			<SearchField
 				aria-label="Search notes"
@@ -58,15 +58,21 @@ function RouteComponent() {
 				<Empty>
 					<EmptyHeader>
 						<EmptyTitle>No matches</EmptyTitle>
-						<EmptyDescription>Nothing is named “{q}”.</EmptyDescription>
+						<EmptyDescription>Nothing mentions “{q}”.</EmptyDescription>
 					</EmptyHeader>
 				</Empty>
 			)}
-			<ItemGroup>
+			<section aria-label="Results" className="mt-2 grid gap-0.5">
 				{results.map((artifact) => (
-					<NotebookItem key={artifact.id} artifact={artifact} />
+					<NotebookNoteRow
+						key={artifact.id}
+						artifact={artifact}
+						where={
+							artifact.parentId ? byId.get(artifact.parentId)?.name : undefined
+						}
+					/>
 				))}
-			</ItemGroup>
+			</section>
 		</Layout>
 	);
 }

@@ -13,10 +13,11 @@
     "windows": [
       {
         "title": "Notables",
-        "width": 1100,
-        "height": 720,
+        "width": 1200,
+        "height": 800,
         "minWidth": 360,
         "minHeight": 480,
+        "center": true,
         "decorations": false,
         "transparent": true,
         "shadow": true,

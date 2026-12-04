@@ -13,6 +13,7 @@ let items: Artifact[] = [
 		kind: "folder",
 		parentId: null,
 		updatedAt: Date.now(),
+		body: "",
 	},
 	{
 		id: "basics",
@@ -20,6 +21,7 @@ let items: Artifact[] = [
 		kind: "folder",
 		parentId: null,
 		updatedAt: Date.now(),
+		body: "",
 	},
 ];
 let next = 1;
@@ -62,6 +64,7 @@ export const browserCommands: Record<string, (args: Args) => unknown> = {
 			kind: kind === "folder" ? "folder" : "file",
 			parentId: parent,
 			updatedAt: Date.now(),
+			body: "",
 		};
 		items = [...items, artifact];
 		return artifact;
@@ -77,6 +80,13 @@ export const browserCommands: Record<string, (args: Args) => unknown> = {
 		guard(id);
 		const doomed = descendants(find(id).id);
 		items = items.filter((item) => !doomed.includes(item.id));
+	},
+	update_artifact_body({ id, body }) {
+		guard(id);
+		const artifact = find(id);
+		artifact.body = String(body ?? "");
+		artifact.updatedAt = Date.now();
+		return artifact;
 	},
 	move_artifact({ id, parentId, beforeId }) {
 		guard(id);

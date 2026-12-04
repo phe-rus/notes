@@ -78,7 +78,7 @@ export function NotebookNoteList({ artifacts, folderId, className }: Props) {
 						{inSection.map((note) => (
 							<NotebookNoteRow
 								key={note.id}
-								note={note}
+								artifact={note}
 								where={
 									note.parentId ? byId.get(note.parentId)?.name : undefined
 								}

@@ -37,7 +37,7 @@ export function NotebookPageHeader({
 			>
 				<ChevronLeftIcon />
 			</IconButton>
-			{libraryHidden && <WindowControls />}
+			<WindowControls className={libraryHidden ? undefined : "md:hidden"} />
 			{libraryHidden && (
 				<IconButton
 					label="Show library"

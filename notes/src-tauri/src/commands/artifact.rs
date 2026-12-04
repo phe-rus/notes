@@ -50,3 +50,12 @@ pub fn move_artifact(
         .unwrap()
         .move_to(&id, parent_id, before_id)
 }
+
+#[tauri::command]
+pub fn update_artifact_body(
+    state: State<AppState>,
+    id: String,
+    body: String,
+) -> Result<Artifact, Error> {
+    state.artifacts.lock().unwrap().update_body(&id, &body)
+}

@@ -25,7 +25,7 @@ function RouteComponent() {
 			<NotebookNoteList
 				artifacts={artifacts}
 				folderId={id}
-				className="w-full md:w-80 md:shrink-0"
+				className="w-full md:w-80 md:shrink-0 xl:w-96"
 			/>
 			<section className="grid min-w-0 grow place-items-center max-md:hidden">
 				<Text as="p" size="body" tone="tertiary">

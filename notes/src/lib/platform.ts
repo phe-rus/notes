@@ -17,3 +17,8 @@ export async function invokeCommand<T>(
 
 	throw new Error(`"${command}" needs the desktop app`);
 }
+
+/** True in the Tauri desktop app, false in a browser and on a phone, where the OS draws the window. */
+export function isDesktopApp() {
+	return isTauri() && !/Android|iPhone|iPad/i.test(navigator.userAgent);
+}

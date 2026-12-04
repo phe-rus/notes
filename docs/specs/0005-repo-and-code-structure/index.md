@@ -83,7 +83,6 @@ Folders that hold nothing yet are not part of the tree. They appear when their f
 │   │   └── package.json  tsconfig.json
 │   └── languages/
 │       ├── src/                   en.json sw.json zh-Hans.json fr.json hi.json de.json index.ts
-│       ├── tests/translations.test.ts
 │       └── package.json  tsconfig.json
 ├── snapshot/                      all design files (was snapshots/)
 │   └── foundations/  notes/  www/  document/  books/  references/  README.md
@@ -100,7 +99,7 @@ Folders that hold nothing yet are not part of the tree. They appear when their f
 6. **Routes.** `_notes` in the notes app is a pathless layout group, so URLs read `/folder/$id` and `/note/$id`. `books/` is a real path (`/books/…`), so its `index` and `search` never collide with the notes ones. A route with a single file is flat (`unlock.tsx`, not `unlock/index.tsx`). `routeTree.gen.ts` is generated and never edited.
 7. **Feature folders.** `features/<area>/` holds one `<area>.ts` plus that area's screens. Each Rust feature has a TypeScript feature folder of the same area, so you can find both sides by name (`note.rs` and `features/notes/note.ts`, `folder.rs` and `features/notebooks/folder.ts`). Business logic never lives in `components/`.
 8. **No junk drawers.** There is no `utils/`, `helpers/`, `common/` or `misc/` anywhere. The TypeScript side has `lib/` for small cross cutting files, and the Rust side has none.
-9. **Tests.** Rust unit tests sit inside the file (`#[cfg(test)] mod tests`). Rust integration tests live in `notes/src-tauri/tests/` (the only place Cargo finds them). TypeScript tests sit beside the file as `*.test.ts(x)`, and a `tests/` folder is created only for fixtures that several tests share.
+9. **Tests.** There are no automated tests. We do not write unit, integration or component tests. A change is checked by running the real desktop app and using it, plus `biome check`, `tsc` and `cargo check`. Rust tests that already exist stay as they are. (Decided 2026-12-05; this replaces the earlier Vitest and Cargo test layout.)
 10. **Design.** `snapshot/` holds mockups, boards and references. No product code imports from it.
 
 ### TypeScript and TSX rules
@@ -145,14 +144,14 @@ Types and command functions are generated from Rust with `tauri-specta` into `no
 - **Lists are keyed objects, not arrays**, so the order lives in code and a reorder cannot misalign labels.
 - Placeholders are `{camelCase}`. Plurals use `Intl.PluralRules`.
 - `t()` is typed from the shape of `en.json`, so a wrong path is a compile error.
-- `tests/translations.test.ts` fails the build if any language has a missing or extra key (case counts), or different placeholders from `en.json`.
+- Each language file is typed against the shape of `en.json`, so a missing or extra key is a compile error. Placeholders are checked in review. There is no translation test.
 - The theme font stack must cover Devanagari and CJK. The language picker is PassUI `Locales`.
 
 ### Tooling that enforces it
 
 - `biome.json` at the root: tabs, organized imports, `noDefaultExport` (override for `routes/**`), generated files ignored (`routeTree.gen.ts`, `bindings.ts`, `gen/`, `dist`, `.output`).
 - `turbo.json` covers TypeScript tasks only: `build`, `dev`, `typecheck`, `lint`, `test`. Outputs are `dist/**` and `.output/**`, and `dev` is persistent and not cached. Cargo is not a Turborepo task. `package.json` has `workspaces: ["notes", "www", "packages/*"]`.
-- CI: `biome check`, `turbo typecheck test`, `cargo clippy -D warnings` and `cargo test` run directly from `notes/src-tauri` (there is no Cargo workspace), the `tauri` import grep, and the bindings diff check.
+- CI: `biome check`, `turbo typecheck`, `cargo clippy -D warnings` and `cargo check` run directly from `notes/src-tauri` (there is no Cargo workspace), the `tauri` import grep, and the bindings diff check.
 
 ### Build and runtime decisions
 
@@ -160,7 +159,6 @@ Types and command functions are generated from Rust with `tauri-specta` into `no
 - **`kernel` dependencies.** React, PassUI and Tailwind are `peerDependencies` of `kernel` and real dependencies of each app. Lexical stays inside `kernel/document` for text blocks, and its pin (spec 0001) moves to `kernel/package.json`.
 - **Tailwind.** Each app's `globals.css` has `@import "@notables/kernel/theme.css"` and an `@source` line for `packages/kernel/src`, otherwise kernel's classes are never generated.
 - **Languages at runtime.** `t()`, the provider and the types live in `@notables/languages`. The app bundles all six files and picks the locale from `navigator.language`, then saves the choice in the notebook settings. The site picks it from a cookie, then `Accept-Language`. The fallback is `en`. Plural keys use the `Intl.PluralRules` category names (`one`, `other`).
-- **Tests.** Vitest in each TypeScript package, with `happy-dom` for components.
 - **`www` backend.** Cloudflare D1 for books and accounts (`migrations/` holds D1 SQL files, and the Durable Object migration lives in `wrangler.jsonc`). PassID is the account, with no second auth library. The app calls `routes/api` with bearer tokens, not cookies, because the Tauri web view has no stable origin.
 - **Mobile.** `notes/src-tauri/gen/` is committed, so manual signing and manifest edits are not lost.
 

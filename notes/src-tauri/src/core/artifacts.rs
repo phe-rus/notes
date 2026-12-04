@@ -38,6 +38,7 @@ impl Artifacts {
             kind,
             parent_id,
             updated_at: now(),
+            body: String::new(),
         };
         self.next += 1;
         self.items.push(artifact.clone());
@@ -54,6 +55,20 @@ impl Artifacts {
             .find(|artifact| artifact.id == id)
             .ok_or(Error::NotFound)?;
         artifact.name = name;
+        artifact.updated_at = now();
+
+        Ok(artifact.clone())
+    }
+
+    /// Replaces a note's text and marks it changed.
+    pub fn update_body(&mut self, id: &str, body: &str) -> Result<Artifact, Error> {
+        ensure_editable(id)?;
+        let artifact = self
+            .items
+            .iter_mut()
+            .find(|artifact| artifact.id == id)
+            .ok_or(Error::NotFound)?;
+        artifact.body = body.to_owned();
         artifact.updated_at = now();
 
         Ok(artifact.clone())

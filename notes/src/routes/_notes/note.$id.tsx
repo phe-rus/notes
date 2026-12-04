@@ -1,6 +1,6 @@
-import { Text } from "@passui/react/text";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, notFound } from "@tanstack/react-router";
+import { NoteEditor } from "@/features/notebooks/note-editor";
 import {
 	ALL_NOTES_ID,
 	artifactsQueryOptions,
@@ -31,21 +31,9 @@ function RouteComponent() {
 			<NotebookNoteList
 				artifacts={artifacts}
 				folderId={note?.parentId ?? ALL_NOTES_ID}
-				className="w-80 shrink-0 max-lg:hidden"
+				className="w-80 shrink-0 max-lg:hidden xl:w-96"
 			/>
-			<article className="min-w-0 grow px-8 py-6">
-				<Text
-					as="h2"
-					size="large-title"
-					weight="semibold"
-					className="font-display"
-				>
-					{note?.name}
-				</Text>
-				<Text as="p" size="body" tone="tertiary">
-					Start writing.
-				</Text>
-			</article>
+			{note && <NoteEditor note={note} />}
 		</div>
 	);
 }

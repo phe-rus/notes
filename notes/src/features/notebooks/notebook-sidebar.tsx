@@ -5,11 +5,12 @@ import { SidebarIcon } from "@passui/icons/sidebar";
 import { cn } from "@passui/react/cn";
 import { type PropsWithChildren, useEffect, useState } from "react";
 import { Header } from "@/components/header";
+import { IconButton } from "@/components/icon-button";
 import { WindowControls } from "@/components/window-controls";
 import { NotebookDeleteDialog } from "@/features/notebooks/notebook-delete-dialog";
 import { NotebookRecent } from "@/features/notebooks/notebook-recent";
 import { useNotebook } from "@/features/notebooks/notebook-state";
-import { row, small } from "@/features/notebooks/notebook-styles";
+import { row } from "@/features/notebooks/notebook-styles";
 import { NotebookTabs, type TabId } from "@/features/notebooks/notebook-tabs";
 import { NotebookTree } from "@/features/notebooks/notebook-tree";
 
@@ -62,14 +63,13 @@ export function NotebookSidebar({ children }: PropsWithChildren) {
 				<section className={cn("flex h-full w-full flex-col md:w-64")}>
 					<Header
 						actions={
-							<button
-								type="button"
-								aria-label="Hide sidebar"
+							<IconButton
+								label="Hide sidebar"
 								onClick={() => setCollapsed(true)}
-								className={cn(small, "max-md:hidden")}
+								className="max-md:hidden"
 							>
 								<SidebarIcon aria-hidden className={cn("size-4")} />
-							</button>
+							</IconButton>
 						}
 					>
 						<WindowControls />
@@ -133,24 +133,22 @@ export function NotebookSidebar({ children }: PropsWithChildren) {
 				{/* Says what is open, or the app name when nothing is. */}
 				<Header>
 					{/* Back to the list on a phone. */}
-					<button
-						type="button"
-						aria-label="Back to notes"
+					<IconButton
+						label="Back to notes"
 						onClick={() => notebook.select(null)}
-						className={cn(small, "-ms-2 text-accent-text md:hidden")}
+						className="-ms-2 text-accent-text md:hidden"
 					>
 						<ChevronLeftIcon aria-hidden className={cn("size-5")} />
-					</button>
+					</IconButton>
 					{collapsed && <WindowControls />}
 					{collapsed && (
-						<button
-							type="button"
-							aria-label="Show sidebar"
+						<IconButton
+							label="Show sidebar"
 							onClick={() => setCollapsed(false)}
-							className={cn(small, "me-1 max-md:hidden")}
+							className="me-1 max-md:hidden"
 						>
 							<SidebarIcon aria-hidden className={cn("size-4")} />
-						</button>
+						</IconButton>
 					)}
 					<h1
 						data-tauri-drag-region

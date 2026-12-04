@@ -1,11 +1,12 @@
 import { PlusIcon } from "@passui/icons/plus";
 import { cn } from "@passui/react/cn";
 import { useState } from "react";
+import { IconButton } from "@/components/icon-button";
 import type { Artifact } from "@/features/notebooks/notebook";
 import { useTreeDrag } from "@/features/notebooks/notebook-drag";
 import { NotebookRow } from "@/features/notebooks/notebook-row";
 import type { Notebook } from "@/features/notebooks/notebook-state";
-import { heading, small } from "@/features/notebooks/notebook-styles";
+import { heading } from "@/features/notebooks/notebook-styles";
 
 type Props = { notebook: Notebook; active: boolean };
 
@@ -27,14 +28,13 @@ export function NotebookTree({ notebook, active }: Props) {
 		<section className={cn("grid gap-2", !active && "max-md:hidden")}>
 			<header className={cn("flex items-center justify-between")}>
 				<h2 className={heading}>Workspace</h2>
-				<button
-					type="button"
-					aria-label="Add note"
+				<IconButton
+					label="Add note"
 					onClick={() => notebook.create(null)}
-					className={cn(small, "max-md:hidden")}
+					className="max-md:hidden"
 				>
 					<PlusIcon aria-hidden className={cn("size-3.5")} />
-				</button>
+				</IconButton>
 			</header>
 
 			<ul className={cn("flex min-w-0 flex-col gap-0.5")}>

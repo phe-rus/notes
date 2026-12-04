@@ -8,14 +8,6 @@ export const press = cn(
 	"duration-(--duration-instant) ease-standard motion-reduce:transition-none",
 );
 
-/** The small square icon button used for row and header actions. */
-export const small = cn(
-	"grid size-6 shrink-0 place-items-center rounded-md outline-none max-md:size-9",
-	"text-label-secondary hover:bg-accent/15 hover:text-accent-text",
-	"focus-visible:ring-2 focus-visible:ring-accent/70 transition-colors",
-	press,
-);
-
 /** A full width row in the tree or the recent list. */
 export const row = cn(
 	"flex h-6.5 w-full items-center gap-2 rounded-lg text-start text-footnote max-md:h-11 max-md:text-body",

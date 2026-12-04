@@ -162,12 +162,12 @@ export function NotebookLibrary({ notebook, tab, onHide }: Props) {
 
 				<footer
 					className={cn(
-						"flex items-center gap-2.5 px-2 pt-2",
+						"flex items-center gap-2 px-2 pt-2",
 						tab !== "settings" && "max-md:hidden",
 					)}
 				>
-					<Avatar className="bg-accent-soft! size-8">
-						<AvatarFallback className="text-accent-text! text-subheadline! font-semibold!">
+					<Avatar className="bg-accent-soft! size-6">
+						<AvatarFallback className="text-accent-text! text-caption! font-semibold!">
 							L
 						</AvatarFallback>
 					</Avatar>
@@ -178,15 +178,15 @@ export function NotebookLibrary({ notebook, tab, onHide }: Props) {
 						truncate
 						className="grow"
 					>
-						la niina
+						Local
 					</Text>
 					<Link
 						to="/settings/$section"
 						params={{ section: "general" }}
 						aria-label="Settings"
-						className={buttonVariants({ variant: "ghost", size: "icon-sm" })}
+						className={buttonVariants({ variant: "ghost", size: "icon-xs" })}
 					>
-						<SettingsIcon className="size-4" />
+						<SettingsIcon className="size-3.5" />
 					</Link>
 				</footer>
 			</Sidebar>

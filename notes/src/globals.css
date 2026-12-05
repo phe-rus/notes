@@ -440,3 +440,9 @@ html[data-theme="dark"] {
 		--window: var(--color-background);
 	}
 }
+
+/* A number in a table sits on the right edge of its cell, in figures of one width. */
+.note-cell[data-num] {
+	text-align: end;
+	font-variant-numeric: tabular-nums;
+}

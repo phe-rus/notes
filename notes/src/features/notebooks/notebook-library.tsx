@@ -20,6 +20,7 @@ import {
 import { Text } from "@passui/react/text";
 import { Link, useCanGoBack, useRouter } from "@tanstack/react-router";
 import { IconButton } from "@/components/icon-button";
+import { useScrollFade } from "@/components/use-scroll-fade";
 import { WindowControls } from "@/components/window-controls";
 import { NotebookRecent } from "@/features/notebooks/notebook-recent";
 import type { Notebook } from "@/features/notebooks/notebook-state";
@@ -39,6 +40,7 @@ type Props = {
  * tree, recents and settings. The design's left rail.
  */
 export function NotebookLibrary({ notebook, tab, onHide }: Props) {
+	const fade = useScrollFade();
 	const router = useRouter();
 	const canGoBack = useCanGoBack();
 
@@ -125,7 +127,12 @@ export function NotebookLibrary({ notebook, tab, onHide }: Props) {
 						</SidebarMenuItem>
 					</SidebarMenu>
 				</SidebarGroup>
-				<div className="flex min-h-0 grow flex-col gap-4 overflow-y-auto">
+				<div
+					ref={fade.ref}
+					style={fade.style}
+					onScroll={fade.onScroll}
+					className="flex min-h-0 grow flex-col gap-4 overflow-y-auto"
+				>
 					<NotebookTree
 						notebook={notebook}
 						className={cn(tab !== "workspace" && "max-md:hidden")}

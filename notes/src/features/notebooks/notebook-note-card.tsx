@@ -22,10 +22,12 @@ export function NotebookNoteCard({ artifact, where }: Props) {
 		>
 			<div
 				aria-hidden
-				className="squircle h-33 w-full overflow-hidden bg-surface px-3 pt-3 font-serif text-caption2 leading-snug text-label-secondary shadow-[inset_0_0_0_0.5px_var(--color-glass-rim)] transition-shadow [--squircle-radius:0.625rem] group-hover:shadow-[inset_0_0_0_1px_var(--color-accent)]"
+				className="squircle aspect-[13/10] w-full overflow-hidden bg-surface px-3 pt-3 font-serif text-caption2 leading-snug text-label-secondary shadow-[inset_0_0_0_0.5px_var(--color-glass-rim)] transition-shadow [--squircle-radius:0.625rem] group-hover:shadow-[inset_0_0_0_1px_var(--color-accent)]"
 			>
-				<span className="mb-1 block font-semibold text-ink">{name}</span>
-				{previewOf(body)}
+				<span className="mb-1 block truncate font-semibold text-ink">
+					{name}
+				</span>
+				<span className="line-clamp-3">{previewOf(body)}</span>
 			</div>
 			<Text
 				as="span"

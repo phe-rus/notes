@@ -138,7 +138,7 @@ export function NotebookNoteList({
 						<div
 							className={
 								gallery
-									? "grid grid-cols-[repeat(auto-fill,minmax(7rem,1fr))] gap-x-3 gap-y-4"
+									? "grid grid-cols-3 gap-x-2.5 gap-y-4"
 									: "grid grid-cols-[minmax(0,1fr)] gap-0.5"
 							}
 						>

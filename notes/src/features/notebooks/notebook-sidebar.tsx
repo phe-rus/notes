@@ -91,7 +91,7 @@ export function NotebookSidebar({ children }: PropsWithChildren) {
 							}
 							className={cn(
 								"min-h-0 shrink-0 overflow-y-auto",
-								"w-72",
+								gallery ? "w-96" : "w-72",
 								note ? "max-lg:hidden" : "max-md:w-full",
 							)}
 						/>

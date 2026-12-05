@@ -29,6 +29,7 @@ import {
 } from "@/features/document/ink/ink-model";
 import { $isInkNode } from "@/features/document/ink/ink-node";
 import { InkView } from "@/features/document/ink/ink-view";
+import { useScale } from "@/lib/scale";
 
 type Tool = InkTool | "eraser";
 
@@ -98,6 +99,7 @@ export function InkBlock({
 	height: number;
 }) {
 	const [editor] = useLexicalComposerContext();
+	const scale = useScale("canvas");
 	const editable = useLexicalEditable();
 	const surface = useRef<HTMLDivElement>(null);
 	const [tool, setTool] = useState<Tool>("pen");
@@ -311,27 +313,23 @@ export function InkBlock({
 							<>
 								<ToggleGroup
 									aria-label="Tool"
-									size="sm"
+									size={scale.toggle}
+									className={scale.glyph}
 									value={[tool]}
 									onValueChange={([next]) => {
 										if (next) pick(() => setTool(next as Tool));
 									}}
 								>
 									{tools.map(({ id, label, Icon }) => (
-										<ToggleGroupItem
-											key={id}
-											value={id}
-											aria-label={label}
-											className="text-label"
-										>
-											<Icon className="size-4.5" strokeWidth={2} />
+										<ToggleGroupItem key={id} value={id} aria-label={label}>
+											<Icon />
 										</ToggleGroupItem>
 									))}
 								</ToggleGroup>
 								<Separator orientation="vertical" className="h-5" />
 								<IconButton
+									tier="canvas"
 									label={`Colour: ${inkColorLabels[color]}`}
-									className="text-label"
 									onClick={() => pick(() => setChoosingColor(true))}
 								>
 									<span
@@ -340,28 +338,28 @@ export function InkBlock({
 									/>
 								</IconButton>
 								<IconButton
+									tier="canvas"
 									label="Undo"
-									className="text-label"
 									onClick={() =>
 										editor.dispatchCommand(UNDO_COMMAND, undefined)
 									}
 								>
-									<UndoIcon className="size-4.5" strokeWidth={2} />
+									<UndoIcon />
 								</IconButton>
 								{touchDevice && (
 									<Toggle
-										size="sm"
+										size={scale.toggle}
+										className={scale.glyph}
 										aria-label="Draw with finger"
-										className="text-label"
 										pressed={fingerDraws}
 										onPressedChange={(next) => pick(() => setFingerDraws(next))}
 									>
-										<TouchIcon className="size-4.5" strokeWidth={2} />
+										<TouchIcon />
 									</Toggle>
 								)}
 								<Button
 									variant="secondary"
-									size="sm"
+									size={scale.text}
 									onClick={() => {
 										setActive(false);
 										setChoosingColor(false);
@@ -396,7 +394,7 @@ export function InkBlock({
 			{editable && active && (
 				<Button
 					variant="ghost"
-					size="sm"
+					size={scale.text}
 					onClick={addRoom}
 					className="self-center"
 				>

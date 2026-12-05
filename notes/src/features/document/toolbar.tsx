@@ -44,6 +44,7 @@ import { INSERT_IMAGE_COMMAND } from "@/features/document/image-node";
 import { INSERT_INK_COMMAND } from "@/features/document/ink/ink-node";
 import { INSERT_LINK_CARD_COMMAND } from "@/features/document/link-card-node";
 import { useSelectionState } from "@/features/document/selection";
+import { useScale } from "@/lib/scale";
 
 const IMAGE_EDGE = 1600;
 
@@ -73,6 +74,7 @@ const STYLES: Array<[string, BlockType]> = [
 /** The pill that floats at the foot of a note: text style, then the blocks you can add. */
 export function WritingTools() {
 	const [editor] = useLexicalComposerContext();
+	const scale = useScale("tool");
 	const on = useSelectionState();
 	const files = useRef<HTMLInputElement>(null);
 
@@ -158,7 +160,7 @@ export function WritingTools() {
 						render={
 							<Button
 								variant="secondary"
-								size="icon-sm"
+								size={scale.icon}
 								aria-label="Text style"
 								className="rounded-full"
 							/>
@@ -173,7 +175,7 @@ export function WritingTools() {
 							{marks.map(([glyph, label, format, active, look]) => (
 								<Toggle
 									key={label}
-									size="sm"
+									size={scale.toggle}
 									aria-label={label}
 									pressed={active}
 									onPressedChange={() =>
@@ -193,7 +195,7 @@ export function WritingTools() {
 								render={
 									<Button
 										variant={on.block === type ? "secondary" : "ghost"}
-										size="sm"
+										size={scale.text}
 										className="w-full justify-start font-normal"
 									/>
 								}
@@ -207,14 +209,16 @@ export function WritingTools() {
 					</PopoverContent>
 				</Popover>
 				<IconButton
+					tier="tool"
 					label="Checklist"
 					aria-pressed={on.block === "check"}
 					onClick={() => setBlockType(editor, "check", on.block)}
-					className="text-label aria-pressed:bg-fill"
+					className="aria-pressed:bg-fill"
 				>
-					<CheckListIcon className="size-4.5" strokeWidth={2} />
+					<CheckListIcon />
 				</IconButton>
 				<IconButton
+					tier="tool"
 					label={on.inTable ? "Remove table" : "Table"}
 					aria-pressed={on.inTable}
 					onClick={() =>
@@ -226,21 +230,22 @@ export function WritingTools() {
 									includeHeaders: { rows: true, columns: false },
 								})
 					}
-					className="text-label aria-pressed:bg-fill"
+					className="aria-pressed:bg-fill"
 				>
-					<GridIcon className="size-4.5" strokeWidth={2} />
+					<GridIcon />
 				</IconButton>
 				<Popover placement="top" offset={14}>
 					<PopoverTrigger
 						render={
 							<IconButton
+								tier="tool"
 								label="Link"
 								aria-pressed={on.link !== null}
-								className="text-label aria-pressed:bg-fill"
+								className="aria-pressed:bg-fill"
 							/>
 						}
 					>
-						<LinkIcon className="size-4.5" strokeWidth={2} />
+						<LinkIcon />
 					</PopoverTrigger>
 					<PopoverContent className="w-72 p-2">
 						<form onSubmit={setLink}>
@@ -268,11 +273,11 @@ export function WritingTools() {
 					</PopoverContent>
 				</Popover>
 				<IconButton
+					tier="tool"
 					label="Photo"
-					className="text-label"
 					onClick={() => files.current?.click()}
 				>
-					<ImageIcon className="size-4.5" strokeWidth={2} />
+					<ImageIcon />
 				</IconButton>
 				<input
 					ref={files}
@@ -285,23 +290,20 @@ export function WritingTools() {
 					}}
 				/>
 				<IconButton
+					tier="tool"
 					label={recording ? "Stop recording" : "Record audio"}
 					aria-pressed={recording}
 					onClick={() => void record()}
-					className="text-label aria-pressed:bg-fill"
+					className="aria-pressed:bg-fill"
 				>
-					{recording ? (
-						<StopIcon className="size-4.5" strokeWidth={2} />
-					) : (
-						<MicIcon className="size-4.5" strokeWidth={2} />
-					)}
+					{recording ? <StopIcon /> : <MicIcon />}
 				</IconButton>
 				<IconButton
+					tier="tool"
 					label="Markup"
-					className="text-label"
 					onClick={() => editor.dispatchCommand(INSERT_INK_COMMAND, undefined)}
 				>
-					<PenIcon className="size-4.5" strokeWidth={2} />
+					<PenIcon />
 				</IconButton>
 			</div>
 		</div>

@@ -2,6 +2,7 @@ import { PauseIcon } from "@passui/icons/pause";
 import { PlayIcon } from "@passui/icons/play";
 import { Button } from "@passui/react/button";
 import { Card } from "@passui/react/card";
+import { cn } from "@passui/react/cn";
 import { Progress } from "@passui/react/progress";
 import {
 	createCommand,
@@ -12,6 +13,7 @@ import {
 	type Spread,
 } from "lexical";
 import { type ReactNode, useEffect, useRef, useState } from "react";
+import { useScale } from "@/lib/scale";
 
 export type AudioPayload = { src: string; durationMs: number };
 
@@ -29,6 +31,7 @@ function clock(seconds: number) {
 
 /** Play and pause, a waveform to scrub, and the length. */
 function AudioClip({ src, durationMs }: AudioPayload) {
+	const scale = useScale("inline");
 	const audio = useRef<HTMLAudioElement>(null);
 	const [playing, setPlaying] = useState(false);
 	const [position, setPosition] = useState(0);
@@ -74,16 +77,12 @@ function AudioClip({ src, durationMs }: AudioPayload) {
 			<audio ref={audio} src={src} preload="metadata" />
 			<Button
 				variant="accent"
-				size="icon-xs"
+				size={scale.icon}
 				aria-label={playing ? "Pause recording" : "Play recording"}
 				onClick={toggle}
-				className="rounded-full"
+				className={cn("rounded-full", scale.glyph)}
 			>
-				{playing ? (
-					<PauseIcon className="size-4.5" strokeWidth={2} />
-				) : (
-					<PlayIcon className="size-4.5" strokeWidth={2} />
-				)}
+				{playing ? <PauseIcon /> : <PlayIcon />}
 			</Button>
 			<Progress
 				variant="wake"

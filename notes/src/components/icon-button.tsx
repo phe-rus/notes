@@ -1,6 +1,8 @@
 import { Button } from "@passui/react/button";
+import { cn } from "@passui/react/cn";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@passui/react/tooltip";
 import type { ComponentProps } from "react";
+import { type Tier, useScale } from "@/lib/scale";
 
 type Props = Omit<
 	ComponentProps<typeof Button>,
@@ -8,18 +10,26 @@ type Props = Omit<
 > & {
 	/** What it does. It is the tooltip and the accessible name, since there is no text. */
 	label: string;
+	/** Where it sits, which sets its size and icon. Without one it keeps the plain PassUI size. */
+	tier?: Tier;
 };
 
 /** A ghost icon `Button` that names itself in a tooltip, the one way icon-only actions look. */
-export function IconButton({ label, ...props }: Props) {
+export function IconButton({ label, tier, className, ...props }: Props) {
+	const scale = useScale(tier ?? "inline");
+
 	return (
 		<Tooltip>
 			<TooltipTrigger
 				render={
 					<Button
 						variant="ghost"
-						size="icon-sm"
+						size={tier ? scale.icon : "icon-sm"}
 						aria-label={label}
+						className={cn(
+							tier && [scale.glyph, tier !== "inline" && "text-label"],
+							className,
+						)}
 						{...props}
 					/>
 				}

@@ -10,6 +10,34 @@ fn greet(name: &str) -> String {
     format!("Hello, {}! You've been greeted from Rust!", name)
 }
 
+/// Opens the notebook so note bodies are sealed to disk. Until the keychain
+/// exists (spec 0003) only debug builds do; a release build keeps notes in memory.
+/// A notebook that will not open leaves the app in memory too, and says why.
+fn attach_notebook(app: &tauri::App) {
+    #[cfg(debug_assertions)]
+    {
+        use tauri::Manager;
+        let opened = app
+            .path()
+            .app_data_dir()
+            .map_err(|error| error.to_string())
+            .and_then(|dir| {
+                core::notebook::open_dev_notebook(&dir).map_err(|error| error.to_string())
+            });
+        match opened {
+            Ok(notebook) => app
+                .state::<state::AppState>()
+                .artifacts
+                .lock()
+                .unwrap()
+                .attach(notebook),
+            Err(message) => eprintln!("notebook not opened, notes stay in memory: {message}"),
+        }
+    }
+    #[cfg(not(debug_assertions))]
+    let _ = app;
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -18,6 +46,7 @@ pub fn run() {
         .manage(state::AppState::default())
         .setup(|app| {
             window::fit_first_window(app);
+            attach_notebook(app);
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![

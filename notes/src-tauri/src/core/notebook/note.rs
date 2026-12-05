@@ -1,0 +1,104 @@
+//! One note's files inside `docs/<aa>/<id>/` (spec 0002, build step 3).
+//!
+//! Interim, until cross device merge is built: the editor's state is its Lexical
+//! JSON, which cannot merge, so a note is a single sealed snapshot and a save
+//! replaces it. The file name, envelope and directory are the final ones, so the
+//! move to Yjs only changes what the bytes mean and adds update files beside them.
+
+use std::fs;
+use std::path::Path;
+use std::time::SystemTime;
+
+use crate::core::crypto::random_hex_id;
+use crate::core::notebook::{FileKind, Notebook, Sealer};
+use crate::error::Error;
+
+const SNAPSHOT_EXT: &str = "snap";
+
+/// Ids become path parts, so only the 32 lowercase hex shape is let through.
+fn valid_id(id: &str) -> bool {
+    id.len() == 32 && id.bytes().all(|byte| matches!(byte, b'0'..=b'9' | b'a'..=b'f'))
+}
+
+impl Notebook {
+    /// A new note id. Nothing is written until the first save.
+    pub fn create_note(&self) -> Result<String, Error> {
+        if self.read_only() {
+            return Err(Error::ReadOnly);
+        }
+
+        random_hex_id()
+    }
+
+    /// Seals `state` as the note's snapshot, named by the keyed hash of the state.
+    /// The older snapshot goes only after the new one is on disk.
+    pub fn save_snapshot(&self, id: &str, state: &[u8]) -> Result<(), Error> {
+        if !valid_id(id) {
+            return Err(Error::NotFound);
+        }
+        let name = self
+            .sealer()
+            .key()
+            .name_hash(self.sealer().notebook_id(), state);
+        let dir = self.doc_dir(id);
+        let path = dir.join(format!("{name}.{SNAPSHOT_EXT}"));
+        let file = self.sealer().seal(FileKind::Snapshot, id, state)?;
+        self.write_atomic(&path, &file)?;
+        for old in snapshots(&dir)? {
+            if old != path {
+                let _ = fs::remove_file(old);
+            }
+        }
+
+        Ok(())
+    }
+
+    /// The note's state as last saved, read back from disk and opened. A snapshot
+    /// that does not open is skipped; with none left the note is `Damaged`.
+    pub fn load_snapshot(&self, id: &str) -> Result<Option<Vec<u8>>, Error> {
+        if !valid_id(id) {
+            return Err(Error::NotFound);
+        }
+        let dir = self.doc_dir(id);
+        if !dir.exists() {
+            return Ok(None);
+        }
+        let mut found: Vec<(SystemTime, Vec<u8>)> = Vec::new();
+        let mut unreadable = false;
+        for path in snapshots(&dir)? {
+            let opened = fs::read(&path)
+                .map_err(Error::from)
+                .and_then(|file| self.sealer().open(id, &file));
+            match opened {
+                Ok((FileKind::Snapshot, state)) => {
+                    let when = fs::metadata(&path)
+                        .and_then(|meta| meta.modified())
+                        .unwrap_or(SystemTime::UNIX_EPOCH);
+                    found.push((when, state));
+                }
+                _ => unreadable = true,
+            }
+        }
+        found.sort_by_key(|(when, _)| *when);
+        match found.pop() {
+            Some((_, state)) => Ok(Some(state)),
+            None if unreadable => Err(Error::Damaged),
+            None => Ok(None),
+        }
+    }
+}
+
+fn snapshots(dir: &Path) -> Result<Vec<std::path::PathBuf>, Error> {
+    let mut paths = Vec::new();
+    if !dir.exists() {
+        return Ok(paths);
+    }
+    for entry in fs::read_dir(dir)? {
+        let path = entry?.path();
+        if path.extension().and_then(|ext| ext.to_str()) == Some(SNAPSHOT_EXT) {
+            paths.push(path);
+        }
+    }
+
+    Ok(paths)
+}

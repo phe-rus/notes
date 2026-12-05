@@ -1,4 +1,5 @@
 use crate::core::model::{now, Artifact, Kind};
+use crate::core::notebook::Notebook;
 use crate::error::Error;
 
 const ALL_NOTES: &str = "all";
@@ -6,6 +7,9 @@ const ALL_NOTES: &str = "all";
 pub struct Artifacts {
     items: Vec<Artifact>,
     next: u64,
+    /// Where bodies are kept. Without one (before the notebook opens, and in
+    /// the unit tests) everything stays in memory as before.
+    store: Option<Notebook>,
 }
 
 impl Default for Artifacts {
@@ -13,13 +17,28 @@ impl Default for Artifacts {
         Self {
             items: Artifact::defaults(),
             next: 1,
+            store: None,
         }
     }
 }
 
 impl Artifacts {
+    pub fn attach(&mut self, notebook: Notebook) {
+        self.store = Some(notebook);
+    }
+
     pub fn list(&self) -> Vec<Artifact> {
         self.items.clone()
+    }
+
+    /// A new id: a notebook note id when there is a store, else a counter.
+    fn new_id(&mut self) -> Result<String, Error> {
+        if let Some(store) = &self.store {
+            return store.create_note();
+        }
+        self.next += 1;
+
+        Ok(format!("artifact-{}", self.next - 1))
     }
 
     pub fn create(
@@ -33,14 +52,13 @@ impl Artifacts {
             self.ensure_exists(parent_id)?;
         }
         let artifact = Artifact {
-            id: format!("artifact-{}", self.next),
+            id: self.new_id()?,
             name,
             kind,
             parent_id,
             updated_at: now(),
             body: String::new(),
         };
-        self.next += 1;
         self.items.push(artifact.clone());
 
         Ok(artifact)
@@ -68,7 +86,16 @@ impl Artifacts {
             .iter_mut()
             .find(|artifact| artifact.id == id)
             .ok_or(Error::NotFound)?;
-        artifact.body = body.to_owned();
+        // With a store the disk is the truth: seal, write, read it back, and
+        // hand the editor those bytes, so a save that did not land shows at once.
+        artifact.body = match &self.store {
+            Some(store) => {
+                store.save_snapshot(id, body.as_bytes())?;
+                let saved = store.load_snapshot(id)?.ok_or(Error::NotFound)?;
+                String::from_utf8(saved).map_err(|_| Error::Damaged)?
+            }
+            None => body.to_owned(),
+        };
         artifact.updated_at = now();
 
         Ok(artifact.clone())

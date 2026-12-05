@@ -3,6 +3,9 @@
 //! never imports `tauri`, so the same code runs on every platform and in tools.
 
 mod envelope;
+mod note;
+#[cfg(debug_assertions)]
+mod dev_key;
 mod sealer;
 
 use std::fs;
@@ -21,6 +24,8 @@ pub use envelope::FileKind;
 #[allow(unused_imports)]
 pub use sealer::Sealer;
 pub use sealer::KeySealer;
+#[cfg(debug_assertions)]
+pub use dev_key::open_dev_notebook;
 
 /// The newest `formatVersion` this app can write. A higher one opens read only.
 pub const FORMAT_VERSION: u32 = 1;

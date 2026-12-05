@@ -93,29 +93,47 @@ export function TableGripsPlugin() {
 			root?.addEventListener("mouseleave", leave);
 		});
 		// Handles follow the page when it scrolls or the table changes.
-		const again = () => redraw((count) => count + 1);
+		// At most one redraw a frame, so scrolling and typing never queue layout work.
+		let frame = 0;
+		const again = () => {
+			if (frame) return;
+			frame = requestAnimationFrame(() => {
+				frame = 0;
+				redraw((count) => count + 1);
+			});
+		};
 		window.addEventListener("scroll", again, true);
 		window.addEventListener("resize", again);
-		const unlisten = editor.registerUpdateListener(({ editorState }) => {
-			// The cell with the caret in it is outlined; the mark lives on the page only.
-			const next = editorState.read(() => {
-				const selection = $getSelection();
-				if (!$isRangeSelection(selection)) return null;
-				const cell = $findMatchingParent(
-					selection.anchor.getNode(),
-					$isTableCellNode,
-				);
+		const unlisten = editor.registerUpdateListener(
+			({ editorState, dirtyLeaves, dirtyElements, tags }) => {
+				// Handles step aside while the text is being written, and come back with the pointer.
+				if (
+					(dirtyLeaves.size > 0 || dirtyElements.size > 0) &&
+					!tags.has("collaboration")
+				) {
+					keep.current = false;
+					setHover((now) => (now ? null : now));
+				}
+				// The cell with the caret in it is outlined; the mark lives on the page only.
+				const next = editorState.read(() => {
+					const selection = $getSelection();
+					if (!$isRangeSelection(selection)) return null;
+					const cell = $findMatchingParent(
+						selection.anchor.getNode(),
+						$isTableCellNode,
+					);
 
-				return cell ? editor.getElementByKey(cell.getKey()) : null;
-			});
-			for (const marked of editor
-				.getRootElement()
-				?.querySelectorAll("[data-focus]") ?? []) {
-				if (marked !== next) marked.removeAttribute("data-focus");
-			}
-			next?.setAttribute("data-focus", "");
-			again();
-		});
+					return cell ? editor.getElementByKey(cell.getKey()) : null;
+				});
+				for (const marked of editor
+					.getRootElement()
+					?.querySelectorAll("[data-focus]") ?? []) {
+					if (marked !== next) marked.removeAttribute("data-focus");
+				}
+				if (next && !next.hasAttribute("data-focus"))
+					next.setAttribute("data-focus", "");
+			},
+		);
 
 		return () => {
 			unregister();
@@ -123,6 +141,7 @@ export function TableGripsPlugin() {
 			window.removeEventListener("scroll", again, true);
 			window.removeEventListener("resize", again);
 			window.clearTimeout(timer.current);
+			cancelAnimationFrame(frame);
 		};
 	}, [editor]);
 

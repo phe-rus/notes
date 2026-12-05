@@ -17,38 +17,51 @@ const NUMBER = /^[-+]?[$€£]?\d[\d,]*(\.\d+)?%?$/;
 export function NumericCellsPlugin() {
 	const [editor] = useLexicalComposerContext();
 
-	useEffect(
-		() =>
-			editor.registerMutationListener(TableCellNode, (mutations) => {
-				// A formula depends on other cells, so the whole table is read again.
-				const tables = new Set<HTMLTableElement>();
-				for (const [key, kind] of mutations) {
-					if (kind === "destroyed") continue;
-					const table = editor.getElementByKey(key)?.closest("table");
-					if (table) tables.add(table);
-				}
-				for (const table of tables) {
-					const rows = [...table.rows].map((row) => [...row.cells]);
-					const results = computeSheet(
-						rows.map((row) =>
-							row.map((cell) => (cell.textContent ?? "").trim()),
-						),
-					);
-					rows.forEach((row, r) => {
-						row.forEach((cell, c) => {
-							const result = results[r]?.[c] ?? null;
-							if (result === null) delete cell.dataset.result;
-							else cell.dataset.result = result;
-							const shown = result ?? (cell.textContent ?? "").trim();
-							const isNumber = NUMBER.test(shown);
-							if (isNumber) cell.dataset.num = "";
-							else delete cell.dataset.num;
-						});
+	useEffect(() => {
+		// A formula depends on other cells, so the whole table is read again, once a frame at most.
+		const pending = new Set<HTMLTableElement>();
+		let frame = 0;
+		const refresh = () => {
+			frame = 0;
+			for (const table of pending) {
+				if (!table.isConnected) continue;
+				const rows = [...table.rows].map((row) => [...row.cells]);
+				const results = computeSheet(
+					rows.map((row) => row.map((cell) => (cell.textContent ?? "").trim())),
+				);
+				rows.forEach((row, r) => {
+					row.forEach((cell, c) => {
+						const result = results[r]?.[c] ?? null;
+						// Only what changed is written, so the page is not restyled for nothing.
+						if (result === null) {
+							if (cell.dataset.result !== undefined) delete cell.dataset.result;
+						} else if (cell.dataset.result !== result)
+							cell.dataset.result = result;
+						const shown = result ?? (cell.textContent ?? "").trim();
+						const isNumber = NUMBER.test(shown);
+						if (isNumber && cell.dataset.num === undefined)
+							cell.dataset.num = "";
+						else if (!isNumber && cell.dataset.num !== undefined)
+							delete cell.dataset.num;
 					});
-				}
-			}),
-		[editor],
-	);
+				});
+			}
+			pending.clear();
+		};
+		const stop = editor.registerMutationListener(TableCellNode, (mutations) => {
+			for (const [key, kind] of mutations) {
+				if (kind === "destroyed") continue;
+				const table = editor.getElementByKey(key)?.closest("table");
+				if (table) pending.add(table);
+			}
+			if (!frame) frame = requestAnimationFrame(refresh);
+		});
+
+		return () => {
+			stop();
+			cancelAnimationFrame(frame);
+		};
+	}, [editor]);
 
 	return null;
 }

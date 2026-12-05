@@ -391,16 +391,23 @@ export function WritingTools() {
 								tier="tool"
 								label={recording ? "Stop recording" : "Record audio"}
 								aria-pressed={recording}
+								tone={recording ? "danger" : "neutral"}
 								onClick={() => void record()}
-								className={LENS}
+								className="rounded-full"
 							>
-								{recording ? <StopIcon /> : <MicIcon />}
+								{recording ? (
+									<StopIcon className="animate-pulse" />
+								) : (
+									<MicIcon />
+								)}
 							</IconButton>
 							<span aria-hidden className="mx-1 h-5 w-px bg-separator/70" />
 							<IconButton
 								tipOffset={tip}
 								tier="tool"
 								label="Markup"
+								tone="accent"
+								className="rounded-full"
 								onClick={() =>
 									editor.dispatchCommand(INSERT_INK_COMMAND, undefined)
 								}

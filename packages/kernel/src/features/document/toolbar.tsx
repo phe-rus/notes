@@ -391,7 +391,7 @@ export function WritingTools() {
 								tier="tool"
 								label={recording ? "Stop recording" : "Record audio"}
 								aria-pressed={recording}
-								tone={recording ? "danger" : "neutral"}
+								variant={recording ? "destructive" : "ghost"}
 								onClick={() => void record()}
 								className="rounded-full"
 							>
@@ -406,7 +406,7 @@ export function WritingTools() {
 								tipOffset={tip}
 								tier="tool"
 								label="Markup"
-								tone="accent"
+								variant="accent"
 								className="rounded-full"
 								onClick={() =>
 									editor.dispatchCommand(INSERT_INK_COMMAND, undefined)

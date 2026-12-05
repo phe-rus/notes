@@ -14,26 +14,16 @@ type Props = Omit<
 	tier?: Tier;
 	/** How far the tooltip stands off, for a bar that has another row above it. */
 	tipOffset?: number;
-	/** Neutral by default; accent marks the one creative action in a bar, danger a thing that is running or destructive. */
-	tone?: "neutral" | "accent" | "danger";
+	/** A PassUI Button variant: ghost unless this is the bar's main action (accent) or a live or destructive one (destructive). */
+	variant?: "ghost" | "secondary" | "accent" | "destructive";
 };
-
-/** Hover lifts a tool a touch and tints it toward its tone; a press sinks it. PassUI's own duration and curve. */
-const TOOL_MOTION =
-	"transition-[transform,background-color,color] duration-(--duration-fast) ease-(--ease-standard) hover:scale-110 active:scale-90 motion-reduce:transition-none motion-reduce:hover:scale-100 motion-reduce:active:scale-100";
-
-const TONES = {
-	neutral: "hover:bg-fill hover:text-accent-text",
-	accent: "bg-accent-soft text-accent-text hover:bg-accent/20",
-	danger: "bg-danger/15 text-danger hover:bg-danger/25",
-} as const;
 
 /** A ghost icon `Button` that names itself in a tooltip, the one way icon-only actions look. */
 export function IconButton({
 	label,
 	tier,
 	tipOffset,
-	tone = "neutral",
+	variant = "ghost",
 	className,
 	...props
 }: Props) {
@@ -44,15 +34,13 @@ export function IconButton({
 			<TooltipTrigger
 				render={
 					<Button
-						variant="ghost"
+						variant={variant}
 						size={tier ? scale.icon : "icon-sm"}
 						aria-label={label}
 						className={cn(
 							tier && [
 								scale.glyph,
-								tier !== "inline" && tone === "neutral" && "text-label",
-								TOOL_MOTION,
-								TONES[tone],
+								variant === "ghost" && tier !== "inline" && "text-label",
 							],
 							className,
 						)}

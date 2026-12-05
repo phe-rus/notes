@@ -36,6 +36,8 @@ Last updated 2026-12-05. Read this first when picking the work up cold. The spec
 3. **Refine feel everywhere**: transitions, motion, the Apple approach and appeal. It "looks nice but unrefined". Borrow ideas from **TipTap** (nicer drag handles, bubble/floating menus, slash menu polish, node views, table UX, collaboration-ready structure) while **staying on Lexical** (smaller, more composable). Do not migrate editors.
 4. Open from earlier: Recents/Tags sticky handoff (Notebook→Recents verified, Recents→Tags not seen), more note-type pages (opening a note is still the one editor; budget/countdown/sheet only add the band), sheet as a real note kind, password note locking (cards hide secrets but the note itself is plain), mirror Private switch and synced-folder detection (AC-17), Trash page (needs a board), spec 0004 remotes, books/publishing, step 1-2 of the product list (notebook copy, open from folder/zip), backup hint, Linux passcode fallback, Apple key sync, golden fixtures.
 
+**Typography rule (owner, 2026-12-05): the note follows PassUI `typeset typeset-sm`** (class on the Lexical root in `document.ts`). The Aa panel only feeds typeset's variables (`--typeset-font-body/heading`, `--typeset-leading`); `--muted-foreground` is pointed at the ink colour inside `.note-body` and `.note-p` restores the leading. Do not add custom sizes for body or headings.
+
 ## Known gaps and gotchas
 
 - Hidden headings: starter notes only seed into an empty notebook; an existing notebook keeps old text (no `##` markers) until each note is edited.

@@ -27,35 +27,23 @@ html[data-desktop] body {
 .note-serif {
 	font-family: var(--note-serif);
 }
+/* The note is set in PassUI's typeset-sm (class on the root, document.ts): its sizes, heading steps, lists,
+   quotes and rules. Only the page's own choices feed it: the Font (typeset's font variables), the Spacing
+   (typeset's leading), and the ink colour for paragraphs, which typeset would otherwise grey. */
 .note-body {
-	font-family: var(--note-serif);
+	--typeset-font-body: var(--note-serif);
+	--typeset-font-heading: var(--note-serif);
+	--typeset-leading: var(--note-leading, 1.65);
+	--muted-foreground: var(--color-label);
 	font-optical-sizing: auto;
 	-webkit-font-smoothing: antialiased;
-	font-size: 1.125rem;
-	/* The page sets these from its Spacing and Font choices (typography.ts). */
-	line-height: var(--note-leading, 1.7);
 	color: var(--color-label);
 	outline: none;
 	min-height: 12rem;
 }
-/* Three steps you can tell apart at a glance: Title, Heading, Subheading. */
-.note-h1 {
-	font-size: 1.875rem;
-	line-height: 2.25rem;
-	font-weight: 600;
-	letter-spacing: -0.02em;
-}
-.note-h2 {
-	font-size: 1.5rem;
-	line-height: 1.875rem;
-	font-weight: 700;
-	letter-spacing: -0.01em;
-}
-.note-h3 {
-	font-size: 1.25rem;
-	line-height: 1.75rem;
-	font-weight: 700;
-	color: var(--color-label-secondary);
+/* typeset gives a paragraph "normal" leading; the Spacing choice (Tight, Comfortable, Airy) lives in the leading. */
+.note-p {
+	line-height: var(--typeset-leading);
 }
 /* One rhythm, set by the page's Spacing: a gap between blocks, more air above a
    heading than below it, and the title standing a little apart from what follows. */
@@ -95,28 +83,13 @@ html[data-desktop] body {
 
 /* The first line is the note's name, so it takes the large serif Title style. */
 .note-body > .note-h1:first-child {
-	font-size: 2.125rem;
-	line-height: 2.5625rem;
-	font-weight: 500;
-	letter-spacing: -0.02em;
 	margin: 0 0 0.5rem;
 }
-.note-ul {
-	list-style: disc;
-	padding-inline-start: 1.5rem;
-}
-.note-ol {
-	list-style: decimal;
-	padding-inline-start: 1.5rem;
-}
+
 .note-li-nested {
 	list-style: none;
 }
-.note-quote {
-	border-inline-start: 2px solid var(--color-accent);
-	padding-inline-start: 1rem;
-	color: var(--color-label-secondary);
-}
+
 .note-bold {
 	font-weight: 700;
 }
@@ -258,24 +231,26 @@ html.dark .note-tag {
 	list-style: none;
 	padding: 0;
 }
+/* A checklist circle is sized to the line it sits on (typeset-sm's 0.875rem on the page's leading), centred on it. */
 .note-li-checked,
 .note-li-unchecked {
+	--box: 1.0625rem;
+	--box-top: calc((var(--typeset-leading, 1.65) * 0.875rem - var(--box)) / 2);
 	position: relative;
 	list-style: none;
-	padding-inline-start: 2rem;
-	min-height: 2.125rem;
+	padding-inline-start: 1.625rem;
 }
 .note-li-checked::before,
 .note-li-unchecked::before {
 	content: "";
 	position: absolute;
 	inset-inline-start: 0;
-	top: 0.3125rem;
-	width: 1.375rem;
-	height: 1.375rem;
+	top: var(--box-top);
+	width: var(--box);
+	height: var(--box);
 	box-sizing: border-box;
 	border-radius: 999px;
-	border: 1.8px solid var(--color-label-tertiary);
+	border: 1.5px solid var(--color-label-tertiary);
 	cursor: pointer;
 }
 .note-li-checked::before {
@@ -285,12 +260,12 @@ html.dark .note-tag {
 .note-li-checked::after {
 	content: "";
 	position: absolute;
-	inset-inline-start: 0.5rem;
-	top: 0.6rem;
-	width: 0.3rem;
-	height: 0.6rem;
+	inset-inline-start: 0.375rem;
+	top: calc(var(--box-top) + 0.1875rem);
+	width: 0.25rem;
+	height: 0.5rem;
 	border: solid #fff;
-	border-width: 0 2px 2px 0;
+	border-width: 0 1.5px 1.5px 0;
 	transform: rotate(45deg);
 	pointer-events: none;
 }

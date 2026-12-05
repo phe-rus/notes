@@ -73,7 +73,7 @@ export const editorNodes: Array<Klass<LexicalNode>> = [
 
 /** Class names for every node and format; styled in `globals.css`. */
 export const editorTheme: EditorThemeClasses = {
-	root: "note-body",
+	root: "note-body typeset typeset-sm",
 	paragraph: "note-p",
 	heading: { h1: "note-h1", h2: "note-h2", h3: "note-h3" },
 	quote: "note-quote",

@@ -2,6 +2,7 @@ import { Text } from "@passui/react/text";
 import { Textarea } from "@passui/react/textarea";
 import { useRef } from "react";
 import { type Artifact, useArtifacts } from "@/features/notebooks/notebook";
+import { WritingTools } from "@/features/notebooks/writing-tools";
 
 const SAVE_DELAY = 400;
 
@@ -20,6 +21,7 @@ export function NoteEditor({ note, folderName }: Props) {
 	const { updateBody } = useArtifacts();
 	const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 	const unsaved = useRef<string | null>(null);
+	const box = useRef<HTMLTextAreaElement>(null);
 
 	const flush = () => {
 		clearTimeout(timer.current);
@@ -28,8 +30,26 @@ export function NoteEditor({ note, folderName }: Props) {
 		unsaved.current = null;
 	};
 
+	const queue = (text: string) => {
+		unsaved.current = text;
+		clearTimeout(timer.current);
+		timer.current = setTimeout(flush, SAVE_DELAY);
+	};
+
+	/** Starts a to-do line: at the caret, on a fresh line if the caret is mid-line. */
+	const addChecklist = () => {
+		const el = box.current;
+		if (!el) return;
+		const at = el.selectionStart;
+		const lineStart = el.value.lastIndexOf("\n", at - 1) + 1;
+		const mark = at === lineStart ? "☐ " : "\n☐ ";
+		el.setRangeText(mark, at, el.selectionEnd, "end");
+		el.focus();
+		queue(el.value);
+	};
+
 	return (
-		<article className="mx-auto flex w-full max-w-140 flex-col gap-5 px-6 pt-12 pb-32">
+		<article className="mx-auto flex w-full max-w-140 flex-col gap-5 px-6 pt-12 pb-5">
 			{folderName && (
 				<Text as="span" size="footnote" tone="secondary" weight="medium">
 					{folderName}
@@ -50,14 +70,12 @@ export function NoteEditor({ note, folderName }: Props) {
 				placeholder="Start writing"
 				defaultValue={note.body}
 				autoFocus
-				onChange={(event) => {
-					unsaved.current = event.target.value;
-					clearTimeout(timer.current);
-					timer.current = setTimeout(flush, SAVE_DELAY);
-				}}
+				ref={box}
+				onChange={(event) => queue(event.target.value)}
 				onBlur={flush}
 				className="field-sizing-content min-h-48 resize-none bg-transparent! p-0! font-serif text-title3 leading-8 text-ink shadow-none! outline-none hover:shadow-none! focus:bg-transparent! focus:shadow-none!"
 			/>
+			<WritingTools onChecklist={addChecklist} />
 		</article>
 	);
 }

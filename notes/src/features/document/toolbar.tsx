@@ -151,20 +151,20 @@ export function WritingTools() {
 			<div
 				role="toolbar"
 				aria-label="Writing tools"
-				className="flex w-fit items-center gap-1 rounded-full bg-elevated p-1.5 shadow-floating ring-[0.5px] ring-separator"
+				className="flex w-fit items-center gap-0.5 rounded-full bg-elevated p-1 shadow-floating ring-[0.5px] ring-separator"
 			>
 				<Popover placement="top" offset={14}>
 					<PopoverTrigger
 						render={
 							<Button
 								variant="secondary"
-								size="icon"
+								size="icon-sm"
 								aria-label="Text style"
-								className="h-10 w-11 rounded-full"
+								className="rounded-full"
 							/>
 						}
 					>
-						<Text as="span" size="body" weight="semibold">
+						<Text as="span" size="subheadline" weight="semibold">
 							Aa
 						</Text>
 					</PopoverTrigger>
@@ -208,9 +208,9 @@ export function WritingTools() {
 					label="Checklist"
 					aria-pressed={on.block === "check"}
 					onClick={() => setBlockType(editor, "check", on.block)}
-					className="size-10! aria-pressed:bg-fill"
+					className="aria-pressed:bg-fill"
 				>
-					<CheckListIcon className="size-5" />
+					<CheckListIcon className="size-4" />
 				</IconButton>
 				<IconButton
 					label={on.inTable ? "Remove table" : "Table"}
@@ -224,9 +224,9 @@ export function WritingTools() {
 									includeHeaders: { rows: true, columns: false },
 								})
 					}
-					className="size-10! aria-pressed:bg-fill"
+					className="aria-pressed:bg-fill"
 				>
-					<GridIcon className="size-5" />
+					<GridIcon className="size-4" />
 				</IconButton>
 				<Popover placement="top" offset={14}>
 					<PopoverTrigger
@@ -234,11 +234,11 @@ export function WritingTools() {
 							<IconButton
 								label="Link"
 								aria-pressed={on.link !== null}
-								className="size-10! aria-pressed:bg-fill"
+								className="aria-pressed:bg-fill"
 							/>
 						}
 					>
-						<LinkIcon className="size-5" />
+						<LinkIcon className="size-4" />
 					</PopoverTrigger>
 					<PopoverContent className="w-72 p-2">
 						<form onSubmit={setLink}>
@@ -265,12 +265,8 @@ export function WritingTools() {
 						</form>
 					</PopoverContent>
 				</Popover>
-				<IconButton
-					label="Photo"
-					onClick={() => files.current?.click()}
-					className="size-10!"
-				>
-					<ImageIcon className="size-5" />
+				<IconButton label="Photo" onClick={() => files.current?.click()}>
+					<ImageIcon className="size-4" />
 				</IconButton>
 				<input
 					ref={files}
@@ -286,20 +282,18 @@ export function WritingTools() {
 					label={recording ? "Stop recording" : "Record audio"}
 					aria-pressed={recording}
 					onClick={() => void record()}
-					className="size-10!"
 				>
 					{recording ? (
-						<StopIcon className="size-5" />
+						<StopIcon className="size-4" />
 					) : (
-						<MicIcon className="size-5" />
+						<MicIcon className="size-4" />
 					)}
 				</IconButton>
 				<IconButton
 					label="Markup"
 					onClick={() => editor.dispatchCommand(INSERT_INK_COMMAND, undefined)}
-					className="size-10!"
 				>
-					<PenIcon className="size-5" />
+					<PenIcon className="size-4" />
 				</IconButton>
 			</div>
 		</div>

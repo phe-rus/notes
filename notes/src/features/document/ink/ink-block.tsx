@@ -319,7 +319,7 @@ export function InkBlock({
 								>
 									{tools.map(({ id, label, Icon }) => (
 										<ToggleGroupItem key={id} value={id} aria-label={label}>
-											<Icon className="size-5" />
+											<Icon className="size-4" />
 										</ToggleGroupItem>
 									))}
 								</ToggleGroup>
@@ -329,7 +329,7 @@ export function InkBlock({
 									onClick={() => pick(() => setChoosingColor(true))}
 								>
 									<span
-										className="size-5 rounded-full"
+										className="size-4 rounded-full"
 										style={{ background: swatchColors[color] }}
 									/>
 								</IconButton>
@@ -339,7 +339,7 @@ export function InkBlock({
 										editor.dispatchCommand(UNDO_COMMAND, undefined)
 									}
 								>
-									<UndoIcon className="size-5" />
+									<UndoIcon className="size-4" />
 								</IconButton>
 								{touchDevice && (
 									<Toggle
@@ -348,12 +348,12 @@ export function InkBlock({
 										pressed={fingerDraws}
 										onPressedChange={(next) => pick(() => setFingerDraws(next))}
 									>
-										<TouchIcon className="size-5" />
+										<TouchIcon className="size-4" />
 									</Toggle>
 								)}
 								<Button
 									variant="secondary"
-									size="sm"
+									size="xs"
 									onClick={() => {
 										setActive(false);
 										setChoosingColor(false);
@@ -388,7 +388,7 @@ export function InkBlock({
 			{editable && active && (
 				<Button
 					variant="ghost"
-					size="sm"
+					size="xs"
 					onClick={addRoom}
 					className="self-center"
 				>

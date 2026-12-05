@@ -2,8 +2,7 @@ import { PauseIcon } from "@passui/icons/pause";
 import { PlayIcon } from "@passui/icons/play";
 import { Button } from "@passui/react/button";
 import { Card } from "@passui/react/card";
-import { Slider } from "@passui/react/slider";
-import { Text } from "@passui/react/text";
+import { Progress } from "@passui/react/progress";
 import {
 	createCommand,
 	DecoratorNode,
@@ -59,10 +58,11 @@ function AudioClip({ src, durationMs }: AudioPayload) {
 		} else el.pause();
 	};
 
-	const seek = ([to = 0]: number[]) => {
+	const seek = (percent: number) => {
 		const el = audio.current;
-		if (el) el.currentTime = to;
-		setPosition(to);
+		if (!el || !duration) return;
+		el.currentTime = (percent / 100) * duration;
+		setPosition(el.currentTime);
 	};
 
 	return (
@@ -74,7 +74,7 @@ function AudioClip({ src, durationMs }: AudioPayload) {
 			<audio ref={audio} src={src} preload="metadata" />
 			<Button
 				variant="accent"
-				size="icon-sm"
+				size="icon-xs"
 				aria-label={playing ? "Pause recording" : "Play recording"}
 				onClick={toggle}
 				className="rounded-full"
@@ -85,18 +85,15 @@ function AudioClip({ src, durationMs }: AudioPayload) {
 					<PlayIcon className="size-4" />
 				)}
 			</Button>
-			<Slider
-				aria-label={["Seek"]}
-				min={0}
-				max={Math.max(duration, 0.1)}
-				step={0.1}
-				value={position}
+			<Progress
+				variant="wake"
+				size="sm"
+				label="Seek"
+				value={duration ? (position / duration) * 100 : 0}
 				onValueChange={seek}
+				formatValue={() => `${clock(position)} / ${clock(duration)}`}
 				className="min-w-0 flex-1"
 			/>
-			<Text as="span" size="caption" tone="secondary" className="tabular-nums">
-				{clock(position)} / {clock(duration)}
-			</Text>
 		</Card>
 	);
 }

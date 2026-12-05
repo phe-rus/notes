@@ -1,10 +1,10 @@
+import { TAG_PILL, tagHue } from "@notables/kernel/utils/tag-hue";
 import { Badge } from "@passui/react/badge";
 import { cn } from "@passui/react/cn";
 import { SidebarGroup } from "@passui/react/sidebar";
 import { Text } from "@passui/react/text";
 import { Link } from "@tanstack/react-router";
 import type { Notebook } from "@/features/notebooks/notebook-state";
-import { TAG_PILL, tagHue } from "@/lib/tag-hue";
 
 const TAG = /(?:^|\s)(#[\p{L}\p{N}_-]+)/gu;
 

@@ -1,3 +1,4 @@
+import { computeSheet } from "@notables/kernel/utils/sheet";
 import {
 	type QueryClient,
 	queryOptions,
@@ -7,7 +8,6 @@ import {
 } from "@tanstack/react-query";
 import { z } from "zod";
 import { invokeCommand } from "@/lib/platform";
-import { computeSheet } from "@/lib/sheet";
 
 /**
  * The built-in "All notes" folder. It shows every note and takes new ones, but

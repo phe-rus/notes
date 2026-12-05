@@ -38,6 +38,8 @@ Last updated 2026-12-05. Read this first when picking the work up cold. The spec
 
 **Styling rule (owner, 2026-12-05): the note is PassUI `typeset typeset-base`, and its look lives in code, not in `globals.css`.** The Lexical theme is `notes/src/features/document/editor-theme.ts` (Tailwind utilities on PassUI tokens: page rhythm, checklists, table cells, tags); the Aa panel only feeds typeset's variables (`--typeset-font-body/heading`, `--typeset-leading`). `globals.css` holds only font imports, the transparent window, `--note-serif`, `--window` and two small animations. Ink CSS sits beside its component (`ink/ink.css`); tag pill classes are `TAG_PILL` in `lib/tag-hue.ts`. Do not add custom sizes or new global CSS.
 
+**Kernel package (2026-12-05).** The editor now lives in `packages/kernel` (spec 0005): `src/features/document` (editor, blocks, plugins), `components`, `hooks`, `utils`, `theme.css` (note fonts incl. Caveat and Patrick Hand, page motion). Built with tsdown into `dist/`: run `bun run dev:kernel` (watch) beside the app, or `bun run --cwd packages/kernel build`. The app wires it in `features/notebooks/note-page.tsx` (saving, folder line, summary band, tag clicks, reload on outside edits). Line height never goes under 1.4 (`MIN_LEADING`).
+
 ## Known gaps and gotchas
 
 - Hidden headings: starter notes only seed into an empty notebook; an existing notebook keeps old text (no `##` markers) until each note is edited.

@@ -1,3 +1,4 @@
+import { IconButton } from "@notables/kernel/components/icon-button";
 import { ChevronLeftIcon } from "@passui/icons/chevron-left";
 import { EditIcon } from "@passui/icons/edit";
 import { FolderIcon } from "@passui/icons/folder";
@@ -9,7 +10,6 @@ import { Button, buttonVariants } from "@passui/react/button";
 import { cn } from "@passui/react/cn";
 import { Text } from "@passui/react/text";
 import { Link } from "@tanstack/react-router";
-import { IconButton } from "@/components/icon-button";
 import { WindowControls } from "@/components/window-controls";
 
 type Props = {

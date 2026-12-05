@@ -71,16 +71,15 @@ Folders that hold nothing yet are not part of the tree. They appear when their f
 ├── packages/
 │   ├── kernel/                    everything notes and www both use
 │   │   ├── src/
-│   │   │   ├── components/        logo.tsx page-header.tsx
-│   │   │   ├── document/          the one editor, see "One editor"
-│   │   │   │   ├── blocks/        text heading checklist image ink embed table secret (.tsx)
-│   │   │   │   └── document.ts editor.tsx selection.ts history.ts layout.ts
-│   │   │   │       viewport.ts serialization.ts toolbar.tsx index.ts
-│   │   │   ├── books/             book.ts cover.tsx reader.tsx player.tsx narration.ts
-│   │   │   │                      preferences.ts index.ts
-│   │   │   ├── api.ts             types of the cloud API (a file, not a package)
-│   │   │   └── theme.css
-│   │   └── package.json  tsconfig.json
+│   │   │   ├── components/        icon-button.tsx floating-surface.tsx (one component per file)
+│   │   │   ├── features/
+│   │   │   │   └── document/      the one editor, see "One editor": editor.tsx document.ts
+│   │   │   │                      editor-theme.ts toolbar.tsx slash-plugin.tsx save-plugin.tsx
+│   │   │   │                      blocks/ (image audio link-card ink table) index.ts (what the apps import)
+│   │   │   ├── hooks/             use-scale.ts
+│   │   │   ├── utils/             sheet.ts tag-hue.ts blobs.ts motion.ts
+│   │   │   └── theme.css          the note fonts and page motion
+│   │   └── package.json  tsconfig.json  tsdown.config.ts
 │   └── languages/
 │       ├── src/                   en.json sw.json zh-Hans.json fr.json hi.json de.json index.ts
 │       └── package.json  tsconfig.json
@@ -94,11 +93,11 @@ Folders that hold nothing yet are not part of the tree. They appear when their f
 1. **Two apps, two libraries, nothing else.** `notes` and `www` are apps. `kernel` and `languages` are the only packages. A new package needs a new spec.
 2. **Dependency direction.** `notes` and `www` may import `kernel` and `languages`. `kernel` may import `languages`. `languages` imports nothing. `notes` and `www` never import each other. This is enforced by `package.json`: a package that does not declare another as a dependency cannot resolve it in a Bun workspace, so `notes` and `www` never list each other.
 3. **One editor.** Rich text and canvas are one thing. A note is one document of blocks. Each block is either in flow (stacked like a page) or free (placed at a position). Ink is a block type. `document/` has no `canvas/` folder, and pan and zoom (`viewport.ts`) and flow versus free (`layout.ts`) apply to every note. `kernel` holds it because `www` renders the same blocks read only inside chapters.
-4. **`kernel` is consumed by subpath and has no build step.** Its `package.json` `exports` point straight at TypeScript source: `./components` (a file per component, exported by path such as `./components/logo`), `./document` and `./books` (each through its own `index.ts`), `./api`, and `./theme.css`. There is no `kernel/src/index.ts`. No file reaches into another package's `src/`.
+4. **`kernel` is consumed by subpath and built with tsdown** (`bun run --cwd packages/kernel build`, or `dev:kernel` to watch). Its `package.json` `exports` point at `dist/`: `./components/*`, `./utils/*`, `./document` (the one `features/document/index.ts`) and `./theme.css` (source CSS). There is no `kernel/src/index.ts`. No file reaches into another package's `src/`. (Changed 2026-12-05: it was source-only with no build step.)
 5. **No `server/` folder in `www`.** It follows TanStack Start. Server functions live in `features/<area>/<area>.functions.ts` (what routes call) and `<area>.server.ts` (server only code). Endpoints the apps call from outside are server routes in `routes/api/`. `server.ts` is the Worker entry and exports the Durable Object in `features/sync/room.ts`. Migrations sit beside `wrangler.jsonc`.
 6. **Routes.** `_notes` in the notes app is a pathless layout group, so URLs read `/folder/$id` and `/note/$id`. `books/` is a real path (`/books/…`), so its `index` and `search` never collide with the notes ones. A route with a single file is flat (`unlock.tsx`, not `unlock/index.tsx`). `routeTree.gen.ts` is generated and never edited.
 7. **Feature folders.** `features/<area>/` holds one `<area>.ts` plus that area's screens. Each Rust feature has a TypeScript feature folder of the same area, so you can find both sides by name (`note.rs` and `features/notes/note.ts`, `folder.rs` and `features/notebooks/folder.ts`). Business logic never lives in `components/`.
-8. **No junk drawers.** There is no `utils/`, `helpers/`, `common/` or `misc/` anywhere. The TypeScript side has `lib/` for small cross cutting files, and the Rust side has none.
+8. **No junk drawers.** There is no `common/`, `helpers/` or `misc/` anywhere. `lib/` (apps) and `utils/` (kernel) hold small cross cutting files, one purpose per file, and `hooks/` holds React hooks. (Changed 2026-12-05: kernel is laid out as `components`, `hooks`, `utils`, `features`.)
 9. **Tests.** There are no automated tests. We do not write unit, integration or component tests. A change is checked by running the real desktop app and using it, plus `biome check`, `tsc` and `cargo check`. Rust tests that already exist stay as they are. (Decided 2026-12-05; this replaces the earlier Vitest and Cargo test layout.)
 10. **Design.** `snapshot/` holds mockups, boards and references. No product code imports from it.
 

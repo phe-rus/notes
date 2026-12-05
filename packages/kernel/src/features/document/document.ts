@@ -35,10 +35,10 @@ import {
 	type LexicalEditor,
 	type LexicalNode,
 } from "lexical";
-import { AudioNode } from "@/features/document/audio-node";
-import { ImageNode } from "@/features/document/image-node";
-import { InkNode } from "@/features/document/ink/ink-node";
-import { LinkCardNode } from "@/features/document/link-card-node";
+import { AudioNode } from "./blocks/audio-node";
+import { ImageNode } from "./blocks/image-node";
+import { InkNode } from "./blocks/ink/ink-node";
+import { LinkCardNode } from "./blocks/link-card-node";
 
 /**
  * A note's `body` is a string in storage. A block note keeps its Lexical state

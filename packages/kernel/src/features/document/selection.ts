@@ -12,7 +12,7 @@ import {
 	SELECTION_CHANGE_COMMAND,
 } from "lexical";
 import { useEffect, useState } from "react";
-import type { BlockType } from "@/features/document/document";
+import type { BlockType } from "./document";
 
 export type SelectionState = {
 	block: BlockType;

@@ -1,3 +1,4 @@
+import { IconButton } from "@notables/kernel/components/icon-button";
 import { ChevronLeftIcon } from "@passui/icons/chevron-left";
 import { ChevronRightIcon } from "@passui/icons/chevron-right";
 import { EditIcon } from "@passui/icons/edit";
@@ -19,7 +20,6 @@ import {
 } from "@passui/react/sidebar";
 import { Text } from "@passui/react/text";
 import { Link, useCanGoBack, useRouter } from "@tanstack/react-router";
-import { IconButton } from "@/components/icon-button";
 import { useScrollFade } from "@/components/use-scroll-fade";
 import { WindowControls } from "@/components/window-controls";
 import { NotebookRecent } from "@/features/notebooks/notebook-recent";

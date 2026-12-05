@@ -2,13 +2,8 @@ import { TextBoldIcon } from "@passui/icons/text-bold";
 import { cn } from "@passui/react/cn";
 import { motion } from "motion/react";
 import type { ReactNode } from "react";
-import type { BlockType } from "@/features/document/document";
-import {
-	FONTS,
-	SPACINGS,
-	setTypography,
-	useTypography,
-} from "@/features/document/typography";
+import type { BlockType } from "./document";
+import { FONTS, SPACINGS, setTypography, useTypography } from "./typography";
 
 /** What is selected in the note right now. */
 export type FormatState = {

@@ -15,9 +15,6 @@ import { TabIndentationPlugin } from "@lexical/react/LexicalTabIndentationPlugin
 import { TablePlugin } from "@lexical/react/LexicalTablePlugin";
 import { TableNode } from "@lexical/table";
 import { $findMatchingParent, mergeRegister } from "@lexical/utils";
-import { FolderIcon } from "@passui/icons/folder";
-import { Text } from "@passui/react/text";
-import { useSelector } from "@tanstack/react-store";
 import {
 	$createParagraphNode,
 	$getRoot,
@@ -30,53 +27,43 @@ import {
 	type LexicalNode,
 	type NodeKey,
 } from "lexical";
-import { useEffect } from "react";
+import { type ReactNode, useEffect } from "react";
+import { AudioNode, INSERT_AUDIO_COMMAND } from "./blocks/audio-node";
+import { ImageNode, INSERT_IMAGE_COMMAND } from "./blocks/image-node";
+import { markInkInserted } from "./blocks/ink/ink-block";
+import { $createInkNode, INSERT_INK_COMMAND } from "./blocks/ink/ink-node";
 import {
-	AudioNode,
-	INSERT_AUDIO_COMMAND,
-} from "@/features/document/audio-node";
+	INSERT_LINK_CARD_COMMAND,
+	LinkCardNode,
+} from "./blocks/link-card-node";
+import { NumericCellsPlugin, TagHuePlugin } from "./blocks/table/numeric-cells";
+import { TableGripsPlugin } from "./blocks/table/table-grips";
+import { TableResizePlugin } from "./blocks/table/table-resize";
 import {
 	editorNodes,
 	initialState,
 	markdownTransformers,
 	sanitizeUrl,
 	UNTITLED,
-} from "@/features/document/document";
-import { editorTheme } from "@/features/document/editor-theme";
-import {
-	ImageNode,
-	INSERT_IMAGE_COMMAND,
-} from "@/features/document/image-node";
-import { markInkInserted } from "@/features/document/ink/ink-block";
-import {
-	$createInkNode,
-	INSERT_INK_COMMAND,
-} from "@/features/document/ink/ink-node";
-import {
-	INSERT_LINK_CARD_COMMAND,
-	LinkCardNode,
-} from "@/features/document/link-card-node";
-import { NoteSummary } from "@/features/document/note-summary";
-import {
-	NumericCellsPlugin,
-	TagHuePlugin,
-} from "@/features/document/numeric-cells";
-import { SavePlugin } from "@/features/document/save-plugin";
-import { SlashPlugin } from "@/features/document/slash-plugin";
-import { TableGripsPlugin } from "@/features/document/table-grips";
-import { TableResizePlugin } from "@/features/document/table-resize";
-import { WritingTools } from "@/features/document/toolbar";
-import { typographyStyle, useTypography } from "@/features/document/typography";
-import { externalEdits } from "@/features/notebooks/external";
-import type { Artifact } from "@/features/notebooks/notebook";
-import { formatWhen } from "@/lib/format-age";
+} from "./document";
+import { editorTheme } from "./editor-theme";
+import { type NoteSaving, SavePlugin } from "./save-plugin";
+import { SlashPlugin } from "./slash-plugin";
+import { WritingTools } from "./toolbar";
+import { typographyStyle, useTypography } from "./typography";
 
-type Props = {
-	note: Artifact;
+type Props = NoteSaving & {
+	id: string;
+	/** The note's name, which the first line follows. */
+	name: string;
 	/** The body the note opens with, read from its file. */
 	body: string;
-	/** The folder the note sits in, as the small line above the title. */
-	folderName?: string;
+	/** What sits above the page: the folder line, a summary band. */
+	header?: ReactNode;
+	/** Changes when the text was changed outside the page, so it opens fresh. */
+	reloadKey?: number;
+	/** A #tag was clicked. */
+	onOpenTag?: (tag: string) => void;
 };
 
 /**
@@ -179,34 +166,29 @@ function ImagePlugin() {
  * line is the Title and the note's name follows it. The tools at the foot and
  * the "/" menu add more blocks. Saves shortly after you stop and when you leave.
  */
-export function NoteEditor({ note, body, folderName }: Props) {
+export function NoteEditor({
+	id,
+	name,
+	body,
+	header,
+	reloadKey = 0,
+	onOpenTag,
+	...saving
+}: Props) {
 	const typography = useTypography();
-	// An edit made outside the app gives the page a fresh editor, so it shows the new text.
-	const outside = useSelector(externalEdits);
 
 	return (
 		<article
-			key={note.id}
+			key={id}
 			style={typographyStyle(typography)}
 			className="note-open mx-auto flex min-h-full w-full max-w-150 flex-col gap-3 px-6 pt-12 pb-5"
 		>
-			{folderName && (
-				<span className="flex items-center gap-1.5">
-					<FolderIcon
-						className="size-3.5 fill-accent text-accent"
-						aria-hidden
-					/>
-					<Text as="span" size="footnote" tone="secondary">
-						{folderName} · {formatWhen(note.updatedAt, Date.now())}
-					</Text>
-				</span>
-			)}
-			<NoteSummary note={note} />
+			{header}
 			{/* A new note gets a fresh editor, so nothing carries over. */}
 			<LexicalComposer
-				key={`${note.id}:${outside}`}
+				key={`${id}:${reloadKey}`}
 				initialConfig={{
-					namespace: `notables:${note.id}`,
+					namespace: `notables:${id}`,
 					theme: editorTheme,
 					nodes: editorNodes,
 					editorState: initialState(body),
@@ -216,7 +198,7 @@ export function NoteEditor({ note, body, folderName }: Props) {
 				<HistoryPlugin />
 				<HashtagPlugin />
 				<NumericCellsPlugin />
-				<TagHuePlugin />
+				<TagHuePlugin onOpenTag={onOpenTag} />
 				<ListPlugin />
 				<CheckListPlugin />
 				<LinkPlugin validateUrl={(url) => sanitizeUrl(url) !== null} />
@@ -246,7 +228,7 @@ export function NoteEditor({ note, body, folderName }: Props) {
 					/>
 				</div>
 				<SlashPlugin />
-				<SavePlugin note={note} />
+				<SavePlugin id={id} name={name} {...saving} />
 				<WritingTools />
 			</LexicalComposer>
 		</article>

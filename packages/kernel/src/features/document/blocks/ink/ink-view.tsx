@@ -1,8 +1,4 @@
-import {
-	INK_WIDTH,
-	type InkStroke,
-	strokePath,
-} from "@/features/document/ink/ink-model";
+import { INK_WIDTH, type InkStroke, strokePath } from "./ink-model";
 
 /** Handwriting as a static drawing: in read-only documents, books and published pages. */
 export function InkView({

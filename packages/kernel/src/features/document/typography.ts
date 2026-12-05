@@ -66,10 +66,17 @@ export const FONTS: NoteFont[] = [
 	},
 	{
 		id: "caveat",
-		label: "Handwritten",
+		label: "Caveat",
 		sample: "Ag",
 		stack: `"Caveat Variable", "Bradley Hand", cursive`,
 		leading: 0.95,
+	},
+	{
+		id: "patrick-hand",
+		label: "Patrick Hand",
+		sample: "Ag",
+		stack: `"Patrick Hand", "Bradley Hand", cursive`,
+		leading: 1,
 	},
 ];
 
@@ -82,6 +89,9 @@ export type NoteSpacing = {
 	/** Line height as a multiple of the type size. */
 	leading: number;
 };
+
+/** No face or spacing sets a line tighter than this multiple of the type size. */
+const MIN_LEADING = 1.4;
 
 export const SPACINGS: NoteSpacing[] = [
 	{ id: "tight", label: "Tight", gap: 0.3, leading: 1.55 },
@@ -145,6 +155,8 @@ export function typographyStyle({ font, spacing }: Typography): CSSProperties {
 	return {
 		"--note-serif": face.stack,
 		"--note-gap": `${air.gap}rem`,
-		"--note-leading": String(air.leading * (face.leading ?? 1)),
+		"--note-leading": String(
+			Math.max(MIN_LEADING, air.leading * (face.leading ?? 1)),
+		),
 	} as CSSProperties;
 }

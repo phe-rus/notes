@@ -9,11 +9,8 @@ import {
 	type Spread,
 } from "lexical";
 import type { JSX } from "react";
-import { InkBlock } from "@/features/document/ink/ink-block";
-import {
-	INK_DEFAULT_HEIGHT,
-	type InkStroke,
-} from "@/features/document/ink/ink-model";
+import { InkBlock } from "./ink-block";
+import { INK_DEFAULT_HEIGHT, type InkStroke } from "./ink-model";
 
 export const INSERT_INK_COMMAND: LexicalCommand<void> =
 	createCommand("INSERT_INK_COMMAND");

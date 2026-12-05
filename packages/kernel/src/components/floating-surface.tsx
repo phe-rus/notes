@@ -1,7 +1,7 @@
 import { cn } from "@passui/react/cn";
 import { motion } from "motion/react";
 import type { ComponentProps } from "react";
-import { surfaceMotion } from "@/lib/motion";
+import { surfaceMotion } from "../utils/motion";
 
 type Props = ComponentProps<typeof motion.div> & {
 	/** Which side of its anchor it arrives from. */

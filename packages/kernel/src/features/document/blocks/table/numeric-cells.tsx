@@ -1,10 +1,9 @@
 import { HashtagNode } from "@lexical/hashtag";
 import { useLexicalComposerContext } from "@lexical/react/LexicalComposerContext";
 import { TableCellNode } from "@lexical/table";
-import { useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
-import { computeSheet } from "@/lib/sheet";
-import { tagHue } from "@/lib/tag-hue";
+import { computeSheet } from "../../../../utils/sheet";
+import { tagHue } from "../../../../utils/tag-hue";
 
 const NUMBER = /^[-+]?[$€£]?\d[\d,]*(\.\d+)?%?$/;
 
@@ -67,9 +66,12 @@ export function NumericCellsPlugin() {
 }
 
 /** Gives every #tag in the page its own hue, from its name. */
-export function TagHuePlugin() {
+export function TagHuePlugin({
+	onOpenTag,
+}: {
+	onOpenTag?: (tag: string) => void;
+}) {
 	const [editor] = useLexicalComposerContext();
-	const navigate = useNavigate();
 
 	// A tag is a link: clicking it (not selecting text) opens the notes that carry it.
 	useEffect(
@@ -81,12 +83,12 @@ export function TagHuePlugin() {
 					);
 					if (!tag || !window.getSelection()?.isCollapsed) return;
 					const name = tag.textContent?.replace(/^#/, "");
-					if (name) void navigate({ to: "/tag/$tag", params: { tag: name } });
+					if (name) onOpenTag?.(name);
 				};
 				previous?.removeEventListener("click", open as EventListener);
 				root?.addEventListener("click", open);
 			}),
-		[editor, navigate],
+		[editor, onOpenTag],
 	);
 
 	useEffect(

@@ -1,4 +1,3 @@
-import "./ink.css";
 import { useLexicalComposerContext } from "@lexical/react/LexicalComposerContext";
 import { useLexicalEditable } from "@lexical/react/useLexicalEditable";
 import { EraserIcon } from "@passui/icons/eraser";
@@ -15,9 +14,10 @@ import { ToggleGroup, ToggleGroupItem } from "@passui/react/toggle-group";
 import { $getNodeByKey, type NodeKey, UNDO_COMMAND } from "lexical";
 import { AnimatePresence } from "motion/react";
 import { type PointerEvent, useEffect, useRef, useState } from "react";
-import { FloatingSurface } from "@/components/floating-surface";
-import { IconButton } from "@/components/icon-button";
-import { holdInkOpen } from "@/features/document/ink/ink-activity";
+import { FloatingSurface } from "../../../../components/floating-surface";
+import { IconButton } from "../../../../components/icon-button";
+import { useScale } from "../../../../hooks/use-scale";
+import { holdInkOpen } from "./ink-activity";
 import {
 	INK_WIDTH,
 	type InkColor,
@@ -29,10 +29,9 @@ import {
 	pushPoint,
 	strokeHit,
 	toolSizes,
-} from "@/features/document/ink/ink-model";
-import { $isInkNode } from "@/features/document/ink/ink-node";
-import { InkView } from "@/features/document/ink/ink-view";
-import { useScale } from "@/lib/scale";
+} from "./ink-model";
+import { $isInkNode } from "./ink-node";
+import { InkView } from "./ink-view";
 
 type Tool = InkTool | "eraser";
 

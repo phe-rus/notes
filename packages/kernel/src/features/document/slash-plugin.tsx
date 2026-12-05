@@ -12,7 +12,7 @@ import { Text } from "@passui/react/text";
 import type { LexicalEditor } from "lexical";
 import { type CSSProperties, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
-import { type BlockType, setBlockType } from "@/features/document/document";
+import { type BlockType, setBlockType } from "./document";
 
 class SlashOption extends MenuOption {
 	constructor(

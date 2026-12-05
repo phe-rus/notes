@@ -7,7 +7,7 @@ import {
 	type Spread,
 } from "lexical";
 import type { ReactNode } from "react";
-import { useBlobUrl } from "@/lib/blobs";
+import { useBlobUrl } from "../../../utils/blobs";
 
 /** `blobId` names the file in the notebook; `src` is only for pictures a note still carries itself. */
 export type ImagePayload = {

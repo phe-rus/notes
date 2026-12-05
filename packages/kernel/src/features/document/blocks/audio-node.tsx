@@ -19,8 +19,8 @@ import {
 	type Spread,
 } from "lexical";
 import { type ReactNode, useEffect, useRef, useState } from "react";
-import { useTranscription } from "@/features/document/transcription";
-import { useBlobUrl } from "@/lib/blobs";
+import { useBlobUrl } from "../../../utils/blobs";
+import { useTranscription } from "../transcription";
 
 /** `blobId` names the file in the notebook; `src` is only for clips a note still carries itself. */
 export type AudioPayload = {

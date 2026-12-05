@@ -1,3 +1,52 @@
+/* The note's fonts (the Aa panel shows each in its own face) and the page's own motion. */
+@import "@fontsource-variable/newsreader/opsz.css";
+@import "@fontsource-variable/lora/index.css";
+@import "@fontsource-variable/source-serif-4/opsz.css";
+@import "@fontsource-variable/eb-garamond/index.css";
+@import "@fontsource-variable/fraunces/opsz.css";
+@import "@fontsource-variable/playfair-display/index.css";
+@import "@fontsource-variable/inter/opsz.css";
+@import "@fontsource-variable/jetbrains-mono/index.css";
+/* Handwriting faces for notes, bundled so they work offline. */
+@import "@fontsource-variable/caveat/index.css";
+@import "@fontsource/patrick-hand/index.css";
+
+/* The note's own face stack: the Font choice (typography.ts) overrides it on the page. */
+:root {
+	--note-serif:
+		"Newsreader Variable", "New York", "Iowan Old Style", "Source Serif 4",
+		"Noto Serif", Georgia, serif;
+}
+
+/* A note opens with a fade; an inserted block rises into place. PassUI's pace. */
+@keyframes note-fade {
+	from {
+		opacity: 0;
+	}
+}
+
+@keyframes note-rise {
+	from {
+		opacity: 0;
+		transform: translateY(6px);
+	}
+}
+
+.note-open {
+	animation: note-fade var(--duration-normal) var(--ease-standard);
+}
+
+.note-arrive {
+	animation: note-rise var(--duration-normal) var(--ease-standard);
+	scroll-margin-bottom: 112px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.note-open,
+	.note-arrive {
+		animation: none;
+	}
+}
 /* Handwriting blocks, from Pluraliti. */
 .note-ink-block {
 	margin: 0.25rem 0;

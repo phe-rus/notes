@@ -3,6 +3,7 @@
 	"files": {
 		"includes": [
 			"notes/src/**",
+			"packages/*/src/**",
 			"!notes/src/routeTree.gen.ts",
 			"!notes/src/lib/bindings.ts"
 		]

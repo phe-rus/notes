@@ -2,7 +2,7 @@ import { Button } from "@passui/react/button";
 import { cn } from "@passui/react/cn";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@passui/react/tooltip";
 import type { ComponentProps } from "react";
-import { type Tier, useScale } from "@/lib/scale";
+import { type Tier, useScale } from "../hooks/use-scale";
 
 type Props = Omit<
 	ComponentProps<typeof Button>,

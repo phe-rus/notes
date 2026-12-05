@@ -1,5 +1,5 @@
 import type { EditorThemeClasses } from "lexical";
-import { TAG_PILL } from "@/lib/tag-hue";
+import { TAG_PILL } from "../../utils/tag-hue";
 
 /**
  * The note's look, as classes on Lexical's own nodes. The reading type itself

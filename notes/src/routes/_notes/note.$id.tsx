@@ -1,6 +1,6 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, notFound } from "@tanstack/react-router";
-import { NoteEditor } from "@/features/document/editor";
+import { NotePage } from "@/features/notebooks/note-page";
 import {
 	artifactBodyQueryOptions,
 	artifactsQueryOptions,
@@ -34,7 +34,7 @@ function RouteComponent() {
 
 	return (
 		note && (
-			<NoteEditor
+			<NotePage
 				note={note}
 				body={body}
 				folderName={artifacts.find((a) => a.id === note.parentId)?.name}

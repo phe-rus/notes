@@ -9,7 +9,7 @@ import {
 	type Spread,
 } from "lexical";
 import type { ReactNode } from "react";
-import { sanitizeUrl } from "@/features/document/document";
+import { sanitizeUrl } from "../document";
 
 export type LinkCardPayload = { url: string };
 

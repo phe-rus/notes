@@ -1,3 +1,4 @@
+import { TAG_PILL, tagHue } from "@notables/kernel/utils/tag-hue";
 import { CheckIcon } from "@passui/icons/check";
 import { FolderIcon } from "@passui/icons/folder";
 import { cn } from "@passui/react/cn";
@@ -16,7 +17,6 @@ import {
 	tagsOf,
 } from "@/features/notebooks/notebook";
 import { formatWhen } from "@/lib/format-age";
-import { TAG_PILL, tagHue } from "@/lib/tag-hue";
 
 type Props = {
 	artifact: Artifact;

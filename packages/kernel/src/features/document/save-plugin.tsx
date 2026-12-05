@@ -6,8 +6,19 @@ import {
 	type EditorState,
 } from "lexical";
 import { useEffect, useRef } from "react";
-import { plainText, UNTITLED } from "@/features/document/document";
-import { type Artifact, useArtifacts } from "@/features/notebooks/notebook";
+import { plainText, UNTITLED } from "./document";
+
+/** What the page tells its host: the host decides where a note is kept. */
+export type NoteSaving = {
+	/** The document as saved JSON, with its plain text for search. */
+	onSave: (body: string, text: string) => void;
+	/** The first line became the note's name; write it down. */
+	onRename: (name: string) => void;
+	/** The name as typed, shown elsewhere ahead of the write. */
+	onShowName: (name: string) => void;
+	/** The note was left with no words. */
+	onDiscard: () => void;
+};
 
 const SAVE_DELAY = 400;
 
@@ -39,15 +50,18 @@ function liveName(state: EditorState) {
  * to its first line, follows a rename made in the sidebar, and drops a note
  * with no words when you leave it.
  */
-export function SavePlugin({ note }: { note: Artifact }) {
+export function SavePlugin({
+	id,
+	name,
+	...saving
+}: { id: string; name: string } & NoteSaving) {
 	const [editor] = useLexicalComposerContext();
-	const { updateBody, rename, remove, showName } = useArtifacts();
-	const latest = useRef({ note, updateBody, rename, remove, showName });
-	latest.current = { note, updateBody, rename, remove, showName };
+	const latest = useRef(saving);
+	latest.current = saving;
 	// The name the note last showed, so a change from either side is noticed,
 	// and the one last written, so the write goes only when it differs.
-	const lastName = useRef(note.name);
-	const savedName = useRef(note.name);
+	const lastName = useRef(name);
+	const savedName = useRef(name);
 
 	useEffect(() => {
 		let timer: ReturnType<typeof setTimeout> | undefined;
@@ -57,13 +71,12 @@ export function SavePlugin({ note }: { note: Artifact }) {
 			clearTimeout(timer);
 			if (!dirty) return;
 			dirty = false;
-			const { note, updateBody, rename } = latest.current;
 			const body = JSON.stringify(state.toJSON());
-			updateBody.mutate({ id: note.id, body, text: plainText(body) });
-			const name = liveName(state);
-			if (name !== savedName.current) {
-				savedName.current = name;
-				rename.mutate({ ...note, name });
+			latest.current.onSave(body, plainText(body));
+			const next = liveName(state);
+			if (next !== savedName.current) {
+				savedName.current = next;
+				latest.current.onRename(next);
 			}
 		};
 
@@ -73,10 +86,10 @@ export function SavePlugin({ note }: { note: Artifact }) {
 				if (tags.has("external-name")) return;
 				dirty = true;
 				// The name follows the Title on every edit, ahead of the write.
-				const name = liveName(editor.getEditorState());
-				if (name !== lastName.current) {
-					lastName.current = name;
-					void latest.current.showName(latest.current.note.id, name);
+				const next = liveName(editor.getEditorState());
+				if (next !== lastName.current) {
+					lastName.current = next;
+					latest.current.onShowName(next);
 				}
 				clearTimeout(timer);
 				timer = setTimeout(() => flush(editor.getEditorState()), SAVE_DELAY);
@@ -85,7 +98,6 @@ export function SavePlugin({ note }: { note: Artifact }) {
 		const root = editor.getRootElement();
 		const onBlur = () => flush(editor.getEditorState());
 		root?.addEventListener("blur", onBlur);
-		const id = latest.current.note.id;
 
 		return () => {
 			stop();
@@ -95,7 +107,7 @@ export function SavePlugin({ note }: { note: Artifact }) {
 			// pause lets a development remount cancel the drop.
 			setTimeout(() => {
 				if (editor.getEditorState().read($isBlank)) {
-					latest.current.remove.mutate(id);
+					latest.current.onDiscard();
 				}
 			}, 0);
 		};
@@ -103,9 +115,9 @@ export function SavePlugin({ note }: { note: Artifact }) {
 
 	// A rename from the sidebar rewrites the first line too.
 	useEffect(() => {
-		if (note.name === lastName.current) return;
-		lastName.current = note.name;
-		savedName.current = note.name;
+		if (name === lastName.current) return;
+		lastName.current = name;
+		savedName.current = name;
 		editor.update(
 			() => {
 				const first = $getRoot()
@@ -113,11 +125,11 @@ export function SavePlugin({ note }: { note: Artifact }) {
 					.find((block) => block.getTextContent().trim());
 				if (!$isElementNode(first)) return;
 				first.clear();
-				if (note.name !== UNTITLED) first.append($createTextNode(note.name));
+				if (name !== UNTITLED) first.append($createTextNode(name));
 			},
 			{ tag: ["external-name", "history-merge"] },
 		);
-	}, [editor, note.name]);
+	}, [editor, name]);
 
 	return null;
 }

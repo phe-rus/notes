@@ -11,6 +11,30 @@ pub enum Error {
     Protected,
     #[error("an artifact cannot be moved into itself")]
     Cycle,
+    #[error("the system could not provide random bytes")]
+    Random,
+    #[error("a file could not be sealed")]
+    Seal,
+    #[error("this file is damaged or was not written with this key")]
+    Damaged,
+    #[error("this key does not open the notebook")]
+    WrongKey,
+    #[error("the file was sealed with a key this notebook does not list")]
+    UnknownKeyId,
+    #[error("this folder is not a notebook")]
+    NotANotebook,
+    #[error("this folder already holds a notebook or other files")]
+    NotEmpty,
+    #[error("this notebook is open for reading only")]
+    ReadOnly,
+    #[error("the disk said: {0}")]
+    Io(String),
+}
+
+impl From<std::io::Error> for Error {
+    fn from(error: std::io::Error) -> Self {
+        Error::Io(error.to_string())
+    }
 }
 
 impl Error {
@@ -20,6 +44,15 @@ impl Error {
             Error::NotFound => "not_found",
             Error::Protected => "protected",
             Error::Cycle => "cycle",
+            Error::Random => "random",
+            Error::Seal => "seal",
+            Error::Damaged => "damaged",
+            Error::WrongKey => "wrong_key",
+            Error::UnknownKeyId => "unknown_key_id",
+            Error::NotANotebook => "not_a_notebook",
+            Error::NotEmpty => "not_empty",
+            Error::ReadOnly => "read_only",
+            Error::Io(_) => "io",
         }
     }
 }

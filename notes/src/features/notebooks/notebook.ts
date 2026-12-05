@@ -116,7 +116,10 @@ const PREVIEW_LENGTH = 140;
 
 /** The start of a note's text on one line, for lists. */
 export function previewOf(body: string) {
-	return textOf(body).replace(/\s+/g, " ").trim().slice(0, PREVIEW_LENGTH);
+	return textOf(body, true)
+		.replace(/\s+/g, " ")
+		.trim()
+		.slice(0, PREVIEW_LENGTH);
 }
 
 /** The notes in a folder and in every folder beneath it, newest first. "All notes" lists every note. */

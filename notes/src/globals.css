@@ -202,3 +202,19 @@ html[data-desktop] body {
 .note-body .note-tag {
 	color: var(--color-accent);
 }
+
+/* The first line is the note's name, so it takes the large serif Title style. */
+.note-body > h1:first-child {
+	font-size: 2.125rem;
+	line-height: 2.5625rem;
+	font-weight: 500;
+	letter-spacing: -0.02em;
+	margin: 0 0 0.5rem;
+}
+.note-body .is-empty::before {
+	content: attr(data-placeholder);
+	float: left;
+	height: 0;
+	pointer-events: none;
+	color: var(--color-label-tertiary);
+}

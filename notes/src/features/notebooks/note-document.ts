@@ -5,7 +5,14 @@ import type { JSONContent } from "@tiptap/react";
  * as JSON; notes written before blocks hold plain text, which opens as
  * paragraphs and becomes JSON the first time it is saved.
  */
-const EMPTY: JSONContent = { type: "doc", content: [{ type: "paragraph" }] };
+/** What a note with no name is called. */
+export const UNTITLED = "Untitled";
+
+/** A new note starts on an empty Title line, with a paragraph under it. */
+const FRESH: JSONContent = {
+	type: "doc",
+	content: [{ type: "heading", attrs: { level: 1 } }, { type: "paragraph" }],
+};
 
 /** The document a body holds. Plain text becomes one paragraph per line. */
 export function documentOf(body: string): JSONContent {
@@ -16,12 +23,14 @@ export function documentOf(body: string): JSONContent {
 			// A damaged document falls through and opens as text, never as nothing.
 		}
 	}
-	if (!body) return EMPTY;
+	if (!body) return FRESH;
 
+	// Text from before blocks: its first line was the title, so it becomes one.
 	return {
 		type: "doc",
-		content: body.split("\n").map((line) => ({
-			type: "paragraph",
+		content: body.split("\n").map((line, index) => ({
+			type: index === 0 ? "heading" : "paragraph",
+			attrs: index === 0 ? { level: 1 } : undefined,
 			content: line ? [{ type: "text", text: line }] : undefined,
 		})),
 	};
@@ -40,13 +49,29 @@ function collect(node: JSONContent, out: string[]) {
 }
 
 /** What a note says, as plain text: for previews, search and #tags. */
-export function textOf(body: string) {
-	if (!body.startsWith('{"type":"doc"')) return body;
+export function textOf(body: string, skipTitle = false) {
+	if (!body.startsWith('{"type":"doc"')) {
+		return skipTitle ? body.split("\n").slice(1).join("\n") : body;
+	}
 	const out: string[] = [];
-	collect(documentOf(body), out);
+	const blocks = documentOf(body).content ?? [];
+	for (const block of skipTitle ? blocks.slice(1) : blocks) collect(block, out);
 
 	return out
 		.join("")
 		.replace(/\n{2,}/g, "\n")
 		.trim();
+}
+
+/** Apple Notes style: the first line with words in it is the note's name. */
+export function titleOf(doc: JSONContent) {
+	const lines: string[] = [];
+	for (const block of doc.content ?? []) collect(block, lines);
+	const first = lines
+		.join("")
+		.split("\n")
+		.map((line) => line.trim())
+		.find(Boolean);
+
+	return (first ?? "").slice(0, 120) || UNTITLED;
 }

@@ -5,10 +5,16 @@ import Placeholder from "@tiptap/extension-placeholder";
 import { TableKit } from "@tiptap/extension-table";
 import { TaskItem } from "@tiptap/extension-task-item";
 import { TaskList } from "@tiptap/extension-task-list";
+import type { Node } from "@tiptap/pm/model";
 import { type Editor, EditorContent, useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
-import { useRef, useState } from "react";
-import { bodyOf, documentOf } from "@/features/notebooks/note-document";
+import { useEffect, useRef, useState } from "react";
+import {
+	bodyOf,
+	documentOf,
+	titleOf,
+	UNTITLED,
+} from "@/features/notebooks/note-document";
 import { type Artifact, useArtifacts } from "@/features/notebooks/notebook";
 import {
 	matchSlash,
@@ -40,8 +46,24 @@ export function NoteEditor({ note, folderName }: Props) {
 	return <Page key={note.id} note={note} folderName={folderName} />;
 }
 
+/** Nothing typed, no image or table: only the empty lines a new note starts with. */
+function isBlank(doc: Node) {
+	if (doc.textContent.trim() || doc.childCount > 2) return false;
+	let plain = true;
+	doc.descendants((node) => {
+		if (node.isAtom || node.type.name === "table") plain = false;
+	});
+
+	return plain;
+}
+
 function Page({ note, folderName }: Props) {
-	const { updateBody } = useArtifacts();
+	const { updateBody, rename, remove } = useArtifacts();
+	// The name the note last had, so a change from either side is noticed.
+	const lastName = useRef(note.name);
+	const leaving = useRef<ReturnType<typeof setTimeout>>(undefined);
+	// A new note starts on its Title line; an older one at the end of its text.
+	const fresh = note.name === UNTITLED && !note.body;
 	const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 	const editorRef = useRef<Editor | null>(null);
 	const dirty = useRef(false);
@@ -63,7 +85,14 @@ function Page({ note, folderName }: Props) {
 		const editor = editorRef.current;
 		if (!(dirty.current && editor)) return;
 		dirty.current = false;
-		updateBody.mutate({ id: note.id, body: bodyOf(editor.getJSON()) });
+		const doc = editor.getJSON();
+		updateBody.mutate({ id: note.id, body: bodyOf(doc) });
+		// The first line with words in it is the note's name.
+		const name = titleOf(doc);
+		if (name !== lastName.current) {
+			lastName.current = name;
+			rename.mutate({ ...note, name });
+		}
 	};
 
 	const show = (next: Slash | null) => {
@@ -123,10 +152,16 @@ function Page({ note, folderName }: Props) {
 			TableKit.configure({ table: { resizable: false } }),
 			Image.configure({ allowBase64: true }),
 			TagHighlight,
-			Placeholder.configure({ placeholder: "Start writing" }),
+			Placeholder.configure({
+				showOnlyCurrent: false,
+				placeholder: ({ node, pos, hasAnchor }) => {
+					if (node.type.name === "heading" && pos === 0) return UNTITLED;
+					return hasAnchor ? "Start writing" : "";
+				},
+			}),
 		],
 		content: documentOf(note.body),
-		autofocus: "end",
+		autofocus: fresh ? "start" : "end",
 		editorProps: {
 			attributes: { class: "note-body", "aria-label": "Note text" },
 			handleKeyDown: (_view, event) => {
@@ -161,6 +196,37 @@ function Page({ note, folderName }: Props) {
 		onBlur: flush,
 	});
 
+	// A rename from the sidebar rewrites the first line too.
+	useEffect(() => {
+		if (!editor || note.name === lastName.current) return;
+		lastName.current = note.name;
+		let at = -1;
+		let size = 0;
+		editor.state.doc.descendants((node, pos) => {
+			if (at >= 0 || !node.isTextblock || !node.textContent.trim()) return;
+			at = pos + 1;
+			size = node.content.size;
+		});
+		if (at < 0) return;
+		editor.view.dispatch(
+			editor.state.tr
+				.insertText(note.name, at, at + size)
+				.setMeta("addToHistory", false),
+		);
+	}, [editor, note.name]);
+
+	// A note with no words is not worth keeping: you can start one and walk
+	// away, and it is gone. The pause lets a dev remount cancel the drop.
+	useEffect(() => {
+		clearTimeout(leaving.current);
+		return () => {
+			leaving.current = setTimeout(() => {
+				const doc = editorRef.current?.state.doc;
+				if (doc && isBlank(doc)) remove.mutate(note.id);
+			}, 0);
+		};
+	}, [note.id, remove]);
+
 	return (
 		<article className="mx-auto flex min-h-full w-full max-w-140 flex-col gap-5 px-6 pt-12 pb-5">
 			{folderName && (
@@ -174,14 +240,6 @@ function Page({ note, folderName }: Props) {
 					</Text>
 				</span>
 			)}
-			<Text
-				as="h2"
-				size="large-title"
-				weight="medium"
-				className="font-serif tracking-tight text-ink"
-			>
-				{note.name}
-			</Text>
 			<EditorContent editor={editor} />
 			{slash && (
 				<SlashMenu

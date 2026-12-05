@@ -47,6 +47,7 @@ import {
 	UNTITLED,
 } from "./document";
 import { editorTheme } from "./editor-theme";
+import { FloatingToolbar } from "./floating-toolbar";
 import { type NoteSaving, SavePlugin } from "./save-plugin";
 import { SlashPlugin } from "./slash-plugin";
 import { WritingTools } from "./toolbar";
@@ -229,6 +230,7 @@ export function NoteEditor({
 				</div>
 				<SlashPlugin />
 				<SavePlugin id={id} name={name} {...saving} />
+				<FloatingToolbar />
 				<WritingTools />
 			</LexicalComposer>
 		</article>

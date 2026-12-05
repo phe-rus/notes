@@ -21,6 +21,8 @@ export type SelectionState = {
 	underline: boolean;
 	italic: boolean;
 	strikethrough: boolean;
+	code: boolean;
+	highlight: boolean;
 	link: string | null;
 };
 
@@ -31,6 +33,8 @@ const INITIAL: SelectionState = {
 	underline: false,
 	italic: false,
 	strikethrough: false,
+	code: false,
+	highlight: false,
 	link: null,
 };
 
@@ -65,6 +69,8 @@ function $read(): SelectionState | null {
 		italic: selection.hasFormat("italic"),
 		underline: selection.hasFormat("underline"),
 		strikethrough: selection.hasFormat("strikethrough"),
+		code: selection.hasFormat("code"),
+		highlight: selection.hasFormat("highlight"),
 		link: link ? link.getURL() : null,
 	};
 }

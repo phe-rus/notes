@@ -102,3 +102,26 @@ fn snapshots(dir: &Path) -> Result<Vec<std::path::PathBuf>, Error> {
 
     Ok(paths)
 }
+
+impl Notebook {
+    /// Every note id that has a directory: how the tree is found again on open.
+    /// The settings document (all zeros) is not a note.
+    pub fn note_ids(&self) -> Result<Vec<String>, Error> {
+        let docs = Some(self.docs_dir());
+        let mut ids = Vec::new();
+        let Some(docs) = docs.filter(|docs| docs.exists()) else {
+            return Ok(ids);
+        };
+        for shard in fs::read_dir(docs)? {
+            for entry in fs::read_dir(shard?.path())? {
+                if let Some(id) = entry?.file_name().to_str() {
+                    if valid_id(id) && id.bytes().any(|byte| byte != b'0') {
+                        ids.push(id.to_owned());
+                    }
+                }
+            }
+        }
+
+        Ok(ids)
+    }
+}

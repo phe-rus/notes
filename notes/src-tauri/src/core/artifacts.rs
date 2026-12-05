@@ -1,14 +1,16 @@
+use crate::core::model::position::between;
 use crate::core::model::{now, Artifact, Kind};
 use crate::core::notebook::Notebook;
 use crate::error::Error;
 
 const ALL_NOTES: &str = "all";
 
+/// Every note and folder, with its place in the tree. With a notebook attached
+/// each one is a sealed document and the disk is the truth: a change is written,
+/// read back, and only then kept. Without one it all stays in memory.
 pub struct Artifacts {
     items: Vec<Artifact>,
     next: u64,
-    /// Where bodies are kept. Without one (before the notebook opens, and in
-    /// the unit tests) everything stays in memory as before.
     store: Option<Notebook>,
 }
 
@@ -23,12 +25,41 @@ impl Default for Artifacts {
 }
 
 impl Artifacts {
-    pub fn attach(&mut self, notebook: Notebook) {
+    /// Takes the notebook and reads the tree from it. A new notebook gets its
+    /// first folder. A document that will not open is skipped and logged by id.
+    pub fn attach(&mut self, notebook: Notebook) -> Result<(), Error> {
+        let ids = notebook.note_ids()?;
+        let mut items = Vec::new();
+        for id in &ids {
+            match read_doc(&notebook, id) {
+                Ok(artifact) => items.push(artifact),
+                Err(error) => eprintln!("note {id} skipped: {error}"),
+            }
+        }
+        self.items = vec![Artifact::root(ALL_NOTES, "All notes", "G")];
+        self.items.extend(items);
         self.store = Some(notebook);
+        if ids.is_empty() {
+            let id = self.new_id()?;
+            let mut basics = Artifact::root(&id, "Basics", "V");
+            basics.updated_at = now();
+            self.commit(basics)?;
+        }
+
+        Ok(())
     }
 
+    /// The live items in tree order: siblings by position, then id.
     pub fn list(&self) -> Vec<Artifact> {
-        self.items.clone()
+        let mut live: Vec<_> = self
+            .items
+            .iter()
+            .filter(|artifact| artifact.trashed_at.is_none())
+            .cloned()
+            .collect();
+        live.sort_by(|a, b| (&a.position, &a.id).cmp(&(&b.position, &b.id)));
+
+        live
     }
 
     /// A new id: a notebook note id when there is a store, else a counter.
@@ -41,6 +72,60 @@ impl Artifacts {
         Ok(format!("artifact-{}", self.next - 1))
     }
 
+    /// Keeps `artifact`: seals it to disk and reads it back when there is a
+    /// store, then puts what came back in the list, so a save that did not
+    /// land shows at once instead of later.
+    fn commit(&mut self, artifact: Artifact) -> Result<Artifact, Error> {
+        let kept = match &self.store {
+            Some(store) => {
+                let json = serde_json::to_vec(&artifact.to_doc()).map_err(|_| Error::Seal)?;
+                store.save_snapshot(&artifact.id, &json)?;
+                read_doc(store, &artifact.id)?
+            }
+            None => artifact,
+        };
+        match self.items.iter_mut().find(|item| item.id == kept.id) {
+            Some(slot) => *slot = kept.clone(),
+            None => self.items.push(kept.clone()),
+        }
+
+        Ok(kept)
+    }
+
+    fn get(&self, id: &str) -> Result<&Artifact, Error> {
+        self.items
+            .iter()
+            .find(|artifact| artifact.id == id && artifact.trashed_at.is_none())
+            .ok_or(Error::NotFound)
+    }
+
+    /// The position that puts something last among the children of `parent_id`,
+    /// or just before `before_id` when that is given.
+    fn position_in(
+        &self,
+        parent_id: Option<&str>,
+        before_id: Option<&str>,
+        skip: &str,
+    ) -> Result<String, Error> {
+        let mut siblings: Vec<&Artifact> = self
+            .items
+            .iter()
+            .filter(|a| a.trashed_at.is_none() && a.id != skip && a.parent_id.as_deref() == parent_id)
+            .collect();
+        siblings.sort_by(|a, b| (&a.position, &a.id).cmp(&(&b.position, &b.id)));
+        let at = match before_id {
+            Some(before_id) => siblings
+                .iter()
+                .position(|a| a.id == before_id)
+                .ok_or(Error::NotFound)?,
+            None => siblings.len(),
+        };
+        let before = at.checked_sub(1).map(|index| siblings[index].position.as_str());
+        let after = siblings.get(at).map(|a| a.position.as_str());
+
+        Ok(between(before, after))
+    }
+
     pub fn create(
         &mut self,
         name: &str,
@@ -51,6 +136,7 @@ impl Artifacts {
         if let Some(parent_id) = &parent_id {
             self.ensure_exists(parent_id)?;
         }
+        let position = self.position_in(parent_id.as_deref(), None, "")?;
         let artifact = Artifact {
             id: self.new_id()?,
             name,
@@ -58,72 +144,55 @@ impl Artifacts {
             parent_id,
             updated_at: now(),
             body: String::new(),
+            position,
+            trashed_at: None,
         };
-        self.items.push(artifact.clone());
 
-        Ok(artifact)
+        self.commit(artifact)
     }
 
     pub fn rename(&mut self, id: &str, name: &str) -> Result<Artifact, Error> {
         ensure_editable(id)?;
         let name = clean(name)?;
-        let artifact = self
-            .items
-            .iter_mut()
-            .find(|artifact| artifact.id == id)
-            .ok_or(Error::NotFound)?;
+        let mut artifact = self.get(id)?.clone();
         artifact.name = name;
         artifact.updated_at = now();
 
-        Ok(artifact.clone())
+        self.commit(artifact)
     }
 
     /// Replaces a note's text and marks it changed.
     pub fn update_body(&mut self, id: &str, body: &str) -> Result<Artifact, Error> {
         ensure_editable(id)?;
-        let artifact = self
-            .items
-            .iter_mut()
-            .find(|artifact| artifact.id == id)
-            .ok_or(Error::NotFound)?;
-        // With a store the disk is the truth: seal, write, read it back, and
-        // hand the editor those bytes, so a save that did not land shows at once.
-        artifact.body = match &self.store {
-            Some(store) => {
-                store.save_snapshot(id, body.as_bytes())?;
-                let saved = store.load_snapshot(id)?.ok_or(Error::NotFound)?;
-                String::from_utf8(saved).map_err(|_| Error::Damaged)?
-            }
-            None => body.to_owned(),
-        };
+        let mut artifact = self.get(id)?.clone();
+        artifact.body = body.to_owned();
         artifact.updated_at = now();
 
-        Ok(artifact.clone())
+        self.commit(artifact)
     }
 
+    /// Moves an item and what is inside it to the trash. Nothing is erased.
     pub fn delete(&mut self, id: &str) -> Result<(), Error> {
         ensure_editable(id)?;
-        if !self.items.iter().any(|artifact| artifact.id == id) {
-            return Err(Error::NotFound);
+        self.ensure_exists(id)?;
+        let stamp = now();
+        for doomed in self.descendants(id) {
+            let mut artifact = self.get(&doomed)?.clone();
+            artifact.trashed_at = Some(stamp);
+            self.commit(artifact)?;
         }
-        let doomed = self.descendants(id);
-        self.items.retain(|artifact| !doomed.contains(&artifact.id));
 
         Ok(())
     }
 
     /// Anything can hold children: an artifact is a branch once it has some.
     fn ensure_exists(&self, id: &str) -> Result<(), Error> {
-        if self.items.iter().any(|artifact| artifact.id == id) {
-            return Ok(());
-        }
-
-        Err(Error::NotFound)
+        self.get(id).map(|_| ())
     }
 
     /// Moves `id` under `parent_id`, placed before `before_id` among its new
-    /// siblings, or last when `before_id` is `None`. Sibling order is the order
-    /// of the list itself.
+    /// siblings, or last when `before_id` is `None`. Only this item's own
+    /// `parentId` and `position` change.
     pub fn move_to(
         &mut self,
         id: &str,
@@ -139,35 +208,18 @@ impl Artifacts {
             }
         }
         if let Some(before_id) = &before_id {
-            let before = self
-                .items
-                .iter()
-                .find(|artifact| &artifact.id == before_id)
-                .ok_or(Error::NotFound)?;
+            let before = self.get(before_id)?;
             if before.parent_id != parent_id || before_id == id {
                 return Err(Error::Cycle);
             }
         }
-
-        let from = self
-            .items
-            .iter()
-            .position(|a| a.id == id)
-            .ok_or(Error::NotFound)?;
-        let mut artifact = self.items.remove(from);
+        let position = self.position_in(parent_id.as_deref(), before_id.as_deref(), id)?;
+        let mut artifact = self.get(id)?.clone();
         artifact.parent_id = parent_id;
+        artifact.position = position;
         artifact.updated_at = now();
-        let to = match &before_id {
-            Some(before_id) => self
-                .items
-                .iter()
-                .position(|a| &a.id == before_id)
-                .ok_or(Error::NotFound)?,
-            None => self.items.len(),
-        };
-        self.items.insert(to, artifact.clone());
 
-        Ok(artifact)
+        self.commit(artifact)
     }
 
     fn descendants(&self, id: &str) -> Vec<String> {
@@ -178,7 +230,10 @@ impl Artifacts {
             let children = self
                 .items
                 .iter()
-                .filter(|artifact| artifact.parent_id.as_deref() == Some(parent.as_str()))
+                .filter(|artifact| {
+                    artifact.trashed_at.is_none()
+                        && artifact.parent_id.as_deref() == Some(parent.as_str())
+                })
                 .map(|artifact| artifact.id.clone());
             found.extend(children);
             index += 1;
@@ -186,6 +241,13 @@ impl Artifacts {
 
         found
     }
+}
+
+fn read_doc(store: &Notebook, id: &str) -> Result<Artifact, Error> {
+    let bytes = store.load_snapshot(id)?.ok_or(Error::NotFound)?;
+    let doc = serde_json::from_slice(&bytes).map_err(|_| Error::Damaged)?;
+
+    Ok(Artifact::from_doc(id, doc))
 }
 
 fn clean(name: &str) -> Result<String, Error> {

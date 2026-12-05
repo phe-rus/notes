@@ -81,6 +81,11 @@ impl Notebook {
         self.root.join(STORE)
     }
 
+    /// `docs/`: the folder of all document directories.
+    pub fn docs_dir(&self) -> PathBuf {
+        self.store().join("docs")
+    }
+
     /// `docs/<aa>/<id>/`: one directory per note, per folder and for the settings.
     pub fn doc_dir(&self, id: &str) -> PathBuf {
         self.store().join("docs").join(&id[..2]).join(id)

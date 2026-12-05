@@ -24,14 +24,18 @@ fn attach_notebook(app: &tauri::App) {
             .and_then(|dir| {
                 core::notebook::open_dev_notebook(&dir).map_err(|error| error.to_string())
             });
-        match opened {
+        let opened = match opened {
             Ok(notebook) => app
                 .state::<state::AppState>()
                 .artifacts
                 .lock()
                 .unwrap()
-                .attach(notebook),
-            Err(message) => eprintln!("notebook not opened, notes stay in memory: {message}"),
+                .attach(notebook)
+                .map_err(|error| error.to_string()),
+            Err(message) => Err(message),
+        };
+        if let Err(message) = opened {
+            eprintln!("notebook not opened, notes stay in memory: {message}");
         }
     }
     #[cfg(not(debug_assertions))]

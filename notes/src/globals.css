@@ -330,3 +330,33 @@ html[data-desktop] body {
 	color: var(--color-label-tertiary);
 	pointer-events: none;
 }
+
+/* A note opens with a fade; an inserted block rises into place. PassUI's pace. */
+@keyframes note-fade {
+	from {
+		opacity: 0;
+	}
+}
+
+@keyframes note-rise {
+	from {
+		opacity: 0;
+		transform: translateY(6px);
+	}
+}
+
+.note-open {
+	animation: note-fade var(--duration-normal) var(--ease-standard);
+}
+
+.note-arrive {
+	animation: note-rise var(--duration-normal) var(--ease-standard);
+	scroll-margin-bottom: 112px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.note-open,
+	.note-arrive {
+		animation: none;
+	}
+}

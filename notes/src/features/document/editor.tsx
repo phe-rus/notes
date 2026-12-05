@@ -23,7 +23,9 @@ import {
 	$isRangeSelection,
 	$isRootNode,
 	COMMAND_PRIORITY_EDITOR,
+	type LexicalEditor,
 	type LexicalNode,
+	type NodeKey,
 } from "lexical";
 import { useEffect } from "react";
 import {
@@ -67,7 +69,7 @@ type Props = {
  * Puts a block of its own after the one the caret is in, never inside it (a
  * table cell, a list item), and leaves a line under it to carry on typing.
  */
-function $insertBlock(node: LexicalNode) {
+function $insertBlock(node: LexicalNode): NodeKey {
 	const selection = $getSelection();
 	// A table cell is a root of its own in Lexical, so climb to the block under the page.
 	const top = $isRangeSelection(selection)
@@ -80,6 +82,19 @@ function $insertBlock(node: LexicalNode) {
 	else top.insertAfter(node);
 	if (!node.getNextSibling()) node.insertAfter($createParagraphNode());
 	node.getNextSibling()?.selectStart();
+
+	return node.getKey();
+}
+
+/** A block that was just inserted arrives (rise and fade) and is brought into view. */
+function arrive(editor: LexicalEditor, key: NodeKey) {
+	// Lexical writes the DOM in a microtask; look once it has.
+	setTimeout(() => {
+		const element = editor.getElementByKey(key);
+		if (!element) return;
+		element.classList.add("note-arrive");
+		element.scrollIntoView({ block: "nearest", behavior: "smooth" });
+	}, 0);
 }
 
 /** Puts a picture, recording, link card or handwriting page in the text when the tools ask for one. */
@@ -91,7 +106,7 @@ function ImagePlugin() {
 				editor.registerCommand(
 					INSERT_IMAGE_COMMAND,
 					({ src, alt }) => {
-						$insertBlock(new ImageNode(src, alt));
+						arrive(editor, $insertBlock(new ImageNode(src, alt)));
 
 						return true;
 					},
@@ -100,7 +115,7 @@ function ImagePlugin() {
 				editor.registerCommand(
 					INSERT_AUDIO_COMMAND,
 					({ src, durationMs }) => {
-						$insertBlock(new AudioNode(src, durationMs));
+						arrive(editor, $insertBlock(new AudioNode(src, durationMs)));
 
 						return true;
 					},
@@ -109,7 +124,7 @@ function ImagePlugin() {
 				editor.registerCommand(
 					INSERT_LINK_CARD_COMMAND,
 					({ url }) => {
-						$insertBlock(new LinkCardNode(url));
+						arrive(editor, $insertBlock(new LinkCardNode(url)));
 
 						return true;
 					},
@@ -119,7 +134,7 @@ function ImagePlugin() {
 					INSERT_INK_COMMAND,
 					() => {
 						markInkInserted();
-						$insertBlock($createInkNode());
+						arrive(editor, $insertBlock($createInkNode()));
 
 						return true;
 					},
@@ -139,7 +154,10 @@ function ImagePlugin() {
  */
 export function NoteEditor({ note, folderName }: Props) {
 	return (
-		<article className="mx-auto flex min-h-full w-full max-w-140 flex-col gap-5 px-6 pt-12 pb-24">
+		<article
+			key={note.id}
+			className="note-open mx-auto flex min-h-full w-full max-w-150 flex-col gap-5 px-6 pt-12 pb-5"
+		>
 			{folderName && (
 				<span className="flex items-center gap-1.5">
 					<FolderIcon
@@ -172,7 +190,7 @@ export function NoteEditor({ note, folderName }: Props) {
 				<TablePlugin hasCellMerge hasCellBackgroundColor={false} />
 				<MarkdownShortcutPlugin transformers={markdownTransformers} />
 				<ImagePlugin />
-				<div className="relative">
+				<div className="relative mb-20">
 					<RichTextPlugin
 						contentEditable={
 							<ContentEditable

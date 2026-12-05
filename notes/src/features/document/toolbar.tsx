@@ -210,9 +210,9 @@ export function WritingTools() {
 					label="Checklist"
 					aria-pressed={on.block === "check"}
 					onClick={() => setBlockType(editor, "check", on.block)}
-					className="aria-pressed:bg-fill"
+					className="text-label aria-pressed:bg-fill"
 				>
-					<CheckListIcon className="size-4" />
+					<CheckListIcon className="size-4.5" strokeWidth={2} />
 				</IconButton>
 				<IconButton
 					label={on.inTable ? "Remove table" : "Table"}
@@ -226,9 +226,9 @@ export function WritingTools() {
 									includeHeaders: { rows: true, columns: false },
 								})
 					}
-					className="aria-pressed:bg-fill"
+					className="text-label aria-pressed:bg-fill"
 				>
-					<GridIcon className="size-4" />
+					<GridIcon className="size-4.5" strokeWidth={2} />
 				</IconButton>
 				<Popover placement="top" offset={14}>
 					<PopoverTrigger
@@ -236,11 +236,11 @@ export function WritingTools() {
 							<IconButton
 								label="Link"
 								aria-pressed={on.link !== null}
-								className="aria-pressed:bg-fill"
+								className="text-label aria-pressed:bg-fill"
 							/>
 						}
 					>
-						<LinkIcon className="size-4" />
+						<LinkIcon className="size-4.5" strokeWidth={2} />
 					</PopoverTrigger>
 					<PopoverContent className="w-72 p-2">
 						<form onSubmit={setLink}>
@@ -267,8 +267,12 @@ export function WritingTools() {
 						</form>
 					</PopoverContent>
 				</Popover>
-				<IconButton label="Photo" onClick={() => files.current?.click()}>
-					<ImageIcon className="size-4" />
+				<IconButton
+					label="Photo"
+					className="text-label"
+					onClick={() => files.current?.click()}
+				>
+					<ImageIcon className="size-4.5" strokeWidth={2} />
 				</IconButton>
 				<input
 					ref={files}
@@ -284,18 +288,20 @@ export function WritingTools() {
 					label={recording ? "Stop recording" : "Record audio"}
 					aria-pressed={recording}
 					onClick={() => void record()}
+					className="text-label aria-pressed:bg-fill"
 				>
 					{recording ? (
-						<StopIcon className="size-4" />
+						<StopIcon className="size-4.5" strokeWidth={2} />
 					) : (
-						<MicIcon className="size-4" />
+						<MicIcon className="size-4.5" strokeWidth={2} />
 					)}
 				</IconButton>
 				<IconButton
 					label="Markup"
+					className="text-label"
 					onClick={() => editor.dispatchCommand(INSERT_INK_COMMAND, undefined)}
 				>
-					<PenIcon className="size-4" />
+					<PenIcon className="size-4.5" strokeWidth={2} />
 				</IconButton>
 			</div>
 		</div>

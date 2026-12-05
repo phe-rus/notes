@@ -80,9 +80,9 @@ function AudioClip({ src, durationMs }: AudioPayload) {
 				className="rounded-full"
 			>
 				{playing ? (
-					<PauseIcon className="size-4" />
+					<PauseIcon className="size-4.5" strokeWidth={2} />
 				) : (
-					<PlayIcon className="size-4" />
+					<PlayIcon className="size-4.5" strokeWidth={2} />
 				)}
 			</Button>
 			<Progress

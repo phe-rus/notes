@@ -318,14 +318,20 @@ export function InkBlock({
 									}}
 								>
 									{tools.map(({ id, label, Icon }) => (
-										<ToggleGroupItem key={id} value={id} aria-label={label}>
-											<Icon className="size-4" />
+										<ToggleGroupItem
+											key={id}
+											value={id}
+											aria-label={label}
+											className="text-label"
+										>
+											<Icon className="size-4.5" strokeWidth={2} />
 										</ToggleGroupItem>
 									))}
 								</ToggleGroup>
 								<Separator orientation="vertical" className="h-5" />
 								<IconButton
 									label={`Colour: ${inkColorLabels[color]}`}
+									className="text-label"
 									onClick={() => pick(() => setChoosingColor(true))}
 								>
 									<span
@@ -335,20 +341,22 @@ export function InkBlock({
 								</IconButton>
 								<IconButton
 									label="Undo"
+									className="text-label"
 									onClick={() =>
 										editor.dispatchCommand(UNDO_COMMAND, undefined)
 									}
 								>
-									<UndoIcon className="size-4" />
+									<UndoIcon className="size-4.5" strokeWidth={2} />
 								</IconButton>
 								{touchDevice && (
 									<Toggle
 										size="sm"
 										aria-label="Draw with finger"
+										className="text-label"
 										pressed={fingerDraws}
 										onPressedChange={(next) => pick(() => setFingerDraws(next))}
 									>
-										<TouchIcon className="size-4" />
+										<TouchIcon className="size-4.5" strokeWidth={2} />
 									</Toggle>
 								)}
 								<Button

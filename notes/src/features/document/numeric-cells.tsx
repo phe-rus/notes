@@ -1,6 +1,8 @@
+import { HashtagNode } from "@lexical/hashtag";
 import { useLexicalComposerContext } from "@lexical/react/LexicalComposerContext";
 import { TableCellNode } from "@lexical/table";
 import { useEffect } from "react";
+import { tagHue } from "@/lib/tag-hue";
 
 const NUMBER = /^[-+]?[$€£]?\d[\d,]*(\.\d+)?%?$/;
 
@@ -28,6 +30,29 @@ export function NumericCellsPlugin() {
 				},
 				{ skipInitialization: false },
 			),
+		[editor],
+	);
+
+	return null;
+}
+
+/** Gives every #tag in the page its own hue, from its name. */
+export function TagHuePlugin() {
+	const [editor] = useLexicalComposerContext();
+
+	useEffect(
+		() =>
+			editor.registerMutationListener(HashtagNode, (mutations) => {
+				for (const [key, kind] of mutations) {
+					if (kind === "destroyed") continue;
+					const tag = editor.getElementByKey(key);
+					if (tag)
+						tag.style.setProperty(
+							"--tag-hue",
+							String(tagHue(tag.textContent ?? "")),
+						);
+				}
+			}),
 		[editor],
 	);
 

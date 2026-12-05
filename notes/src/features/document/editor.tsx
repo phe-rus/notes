@@ -56,7 +56,10 @@ import {
 	LinkCardNode,
 } from "@/features/document/link-card-node";
 import { NoteSummary } from "@/features/document/note-summary";
-import { NumericCellsPlugin } from "@/features/document/numeric-cells";
+import {
+	NumericCellsPlugin,
+	TagHuePlugin,
+} from "@/features/document/numeric-cells";
 import { SavePlugin } from "@/features/document/save-plugin";
 import { SlashPlugin } from "@/features/document/slash-plugin";
 import { WritingTools } from "@/features/document/toolbar";
@@ -207,6 +210,7 @@ export function NoteEditor({ note, body, folderName }: Props) {
 				<HistoryPlugin />
 				<HashtagPlugin />
 				<NumericCellsPlugin />
+				<TagHuePlugin />
 				<ListPlugin />
 				<CheckListPlugin />
 				<LinkPlugin validateUrl={(url) => sanitizeUrl(url) !== null} />

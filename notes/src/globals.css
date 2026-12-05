@@ -154,8 +154,45 @@ html[data-desktop] body {
 	overflow-x: auto;
 	white-space: pre;
 }
+/* Each tag takes a hue from its name (lib/tag-hue.ts): soft fill, deeper text of the same hue. */
+.note-tag,
+.tag-colored {
+	--tag-hue: 20;
+	color: oklch(0.42 0.13 var(--tag-hue));
+}
+.tag-colored {
+	background: oklch(0.93 0.05 var(--tag-hue)) !important;
+}
 .note-tag {
-	color: var(--color-accent);
+	border-radius: 0.4em;
+	padding: 0 0.2em;
+	background: oklch(0.94 0.045 var(--tag-hue));
+}
+@media (prefers-color-scheme: dark) {
+	html:not([data-theme="light"]) .note-tag,
+	html:not([data-theme="light"]) .tag-colored {
+		color: oklch(0.86 0.1 var(--tag-hue));
+	}
+	html:not([data-theme="light"]) .tag-colored {
+		background: oklch(0.34 0.06 var(--tag-hue)) !important;
+	}
+	html:not([data-theme="light"]) .note-tag {
+		background: oklch(0.32 0.055 var(--tag-hue));
+	}
+}
+html[data-theme="dark"] .note-tag,
+html[data-theme="dark"] .tag-colored,
+html.dark .note-tag,
+html.dark .tag-colored {
+	color: oklch(0.86 0.1 var(--tag-hue));
+}
+html[data-theme="dark"] .tag-colored,
+html.dark .tag-colored {
+	background: oklch(0.34 0.06 var(--tag-hue)) !important;
+}
+html[data-theme="dark"] .note-tag,
+html.dark .note-tag {
+	background: oklch(0.32 0.055 var(--tag-hue));
 }
 .note-link {
 	color: var(--color-accent);

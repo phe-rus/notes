@@ -162,8 +162,11 @@ html[data-desktop] body {
 }
 .tag-colored {
 	background: oklch(0.93 0.05 var(--tag-hue)) !important;
+	/* Barely there: a short, soft shadow in the tag's own hue. */
+	box-shadow: 0 1px 1.5px oklch(0.4 0.1 var(--tag-hue) / 0.14);
 }
 .note-tag {
+	box-shadow: 0 1px 1px oklch(0.4 0.1 var(--tag-hue) / 0.12);
 	border-radius: 0.4em;
 	padding: 0 0.2em;
 	background: oklch(0.94 0.045 var(--tag-hue));

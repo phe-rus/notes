@@ -1,0 +1,309 @@
+import { useLexicalComposerContext } from "@lexical/react/LexicalComposerContext";
+import {
+	$deleteTableColumnAtSelection,
+	$deleteTableRowAtSelection,
+	$insertTableColumnAtSelection,
+	$insertTableRowAtSelection,
+	$isTableCellNode,
+} from "@lexical/table";
+import { $findMatchingParent } from "@lexical/utils";
+import { ArrowDownIcon } from "@passui/icons/arrow-down";
+import { ArrowLeftIcon } from "@passui/icons/arrow-left";
+import { ArrowRightIcon } from "@passui/icons/arrow-right";
+import { ArrowUpIcon } from "@passui/icons/arrow-up";
+import { EraserIcon } from "@passui/icons/eraser";
+import { TrashIcon } from "@passui/icons/trash";
+import {
+	DropdownMenu,
+	DropdownMenuContent,
+	DropdownMenuItem,
+	DropdownMenuSeparator,
+	DropdownMenuTrigger,
+} from "@passui/react/dropdown-menu";
+import {
+	$createParagraphNode,
+	$getNearestNodeFromDOMNode,
+	$getSelection,
+	$isRangeSelection,
+} from "lexical";
+import { type ReactNode, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+
+type Hover = { cell: HTMLTableCellElement; table: HTMLTableElement };
+
+/** The column a cell starts in. */
+function startColumn(cell: HTMLTableCellElement) {
+	let column = 0;
+	for (
+		let before = cell.previousElementSibling as HTMLTableCellElement | null;
+		before;
+		before = before.previousElementSibling as HTMLTableCellElement | null
+	) {
+		column += before.colSpan;
+	}
+
+	return column;
+}
+
+/** The cell of a row that covers a column, if the row has one there. */
+function cellAt(row: HTMLTableRowElement, column: number) {
+	let at = 0;
+	for (const cell of row.cells) {
+		if (column < at + cell.colSpan) return cell;
+		at += cell.colSpan;
+	}
+
+	return undefined;
+}
+
+/**
+ * The quiet handles of a table: a grip over the column and one beside the row
+ * under the pointer, each opening a menu (insert before or after, clear,
+ * delete). The cell the caret is in gets an outline. Only the page is drawn
+ * here; the table itself is changed through Lexical's own operations.
+ */
+export function TableGripsPlugin() {
+	const [editor] = useLexicalComposerContext();
+	const [hover, setHover] = useState<Hover | null>(null);
+	const [, redraw] = useState(0);
+	const keep = useRef(false);
+	const timer = useRef<number>(0);
+
+	useEffect(() => {
+		const leave = () => {
+			window.clearTimeout(timer.current);
+			timer.current = window.setTimeout(() => {
+				if (!keep.current) setHover(null);
+			}, 220);
+		};
+		const move = (event: MouseEvent) => {
+			const cell = (event.target as HTMLElement).closest<HTMLTableCellElement>(
+				"td, th",
+			);
+			const table = cell?.closest<HTMLTableElement>("table.note-table");
+			window.clearTimeout(timer.current);
+			if (cell && table) {
+				setHover((now) => (now?.cell === cell ? now : { cell, table }));
+			} else leave();
+		};
+		const unregister = editor.registerRootListener((root, previous) => {
+			previous?.removeEventListener("mousemove", move);
+			previous?.removeEventListener("mouseleave", leave);
+			root?.addEventListener("mousemove", move);
+			root?.addEventListener("mouseleave", leave);
+		});
+		// Handles follow the page when it scrolls or the table changes.
+		const again = () => redraw((count) => count + 1);
+		window.addEventListener("scroll", again, true);
+		window.addEventListener("resize", again);
+		const unlisten = editor.registerUpdateListener(({ editorState }) => {
+			// The cell with the caret in it is outlined; the mark lives on the page only.
+			const next = editorState.read(() => {
+				const selection = $getSelection();
+				if (!$isRangeSelection(selection)) return null;
+				const cell = $findMatchingParent(
+					selection.anchor.getNode(),
+					$isTableCellNode,
+				);
+
+				return cell ? editor.getElementByKey(cell.getKey()) : null;
+			});
+			for (const marked of editor
+				.getRootElement()
+				?.querySelectorAll("[data-focus]") ?? []) {
+				if (marked !== next) marked.removeAttribute("data-focus");
+			}
+			next?.setAttribute("data-focus", "");
+			again();
+		});
+
+		return () => {
+			unregister();
+			unlisten();
+			window.removeEventListener("scroll", again, true);
+			window.removeEventListener("resize", again);
+			window.clearTimeout(timer.current);
+		};
+	}, [editor]);
+
+	if (!(hover && hover.cell.isConnected)) return null;
+	const { cell, table } = hover;
+	const row = cell.parentElement as HTMLTableRowElement;
+	const tableBox = table.getBoundingClientRect();
+	// The page the table scrolls in: handles stay inside it.
+	const pageBox = (table.parentElement ?? table).getBoundingClientRect();
+	const rowBox = row.getBoundingClientRect();
+	const column = startColumn(cell);
+	const head = cellAt(table.rows[0], column) ?? cell;
+	const headBox = head.getBoundingClientRect();
+
+	/** Puts the caret in the cell, then runs one of Lexical's table operations. */
+	const act = (run: () => void) =>
+		editor.update(() => {
+			const node = $getNearestNodeFromDOMNode(cell);
+			const target = node && $findMatchingParent(node, $isTableCellNode);
+			if (!target) return;
+			target.selectEnd();
+			run();
+		});
+
+	const clear = (cells: Array<HTMLTableCellElement | undefined>) =>
+		editor.update(() => {
+			for (const dom of cells) {
+				const node = dom && $getNearestNodeFromDOMNode(dom);
+				const target = node && $findMatchingParent(node, $isTableCellNode);
+				if (!target) continue;
+				target.clear();
+				target.append($createParagraphNode());
+			}
+		});
+
+	const ours = {
+		onMouseEnter: () => {
+			keep.current = true;
+			window.clearTimeout(timer.current);
+		},
+		onMouseLeave: () => {
+			keep.current = false;
+		},
+	};
+	const open = ({ open }: { open: boolean }) => {
+		keep.current = open;
+	};
+
+	return createPortal(
+		<>
+			<Grip
+				label="Column"
+				vertical={false}
+				style={{
+					left: Math.min(
+						Math.max(headBox.left + headBox.width / 2 - 16, pageBox.left),
+						pageBox.right - 32,
+					),
+					top: tableBox.top - 15,
+				}}
+				ours={ours}
+				onOpenChange={open}
+			>
+				<Item
+					icon={<ArrowLeftIcon />}
+					onSelect={() => act(() => $insertTableColumnAtSelection(false))}
+				>
+					Insert column left
+				</Item>
+				<Item
+					icon={<ArrowRightIcon />}
+					onSelect={() => act(() => $insertTableColumnAtSelection(true))}
+				>
+					Insert column right
+				</Item>
+				<DropdownMenuSeparator />
+				<Item
+					icon={<EraserIcon />}
+					onSelect={() => clear([...table.rows].map((r) => cellAt(r, column)))}
+				>
+					Clear column
+				</Item>
+				<Item
+					icon={<TrashIcon />}
+					onSelect={() => act(() => $deleteTableColumnAtSelection())}
+				>
+					Delete column
+				</Item>
+			</Grip>
+			<Grip
+				label="Row"
+				vertical
+				style={{
+					left: pageBox.left - 15,
+					top: rowBox.top + rowBox.height / 2 - 16,
+				}}
+				ours={ours}
+				onOpenChange={open}
+			>
+				<Item
+					icon={<ArrowUpIcon />}
+					onSelect={() => act(() => $insertTableRowAtSelection(false))}
+				>
+					Insert row above
+				</Item>
+				<Item
+					icon={<ArrowDownIcon />}
+					onSelect={() => act(() => $insertTableRowAtSelection(true))}
+				>
+					Insert row below
+				</Item>
+				<DropdownMenuSeparator />
+				<Item icon={<EraserIcon />} onSelect={() => clear([...row.cells])}>
+					Clear row
+				</Item>
+				<Item
+					icon={<TrashIcon />}
+					onSelect={() => act(() => $deleteTableRowAtSelection())}
+				>
+					Delete row
+				</Item>
+			</Grip>
+		</>,
+		document.body,
+	);
+}
+
+function Item({
+	icon,
+	onSelect,
+	children,
+}: {
+	icon: ReactNode;
+	onSelect: () => void;
+	children: ReactNode;
+}) {
+	return (
+		<DropdownMenuItem
+			value={String(children)}
+			className="gap-2 text-footnote! [&_svg]:size-4"
+			onSelect={onSelect}
+		>
+			{icon}
+			{children}
+		</DropdownMenuItem>
+	);
+}
+
+/** A small pill of three dots on the edge of the table: the handle of a column or a row. */
+function Grip({
+	label,
+	vertical,
+	style,
+	ours,
+	onOpenChange,
+	children,
+}: {
+	label: string;
+	vertical: boolean;
+	style: React.CSSProperties;
+	ours: { onMouseEnter: () => void; onMouseLeave: () => void };
+	onOpenChange: (details: { open: boolean }) => void;
+	children: ReactNode;
+}) {
+	return (
+		<div className="table-grip" style={style} {...ours}>
+			<DropdownMenu placement="bottom-start" onOpenChange={onOpenChange}>
+				<DropdownMenuTrigger
+					render={
+						<button
+							type="button"
+							aria-label={`${label} options`}
+							onMouseDown={(event) => event.preventDefault()}
+							className={vertical ? "is-vertical" : undefined}
+						/>
+					}
+				>
+					<span aria-hidden>···</span>
+				</DropdownMenuTrigger>
+				<DropdownMenuContent>{children}</DropdownMenuContent>
+			</DropdownMenu>
+		</div>
+	);
+}

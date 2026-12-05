@@ -34,13 +34,6 @@ function startColumn(cell: HTMLTableCellElement) {
 	return column;
 }
 
-function columnCount(table: HTMLTableElement) {
-	let count = 0;
-	for (const cell of table.rows[0]?.cells ?? []) count += cell.colSpan;
-
-	return count;
-}
-
 /** The edge of a cell the pointer is on, if any: the right edge shared with the next column, or the bottom edge. */
 function edgeAt(event: MouseEvent, root: HTMLElement): Edge | null {
 	const cell = (event.target as HTMLElement).closest<HTMLTableCellElement>(
@@ -49,9 +42,8 @@ function edgeAt(event: MouseEvent, root: HTMLElement): Edge | null {
 	const table = cell?.closest<HTMLTableElement>("table.note-table");
 	if (!(cell && table && root.contains(table))) return null;
 	const rect = cell.getBoundingClientRect();
-	const last = columnCount(table) - 1;
 	const end = startColumn(cell) + cell.colSpan - 1;
-	if (rect.right - event.clientX <= GRAB && end < last) {
+	if (rect.right - event.clientX <= GRAB) {
 		return { kind: "col", cell, index: end, x: rect.right };
 	}
 	const before = cell.previousElementSibling as HTMLTableCellElement | null;
@@ -172,20 +164,30 @@ export function TableResizePlugin() {
 					":scope > colgroup > col",
 				);
 				const startX = event.clientX;
-				const left = widths[edge.index];
-				const right = widths[edge.index + 1];
+				const start = [...widths];
+				const last = widths.length - 1;
+				const total = start.reduce((sum, width) => sum + width, 0);
+				// The page the table sits in: a table narrower than it is filled by its last column;
+				// a wider one scrolls sideways.
+				const room = (table.parentElement ?? table).clientWidth;
+				const fits = total <= room + 1;
 				const move = (e: MouseEvent) => {
-					const delta = Math.max(
-						MIN_COL - left,
-						Math.min(right - MIN_COL, e.clientX - startX),
+					widths.splice(0, widths.length, ...start);
+					widths[edge.index] = Math.max(
+						MIN_COL,
+						start[edge.index] + e.clientX - startX,
 					);
-					widths[edge.index] = left + delta;
-					widths[edge.index + 1] = right - delta;
-					if (cols[edge.index])
-						cols[edge.index].style.width = `${left + delta}px`;
-					if (cols[edge.index + 1])
-						cols[edge.index + 1].style.width = `${right - delta}px`;
-					place(table, edge, edge.x + delta);
+					const others = widths.reduce(
+						(sum, width, i) => (i === last ? sum : sum + width),
+						0,
+					);
+					if (edge.index !== last) {
+						if (fits) widths[last] = Math.max(MIN_COL, room - others);
+					} else widths[last] = Math.max(widths[last], room - others);
+					widths.forEach((width, i) => {
+						if (cols[i]) cols[i].style.width = `${width}px`;
+					});
+					place(table, edge, edge.x + widths[edge.index] - start[edge.index]);
 				};
 				drag = () => commitWidths(edge.cell, widths);
 				window.addEventListener("mousemove", move);

@@ -299,16 +299,64 @@ html.dark .note-tag {
 	text-decoration: line-through;
 }
 
+/* A table wider than the page scrolls sideways, with no scrollbar drawn. */
+.note-table-scroll {
+	margin: 0.25rem 0;
+	border: 0.5px solid var(--color-separator);
+	border-radius: 0.625rem;
+	overflow-x: auto;
+	scrollbar-width: none;
+	overscroll-behavior-x: contain;
+}
+.note-table-scroll::-webkit-scrollbar {
+	display: none;
+}
+/* The handles at the table's edges: a small pill of dots, shown while the pointer is over the table. */
+.table-grip {
+	position: fixed;
+	z-index: 30;
+}
+.table-grip > button {
+	display: grid;
+	place-items: center;
+	width: 2rem;
+	height: 0.8125rem;
+	border-radius: 999px;
+	background: var(--color-fill);
+	color: var(--color-label-tertiary);
+	font-size: 0.75rem;
+	line-height: 1;
+	letter-spacing: 0.05em;
+	outline: none;
+	transition:
+		background 0.15s,
+		color 0.15s;
+}
+.table-grip > button.is-vertical {
+	width: 0.8125rem;
+	height: 2rem;
+}
+.table-grip > button.is-vertical > span {
+	writing-mode: vertical-rl;
+	letter-spacing: 0.1em;
+}
+.table-grip > button:hover,
+.table-grip > button[data-state="open"] {
+	background: var(--color-accent-soft);
+	color: var(--color-accent-text);
+}
+/* The cell the caret is in. */
+.note-cell[data-focus],
+.note-cell-header[data-focus] {
+	box-shadow: inset 0 0 0 1.5px var(--color-accent);
+}
+
 /* Table: header row tinted, hairline rules, rounded outside. */
 .note-table {
 	border-collapse: separate;
 	border-spacing: 0;
 	width: 100%;
 	table-layout: fixed;
-	margin: 0.25rem 0;
-	border: 0.5px solid var(--color-separator);
-	border-radius: 0.625rem;
-	overflow: hidden;
 	font-family: var(--font-sans);
 	font-size: 0.9375rem;
 	line-height: 1.25rem;

@@ -82,6 +82,7 @@ export const editorTheme: EditorThemeClasses = {
 	hashtag: "note-tag",
 	hr: "note-hr",
 	table: "note-table",
+	tableScrollableWrapper: "note-table-scroll",
 	tableCell: "note-cell",
 	tableCellHeader: "note-cell-header",
 	tableCellSelected: "note-cell-selected",

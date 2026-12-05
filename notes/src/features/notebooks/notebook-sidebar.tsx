@@ -45,8 +45,11 @@ export function NotebookSidebar({ children }: PropsWithChildren) {
 	const note = byId.get(selectedId ?? "");
 	const folder = byId.get(note?.parentId ?? folderId ?? "");
 	const listFolderId = folderId ?? ALL_NOTES_ID;
+	// A list page is named by its folder, or by its own title (Tags), or is "All notes".
 	const title = showList
-		? (byId.get(listFolderId)?.name ?? pageTitle ?? "Notes")
+		? ((folderId ? byId.get(folderId)?.name : pageTitle) ??
+			byId.get(listFolderId)?.name ??
+			"Notes")
 		: (note?.name ?? folder?.name ?? pageTitle);
 
 	return (

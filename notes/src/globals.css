@@ -165,11 +165,26 @@ html[data-desktop] body {
 	/* Barely there: a short, soft shadow in the tag's own hue. */
 	box-shadow: 0 1px 1.5px oklch(0.4 0.1 var(--tag-hue) / 0.14);
 }
+/* In a page a tag is a real pill: a little smaller than the words around it, medium weight, and it
+   keeps its shape when it wraps. */
 .note-tag {
-	box-shadow: 0 1px 1px oklch(0.4 0.1 var(--tag-hue) / 0.12);
-	border-radius: 0.4em;
-	padding: 0 0.2em;
+	box-shadow: 0 1px 1.5px oklch(0.4 0.1 var(--tag-hue) / 0.14);
+	border-radius: 999px;
+	padding: 0.06em 0.55em 0.1em;
+	margin-inline: 0.08em;
 	background: oklch(0.94 0.045 var(--tag-hue));
+	font-size: 0.86em;
+	font-weight: 500;
+	letter-spacing: 0.005em;
+	-webkit-box-decoration-break: clone;
+	box-decoration-break: clone;
+	transition:
+		box-shadow 0.15s,
+		transform 0.15s;
+}
+.note-tag:hover {
+	box-shadow: 0 2px 4px oklch(0.4 0.1 var(--tag-hue) / 0.22);
+	transform: translateY(-0.5px);
 }
 @media (prefers-color-scheme: dark) {
 	html:not([data-theme="light"]) .note-tag,

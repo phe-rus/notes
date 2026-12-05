@@ -408,3 +408,21 @@ export function totalsOf(rows: string[][]): ColumnTotal[] {
 		return [{ label, sum, average: sum / values.length, decimals }];
 	});
 }
+
+const HASHTAG = /(?:^|\s)(#[\p{L}\p{N}_-]+)/gu;
+
+/** Every #tag written in the notes with the notes that carry it: most used first, then by name. */
+export function notesByTag(artifacts: Artifact[]): Array<[string, Artifact[]]> {
+	const byTag = new Map<string, Artifact[]>();
+	for (const artifact of artifacts) {
+		if (artifact.kind !== "file") continue;
+		const own = new Set<string>();
+		for (const match of artifact.text.matchAll(HASHTAG)) own.add(match[1]);
+		for (const tag of own)
+			byTag.set(tag, [...(byTag.get(tag) ?? []), artifact]);
+	}
+
+	return [...byTag].sort(
+		(a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]),
+	);
+}

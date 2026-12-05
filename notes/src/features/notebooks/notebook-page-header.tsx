@@ -1,10 +1,12 @@
 import { ChevronLeftIcon } from "@passui/icons/chevron-left";
 import { EditIcon } from "@passui/icons/edit";
 import { FolderIcon } from "@passui/icons/folder";
+import { SearchIcon } from "@passui/icons/search";
 import { SidebarIcon } from "@passui/icons/sidebar";
-import { Button } from "@passui/react/button";
+import { Button, buttonVariants } from "@passui/react/button";
 import { cn } from "@passui/react/cn";
 import { Text } from "@passui/react/text";
+import { Link } from "@tanstack/react-router";
 import { IconButton } from "@/components/icon-button";
 import { WindowControls } from "@/components/window-controls";
 
@@ -91,15 +93,27 @@ export function NotebookPageHeader({
 				</span>
 			)}
 			{onCreate && (
-				<Button
-					variant="secondary"
-					size="icon-xs"
-					aria-label="New note"
-					className="ms-auto size-7! rounded-full bg-accent-soft! text-accent-text!"
-					onClick={onCreate}
-				>
-					<EditIcon className="size-3.5" />
-				</Button>
+				<span className="ms-auto flex items-center gap-1">
+					<Link
+						to="/search"
+						aria-label="Search"
+						className={cn(
+							buttonVariants({ variant: "ghost", size: "icon-xs" }),
+							"size-7! rounded-full",
+						)}
+					>
+						<SearchIcon className="size-4" />
+					</Link>
+					<Button
+						variant="secondary"
+						size="icon-xs"
+						aria-label="New note"
+						className="size-7! rounded-full bg-accent-soft! text-accent-text!"
+						onClick={onCreate}
+					>
+						<EditIcon className="size-3.5" />
+					</Button>
+				</span>
 			)}
 		</header>
 	);

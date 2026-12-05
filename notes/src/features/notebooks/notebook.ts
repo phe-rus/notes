@@ -145,6 +145,18 @@ export function useArtifacts() {
 	};
 }
 
+/** The folders from the top down to `id`, for a path above a note. */
+export function trailOf(
+	byId: ReadonlyMap<string, Artifact>,
+	id: string | null,
+) {
+	const trail: { id: string; name: string }[] = [];
+	for (let at = byId.get(id ?? ""); at; at = byId.get(at.parentId ?? "")) {
+		trail.unshift({ id: at.id, name: at.name });
+	}
+	return trail;
+}
+
 /** True when `id` is `ancestorId` or sits anywhere beneath it. */
 export function isWithin(
 	byId: ReadonlyMap<string, Artifact>,

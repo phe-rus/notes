@@ -3,7 +3,6 @@ import { createRouter, RouterProvider } from "@tanstack/react-router";
 import { StrictMode } from "react";
 import ReactDOM from "react-dom/client";
 import { QueryProvider } from "@/components/query-provider";
-import { isDesktopApp } from "@/lib/platform";
 import { getContext } from "@/lib/query-client";
 import { watchWindow } from "@/lib/window";
 import { routeTree } from "./routeTree.gen";
@@ -33,12 +32,31 @@ export function getRouter() {
 	router.subscribe("onBeforeNavigate", () => {
 		router.update({
 			context: { queryClient },
-			// A page-wide cross-fade flashes in the transparent desktop window, so
-			// only the browser gets it.
+			// Only the page rectangle moves (it carries `view-transition-name:
+			// app-content`); the window, sidebar and its root snapshot stay still, so
+			// nothing flashes in the transparent desktop window.
 			defaultViewTransition:
 				typeof window !== "undefined" &&
-				!isDesktopApp() &&
-				!window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+				!window.matchMedia("(prefers-reduced-motion: reduce)").matches
+					? {
+							types: ({ fromLocation, toLocation }) => {
+								const from = fromLocation?.pathname ?? "/";
+								const to = toLocation.pathname;
+								if (from === to) return false;
+								const opening =
+									to.startsWith("/note/") && !from.startsWith("/note/");
+								const closing =
+									from.startsWith("/note/") && !to.startsWith("/note/");
+								return [
+									opening
+										? "page-forward"
+										: closing
+											? "page-back"
+											: "page-swap",
+								];
+							},
+						}
+					: false,
 		});
 	});
 

@@ -9,10 +9,13 @@ import { TAG_PILL } from "../../utils/tag-hue";
  * gap between blocks, checklists, tables and tags.
  */
 
+/** A list's items one under another with only a hairline between. */
+const LIST = "flex flex-col gap-px ps-[1em]";
+
 /** A checklist circle, sized to the line it sits on and centred on it. */
 const CHECK = [
-	"relative list-none ps-[1.625rem]",
-	"[--box:1.0625rem] [--box-top:calc((var(--typeset-leading,1.75)*var(--typeset-size,1rem)-var(--box))/2)]",
+	"relative list-none ps-6",
+	"[--box:1.0625rem] [--box-top:calc((var(--li-leading)*var(--typeset-size,1rem)-var(--box))/2-0.08em)]",
 	"before:absolute before:start-0 before:top-(--box-top) before:box-border before:size-(--box)",
 	"before:cursor-pointer before:rounded-full before:border-[1.5px] before:border-label-tertiary before:content-['']",
 ].join(" ");
@@ -38,7 +41,7 @@ const CELL = [
 
 export const editorTheme: EditorThemeClasses = {
 	root: [
-		"typeset typeset-lg flex min-h-48 flex-col gap-(--gap) text-label antialiased outline-none",
+		"typeset typeset-lg [&>:is(h1,h2,h3)+*]:-mt-[calc(var(--gap)*0.4)] [--li-leading:max(1.4,calc(var(--typeset-leading,1.75)-0.2))] flex min-h-48 flex-col gap-(--gap) text-label antialiased outline-none",
 		"[--gap:var(--note-gap,0.65rem)] [--muted-foreground:var(--color-label)] [--typeset-font-body:var(--note-serif)]",
 		"[--typeset-font-heading:var(--note-serif)] [--typeset-leading:var(--note-leading,1.75)] [font-optical-sizing:auto]",
 	].join(" "),
@@ -46,9 +49,9 @@ export const editorTheme: EditorThemeClasses = {
 	paragraph: "leading-(--typeset-leading)",
 	// The first line is the note's name; empty, it reads "Untitled".
 	heading: {
-		h1: "not-first:mt-(--gap) first:mb-2 first:has-[>br:only-child]:before:pointer-events-none first:has-[>br:only-child]:before:float-left first:has-[>br:only-child]:before:h-0 first:has-[>br:only-child]:before:text-label-tertiary first:has-[>br:only-child]:before:content-['Untitled']",
-		h2: "not-first:mt-(--gap)",
-		h3: "not-first:mt-(--gap)",
+		h1: "not-first:mt-(--gap) first:has-[>br:only-child]:before:pointer-events-none first:has-[>br:only-child]:before:float-left first:has-[>br:only-child]:before:h-0 first:has-[>br:only-child]:before:text-label-tertiary first:has-[>br:only-child]:before:content-['Untitled']",
+		h2: "not-first:mt-[calc(var(--gap)*0.5)]",
+		h3: "not-first:mt-[calc(var(--gap)*0.5)]",
 	},
 	code: "block overflow-x-auto whitespace-pre rounded-xl bg-fill px-4 py-3 font-mono text-sm! leading-6",
 	link: "cursor-pointer",
@@ -65,8 +68,11 @@ export const editorTheme: EditorThemeClasses = {
 	tableCellSelected:
 		"after:pointer-events-none after:absolute after:inset-0 after:bg-accent/15 after:content-['']",
 	list: {
-		checklist: "ps-0!",
-		listitem: "mt-[calc(var(--gap)*0.25)]",
+		// Items sit close: a hairline gap and a line a little tighter than a paragraph's, never padding.
+		ul: LIST,
+		ol: LIST,
+		checklist: `${LIST} ps-0!`,
+		listitem: "leading-(--li-leading)",
 		listitemChecked: `${CHECK} ${CHECKED}`,
 		listitemUnchecked: CHECK,
 		nested: { listitem: "list-none" },

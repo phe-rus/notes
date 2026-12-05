@@ -4,7 +4,7 @@ import { useMatches, useNavigate } from "@tanstack/react-router";
 import { type PropsWithChildren, useEffect, useState } from "react";
 import { WindowFrame } from "@/components/window-frame";
 import { externalEdits } from "@/features/notebooks/external";
-import { ALL_NOTES_ID } from "@/features/notebooks/notebook";
+import { ALL_NOTES_ID, trailOf } from "@/features/notebooks/notebook";
 import { NotebookDeleteDialog } from "@/features/notebooks/notebook-delete-dialog";
 import { NotebookLibrary } from "@/features/notebooks/notebook-library";
 import { NotebookPageHeader } from "@/features/notebooks/notebook-page-header";
@@ -94,6 +94,7 @@ export function NotebookSidebar({ children }: PropsWithChildren) {
 			</aside>
 
 			<main
+				data-navigation-surface
 				className={cn(
 					"squircle shadow-[inset_0_0_0_0.5px_color-mix(in_srgb,var(--color-glass-rim)_55%,transparent),inset_0_0.5px_0_var(--color-glass-specular)] [--squircle-radius:0.625rem] m-1.5 ms-0 flex min-w-0 flex-1 overflow-hidden max-md:m-0 max-md:[--squircle-radius:0px]",
 					note ? "bg-paper" : "bg-background dark:bg-paper",
@@ -105,6 +106,16 @@ export function NotebookSidebar({ children }: PropsWithChildren) {
 					<NotebookPageHeader
 						title={title}
 						folderName={note ? folder?.name : undefined}
+						trail={
+							note
+								? trailOf(byId, note.parentId)
+								: showList && folderId && folder
+									? trailOf(byId, folder.parentId)
+									: undefined
+						}
+						onOpenFolder={(id) =>
+							void navigate({ to: "/folder/$id", params: { id } })
+						}
 						libraryHidden={hidden}
 						backOnDesktop={note !== undefined}
 						onCreate={

@@ -1,15 +1,23 @@
 import { IconButton } from "@notables/kernel/components/icon-button";
 import { ChevronLeftIcon } from "@passui/icons/chevron-left";
 import { EditIcon } from "@passui/icons/edit";
-import { FolderIcon } from "@passui/icons/folder";
 import { GlobeIcon } from "@passui/icons/globe";
 import { HistoryIcon } from "@passui/icons/history";
 import { SearchIcon } from "@passui/icons/search";
 import { SidebarIcon } from "@passui/icons/sidebar";
+import {
+	Breadcrumb,
+	BreadcrumbItem,
+	BreadcrumbLink,
+	BreadcrumbList,
+	BreadcrumbPage,
+	BreadcrumbSeparator,
+} from "@passui/react/breadcrumb";
 import { Button, buttonVariants } from "@passui/react/button";
 import { cn } from "@passui/react/cn";
 import { Text } from "@passui/react/text";
 import { Link } from "@tanstack/react-router";
+import { Fragment } from "react";
 import { WindowControls } from "@/components/window-controls";
 
 type Props = {
@@ -17,6 +25,9 @@ type Props = {
 	title: string | undefined;
 	/** The folder a note sits in, shown as a chip beside the title. */
 	folderName?: string;
+	/** The folders above a note, outermost first, each a step back up to its list. */
+	trail?: { id: string; name: string }[];
+	onOpenFolder?: (id: string) => void;
 	/** The Library is hidden, so the window controls and the way back to it move here. */
 	libraryHidden: boolean;
 	/** Show the way back to the gallery on desktop too, not only on a phone. */
@@ -31,6 +42,8 @@ type Props = {
 export function NotebookPageHeader({
 	title,
 	folderName,
+	trail = [],
+	onOpenFolder,
 	libraryHidden,
 	backOnDesktop = false,
 	onCreate,
@@ -47,13 +60,15 @@ export function NotebookPageHeader({
 				"backdrop-blur-xl",
 			)}
 		>
-			<IconButton
-				label="Back to notes"
-				onClick={onBack}
-				className={cn(!backOnDesktop && "md:hidden")}
-			>
-				<ChevronLeftIcon />
-			</IconButton>
+			{!folderName && trail.length === 0 && (
+				<IconButton
+					label="Back to notes"
+					onClick={onBack}
+					className={cn(!backOnDesktop && "md:hidden")}
+				>
+					<ChevronLeftIcon />
+				</IconButton>
+			)}
 			<WindowControls className={libraryHidden ? undefined : "md:hidden"} />
 			{libraryHidden && (
 				<IconButton
@@ -64,7 +79,40 @@ export function NotebookPageHeader({
 					<SidebarIcon />
 				</IconButton>
 			)}
-			{title !== "" && (
+			{trail.length > 0 && (
+				<Breadcrumb className="min-w-0" data-tauri-drag-region>
+					<BreadcrumbList className="flex-nowrap gap-1.5 px-0 text-subheadline">
+						{trail.map((crumb) => (
+							<Fragment key={crumb.id}>
+								<BreadcrumbItem className="px-0">
+									<BreadcrumbLink
+										render={
+											<button
+												type="button"
+												onClick={() =>
+													crumb.id && onOpenFolder
+														? onOpenFolder(crumb.id)
+														: onBack()
+												}
+											/>
+										}
+										className="px-0"
+									>
+										{crumb.name}
+									</BreadcrumbLink>
+								</BreadcrumbItem>
+								<BreadcrumbSeparator />
+							</Fragment>
+						))}
+						<BreadcrumbItem className="min-w-0 px-0">
+							<BreadcrumbPage className="truncate font-semibold">
+								{title ?? "Notables"}
+							</BreadcrumbPage>
+						</BreadcrumbItem>
+					</BreadcrumbList>
+				</Breadcrumb>
+			)}
+			{title !== "" && trail.length === 0 && (
 				<span className="grid min-w-0" data-tauri-drag-region>
 					<Text
 						as="h1"
@@ -79,15 +127,6 @@ export function NotebookPageHeader({
 			)}
 			{folderName && (
 				<span className="ms-auto flex items-center gap-1">
-					<span className="me-1 flex h-7 shrink-0 items-center gap-1.5 rounded-full bg-fill px-2.5">
-						<FolderIcon
-							className="size-3.5 fill-accent text-accent"
-							aria-hidden
-						/>
-						<Text as="span" size="footnote" tone="secondary">
-							{folderName}
-						</Text>
-					</span>
 					<IconButton
 						label="Who can read it"
 						className="size-8! rounded-full bg-fill!"

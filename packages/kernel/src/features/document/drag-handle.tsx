@@ -18,7 +18,7 @@ import {
 	$isTextNode,
 	type LexicalNode,
 } from "lexical";
-import { useRef, useState } from "react";
+import { type PointerEvent, useRef, useState } from "react";
 import { type BlockType, setBlockType } from "./document";
 
 const TURN_INTO: Array<[string, BlockType]> = [
@@ -56,6 +56,96 @@ export function DragHandlePlugin({ anchor }: { anchor: HTMLElement }) {
 	const lineRef = useRef<HTMLDivElement>(null);
 	const [block, setBlock] = useState<HTMLElement | null>(null);
 
+	// Dragging is done with the pointer, not the browser's drag-and-drop, which
+	// the desktop webview does not start from a grip.
+	const drag = useRef<{
+		block: HTMLElement;
+		startY: number;
+		moving: boolean;
+		target: { el: HTMLElement; after: boolean } | null;
+	} | null>(null);
+	const justDragged = useRef(false);
+
+	const hideLine = () => {
+		if (lineRef.current) lineRef.current.style.opacity = "0";
+	};
+
+	const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
+		const root = editor.getRootElement();
+		// The first block is the note's name: it stays where it is.
+		if (
+			event.button !== 0 ||
+			!block ||
+			!root ||
+			block === root.firstElementChild
+		)
+			return;
+		drag.current = {
+			block,
+			startY: event.clientY,
+			moving: false,
+			target: null,
+		};
+		event.currentTarget.setPointerCapture(event.pointerId);
+	};
+
+	const onPointerMove = (event: PointerEvent<HTMLDivElement>) => {
+		const state = drag.current;
+		const root = editor.getRootElement();
+		const line = lineRef.current;
+		if (!state || !root || !line) return;
+		if (!state.moving) {
+			if (Math.abs(event.clientY - state.startY) < 5) return;
+			state.moving = true;
+			justDragged.current = true;
+		}
+		const others = [...root.children].filter(
+			(child): child is HTMLElement =>
+				child instanceof HTMLElement && child !== state.block,
+		);
+		// Never above the first block, the note's name.
+		let target = others[0];
+		let after = true;
+		for (const child of others.slice(1)) {
+			const box = child.getBoundingClientRect();
+			target = child;
+			if (event.clientY < box.top + box.height / 2) {
+				after = false;
+				break;
+			}
+		}
+		if (!target) return;
+		state.target = { el: target, after };
+		const box = target.getBoundingClientRect();
+		const page = anchor.getBoundingClientRect();
+		const rootBox = root.getBoundingClientRect();
+		line.style.width = `${rootBox.width}px`;
+		line.style.transform = `translate(${rootBox.left - page.left}px, ${(after ? box.bottom : box.top) - page.top - 1}px)`;
+		line.style.opacity = "1";
+	};
+
+	const onPointerUp = (event: PointerEvent<HTMLDivElement>) => {
+		const state = drag.current;
+		drag.current = null;
+		hideLine();
+		if (event.currentTarget.hasPointerCapture(event.pointerId))
+			event.currentTarget.releasePointerCapture(event.pointerId);
+		window.setTimeout(() => {
+			justDragged.current = false;
+		}, 0);
+		if (!state?.moving || !state.target) return;
+		const { el, after } = state.target;
+		editor.update(() => {
+			const moved = $getNearestNodeFromDOMNode(
+				state.block,
+			)?.getTopLevelElement();
+			const beside = $getNearestNodeFromDOMNode(el)?.getTopLevelElement();
+			if (!moved || !beside || moved.is(beside)) return;
+			if (after) beside.insertAfter(moved);
+			else beside.insertBefore(moved);
+		});
+	};
+
 	/** Runs an edit on the block the grip is beside, with the caret placed across it. */
 	const onBlock = (run: (node: LexicalNode) => void, select = true) => {
 		if (!block) return;
@@ -80,8 +170,19 @@ export function DragHandlePlugin({ anchor }: { anchor: HTMLElement }) {
 			menuComponent={
 				<div
 					ref={menuRef}
+					role="presentation"
 					data-drag-handle
-					className="absolute top-0 left-0 cursor-grab opacity-0 will-change-transform active:cursor-grabbing"
+					className="absolute top-0 left-0 cursor-grab touch-none opacity-0 will-change-transform select-none active:cursor-grabbing"
+					onMouseDown={(event) => event.preventDefault()}
+					onPointerDown={onPointerDown}
+					onPointerMove={onPointerMove}
+					onPointerUp={onPointerUp}
+					onPointerCancel={onPointerUp}
+					onClickCapture={(event) => {
+						if (!justDragged.current) return;
+						event.preventDefault();
+						event.stopPropagation();
+					}}
 				>
 					<DropdownMenu placement="bottom-start">
 						<DropdownMenuTrigger

@@ -21,6 +21,8 @@ export const Route = createFileRoute("/_notes/note/$id")({
 		);
 	},
 	onEnter: ({ params }) => visit(params.id),
+	// Going from one note to another keeps the same route, so it is a stay, not an enter.
+	onStay: ({ params }) => visit(params.id),
 	component: RouteComponent,
 });
 

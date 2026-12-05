@@ -501,3 +501,25 @@ html[data-theme="dark"] {
 	text-align: end;
 	font-variant-numeric: tabular-nums;
 }
+
+/* A formula cell shows its result until the cursor is in it. The formula text stays in place but
+   clear, so the cell keeps its size and can still be clicked into. */
+.note-cell {
+	position: relative;
+}
+.note-cell[data-result]:not(:focus-within) {
+	color: transparent;
+}
+.note-cell[data-result]:not(:focus-within)::after {
+	content: attr(data-result);
+	position: absolute;
+	inset: 0;
+	padding: inherit;
+	display: flex;
+	align-items: center;
+	justify-content: flex-end;
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
+	color: var(--color-label);
+	pointer-events: none;
+}

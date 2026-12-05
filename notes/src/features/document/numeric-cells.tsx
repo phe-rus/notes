@@ -2,34 +2,50 @@ import { HashtagNode } from "@lexical/hashtag";
 import { useLexicalComposerContext } from "@lexical/react/LexicalComposerContext";
 import { TableCellNode } from "@lexical/table";
 import { useEffect } from "react";
+import { computeSheet } from "@/lib/sheet";
 import { tagHue } from "@/lib/tag-hue";
 
 const NUMBER = /^[-+]?[$€£]?\d[\d,]*(\.\d+)?%?$/;
 
 /**
- * Marks table cells that hold a number, so a column of figures lines up on
- * its right edge like a sheet. Only the page is touched, never the document.
+ * Keeps a table's cells marked for the page: a cell holding a number (or a
+ * formula that gives one) sits on the right edge, and a formula cell shows its
+ * result until you put the cursor in it. Only the page is touched, never the
+ * document: the formula stays the cell's text.
  */
 export function NumericCellsPlugin() {
 	const [editor] = useLexicalComposerContext();
 
 	useEffect(
 		() =>
-			editor.registerMutationListener(
-				TableCellNode,
-				(mutations) => {
-					for (const [key, kind] of mutations) {
-						if (kind === "destroyed") continue;
-						const cell = editor.getElementByKey(key);
-						if (!cell) continue;
-						// A header names its column, so it stays on the left.
-						const isNumber = NUMBER.test((cell.textContent ?? "").trim());
-						if (isNumber) cell.dataset.num = "";
-						else delete cell.dataset.num;
-					}
-				},
-				{ skipInitialization: false },
-			),
+			editor.registerMutationListener(TableCellNode, (mutations) => {
+				// A formula depends on other cells, so the whole table is read again.
+				const tables = new Set<HTMLTableElement>();
+				for (const [key, kind] of mutations) {
+					if (kind === "destroyed") continue;
+					const table = editor.getElementByKey(key)?.closest("table");
+					if (table) tables.add(table);
+				}
+				for (const table of tables) {
+					const rows = [...table.rows].map((row) => [...row.cells]);
+					const results = computeSheet(
+						rows.map((row) =>
+							row.map((cell) => (cell.textContent ?? "").trim()),
+						),
+					);
+					rows.forEach((row, r) => {
+						row.forEach((cell, c) => {
+							const result = results[r]?.[c] ?? null;
+							if (result === null) delete cell.dataset.result;
+							else cell.dataset.result = result;
+							const shown = result ?? (cell.textContent ?? "").trim();
+							const isNumber = NUMBER.test(shown);
+							if (isNumber) cell.dataset.num = "";
+							else delete cell.dataset.num;
+						});
+					});
+				}
+			}),
 		[editor],
 	);
 

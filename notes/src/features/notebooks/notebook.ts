@@ -7,6 +7,7 @@ import {
 } from "@tanstack/react-query";
 import { z } from "zod";
 import { invokeCommand } from "@/lib/platform";
+import { computeSheet } from "@/lib/sheet";
 
 /**
  * The built-in "All notes" folder. It shows every note and takes new ones, but
@@ -381,7 +382,11 @@ export function gridOf(text: string): string[][] | null {
 				.map((cell) => cell.trim()),
 		);
 
-	return rows.length >= 2 ? rows : null;
+	if (rows.length < 2) return null;
+	// Formula cells show what they work out to.
+	const results = computeSheet(rows);
+
+	return rows.map((row, r) => row.map((cell, c) => results[r]?.[c] ?? cell));
 }
 
 export type ColumnTotal = {
@@ -393,7 +398,9 @@ export type ColumnTotal = {
 
 /** The numeric columns of a grid (header row first): each with its sum and average. */
 export function totalsOf(rows: string[][]): ColumnTotal[] {
-	const [header, ...body] = rows;
+	const [header, ...everyRow] = rows;
+	// A row of its own totals is not counted again.
+	const body = everyRow.filter((row) => !/^total/i.test(row[0] ?? ""));
 	if (!header || body.length === 0) return [];
 
 	return header.flatMap((label, column) => {

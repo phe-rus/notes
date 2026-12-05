@@ -318,7 +318,7 @@ html.dark .note-tag {
 	padding: 0.625rem 0.75rem;
 	border-bottom: 0.5px solid var(--color-separator);
 	border-inline-end: 0.5px solid var(--color-separator);
-	vertical-align: top;
+	vertical-align: middle;
 	position: relative;
 	text-align: start;
 }
@@ -342,6 +342,15 @@ html.dark .note-tag {
 }
 .note-table p {
 	margin: 0;
+}
+/* The line that shows the edge being dragged when a column or row is resized. */
+.table-guide {
+	position: fixed;
+	z-index: 40;
+	border-radius: 1px;
+	background: var(--color-accent);
+	opacity: 0.85;
+	pointer-events: none;
 }
 
 .note-image {
@@ -535,6 +544,9 @@ html[data-theme="dark"] {
 }
 .note-cell[data-result]:not(:focus-within) {
 	color: transparent;
+	/* The formula underneath stays on one line so a narrow column never makes the row taller. */
+	white-space: nowrap;
+	overflow: hidden;
 }
 .note-cell[data-result]:not(:focus-within)::after {
 	content: attr(data-result);

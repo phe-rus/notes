@@ -63,6 +63,7 @@ import {
 } from "@/features/document/numeric-cells";
 import { SavePlugin } from "@/features/document/save-plugin";
 import { SlashPlugin } from "@/features/document/slash-plugin";
+import { TableResizePlugin } from "@/features/document/table-resize";
 import { WritingTools } from "@/features/document/toolbar";
 import { typographyStyle, useTypography } from "@/features/document/typography";
 import { externalEdits } from "@/features/notebooks/external";
@@ -222,6 +223,7 @@ export function NoteEditor({ note, body, folderName }: Props) {
 				<HorizontalRulePlugin />
 				<TabIndentationPlugin />
 				<TablePlugin hasCellMerge hasCellBackgroundColor={false} />
+				<TableResizePlugin />
 				<MarkdownShortcutPlugin transformers={markdownTransformers} />
 				<ImagePlugin />
 				<div className="relative mb-20">

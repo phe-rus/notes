@@ -81,7 +81,12 @@ export function NotebookSidebar({ children }: PropsWithChildren) {
 					<NotebookPageHeader
 						title={title}
 						subtitle={
-							showList ? (count === 1 ? "1 note" : `${count} notes`) : undefined
+							// Only a folder says how many notes it holds; the front page does not.
+							showList && folderId
+								? count === 1
+									? "1 note"
+									: `${count} notes`
+								: undefined
 						}
 						folderName={note ? folder?.name : undefined}
 						libraryHidden={hidden}
@@ -105,12 +110,7 @@ export function NotebookSidebar({ children }: PropsWithChildren) {
 						onShowLibrary={() => setHidden(false)}
 					/>
 					{/* The page runs up under the glass header, so it makes room for it at the top. */}
-					<div
-						className={cn(
-							"min-h-0 grow overflow-y-auto",
-							showList ? "pt-16" : "pt-12",
-						)}
-					>
+					<div className={cn("min-h-0 grow overflow-y-auto", "pt-12")}>
 						{children}
 					</div>
 				</div>

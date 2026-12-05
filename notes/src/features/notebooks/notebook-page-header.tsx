@@ -45,8 +45,11 @@ export function NotebookPageHeader({
 			data-tauri-drag-region
 			className={cn(
 				// Glass over the top of the page: what scrolls under it shows through, with a faint accent tint.
-				"glass-bar absolute inset-x-0 top-0 z-20 flex items-center gap-2 bg-linear-to-b from-accent/10 to-accent/[0.03] px-3 select-none",
-				subtitle ? "h-16 md:px-5" : "h-12",
+				"absolute inset-x-0 top-0 z-20 flex h-12 items-center gap-2 px-3 select-none",
+				// Mostly clear: the page blurs behind it, with only a breath of the accent colour.
+				"bg-[color-mix(in_srgb,var(--color-paper)_28%,transparent)] bg-linear-to-b from-accent/[0.07] to-transparent backdrop-blur-xl backdrop-saturate-150",
+				"shadow-[inset_0_-0.5px_0_color-mix(in_srgb,var(--color-separator)_40%,transparent)]",
+				subtitle && "md:px-5",
 			)}
 		>
 			<IconButton

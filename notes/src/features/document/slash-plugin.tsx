@@ -46,7 +46,7 @@ const COMMANDS = [
 		e.dispatchCommand(INSERT_TABLE_COMMAND, {
 			rows: "3",
 			columns: "3",
-			includeHeaders: true,
+			includeHeaders: { rows: true, columns: false },
 		}),
 	),
 	new SlashOption("Quote", "Set a passage apart", "blockquote", block("quote")),
@@ -55,6 +55,22 @@ const COMMANDS = [
 		e.dispatchCommand(INSERT_HORIZONTAL_RULE_COMMAND, undefined),
 	),
 ];
+
+/** Just under the caret, read live so the menu never sits where the line used to be. */
+function caretBelow() {
+	const range = window.getSelection()?.rangeCount
+		? window.getSelection()?.getRangeAt(0)
+		: null;
+	const node = range?.startContainer;
+	const box =
+		range?.getClientRects()[0] ??
+		(node instanceof Element
+			? node
+			: node?.parentElement
+		)?.getBoundingClientRect();
+
+	return { left: box?.left ?? 0, top: (box?.bottom ?? 0) + 8 };
+}
 
 /** The list that opens when you type "/" at the start of a line. */
 export function SlashPlugin() {
@@ -82,15 +98,16 @@ export function SlashPlugin() {
 				closeMenu();
 			}}
 			menuRenderFn={(
-				anchor,
+				_anchor,
 				{ selectedIndex, selectOptionAndCleanUp, setHighlightedIndex },
 			) =>
-				anchor.current && options.length > 0
+				options.length > 0
 					? createPortal(
 							<div
 								role="listbox"
 								aria-label="Insert a block"
-								className="absolute top-full left-0 z-30 mt-2 max-h-72 w-60 overflow-y-auto rounded-2xl bg-elevated p-1.5 shadow-floating ring-[0.5px] ring-separator"
+								style={caretBelow()}
+								className="fixed z-30 max-h-72 w-60 overflow-y-auto rounded-2xl bg-elevated p-1.5 shadow-floating ring-[0.5px] ring-separator"
 							>
 								{options.map((option, index) => (
 									<button
@@ -116,7 +133,7 @@ export function SlashPlugin() {
 									</button>
 								))}
 							</div>,
-							anchor.current,
+							document.body,
 						)
 					: null
 			}

@@ -163,7 +163,7 @@ export function WritingTools() {
 							: editor.dispatchCommand(INSERT_TABLE_COMMAND, {
 									rows: "3",
 									columns: "3",
-									includeHeaders: true,
+									includeHeaders: { rows: true, columns: false },
 								})
 					}
 					className="size-10! aria-pressed:bg-fill"
@@ -237,10 +237,10 @@ function TableTools() {
 	const actions: Array<[string, () => void]> = [
 		["Row above", () => $insertTableRowAtSelection(false)],
 		["Row below", () => $insertTableRowAtSelection(true)],
-		["Column left", () => $insertTableColumnAtSelection(false)],
-		["Column right", () => $insertTableColumnAtSelection(true)],
-		["Delete row", () => $deleteTableRowAtSelection()],
-		["Delete column", () => $deleteTableColumnAtSelection()],
+		["Col left", () => $insertTableColumnAtSelection(false)],
+		["Col right", () => $insertTableColumnAtSelection(true)],
+		["Del row", () => $deleteTableRowAtSelection()],
+		["Del col", () => $deleteTableColumnAtSelection()],
 	];
 
 	return (
@@ -256,7 +256,7 @@ function TableTools() {
 					size="sm"
 					onMouseDown={(event) => event.preventDefault()}
 					onClick={() => editor.update(run)}
-					className="h-7 rounded-full px-2.5 text-footnote"
+					className="h-7 rounded-full px-2 text-caption"
 				>
 					{label}
 				</Button>

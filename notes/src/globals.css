@@ -20,16 +20,12 @@ html[data-desktop] body {
 .note-body > * + * {
 	margin-top: 0.25rem;
 }
-.note-placeholder {
-	position: absolute;
-	top: 0;
-	inset-inline-start: 0;
+/* An empty first line shows "Untitled" in the Title style. */
+.note-body > .note-h1:first-child:has(> br:only-child)::before {
+	content: "Untitled";
+	float: left;
+	height: 0;
 	pointer-events: none;
-	font-family: var(--font-serif);
-	font-size: 2.125rem;
-	line-height: 2.5625rem;
-	font-weight: 500;
-	letter-spacing: -0.02em;
 	color: var(--color-label-tertiary);
 }
 

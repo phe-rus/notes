@@ -198,7 +198,6 @@ export function initialState(body: string): string | (() => void) {
 			if (line) block.append($createTextNode(line));
 			root.append(block);
 		});
-		if (lines.length === 1) root.append($createParagraphNode());
 	};
 }
 

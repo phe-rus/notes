@@ -12,10 +12,19 @@ import { MarkdownShortcutPlugin } from "@lexical/react/LexicalMarkdownShortcutPl
 import { RichTextPlugin } from "@lexical/react/LexicalRichTextPlugin";
 import { TabIndentationPlugin } from "@lexical/react/LexicalTabIndentationPlugin";
 import { TablePlugin } from "@lexical/react/LexicalTablePlugin";
-import { $insertNodeToNearestRoot, mergeRegister } from "@lexical/utils";
+import { $findMatchingParent, mergeRegister } from "@lexical/utils";
 import { FolderIcon } from "@passui/icons/folder";
 import { Text } from "@passui/react/text";
-import { COMMAND_PRIORITY_EDITOR } from "lexical";
+import {
+	$createParagraphNode,
+	$getRoot,
+	$getSelection,
+	$isParagraphNode,
+	$isRangeSelection,
+	$isRootNode,
+	COMMAND_PRIORITY_EDITOR,
+	type LexicalNode,
+} from "lexical";
 import { useEffect } from "react";
 import {
 	editorNodes,
@@ -46,6 +55,24 @@ type Props = {
 	folderName?: string;
 };
 
+/**
+ * Puts a block of its own after the one the caret is in, never inside it (a
+ * table cell, a list item), and leaves a line under it to carry on typing.
+ */
+function $insertBlock(node: LexicalNode) {
+	const selection = $getSelection();
+	// A table cell is a root of its own in Lexical, so climb to the block under the page.
+	const top = $isRangeSelection(selection)
+		? $findMatchingParent(selection.anchor.getNode(), (node) =>
+				$isRootNode(node.getParent()),
+			)
+		: null;
+	if (!top) $getRoot().append(node);
+	else if ($isParagraphNode(top) && top.isEmpty()) top.replace(node);
+	else top.insertAfter(node);
+	if (!node.getNextSibling()) node.insertAfter($createParagraphNode());
+}
+
 /** Puts a picture or a handwriting page in the text when the tools ask for one. */
 function ImagePlugin() {
 	const [editor] = useLexicalComposerContext();
@@ -55,7 +82,7 @@ function ImagePlugin() {
 				editor.registerCommand(
 					INSERT_IMAGE_COMMAND,
 					({ src, alt }) => {
-						$insertNodeToNearestRoot(new ImageNode(src, alt));
+						$insertBlock(new ImageNode(src, alt));
 
 						return true;
 					},
@@ -65,7 +92,7 @@ function ImagePlugin() {
 					INSERT_INK_COMMAND,
 					() => {
 						markInkInserted();
-						$insertNodeToNearestRoot($createInkNode());
+						$insertBlock($createInkNode());
 
 						return true;
 					},
@@ -125,7 +152,7 @@ export function NoteEditor({ note, folderName }: Props) {
 								aria-label="Note text"
 								className="outline-none"
 								aria-placeholder={UNTITLED}
-								placeholder={<div className="note-placeholder">{UNTITLED}</div>}
+								placeholder={() => null}
 							/>
 						}
 						ErrorBoundary={LexicalErrorBoundary}

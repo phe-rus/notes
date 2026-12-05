@@ -138,6 +138,9 @@ html[data-desktop] body {
 	overflow-x: auto;
 	white-space: pre;
 }
+.note-tag {
+	color: var(--color-accent);
+}
 .note-link {
 	color: var(--color-accent);
 	text-decoration: underline;

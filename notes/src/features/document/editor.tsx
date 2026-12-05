@@ -4,6 +4,7 @@ import { LexicalComposer } from "@lexical/react/LexicalComposer";
 import { useLexicalComposerContext } from "@lexical/react/LexicalComposerContext";
 import { ContentEditable } from "@lexical/react/LexicalContentEditable";
 import { LexicalErrorBoundary } from "@lexical/react/LexicalErrorBoundary";
+import { HashtagPlugin } from "@lexical/react/LexicalHashtagPlugin";
 import { HistoryPlugin } from "@lexical/react/LexicalHistoryPlugin";
 import { HorizontalRulePlugin } from "@lexical/react/LexicalHorizontalRulePlugin";
 import { LinkPlugin } from "@lexical/react/LexicalLinkPlugin";
@@ -192,6 +193,7 @@ export function NoteEditor({ note, folderName }: Props) {
 				}}
 			>
 				<HistoryPlugin />
+				<HashtagPlugin />
 				<ListPlugin />
 				<CheckListPlugin />
 				<LinkPlugin validateUrl={(url) => sanitizeUrl(url) !== null} />

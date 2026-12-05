@@ -1,4 +1,5 @@
 import { $createCodeNode, CodeNode } from "@lexical/code";
+import { HashtagNode } from "@lexical/hashtag";
 import { AutoLinkNode, LinkNode } from "@lexical/link";
 import {
 	INSERT_CHECK_LIST_COMMAND,
@@ -59,6 +60,7 @@ export const editorNodes: Array<Klass<LexicalNode>> = [
 	CodeNode,
 	LinkNode,
 	AutoLinkNode,
+	HashtagNode,
 	HorizontalRuleNode,
 	TableNode,
 	TableRowNode,
@@ -77,6 +79,7 @@ export const editorTheme: EditorThemeClasses = {
 	quote: "note-quote",
 	code: "note-code-block",
 	link: "note-link",
+	hashtag: "note-tag",
 	hr: "note-hr",
 	table: "note-table",
 	tableCell: "note-cell",
@@ -220,7 +223,7 @@ type Json = {
 	root?: Json;
 };
 
-const BREAKS = new Set(["text", "linebreak", "root", "doc", "tab"]);
+const BREAKS = new Set(["text", "hashtag", "linebreak", "root", "doc", "tab"]);
 
 function collect(node: Json, out: string[]) {
 	if (node.text) out.push(node.text);

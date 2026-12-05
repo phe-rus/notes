@@ -44,7 +44,8 @@ export function NotebookPageHeader({
 		<header
 			data-tauri-drag-region
 			className={cn(
-				"flex shrink-0 items-center gap-2 px-3 select-none",
+				// Glass over the top of the page: what scrolls under it shows through, with a faint accent tint.
+				"glass-bar absolute inset-x-0 top-0 z-20 flex items-center gap-2 bg-linear-to-b from-accent/10 to-accent/[0.03] px-3 select-none",
 				subtitle ? "h-16 md:px-5" : "h-12",
 			)}
 		>

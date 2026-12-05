@@ -77,7 +77,7 @@ export function NotebookSidebar({ children }: PropsWithChildren) {
 					atFront && "max-md:hidden",
 				)}
 			>
-				<div className="flex min-h-0 min-w-0 grow flex-col">
+				<div className="relative flex min-h-0 min-w-0 grow flex-col">
 					<NotebookPageHeader
 						title={title}
 						subtitle={
@@ -104,7 +104,15 @@ export function NotebookSidebar({ children }: PropsWithChildren) {
 						}
 						onShowLibrary={() => setHidden(false)}
 					/>
-					<div className="min-h-0 grow overflow-y-auto">{children}</div>
+					{/* The page runs up under the glass header, so it makes room for it at the top. */}
+					<div
+						className={cn(
+							"min-h-0 grow overflow-y-auto",
+							showList ? "pt-16" : "pt-12",
+						)}
+					>
+						{children}
+					</div>
 				</div>
 			</main>
 

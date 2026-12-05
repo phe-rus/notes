@@ -33,7 +33,7 @@ type Props = {
 	/** The folder to list. "All notes" lists every note. */
 	folderId: string;
 	className?: string;
-	/** Lay the notes out as a gallery across the whole page. */
+	/** Lay the notes out as cards in the column instead of rows. */
 	gallery?: boolean;
 	/** Makes a note in the folder being listed. */
 	onCreate: () => void;
@@ -75,21 +75,21 @@ export function NotebookNoteList({
 						size="sm"
 						value={[view]}
 						onValueChange={([next]) => next && viewAtom.set(next as View)}
-						className="gap-0! bg-fill! bg-none! p-0.5! shadow-none! backdrop-filter-none! [&_[data-slot=toggle-group-indicator]]:bg-elevated! [&_[data-slot=toggle-group-indicator]]:bg-none! [&_[data-slot=toggle-group-indicator]]:shadow-none!"
+						className="gap-0! bg-fill! bg-none! p-0.5! shadow-none! backdrop-filter-none! [&_[data-slot=toggle-group-indicator]]:bg-elevated! [&_[data-slot=toggle-group-indicator]]:bg-none! [&_[data-slot=toggle-group-indicator]]:shadow-sm!"
 					>
 						<ToggleGroupItem
 							value="list"
 							aria-label="List"
-							className="h-6! min-w-7! px-0!"
+							className="h-6! min-w-8! px-0!"
 						>
-							<ListIcon className="size-3.5" />
+							<ListIcon className="size-4" />
 						</ToggleGroupItem>
 						<ToggleGroupItem
 							value="gallery"
 							aria-label="Gallery"
-							className="h-6! min-w-7! px-0!"
+							className="h-6! min-w-8! px-0!"
 						>
-							<GridIcon className="size-3.5" />
+							<GridIcon className="size-4" />
 						</ToggleGroupItem>
 					</ToggleGroup>
 					<Button
@@ -124,21 +124,21 @@ export function NotebookNoteList({
 						key={id}
 						className={cn(
 							"grid grid-cols-[minmax(0,1fr)] pb-3",
-							gallery ? "gap-3.5 px-6" : "gap-0.5 px-1",
+							gallery ? "gap-1 px-3" : "gap-0.5 px-1",
 						)}
 					>
 						<Text
 							as="h3"
-							size={gallery ? "title2" : "headline"}
+							size="headline"
 							weight="bold"
-							className={gallery ? "mt-2" : "mt-1 mb-1.5 px-3"}
+							className={gallery ? "mt-1 mb-1" : "mt-1 mb-1.5 px-3"}
 						>
 							{title}
 						</Text>
 						<div
 							className={
 								gallery
-									? "grid grid-cols-[repeat(auto-fill,minmax(9rem,1fr))] gap-x-5 gap-y-6"
+									? "grid grid-cols-[repeat(auto-fill,minmax(7rem,1fr))] gap-x-3 gap-y-4"
 									: "grid grid-cols-[minmax(0,1fr)] gap-0.5"
 							}
 						>

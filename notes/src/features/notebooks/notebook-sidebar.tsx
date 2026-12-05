@@ -49,8 +49,7 @@ export function NotebookSidebar({ children }: PropsWithChildren) {
 	const folder = byId.get(note?.parentId ?? folderId ?? "");
 	const listFolderId = note?.parentId ?? folderId ?? ALL_NOTES_ID;
 	const view = useSelector(viewAtom);
-	// With nothing open the gallery takes the whole page.
-	const gallery = view === View.Gallery && !note;
+	const gallery = view === View.Gallery;
 
 	return (
 		<WindowFrame>
@@ -92,7 +91,7 @@ export function NotebookSidebar({ children }: PropsWithChildren) {
 							}
 							className={cn(
 								"min-h-0 shrink-0 overflow-y-auto",
-								gallery ? "min-w-0 grow" : "w-72",
+								"w-72",
 								note ? "max-lg:hidden" : "max-md:w-full",
 							)}
 						/>
@@ -100,7 +99,6 @@ export function NotebookSidebar({ children }: PropsWithChildren) {
 							aria-hidden
 							className={cn(
 								"w-px shrink-0 bg-[linear-gradient(to_bottom,transparent,var(--color-separator)_14%,var(--color-separator)_86%,transparent)]",
-								gallery && "hidden",
 								note ? "max-lg:hidden" : "max-md:hidden",
 							)}
 						/>
@@ -110,7 +108,6 @@ export function NotebookSidebar({ children }: PropsWithChildren) {
 					className={cn(
 						"flex min-h-0 min-w-0 grow flex-col",
 						showList && !note && "max-md:hidden",
-						gallery && "hidden",
 					)}
 				>
 					<NotebookPageHeader

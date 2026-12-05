@@ -83,64 +83,56 @@ export function NotebookLibrary({ notebook, tab, onHide }: Props) {
 			</div>
 
 			<Sidebar aria-label="Library" className="min-h-0 flex-1 gap-2">
+				<SidebarGroup className={cn(tab !== "workspace" && "max-md:hidden")}>
+					<SidebarMenu>
+						<SidebarMenuItem>
+							<SidebarMenuButton
+								className="text-start"
+								size="sm"
+								icon={<EditIcon className="size-4" />}
+								badge={<Shortcut keys={["Mod", "N"]} />}
+								render={
+									<button type="button" onClick={() => notebook.create(null)} />
+								}
+							>
+								New note
+							</SidebarMenuButton>
+						</SidebarMenuItem>
+						<SidebarMenuItem>
+							<SidebarMenuButton
+								className="text-start"
+								size="sm"
+								icon={<FolderAddIcon className="size-4" />}
+								render={
+									<button
+										type="button"
+										onClick={() => notebook.createFolder(null)}
+									/>
+								}
+							>
+								New folder
+							</SidebarMenuButton>
+						</SidebarMenuItem>
+						<SidebarMenuItem>
+							<SidebarMenuButton
+								size="sm"
+								icon={<SearchIcon className="size-4" />}
+								badge={<Shortcut keys={["Mod", "K"]} />}
+								render={<Link to="/search" />}
+							>
+								Search
+							</SidebarMenuButton>
+						</SidebarMenuItem>
+					</SidebarMenu>
+				</SidebarGroup>
 				<div className="flex min-h-0 grow flex-col gap-4 overflow-y-auto">
-					<SidebarGroup className={cn(tab !== "workspace" && "max-md:hidden")}>
-						<SidebarMenu>
-							<SidebarMenuItem>
-								<SidebarMenuButton
-									className="text-start"
-									size="sm"
-									icon={<EditIcon className="size-4" />}
-									badge={<Shortcut keys={["Mod", "N"]} />}
-									render={
-										<button
-											type="button"
-											onClick={() => notebook.create(null)}
-										/>
-									}
-								>
-									New note
-								</SidebarMenuButton>
-							</SidebarMenuItem>
-							<SidebarMenuItem>
-								<SidebarMenuButton
-									className="text-start"
-									size="sm"
-									icon={<FolderAddIcon className="size-4" />}
-									render={
-										<button
-											type="button"
-											onClick={() => notebook.createFolder(null)}
-										/>
-									}
-								>
-									New folder
-								</SidebarMenuButton>
-							</SidebarMenuItem>
-							<SidebarMenuItem>
-								<SidebarMenuButton
-									size="sm"
-									icon={<SearchIcon className="size-4" />}
-									badge={<Shortcut keys={["Mod", "K"]} />}
-									render={<Link to="/search" />}
-								>
-									Search
-								</SidebarMenuButton>
-							</SidebarMenuItem>
-						</SidebarMenu>
-					</SidebarGroup>
-
 					<NotebookTree
 						notebook={notebook}
-						className={cn(
-							"min-h-0 shrink",
-							tab !== "workspace" && "max-md:hidden",
-						)}
+						className={cn(tab !== "workspace" && "max-md:hidden")}
 					/>
-					{/* On a phone Recents is its own tab; beside a page it is pinned below. */}
 					<NotebookRecent
 						notebook={notebook}
-						className={cn("md:hidden", tab !== "recent" && "max-md:hidden")}
+						className={cn(tab !== "recent" && "max-md:hidden")}
 					/>
 					<NotebookTags
 						notebook={notebook}
@@ -173,13 +165,7 @@ export function NotebookLibrary({ notebook, tab, onHide }: Props) {
 					</SidebarGroup>
 				</div>
 
-				{/* Recents stays in view however long or collapsed the tree is. */}
-				<NotebookRecent
-					notebook={notebook}
-					className="max-h-40 shrink-0 overflow-y-auto border-separator/60 border-t pt-2 max-md:hidden"
-				/>
-
-				{/* Only Recents and the profile row are pinned: everything above scrolls. */}
+				{/* Only the profile row is pinned here, and the actions above: the rest scrolls. */}
 				<footer
 					className={cn(
 						"flex h-8 shrink-0 items-center gap-2 px-2",

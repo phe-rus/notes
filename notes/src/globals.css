@@ -27,13 +27,13 @@ html[data-desktop] body {
 .note-serif {
 	font-family: var(--note-serif);
 }
-/* The note is set in PassUI's typeset-sm (class on the root, document.ts): its sizes, heading steps, lists,
+/* The note is set in PassUI's typeset-base (class on the root, document.ts): its sizes, heading steps, lists,
    quotes and rules. Only the page's own choices feed it: the Font (typeset's font variables), the Spacing
    (typeset's leading), and the ink colour for paragraphs, which typeset would otherwise grey. */
 .note-body {
 	--typeset-font-body: var(--note-serif);
 	--typeset-font-heading: var(--note-serif);
-	--typeset-leading: var(--note-leading, 1.65);
+	--typeset-leading: var(--note-leading, 1.75);
 	--muted-foreground: var(--color-label);
 	font-optical-sizing: auto;
 	-webkit-font-smoothing: antialiased;
@@ -231,11 +231,14 @@ html.dark .note-tag {
 	list-style: none;
 	padding: 0;
 }
-/* A checklist circle is sized to the line it sits on (typeset-sm's 0.875rem on the page's leading), centred on it. */
+/* A checklist circle is sized to the line it sits on (typeset's size on the page's leading), centred on it. */
 .note-li-checked,
 .note-li-unchecked {
 	--box: 1.0625rem;
-	--box-top: calc((var(--typeset-leading, 1.65) * 0.875rem - var(--box)) / 2);
+	--box-top: calc(
+		(var(--typeset-leading, 1.75) * var(--typeset-size, 1rem) - var(--box)) /
+		2
+	);
 	position: relative;
 	list-style: none;
 	padding-inline-start: 1.625rem;
@@ -324,17 +327,15 @@ html.dark .note-tag {
 	box-shadow: inset 0 0 0 1.5px var(--color-accent);
 }
 
-/* Table, the PassUI typeset-sm way: 0.875rem on 1.5, tabular figures, hairline rules between rows and
-   no box around it, so nothing is clipped at a corner. The header is medium weight on a faint tint. */
+/* Table: its size, leading, figures and header weight come from typeset (the class on the note root).
+   Only the grid is ours: hairline rules between rows and no box around it, so nothing is clipped at a
+   corner, and a faint tint on the header. */
 .note-table {
 	border-collapse: separate;
 	border-spacing: 0;
 	width: 100%;
 	table-layout: fixed;
 	font-family: var(--font-sans);
-	font-size: 0.875rem;
-	line-height: 1.5;
-	font-variant-numeric: tabular-nums;
 }
 .note-cell,
 .note-cell-header {
@@ -352,8 +353,12 @@ html.dark .note-tag {
 .note-cell-header {
 	background: color-mix(in srgb, var(--color-fill) 45%, transparent);
 	border-top: 0.5px solid var(--color-separator);
-	font-weight: 500;
 	color: var(--color-label);
+	/* typeset's own header rule (it has no <thead> here): medium weight, one line. */
+	font-weight: 500;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
 }
 .note-cell-selected::after {
 	content: "";
@@ -569,6 +574,13 @@ html[data-theme="dark"] {
 	/* The formula underneath stays on one line so a narrow column never makes the row taller. */
 	white-space: nowrap;
 	overflow: hidden;
+}
+/* typeset colours paragraphs with !important inside Tailwind's utilities layer; among !important rules the
+   earlier layer wins, so this one sits in base to hide the formula text under its result. */
+@layer base {
+	.note-cell[data-result]:not(:focus-within) p {
+		color: transparent !important;
+	}
 }
 .note-cell[data-result]:not(:focus-within)::after {
 	content: attr(data-result);

@@ -84,9 +84,9 @@ export type NoteSpacing = {
 };
 
 export const SPACINGS: NoteSpacing[] = [
-	{ id: "tight", label: "Tight", gap: 0.3, leading: 1.45 },
-	{ id: "normal", label: "Comfortable", gap: 0.65, leading: 1.6 },
-	{ id: "airy", label: "Airy", gap: 1.1, leading: 1.8 },
+	{ id: "tight", label: "Tight", gap: 0.3, leading: 1.55 },
+	{ id: "normal", label: "Comfortable", gap: 0.65, leading: 1.75 },
+	{ id: "airy", label: "Airy", gap: 1.1, leading: 1.95 },
 ];
 
 export type Typography = { font: string; spacing: NoteSpacing["id"] };

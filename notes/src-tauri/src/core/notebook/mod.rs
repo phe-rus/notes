@@ -5,6 +5,7 @@
 #[cfg(debug_assertions)]
 mod dev_key;
 mod envelope;
+mod blob;
 mod note;
 mod sealer;
 
@@ -23,6 +24,7 @@ use crate::error::Error;
 pub use dev_key::open_dev_notebook;
 #[allow(unused_imports)]
 pub use envelope::FileKind;
+pub(crate) use note::valid_id;
 pub use sealer::KeySealer;
 #[allow(unused_imports)]
 pub use sealer::Sealer;
@@ -75,6 +77,10 @@ impl Notebook {
 
     pub fn sealer(&self) -> &KeySealer {
         &self.sealer
+    }
+
+    pub(crate) fn store_dir(&self) -> PathBuf {
+        self.store()
     }
 
     fn store(&self) -> PathBuf {

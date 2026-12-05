@@ -20,8 +20,15 @@ import {
 } from "lexical";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useTranscription } from "@/features/document/transcription";
+import { useBlobUrl } from "@/lib/blobs";
 
-export type AudioPayload = { src: string; durationMs: number };
+/** `blobId` names the file in the notebook; `src` is only for clips a note still carries itself. */
+export type AudioPayload = {
+	src: string;
+	durationMs: number;
+	blobId?: string;
+	mime?: string;
+};
 
 type SerializedAudioNode = Spread<
 	AudioPayload & { transcript?: string },
@@ -41,10 +48,13 @@ function clock(seconds: number) {
 /** A voice note, as Apple Notes shows one: a play tile, its length, and its transcript to open. */
 function AudioClip({
 	nodeKey,
-	src,
+	src: inline,
+	blobId = "",
+	mime = "",
 	durationMs,
 	transcript,
 }: AudioPayload & { nodeKey: NodeKey; transcript: string }) {
+	const src = useBlobUrl(blobId, mime, inline);
 	const [editor] = useLexicalComposerContext();
 	const service = useTranscription();
 	const audio = useRef<HTMLAudioElement>(null);
@@ -198,6 +208,8 @@ export class AudioNode extends DecoratorNode<ReactNode> {
 	__src: string;
 	__durationMs: number;
 	__transcript: string;
+	__blobId: string;
+	__mime: string;
 
 	static getType() {
 		return "audio";
@@ -208,19 +220,36 @@ export class AudioNode extends DecoratorNode<ReactNode> {
 			node.__src,
 			node.__durationMs,
 			node.__transcript,
+			node.__blobId,
+			node.__mime,
 			node.__key,
 		);
 	}
 
 	static importJSON(json: SerializedAudioNode) {
-		return new AudioNode(json.src, json.durationMs, json.transcript ?? "");
+		return new AudioNode(
+			json.src ?? "",
+			json.durationMs,
+			json.transcript ?? "",
+			json.blobId ?? "",
+			json.mime ?? "",
+		);
 	}
 
-	constructor(src: string, durationMs: number, transcript = "", key?: NodeKey) {
+	constructor(
+		src: string,
+		durationMs: number,
+		transcript = "",
+		blobId = "",
+		mime = "",
+		key?: NodeKey,
+	) {
 		super(key);
 		this.__src = src;
 		this.__durationMs = durationMs;
 		this.__transcript = transcript;
+		this.__blobId = blobId;
+		this.__mime = mime;
 	}
 
 	exportJSON(): SerializedAudioNode {
@@ -230,6 +259,8 @@ export class AudioNode extends DecoratorNode<ReactNode> {
 			src: this.__src,
 			durationMs: this.__durationMs,
 			transcript: this.__transcript,
+			blobId: this.__blobId,
+			mime: this.__mime,
 		};
 	}
 
@@ -261,6 +292,8 @@ export class AudioNode extends DecoratorNode<ReactNode> {
 			<AudioClip
 				nodeKey={this.getKey()}
 				src={this.__src}
+				blobId={this.__blobId}
+				mime={this.__mime}
 				durationMs={this.__durationMs}
 				transcript={this.__transcript}
 			/>

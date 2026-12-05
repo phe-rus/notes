@@ -69,3 +69,23 @@ pub fn list_trashed_artifacts(state: State<AppState>) -> Vec<Artifact> {
 pub fn restore_artifact(state: State<AppState>, id: String) -> Result<Vec<Artifact>, Error> {
     state.artifacts.lock().unwrap().restore(&id)
 }
+
+/// Keeps an attachment. The bytes travel as the raw request body, not as JSON.
+#[tauri::command]
+pub fn save_blob(state: State<AppState>, request: tauri::ipc::Request<'_>) -> Result<String, Error> {
+    let tauri::ipc::InvokeBody::Raw(bytes) = request.body() else {
+        return Err(Error::Io("the attachment must be sent as raw bytes".into()));
+    };
+
+    state.artifacts.lock().unwrap().save_blob(bytes)
+}
+
+#[tauri::command]
+pub fn load_blob(state: State<AppState>, id: String) -> Result<tauri::ipc::Response, Error> {
+    state
+        .artifacts
+        .lock()
+        .unwrap()
+        .load_blob(&id)
+        .map(tauri::ipc::Response::new)
+}

@@ -117,8 +117,8 @@ function ImagePlugin() {
 				),
 				editor.registerCommand(
 					INSERT_IMAGE_COMMAND,
-					({ src, alt }) => {
-						arrive(editor, $insertBlock(new ImageNode(src, alt)));
+					({ src, alt, blobId, mime }) => {
+						arrive(editor, $insertBlock(new ImageNode(src, alt, blobId, mime)));
 
 						return true;
 					},
@@ -126,8 +126,11 @@ function ImagePlugin() {
 				),
 				editor.registerCommand(
 					INSERT_AUDIO_COMMAND,
-					({ src, durationMs }) => {
-						arrive(editor, $insertBlock(new AudioNode(src, durationMs)));
+					({ src, durationMs, blobId, mime }) => {
+						arrive(
+							editor,
+							$insertBlock(new AudioNode(src, durationMs, "", blobId, mime)),
+						);
 
 						return true;
 					},

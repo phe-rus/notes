@@ -16,7 +16,7 @@ use crate::error::Error;
 const SNAPSHOT_EXT: &str = "snap";
 
 /// Ids become path parts, so only the 32 lowercase hex shape is let through.
-fn valid_id(id: &str) -> bool {
+pub(crate) fn valid_id(id: &str) -> bool {
     id.len() == 32
         && id
             .bytes()

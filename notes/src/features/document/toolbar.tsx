@@ -59,6 +59,7 @@ import { useInkOpen } from "@/features/document/ink/ink-activity";
 import { INSERT_INK_COMMAND } from "@/features/document/ink/ink-node";
 import { INSERT_LINK_CARD_COMMAND } from "@/features/document/link-card-node";
 import { useSelectionState } from "@/features/document/selection";
+import { keepBlob, toDataUrl } from "@/lib/blobs";
 import { rowMotion } from "@/lib/motion";
 import { useScale } from "@/lib/scale";
 
@@ -73,7 +74,13 @@ async function shrink(file: File) {
 	canvas.height = Math.round(bitmap.height * scale);
 	canvas.getContext("2d")?.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
 
-	return canvas.toDataURL("image/jpeg", 0.85);
+	return new Promise<Blob>((resolve, reject) =>
+		canvas.toBlob(
+			(blob) => (blob ? resolve(blob) : reject(new Error("no picture"))),
+			"image/jpeg",
+			0.85,
+		),
+	);
 }
 
 /** Each style shows as it will look, in the note's own type. */
@@ -149,13 +156,16 @@ export function WritingTools() {
 				for (const track of stream.getTracks()) track.stop();
 				recorder.current = null;
 				setRecording(false);
-				const reader = new FileReader();
-				reader.onload = () =>
-					editor.dispatchCommand(INSERT_AUDIO_COMMAND, {
-						src: String(reader.result),
-						durationMs: Date.now() - started,
-					});
-				reader.readAsDataURL(new Blob(chunks, { type: media.mimeType }));
+				const clip = new Blob(chunks, { type: media.mimeType });
+				const durationMs = Date.now() - started;
+				void keepBlob(clip).then(async (blobId) =>
+					editor.dispatchCommand(
+						INSERT_AUDIO_COMMAND,
+						blobId
+							? { src: "", blobId, mime: clip.type, durationMs }
+							: { src: await toDataUrl(clip), durationMs },
+					),
+				);
 			};
 			recorder.current = media;
 			media.start();
@@ -167,10 +177,14 @@ export function WritingTools() {
 
 	const addPhoto = async (file: File | undefined) => {
 		if (!file) return;
-		editor.dispatchCommand(INSERT_IMAGE_COMMAND, {
-			src: await shrink(file),
-			alt: file.name,
-		});
+		const photo = await shrink(file);
+		const blobId = await keepBlob(photo);
+		editor.dispatchCommand(
+			INSERT_IMAGE_COMMAND,
+			blobId
+				? { src: "", alt: file.name, blobId, mime: photo.type }
+				: { src: await toDataUrl(photo), alt: file.name },
+		);
 	};
 
 	const removeTable = () =>

@@ -32,7 +32,8 @@ fn read_key(path: &Path) -> Result<MasterKey, Error> {
     }
     let mut bytes = [0u8; 32];
     for (index, byte) in bytes.iter_mut().enumerate() {
-        *byte = u8::from_str_radix(&text[index * 2..index * 2 + 2], 16).map_err(|_| Error::WrongKey)?;
+        *byte =
+            u8::from_str_radix(&text[index * 2..index * 2 + 2], 16).map_err(|_| Error::WrongKey)?;
     }
 
     Ok(MasterKey::from_bytes(bytes))

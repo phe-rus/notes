@@ -1,9 +1,26 @@
+use crate::core::crypto::random_hex_id;
 use crate::core::model::position::between;
 use crate::core::model::{now, Artifact, Kind};
 use crate::core::notebook::Notebook;
 use crate::error::Error;
 
 const ALL_NOTES: &str = "all";
+/// How long a deleted item waits (spec 0002: 30 days, from the settings document
+/// once that exists) plus one day of margin for clocks that disagree.
+const RETENTION_MS: u64 = (30 + 1) * 24 * 60 * 60 * 1000;
+
+/// Debug builds can shorten the wait to check the purge in a real window.
+fn retention_ms() -> u64 {
+    #[cfg(debug_assertions)]
+    if let Some(ms) = std::env::var("NOTABLES_TRASH_RETENTION_MS")
+        .ok()
+        .and_then(|v| v.parse().ok())
+    {
+        return ms;
+    }
+
+    RETENTION_MS
+}
 
 /// Every note and folder, with its place in the tree. With a notebook attached
 /// each one is a sealed document and the disk is the truth: a change is written,
@@ -31,6 +48,10 @@ impl Artifacts {
         let ids = notebook.note_ids()?;
         let mut items = Vec::new();
         for id in &ids {
+            if notebook.is_tombstoned(id) {
+                let _ = notebook.sweep(id);
+                continue;
+            }
             match read_doc(&notebook, id) {
                 Ok(artifact) => items.push(artifact),
                 Err(error) => eprintln!("note {id} skipped: {error}"),
@@ -45,6 +66,7 @@ impl Artifacts {
             basics.updated_at = now();
             self.commit(basics)?;
         }
+        self.purge_due(now(), retention_ms())?;
 
         Ok(())
     }
@@ -110,7 +132,9 @@ impl Artifacts {
         let mut siblings: Vec<&Artifact> = self
             .items
             .iter()
-            .filter(|a| a.trashed_at.is_none() && a.id != skip && a.parent_id.as_deref() == parent_id)
+            .filter(|a| {
+                a.trashed_at.is_none() && a.id != skip && a.parent_id.as_deref() == parent_id
+            })
             .collect();
         siblings.sort_by(|a, b| (&a.position, &a.id).cmp(&(&b.position, &b.id)));
         let at = match before_id {
@@ -120,7 +144,9 @@ impl Artifacts {
                 .ok_or(Error::NotFound)?,
             None => siblings.len(),
         };
-        let before = at.checked_sub(1).map(|index| siblings[index].position.as_str());
+        let before = at
+            .checked_sub(1)
+            .map(|index| siblings[index].position.as_str());
         let after = siblings.get(at).map(|a| a.position.as_str());
 
         Ok(between(before, after))
@@ -146,6 +172,7 @@ impl Artifacts {
             body: String::new(),
             position,
             trashed_at: None,
+            trash_batch_id: None,
         };
 
         self.commit(artifact)
@@ -171,18 +198,108 @@ impl Artifacts {
         self.commit(artifact)
     }
 
-    /// Moves an item and what is inside it to the trash. Nothing is erased.
+    /// Moves an item and what is inside it to the trash as one batch. Nothing is erased.
     pub fn delete(&mut self, id: &str) -> Result<(), Error> {
         ensure_editable(id)?;
         self.ensure_exists(id)?;
         let stamp = now();
+        let batch = random_hex_id()?;
         for doomed in self.descendants(id) {
             let mut artifact = self.get(&doomed)?.clone();
             artifact.trashed_at = Some(stamp);
+            artifact.trash_batch_id = Some(batch.clone());
             self.commit(artifact)?;
         }
 
         Ok(())
+    }
+
+    /// What is in the trash, newest first.
+    pub fn list_trashed(&self) -> Vec<Artifact> {
+        let mut trashed: Vec<_> = self
+            .items
+            .iter()
+            .filter(|artifact| artifact.trashed_at.is_some())
+            .cloned()
+            .collect();
+        trashed.sort_by(|a, b| (b.trashed_at, &a.id).cmp(&(a.trashed_at, &b.id)));
+
+        trashed
+    }
+
+    /// Brings back everything trashed in the same action as `id`, and only that.
+    /// An item whose folder is still in the trash comes back at the top level.
+    pub fn restore(&mut self, id: &str) -> Result<Vec<Artifact>, Error> {
+        let item = self
+            .items
+            .iter()
+            .find(|a| a.id == id && a.trashed_at.is_some())
+            .ok_or(Error::NotFound)?;
+        let batch = item.trash_batch_id.clone();
+        let back: Vec<String> = self
+            .items
+            .iter()
+            .filter(|a| {
+                a.trashed_at.is_some()
+                    && (a.id == id || (batch.is_some() && a.trash_batch_id == batch))
+            })
+            .map(|a| a.id.clone())
+            .collect();
+        let mut restored = Vec::new();
+        for back_id in &back {
+            let mut artifact = self
+                .items
+                .iter()
+                .find(|a| &a.id == back_id)
+                .ok_or(Error::NotFound)?
+                .clone();
+            let home_is_live = artifact.parent_id.as_ref().is_none_or(|parent| {
+                back.contains(parent)
+                    || self
+                        .items
+                        .iter()
+                        .any(|a| &a.id == parent && a.trashed_at.is_none())
+            });
+            if !home_is_live {
+                artifact.parent_id = None;
+                artifact.position = self.position_in(None, None, back_id)?;
+            }
+            artifact.trashed_at = None;
+            artifact.trash_batch_id = None;
+            artifact.updated_at = now();
+            restored.push(self.commit(artifact)?);
+        }
+
+        Ok(restored)
+    }
+
+    /// Purges what has sat in the trash longer than `retention_ms`: a tombstone
+    /// replaces its files for good. A folder with a live item inside stays.
+    /// Returns how many were purged.
+    pub fn purge_due(&mut self, now: u64, retention_ms: u64) -> Result<usize, Error> {
+        let Some(store) = &self.store else {
+            return Ok(0);
+        };
+        let due: Vec<String> = self
+            .items
+            .iter()
+            .filter(|a| {
+                a.trashed_at
+                    .is_some_and(|at| now.saturating_sub(at) > retention_ms)
+            })
+            .filter(|a| {
+                !self.items.iter().any(|c| {
+                    c.trashed_at.is_none() && c.parent_id.as_deref() == Some(a.id.as_str())
+                })
+            })
+            .map(|a| a.id.clone())
+            .collect();
+        for id in &due {
+            store.purge(id)?;
+        }
+        self.items.retain(|a| !due.contains(&a.id));
+
+        Ok(due.len())
     }
 
     /// Anything can hold children: an artifact is a branch once it has some.

@@ -22,9 +22,12 @@ pub struct Artifact {
     /// Where it sits among its siblings: a fractional position (spec 0002).
     #[serde(skip)]
     pub position: String,
-    /// Set when it was deleted. Nothing is erased yet; trash and purge are step 7.
-    #[serde(skip)]
+    /// Set when it was deleted; it stays on disk until the purge.
+    #[serde(rename = "trashedAt", skip_serializing_if = "Option::is_none")]
     pub trashed_at: Option<u64>,
+    /// Everything deleted in one action shares this id, and restore acts on it.
+    #[serde(rename = "trashBatchId", skip_serializing_if = "Option::is_none")]
+    pub trash_batch_id: Option<String>,
 }
 
 /// What a document holds, as sealed in its snapshot. Interim: JSON, until the
@@ -45,6 +48,8 @@ pub struct Meta {
     pub updated_at: u64,
     #[serde(default)]
     pub trashed_at: Option<u64>,
+    #[serde(default)]
+    pub trash_batch_id: Option<String>,
 }
 
 impl Artifact {
@@ -57,6 +62,7 @@ impl Artifact {
                 position: self.position.clone(),
                 updated_at: self.updated_at,
                 trashed_at: self.trashed_at,
+                trash_batch_id: self.trash_batch_id.clone(),
             },
             body: self.body.clone(),
         }
@@ -72,6 +78,7 @@ impl Artifact {
             body: doc.body,
             position: doc.meta.position,
             trashed_at: doc.meta.trashed_at,
+            trash_batch_id: doc.meta.trash_batch_id,
         }
     }
 
@@ -94,6 +101,7 @@ impl Artifact {
             body: String::new(),
             position: position.into(),
             trashed_at: None,
+            trash_batch_id: None,
         }
     }
 }

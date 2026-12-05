@@ -25,6 +25,8 @@ pub enum Error {
     NotANotebook,
     #[error("this folder already holds a notebook or other files")]
     NotEmpty,
+    #[error("this note was deleted for good")]
+    Tombstoned,
     #[error("this notebook is open for reading only")]
     ReadOnly,
     #[error("the disk said: {0}")]
@@ -52,6 +54,7 @@ impl Error {
             Error::NotANotebook => "not_a_notebook",
             Error::NotEmpty => "not_empty",
             Error::ReadOnly => "read_only",
+            Error::Tombstoned => "tombstoned",
             Error::Io(_) => "io",
         }
     }

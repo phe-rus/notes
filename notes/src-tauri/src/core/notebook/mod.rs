@@ -2,10 +2,10 @@
 //! like `.git/`. Every file in it is sealed except `notebook.json`. This module
 //! never imports `tauri`, so the same code runs on every platform and in tools.
 
-mod envelope;
-mod note;
 #[cfg(debug_assertions)]
 mod dev_key;
+mod envelope;
+mod note;
 mod sealer;
 
 use std::fs;
@@ -19,13 +19,13 @@ use serde::{Deserialize, Serialize};
 use crate::core::crypto::{random_hex_id, MasterKey};
 use crate::error::Error;
 
-#[allow(unused_imports)]
-pub use envelope::FileKind;
-#[allow(unused_imports)]
-pub use sealer::Sealer;
-pub use sealer::KeySealer;
 #[cfg(debug_assertions)]
 pub use dev_key::open_dev_notebook;
+#[allow(unused_imports)]
+pub use envelope::FileKind;
+pub use sealer::KeySealer;
+#[allow(unused_imports)]
+pub use sealer::Sealer;
 
 /// The newest `formatVersion` this app can write. A higher one opens read only.
 pub const FORMAT_VERSION: u32 = 1;
@@ -152,12 +152,11 @@ pub fn create_notebook(root: &Path, key: MasterKey) -> Result<Notebook, Error> {
 /// Opens the notebook in `root`. A key that does not match is `WrongKey`, which
 /// is not the same as a notebook full of damaged notes.
 pub fn open_notebook(root: &Path, key: MasterKey) -> Result<Notebook, Error> {
-    let bytes = fs::read(root.join(STORE).join(HEADER_FILE)).map_err(|error| {
-        match error.kind() {
+    let bytes =
+        fs::read(root.join(STORE).join(HEADER_FILE)).map_err(|error| match error.kind() {
             std::io::ErrorKind::NotFound => Error::NotANotebook,
             _ => Error::from(error),
-        }
-    })?;
+        })?;
     let header: Header = serde_json::from_slice(&bytes).map_err(|_| Error::NotANotebook)?;
     let entry = header
         .keys

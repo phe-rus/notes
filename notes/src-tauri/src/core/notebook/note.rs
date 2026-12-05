@@ -17,7 +17,10 @@ const SNAPSHOT_EXT: &str = "snap";
 
 /// Ids become path parts, so only the 32 lowercase hex shape is let through.
 fn valid_id(id: &str) -> bool {
-    id.len() == 32 && id.bytes().all(|byte| matches!(byte, b'0'..=b'9' | b'a'..=b'f'))
+    id.len() == 32
+        && id
+            .bytes()
+            .all(|byte| matches!(byte, b'0'..=b'9' | b'a'..=b'f'))
 }
 
 impl Notebook {
@@ -35,6 +38,9 @@ impl Notebook {
     pub fn save_snapshot(&self, id: &str, state: &[u8]) -> Result<(), Error> {
         if !valid_id(id) {
             return Err(Error::NotFound);
+        }
+        if self.is_tombstoned(id) {
+            return Err(Error::Tombstoned);
         }
         let name = self
             .sealer()
@@ -123,5 +129,54 @@ impl Notebook {
         }
 
         Ok(ids)
+    }
+}
+
+const TOMBSTONE: &str = "tombstone.bin";
+
+impl Notebook {
+    /// True when the note was purged: its directory holds a tombstone that opens
+    /// and names this very id. A tombstone that fails either test changes nothing.
+    pub fn is_tombstoned(&self, id: &str) -> bool {
+        if !valid_id(id) {
+            return false;
+        }
+        let Ok(file) = fs::read(self.doc_dir(id).join(TOMBSTONE)) else {
+            return false;
+        };
+
+        matches!(
+            self.sealer().open(id, &file),
+            Ok((FileKind::Tombstone, plain)) if plain == id.as_bytes()
+        )
+    }
+
+    /// Purges a note for good: the sealed tombstone first, then every other file
+    /// in its directory. A tombstone is permanent, so the id is never reused.
+    pub fn purge(&self, id: &str) -> Result<(), Error> {
+        if !valid_id(id) {
+            return Err(Error::NotFound);
+        }
+        let dir = self.doc_dir(id);
+        let file = self.sealer().seal(FileKind::Tombstone, id, id.as_bytes())?;
+        self.write_atomic(&dir.join(TOMBSTONE), &file)?;
+
+        self.sweep(id)
+    }
+
+    /// Deletes everything under a tombstoned id except the tombstone: what a
+    /// purge leaves behind, and any file a slow device wrote after it (spec 0002).
+    pub fn sweep(&self, id: &str) -> Result<(), Error> {
+        if !self.is_tombstoned(id) {
+            return Ok(());
+        }
+        for entry in fs::read_dir(self.doc_dir(id))? {
+            let path = entry?.path();
+            if path.file_name().and_then(|name| name.to_str()) != Some(TOMBSTONE) {
+                let _ = fs::remove_file(path);
+            }
+        }
+
+        Ok(())
     }
 }

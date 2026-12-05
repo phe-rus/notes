@@ -59,3 +59,13 @@ pub fn update_artifact_body(
 ) -> Result<Artifact, Error> {
     state.artifacts.lock().unwrap().update_body(&id, &body)
 }
+
+#[tauri::command]
+pub fn list_trashed_artifacts(state: State<AppState>) -> Vec<Artifact> {
+    state.artifacts.lock().unwrap().list_trashed()
+}
+
+#[tauri::command]
+pub fn restore_artifact(state: State<AppState>, id: String) -> Result<Vec<Artifact>, Error> {
+    state.artifacts.lock().unwrap().restore(&id)
+}

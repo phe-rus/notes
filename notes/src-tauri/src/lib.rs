@@ -60,7 +60,9 @@ pub fn run() {
             commands::artifact::rename_artifact,
             commands::artifact::delete_artifact,
             commands::artifact::move_artifact,
-            commands::artifact::update_artifact_body
+            commands::artifact::update_artifact_body,
+            commands::artifact::list_trashed_artifacts,
+            commands::artifact::restore_artifact
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

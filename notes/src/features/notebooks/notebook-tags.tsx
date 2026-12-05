@@ -2,6 +2,7 @@ import { Badge } from "@passui/react/badge";
 import { SidebarGroup } from "@passui/react/sidebar";
 import { Text } from "@passui/react/text";
 import { Link } from "@tanstack/react-router";
+import { textOf } from "@/features/notebooks/note-document";
 import type { Notebook } from "@/features/notebooks/notebook-state";
 
 const TAG = /(?:^|\s)(#[\p{L}\p{N}_-]+)/gu;
@@ -10,7 +11,7 @@ const TAG = /(?:^|\s)(#[\p{L}\p{N}_-]+)/gu;
 function tagsIn(bodies: string[]) {
 	const found = new Set<string>();
 	for (const body of bodies) {
-		for (const match of body.matchAll(TAG)) found.add(match[1]);
+		for (const match of textOf(body).matchAll(TAG)) found.add(match[1]);
 	}
 
 	return [...found];

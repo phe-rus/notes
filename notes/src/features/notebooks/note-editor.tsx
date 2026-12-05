@@ -1,7 +1,14 @@
 import { FolderIcon } from "@passui/icons/folder";
 import { Text } from "@passui/react/text";
-import { Textarea } from "@passui/react/textarea";
+import Image from "@tiptap/extension-image";
+import Placeholder from "@tiptap/extension-placeholder";
+import { TableKit } from "@tiptap/extension-table";
+import { TaskItem } from "@tiptap/extension-task-item";
+import { TaskList } from "@tiptap/extension-task-list";
+import { type Editor, EditorContent, useEditor } from "@tiptap/react";
+import StarterKit from "@tiptap/starter-kit";
 import { useRef } from "react";
+import { bodyOf, documentOf } from "@/features/notebooks/note-document";
 import { type Artifact, useArtifacts } from "@/features/notebooks/notebook";
 import { WritingTools } from "@/features/notebooks/writing-tools";
 import { formatWhen } from "@/lib/format-age";
@@ -15,43 +22,57 @@ type Props = {
 };
 
 /**
- * The page of a note: its name in the serif and the text under it. Plain text
- * for now, saved shortly after you stop typing and at once when you leave it.
- * The block editor replaces the text box later.
+ * The page of a note: its name in the serif and its blocks under it. The blocks
+ * are one document (text, headings, lists, checks, tables, images) edited in
+ * one place; the tools at the foot add more. It saves shortly after you stop
+ * and at once when you leave.
  */
 export function NoteEditor({ note, folderName }: Props) {
+	// A new note gets a fresh editor, so nothing carries over.
+	return <Page key={note.id} note={note} folderName={folderName} />;
+}
+
+function Page({ note, folderName }: Props) {
 	const { updateBody } = useArtifacts();
 	const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-	const unsaved = useRef<string | null>(null);
-	const box = useRef<HTMLTextAreaElement>(null);
+	const editorRef = useRef<Editor | null>(null);
+	const dirty = useRef(false);
 
 	const flush = () => {
 		clearTimeout(timer.current);
-		if (unsaved.current === null) return;
-		updateBody.mutate({ id: note.id, body: unsaved.current });
-		unsaved.current = null;
+		const editor = editorRef.current;
+		if (!(dirty.current && editor)) return;
+		dirty.current = false;
+		updateBody.mutate({ id: note.id, body: bodyOf(editor.getJSON()) });
 	};
 
-	const queue = (text: string) => {
-		unsaved.current = text;
-		clearTimeout(timer.current);
-		timer.current = setTimeout(flush, SAVE_DELAY);
-	};
-
-	/** Starts a to-do line: at the caret, on a fresh line if the caret is mid-line. */
-	const addChecklist = () => {
-		const el = box.current;
-		if (!el) return;
-		const at = el.selectionStart;
-		const lineStart = el.value.lastIndexOf("\n", at - 1) + 1;
-		const mark = at === lineStart ? "☐ " : "\n☐ ";
-		el.setRangeText(mark, at, el.selectionEnd, "end");
-		el.focus();
-		queue(el.value);
-	};
+	const editor = useEditor({
+		extensions: [
+			StarterKit.configure({ link: { openOnClick: false } }),
+			TaskList,
+			TaskItem.configure({ nested: true }),
+			TableKit.configure({ table: { resizable: false } }),
+			Image.configure({ allowBase64: true }),
+			Placeholder.configure({ placeholder: "Start writing" }),
+		],
+		content: documentOf(note.body),
+		autofocus: "end",
+		editorProps: {
+			attributes: { class: "note-body", "aria-label": "Note text" },
+		},
+		onCreate: ({ editor }) => {
+			editorRef.current = editor;
+		},
+		onUpdate: () => {
+			dirty.current = true;
+			clearTimeout(timer.current);
+			timer.current = setTimeout(flush, SAVE_DELAY);
+		},
+		onBlur: flush,
+	});
 
 	return (
-		<article className="mx-auto flex w-full max-w-140 flex-col gap-5 px-6 pt-12 pb-5">
+		<article className="mx-auto flex min-h-full w-full max-w-140 flex-col gap-5 px-6 pt-12 pb-5">
 			{folderName && (
 				<span className="flex items-center gap-1.5">
 					<FolderIcon
@@ -71,19 +92,8 @@ export function NoteEditor({ note, folderName }: Props) {
 			>
 				{note.name}
 			</Text>
-			<Textarea
-				// A new note gets a fresh box, so text never carries over.
-				key={note.id}
-				aria-label="Note text"
-				placeholder="Start writing"
-				defaultValue={note.body}
-				autoFocus
-				ref={box}
-				onChange={(event) => queue(event.target.value)}
-				onBlur={flush}
-				className="field-sizing-content min-h-48 resize-none bg-transparent! p-0! font-serif text-title3 leading-8 text-ink shadow-none! outline-none hover:shadow-none! focus:bg-transparent! focus:shadow-none!"
-			/>
-			<WritingTools onChecklist={addChecklist} />
+			<EditorContent editor={editor} />
+			{editor && <WritingTools editor={editor} />}
 		</article>
 	);
 }

@@ -9,6 +9,7 @@ import { SearchField } from "@passui/react/search-field";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
+import { textOf } from "@/features/notebooks/note-document";
 import {
 	ALL_NOTES_ID,
 	artifactsQueryOptions,
@@ -33,7 +34,9 @@ function RouteComponent() {
 		? artifacts.filter(
 				(artifact) =>
 					artifact.id !== ALL_NOTES_ID &&
-					`${artifact.name} ${artifact.body}`.toLowerCase().includes(needle),
+					`${artifact.name} ${textOf(artifact.body)}`
+						.toLowerCase()
+						.includes(needle),
 			)
 		: [];
 

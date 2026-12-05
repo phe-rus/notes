@@ -5,14 +5,18 @@ import { type Artifact, useArtifacts } from "@/features/notebooks/notebook";
 
 const SAVE_DELAY = 400;
 
-type Props = { note: Artifact };
+type Props = {
+	note: Artifact;
+	/** The folder the note sits in, as the small line above the title. */
+	folderName?: string;
+};
 
 /**
  * The page of a note: its name in the serif and the text under it. Plain text
  * for now, saved shortly after you stop typing and at once when you leave it.
  * The block editor replaces the text box later.
  */
-export function NoteEditor({ note }: Props) {
+export function NoteEditor({ note, folderName }: Props) {
 	const { updateBody } = useArtifacts();
 	const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 	const unsaved = useRef<string | null>(null);
@@ -25,8 +29,18 @@ export function NoteEditor({ note }: Props) {
 	};
 
 	return (
-		<article className="mx-auto w-full max-w-2xl px-8 py-6 2xl:max-w-3xl">
-			<Text as="h2" size="title" weight="medium" className="font-serif">
+		<article className="mx-auto flex w-full max-w-140 flex-col gap-5 px-6 pt-12 pb-32">
+			{folderName && (
+				<Text as="span" size="footnote" tone="secondary" weight="medium">
+					{folderName}
+				</Text>
+			)}
+			<Text
+				as="h2"
+				size="large-title"
+				weight="medium"
+				className="font-serif tracking-tight text-ink"
+			>
 				{note.name}
 			</Text>
 			<Textarea
@@ -42,7 +56,7 @@ export function NoteEditor({ note }: Props) {
 					timer.current = setTimeout(flush, SAVE_DELAY);
 				}}
 				onBlur={flush}
-				className="mt-3 min-h-64 resize-none border-0 bg-transparent px-0 font-serif text-xl/8 shadow-none outline-none"
+				className="field-sizing-content min-h-48 resize-none bg-transparent! p-0! font-serif text-title3 leading-8 text-ink shadow-none! outline-none hover:shadow-none! focus:bg-transparent! focus:shadow-none!"
 			/>
 		</article>
 	);

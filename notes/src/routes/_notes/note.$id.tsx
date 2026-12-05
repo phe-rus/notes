@@ -22,5 +22,12 @@ function RouteComponent() {
 	const { data: artifacts } = useSuspenseQuery(artifactsQueryOptions);
 	const note = artifacts.find((artifact) => artifact.id === id);
 
-	return note && <NoteEditor note={note} />;
+	return (
+		note && (
+			<NoteEditor
+				note={note}
+				folderName={artifacts.find((a) => a.id === note.parentId)?.name}
+			/>
+		)
+	);
 }

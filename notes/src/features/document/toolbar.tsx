@@ -29,10 +29,13 @@ import {
 	PopoverContent,
 	PopoverTrigger,
 } from "@passui/react/popover";
+import { Separator } from "@passui/react/separator";
 import { Text } from "@passui/react/text";
 import { Toggle } from "@passui/react/toggle";
 import { $getSelection, $isRangeSelection, FORMAT_TEXT_COMMAND } from "lexical";
+import { AnimatePresence, motion } from "motion/react";
 import { type FormEvent, useRef, useState } from "react";
+import { FloatingSurface } from "@/components/floating-surface";
 import { IconButton } from "@/components/icon-button";
 import { INSERT_AUDIO_COMMAND } from "@/features/document/audio-node";
 import {
@@ -41,9 +44,11 @@ import {
 	setBlockType,
 } from "@/features/document/document";
 import { INSERT_IMAGE_COMMAND } from "@/features/document/image-node";
+import { useInkOpen } from "@/features/document/ink/ink-activity";
 import { INSERT_INK_COMMAND } from "@/features/document/ink/ink-node";
 import { INSERT_LINK_CARD_COMMAND } from "@/features/document/link-card-node";
 import { useSelectionState } from "@/features/document/selection";
+import { rowMotion } from "@/lib/motion";
 import { useScale } from "@/lib/scale";
 
 const IMAGE_EDGE = 1600;
@@ -75,6 +80,7 @@ const STYLES: Array<[string, BlockType]> = [
 export function WritingTools() {
 	const [editor] = useLexicalComposerContext();
 	const scale = useScale("tool");
+	const drawing = useInkOpen();
 	const on = useSelectionState();
 	const files = useRef<HTMLInputElement>(null);
 
@@ -148,169 +154,190 @@ export function WritingTools() {
 		});
 
 	return (
-		<div className="sticky bottom-5 z-10 mx-auto mt-auto flex w-fit flex-col items-center gap-2">
-			{on.inTable && <TableTools />}
-			<div
-				role="toolbar"
-				aria-label="Writing tools"
-				className="flex w-fit items-center gap-0.5 rounded-full bg-elevated p-1 shadow-floating ring-[0.5px] ring-separator"
-			>
-				<Popover placement="top" offset={14}>
-					<PopoverTrigger
-						render={
-							<Button
-								variant="secondary"
-								size={scale.icon}
-								aria-label="Text style"
-								className="rounded-full"
-							/>
-						}
+		<div className="sticky bottom-5 z-10 mx-auto mt-auto w-fit">
+			{/* While a handwriting page is open its own tools take over. */}
+			<AnimatePresence>
+				{!drawing && (
+					<FloatingSurface
+						key="writing"
+						role="toolbar"
+						aria-label="Writing tools"
+						className="flex w-fit flex-col items-center rounded-3xl"
 					>
-						<Text as="span" size="subheadline" weight="semibold">
-							Aa
-						</Text>
-					</PopoverTrigger>
-					<PopoverContent className="w-56 p-1.5">
-						<ButtonGroup className="mb-1 w-full">
-							{marks.map(([glyph, label, format, active, look]) => (
-								<Toggle
-									key={label}
-									size={scale.toggle}
-									aria-label={label}
-									pressed={active}
-									onPressedChange={() =>
-										editor.dispatchCommand(FORMAT_TEXT_COMMAND, format)
-									}
-									className="flex-1"
+						<AnimatePresence initial={false}>
+							{on.inTable && (
+								<motion.div
+									key="table"
+									{...rowMotion()}
+									className="flex w-full flex-col items-center overflow-hidden"
 								>
-									<Text as="span" size="subheadline" className={look}>
-										{glyph}
+									<TableTools />
+									<Separator className="my-1" />
+								</motion.div>
+							)}
+						</AnimatePresence>
+						<div className="flex items-center gap-0.5">
+							<Popover placement="top" offset={14}>
+								<PopoverTrigger
+									render={
+										<Button
+											variant="secondary"
+											size={scale.icon}
+											aria-label="Text style"
+											className="rounded-full"
+										/>
+									}
+								>
+									<Text as="span" size="subheadline" weight="semibold">
+										Aa
 									</Text>
-								</Toggle>
-							))}
-						</ButtonGroup>
-						{STYLES.map(([label, type]) => (
-							<PopoverClose
-								key={label}
-								render={
-									<Button
-										variant={on.block === type ? "secondary" : "ghost"}
-										size={scale.text}
-										className="w-full justify-start font-normal"
-									/>
-								}
-								onClick={() => setBlockType(editor, type, on.block)}
-							>
-								<Text as="span" size="subheadline">
-									{label}
-								</Text>
-							</PopoverClose>
-						))}
-					</PopoverContent>
-				</Popover>
-				<IconButton
-					tier="tool"
-					label="Checklist"
-					aria-pressed={on.block === "check"}
-					onClick={() => setBlockType(editor, "check", on.block)}
-					className="aria-pressed:bg-fill"
-				>
-					<CheckListIcon />
-				</IconButton>
-				<IconButton
-					tier="tool"
-					label={on.inTable ? "Remove table" : "Table"}
-					aria-pressed={on.inTable}
-					onClick={() =>
-						on.inTable
-							? removeTable()
-							: editor.dispatchCommand(INSERT_TABLE_COMMAND, {
-									rows: "3",
-									columns: "3",
-									includeHeaders: { rows: true, columns: false },
-								})
-					}
-					className="aria-pressed:bg-fill"
-				>
-					<GridIcon />
-				</IconButton>
-				<Popover placement="top" offset={14}>
-					<PopoverTrigger
-						render={
+								</PopoverTrigger>
+								<PopoverContent className="w-56 p-1.5">
+									<ButtonGroup className="mb-1 w-full">
+										{marks.map(([glyph, label, format, active, look]) => (
+											<Toggle
+												key={label}
+												size={scale.toggle}
+												aria-label={label}
+												pressed={active}
+												onPressedChange={() =>
+													editor.dispatchCommand(FORMAT_TEXT_COMMAND, format)
+												}
+												className="flex-1"
+											>
+												<Text as="span" size="subheadline" className={look}>
+													{glyph}
+												</Text>
+											</Toggle>
+										))}
+									</ButtonGroup>
+									{STYLES.map(([label, type]) => (
+										<PopoverClose
+											key={label}
+											render={
+												<Button
+													variant={on.block === type ? "secondary" : "ghost"}
+													size={scale.text}
+													className="w-full justify-start font-normal"
+												/>
+											}
+											onClick={() => setBlockType(editor, type, on.block)}
+										>
+											<Text as="span" size="subheadline">
+												{label}
+											</Text>
+										</PopoverClose>
+									))}
+								</PopoverContent>
+							</Popover>
 							<IconButton
 								tier="tool"
-								label="Link"
-								aria-pressed={on.link !== null}
+								label="Checklist"
+								aria-pressed={on.block === "check"}
+								onClick={() => setBlockType(editor, "check", on.block)}
 								className="aria-pressed:bg-fill"
+							>
+								<CheckListIcon />
+							</IconButton>
+							<IconButton
+								tier="tool"
+								label={on.inTable ? "Remove table" : "Table"}
+								aria-pressed={on.inTable}
+								onClick={() =>
+									on.inTable
+										? removeTable()
+										: editor.dispatchCommand(INSERT_TABLE_COMMAND, {
+												rows: "3",
+												columns: "3",
+												includeHeaders: { rows: true, columns: false },
+											})
+								}
+								className="aria-pressed:bg-fill"
+							>
+								<GridIcon />
+							</IconButton>
+							<Popover placement="top" offset={14}>
+								<PopoverTrigger
+									render={
+										<IconButton
+											tier="tool"
+											label="Link"
+											aria-pressed={on.link !== null}
+											className="aria-pressed:bg-fill"
+										/>
+									}
+								>
+									<LinkIcon />
+								</PopoverTrigger>
+								<PopoverContent className="w-72 p-2">
+									<form onSubmit={setLink}>
+										<InputGroup>
+											<InputGroupInput
+												key={on.link ?? ""}
+												name="href"
+												defaultValue={on.link ?? ""}
+												placeholder="Paste a link"
+												aria-label="Link address"
+												autoFocus
+											/>
+											<InputGroupAddon align="end">
+												<PopoverClose
+													type="submit"
+													render={
+														<InputGroupButton variant="secondary">
+															Set
+														</InputGroupButton>
+													}
+												/>
+											</InputGroupAddon>
+										</InputGroup>
+									</form>
+								</PopoverContent>
+							</Popover>
+							<IconButton
+								tier="tool"
+								label="Photo"
+								onClick={() => files.current?.click()}
+							>
+								<ImageIcon />
+							</IconButton>
+							<input
+								ref={files}
+								type="file"
+								accept="image/*"
+								hidden
+								onChange={(event) => {
+									void addPhoto(event.target.files?.[0]);
+									event.target.value = "";
+								}}
 							/>
-						}
-					>
-						<LinkIcon />
-					</PopoverTrigger>
-					<PopoverContent className="w-72 p-2">
-						<form onSubmit={setLink}>
-							<InputGroup>
-								<InputGroupInput
-									key={on.link ?? ""}
-									name="href"
-									defaultValue={on.link ?? ""}
-									placeholder="Paste a link"
-									aria-label="Link address"
-									autoFocus
-								/>
-								<InputGroupAddon align="end">
-									<PopoverClose
-										type="submit"
-										render={
-											<InputGroupButton variant="secondary">
-												Set
-											</InputGroupButton>
-										}
-									/>
-								</InputGroupAddon>
-							</InputGroup>
-						</form>
-					</PopoverContent>
-				</Popover>
-				<IconButton
-					tier="tool"
-					label="Photo"
-					onClick={() => files.current?.click()}
-				>
-					<ImageIcon />
-				</IconButton>
-				<input
-					ref={files}
-					type="file"
-					accept="image/*"
-					hidden
-					onChange={(event) => {
-						void addPhoto(event.target.files?.[0]);
-						event.target.value = "";
-					}}
-				/>
-				<IconButton
-					tier="tool"
-					label={recording ? "Stop recording" : "Record audio"}
-					aria-pressed={recording}
-					onClick={() => void record()}
-					className="aria-pressed:bg-fill"
-				>
-					{recording ? <StopIcon /> : <MicIcon />}
-				</IconButton>
-				<IconButton
-					tier="tool"
-					label="Markup"
-					onClick={() => editor.dispatchCommand(INSERT_INK_COMMAND, undefined)}
-				>
-					<PenIcon />
-				</IconButton>
-			</div>
+							<IconButton
+								tier="tool"
+								label={recording ? "Stop recording" : "Record audio"}
+								aria-pressed={recording}
+								onClick={() => void record()}
+								className="aria-pressed:bg-fill"
+							>
+								{recording ? <StopIcon /> : <MicIcon />}
+							</IconButton>
+							<IconButton
+								tier="tool"
+								label="Markup"
+								onClick={() =>
+									editor.dispatchCommand(INSERT_INK_COMMAND, undefined)
+								}
+							>
+								<PenIcon />
+							</IconButton>
+						</div>
+					</FloatingSurface>
+				)}
+			</AnimatePresence>
 		</div>
 	);
 }
 
-/** Shows above the tools while the caret is in a table. */
+/** The row that opens above the tools while the caret is in a table. */
 function TableTools() {
 	const [editor] = useLexicalComposerContext();
 	const actions: Array<[string, () => void]> = [
@@ -323,11 +350,7 @@ function TableTools() {
 	];
 
 	return (
-		<ButtonGroup
-			role="toolbar"
-			aria-label="Table tools"
-			className="rounded-full bg-elevated p-1 shadow-floating ring-[0.5px] ring-separator"
-		>
+		<ButtonGroup role="toolbar" aria-label="Table tools">
 			{actions.map(([label, run]) => (
 				<Button
 					key={label}

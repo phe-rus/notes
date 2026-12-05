@@ -6,6 +6,7 @@ import {
 	HeadContent,
 	Outlet,
 } from "@tanstack/react-router";
+import { MotionConfig } from "motion/react";
 import tailwindcss from "@/globals.css?url";
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
@@ -29,7 +30,9 @@ function RootComponent() {
 				defaultTheme="system"
 				enableSystem
 			>
-				<Outlet />
+				<MotionConfig reducedMotion="user">
+					<Outlet />
+				</MotionConfig>
 				<Toaster />
 			</ThemeProvider>
 		</>

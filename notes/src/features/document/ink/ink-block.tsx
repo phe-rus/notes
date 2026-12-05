@@ -12,9 +12,11 @@ import { SwatchPicker } from "@passui/react/swatch-picker";
 import { Toggle } from "@passui/react/toggle";
 import { ToggleGroup, ToggleGroupItem } from "@passui/react/toggle-group";
 import { $getNodeByKey, type NodeKey, UNDO_COMMAND } from "lexical";
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence } from "motion/react";
 import { type PointerEvent, useEffect, useRef, useState } from "react";
+import { FloatingSurface } from "@/components/floating-surface";
 import { IconButton } from "@/components/icon-button";
+import { holdInkOpen } from "@/features/document/ink/ink-activity";
 import {
 	INK_WIDTH,
 	type InkColor,
@@ -126,6 +128,12 @@ export function InkBlock({
 		element.addEventListener("click", tapped);
 		return () => element.removeEventListener("click", tapped);
 	}, [editable]);
+
+	// While this page is open for drawing, the writing tools step aside.
+	useEffect(
+		() => (editable && active ? holdInkOpen() : undefined),
+		[editable, active],
+	);
 
 	useEffect(() => {
 		if (!active) return;
@@ -284,15 +292,13 @@ export function InkBlock({
 		>
 			<AnimatePresence>
 				{editable && active && (
-					<motion.div
+					<FloatingSurface
 						key="tools"
-						className="note-ink-toolbar"
+						from="above"
 						role="toolbar"
 						aria-label="Handwriting tools"
-						initial={{ opacity: 0, y: -6, scale: 0.97 }}
-						animate={{ opacity: 1, y: 0, scale: 1 }}
-						exit={{ opacity: 0, y: -6, scale: 0.97 }}
-						transition={{ duration: 0.18, ease: [0.2, 0.8, 0.2, 1] }}
+						// Stays in reach above a long page, under the top bar.
+						className="sticky top-[calc(env(safe-area-inset-top)+64px)] z-5 flex max-w-full items-center gap-0.5 self-start overflow-x-auto [scrollbar-width:none]"
 					>
 						{choosingColor ? (
 							// The colours take the palette's place until one is picked.
@@ -369,7 +375,7 @@ export function InkBlock({
 								</Button>
 							</>
 						)}
-					</motion.div>
+					</FloatingSurface>
 				)}
 			</AnimatePresence>
 			<div

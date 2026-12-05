@@ -212,6 +212,8 @@ export function initialState(body: string): string | (() => void) {
 
 type Json = {
 	text?: string;
+	/** What a voice note says, so search and previews find it. */
+	transcript?: string;
 	type?: string;
 	children?: Json[];
 	content?: Json[];
@@ -222,6 +224,7 @@ const BREAKS = new Set(["text", "linebreak", "root", "doc", "tab"]);
 
 function collect(node: Json, out: string[]) {
 	if (node.text) out.push(node.text);
+	if (node.type === "audio" && node.transcript) out.push(node.transcript);
 	for (const child of node.root
 		? [node.root]
 		: (node.children ?? node.content ?? [])) {

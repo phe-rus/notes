@@ -318,31 +318,6 @@ html[data-desktop] body {
 	background: #f2c230;
 }
 
-.note-ink-toolbar {
-	/* One row of tools that stays in reach above a long page, under the top bar. */
-	position: sticky;
-	top: calc(env(safe-area-inset-top) + 64px);
-	z-index: 5;
-	display: flex;
-	align-items: center;
-	gap: 2px;
-	align-self: flex-start;
-	max-width: 100%;
-	overflow-x: auto;
-	scrollbar-width: none;
-	padding: 4px;
-	border-radius: 999px;
-	background: color-mix(in srgb, var(--color-elevated) 82%, transparent);
-	backdrop-filter: blur(20px) saturate(1.6);
-	box-shadow:
-		inset 0 0 0 0.5px var(--color-separator),
-		0 6px 20px -8px rgb(0 0 0 / 0.28);
-}
-
-.note-ink-toolbar::-webkit-scrollbar {
-	display: none;
-}
-
 .note-ink-hint {
 	position: absolute;
 	inset: 0;

@@ -8,7 +8,6 @@ import {
 	$insertTableRowAtSelection,
 	INSERT_TABLE_COMMAND,
 } from "@lexical/table";
-import { CheckIcon } from "@passui/icons/check";
 import { CheckListIcon } from "@passui/icons/check-list";
 import { GridIcon } from "@passui/icons/grid";
 import { ImageIcon } from "@passui/icons/image";
@@ -20,13 +19,8 @@ import { PenIcon } from "@passui/icons/pen";
 import { PlusSignIcon } from "@passui/icons/plus-sign";
 import { QuoteIcon } from "@passui/icons/quote";
 import { StopIcon } from "@passui/icons/stop";
-import { TextBoldIcon } from "@passui/icons/text-bold";
-import { TextItalicIcon } from "@passui/icons/text-italic";
-import { TextStrikethroughIcon } from "@passui/icons/text-strikethrough";
-import { TextUnderlineIcon } from "@passui/icons/text-underline";
 import { ViewColumnsIcon } from "@passui/icons/view-columns";
 import { Button } from "@passui/react/button";
-import { ButtonGroup } from "@passui/react/button-group";
 import { cn } from "@passui/react/cn";
 import {
 	InputGroup,
@@ -42,18 +36,14 @@ import {
 } from "@passui/react/popover";
 import { Separator } from "@passui/react/separator";
 import { Text } from "@passui/react/text";
-import { Toggle } from "@passui/react/toggle";
 import { $getSelection, $isRangeSelection, FORMAT_TEXT_COMMAND } from "lexical";
 import { AnimatePresence, motion } from "motion/react";
 import { type FormEvent, useRef, useState } from "react";
 import { FloatingSurface } from "@/components/floating-surface";
 import { IconButton } from "@/components/icon-button";
 import { INSERT_AUDIO_COMMAND } from "@/features/document/audio-node";
-import {
-	type BlockType,
-	sanitizeUrl,
-	setBlockType,
-} from "@/features/document/document";
+import { sanitizeUrl, setBlockType } from "@/features/document/document";
+import { FormatPanel } from "@/features/document/format-panel";
 import { INSERT_IMAGE_COMMAND } from "@/features/document/image-node";
 import { useInkOpen } from "@/features/document/ink/ink-activity";
 import { INSERT_INK_COMMAND } from "@/features/document/ink/ink-node";
@@ -83,19 +73,6 @@ async function shrink(file: File) {
 	);
 }
 
-/** Each style shows as it will look, in the note's own type. */
-const STYLES: Array<[string, BlockType, string]> = [
-	["Title", "title", "note-serif text-xl font-semibold tracking-tight"],
-	["Heading", "heading", "note-serif text-lg font-bold"],
-	[
-		"Subheading",
-		"subheading",
-		"note-serif text-base font-bold text-label-secondary",
-	],
-	["Body", "body", "note-serif text-base font-normal"],
-	["Monospaced", "code", "font-mono text-sm font-normal"],
-];
-
 /** The pill that floats at the foot of a note: text style, then the blocks you can add. */
 export function WritingTools() {
 	const [editor] = useLexicalComposerContext();
@@ -106,12 +83,6 @@ export function WritingTools() {
 	const tip = on.inTable ? 46 : undefined;
 	const files = useRef<HTMLInputElement>(null);
 
-	const marks = [
-		[TextBoldIcon, "Bold", "bold", on.bold],
-		[TextItalicIcon, "Italic", "italic", on.italic],
-		[TextUnderlineIcon, "Underline", "underline", on.underline],
-		[TextStrikethroughIcon, "Strikethrough", "strikethrough", on.strikethrough],
-	] as const;
 	const blocks = [
 		["Bulleted list", "bullet", <ListIcon key="b" />],
 		[
@@ -233,62 +204,33 @@ export function WritingTools() {
 										Aa
 									</Text>
 								</PopoverTrigger>
-								<PopoverContent className="w-60 p-1.5">
-									<ButtonGroup className="w-full">
-										{marks.map(([Glyph, label, format, active]) => (
-											<Toggle
+								<PopoverContent className="w-[22rem] max-w-[92vw] rounded-[1.75rem] bg-(--window) p-2.5">
+									<FormatPanel
+										on={on}
+										onBlock={(type) => setBlockType(editor, type, on.block)}
+										onMark={(format) =>
+											editor.dispatchCommand(FORMAT_TEXT_COMMAND, format)
+										}
+										blocks={blocks.map(([label, type, glyph], index) => (
+											<button
 												key={label}
-												size={scale.toggle}
+												type="button"
 												aria-label={label}
-												pressed={active}
+												aria-pressed={on.block === type}
 												onMouseDown={(event) => event.preventDefault()}
-												onPressedChange={() =>
-													editor.dispatchCommand(FORMAT_TEXT_COMMAND, format)
-												}
-												className="flex-1 [&_svg:not([class*='size-'])]:size-4.5 [&_svg]:stroke-2"
-											>
-												<Glyph />
-											</Toggle>
-										))}
-									</ButtonGroup>
-									<Separator className="my-1.5" />
-									{STYLES.map(([label, type, look]) => (
-										<PopoverClose
-											key={label}
-											render={
-												<Button
-													variant="ghost"
-													aria-label={label}
-													aria-pressed={on.block === type}
-													className="h-9 w-full justify-between! px-3 text-start"
-												/>
-											}
-											onClick={() => setBlockType(editor, type, on.block)}
-										>
-											<span className={look}>{label}</span>
-											{on.block === type && (
-												<CheckIcon className="size-4 stroke-2 text-accent" />
-											)}
-										</PopoverClose>
-									))}
-									<Separator className="my-1.5" />
-									<ButtonGroup className="w-full">
-										{blocks.map(([label, type, glyph]) => (
-											<Toggle
-												key={label}
-												size={scale.toggle}
-												aria-label={label}
-												pressed={on.block === type}
-												onMouseDown={(event) => event.preventDefault()}
-												onPressedChange={() =>
-													setBlockType(editor, type, on.block)
-												}
-												className="flex-1 [&_svg:not([class*='size-'])]:size-4.5 [&_svg]:stroke-2"
+												onClick={() => setBlockType(editor, type, on.block)}
+												className={cn(
+													"grid w-11 place-items-center outline-none transition-colors focus-visible:bg-fill [&_svg]:size-4.5",
+													index > 0 && "border-s border-separator/60",
+													on.block === type
+														? "bg-accent-soft text-accent-text"
+														: "hover:bg-fill/70",
+												)}
 											>
 												{glyph}
-											</Toggle>
+											</button>
 										))}
-									</ButtonGroup>
+									/>
 								</PopoverContent>
 							</Popover>
 							<IconButton

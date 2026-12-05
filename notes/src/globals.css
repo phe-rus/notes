@@ -1,4 +1,12 @@
 @import "@fontsource-variable/newsreader/opsz.css";
+@import "@fontsource-variable/lora/index.css";
+@import "@fontsource-variable/source-serif-4/opsz.css";
+@import "@fontsource-variable/eb-garamond/index.css";
+@import "@fontsource-variable/fraunces/opsz.css";
+@import "@fontsource-variable/playfair-display/index.css";
+@import "@fontsource-variable/inter/opsz.css";
+@import "@fontsource-variable/jetbrains-mono/index.css";
+@import "@fontsource-variable/caveat/index.css";
 @import "@passui/react/styles.css";
 @source "**/**/**.{ts,tsx}";
 
@@ -24,7 +32,8 @@ html[data-desktop] body {
 	font-optical-sizing: auto;
 	-webkit-font-smoothing: antialiased;
 	font-size: 1.125rem;
-	line-height: 1.8125rem;
+	/* The page sets these from its Spacing and Font choices (typography.ts). */
+	line-height: var(--note-leading, 1.7);
 	color: var(--color-label);
 	outline: none;
 	min-height: 12rem;
@@ -48,25 +57,32 @@ html[data-desktop] body {
 	font-weight: 700;
 	color: var(--color-label-secondary);
 }
-/* One rhythm: 8px between blocks, more above a heading, little below it. */
+/* One rhythm, set by the page's Spacing: a gap between blocks, more air above a
+   heading than below it, and the title standing a little apart from what follows. */
+.note-body {
+	--gap: var(--note-gap, 0.65rem);
+}
 .note-body > * + * {
-	margin-top: 0.5rem;
+	margin-top: var(--gap);
 }
 .note-body > .note-h2 {
-	margin-top: 1.5rem;
+	margin-top: calc(var(--gap) * 2);
 }
 .note-body > .note-h3 {
-	margin-top: 1.25rem;
+	margin-top: calc(var(--gap) * 1.6);
 }
 .note-body > .note-h1:not(:first-child) {
-	margin-top: 1.75rem;
+	margin-top: calc(var(--gap) * 2.2);
 }
-.note-body > :is(.note-h1, .note-h2, .note-h3) + * {
-	margin-top: 0.25rem;
+.note-body > .note-h1:first-child + * {
+	margin-top: calc(var(--gap) * 1.1);
+}
+.note-body > :is(.note-h2, .note-h3) + * {
+	margin-top: calc(var(--gap) * 0.45);
 }
 .note-ul li,
 .note-ol li {
-	margin-top: 0.125rem;
+	margin-top: calc(var(--gap, 0.65rem) * 0.25);
 }
 /* An empty first line shows "Untitled" in the Title style. */
 .note-body > .note-h1:first-child:has(> br:only-child)::before {

@@ -58,6 +58,7 @@ import {
 import { SavePlugin } from "@/features/document/save-plugin";
 import { SlashPlugin } from "@/features/document/slash-plugin";
 import { WritingTools } from "@/features/document/toolbar";
+import { typographyStyle, useTypography } from "@/features/document/typography";
 import type { Artifact } from "@/features/notebooks/notebook";
 import { formatWhen } from "@/lib/format-age";
 
@@ -170,9 +171,12 @@ function ImagePlugin() {
  * the "/" menu add more blocks. Saves shortly after you stop and when you leave.
  */
 export function NoteEditor({ note, body, folderName }: Props) {
+	const typography = useTypography();
+
 	return (
 		<article
 			key={note.id}
+			style={typographyStyle(typography)}
 			className="note-open mx-auto flex min-h-full w-full max-w-150 flex-col gap-3 px-6 pt-12 pb-5"
 		>
 			{folderName && (

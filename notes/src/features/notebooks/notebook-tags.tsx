@@ -36,7 +36,7 @@ export function NotebookTags({ notebook, className }: Props) {
 			</Text>
 			<ul
 				aria-label="Tags"
-				className="m-0 flex list-none flex-wrap gap-1.5 p-0 ps-1"
+				className="m-0 flex list-none flex-wrap gap-1 p-0 ps-1"
 			>
 				<li>
 					<Link
@@ -45,7 +45,7 @@ export function NotebookTags({ notebook, className }: Props) {
 					>
 						<Badge
 							variant="secondary"
-							className="h-5 bg-separator! px-2! text-caption! font-normal! leading-none"
+							className="h-4 bg-separator! px-1.5! text-caption2! font-normal! leading-none"
 						>
 							All Tags
 						</Badge>
@@ -55,7 +55,7 @@ export function NotebookTags({ notebook, className }: Props) {
 					<li key={tag}>
 						<Badge
 							variant="secondary"
-							className="tag-colored h-5 px-2! text-caption! font-normal! leading-none"
+							className="tag-colored h-4 px-1.5! text-caption2! font-normal! leading-none"
 							style={{ "--tag-hue": tagHue(tag) } as React.CSSProperties}
 						>
 							{tag}

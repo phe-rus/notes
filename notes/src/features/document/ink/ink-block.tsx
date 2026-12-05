@@ -1,3 +1,4 @@
+import "./ink.css";
 import { useLexicalComposerContext } from "@lexical/react/LexicalComposerContext";
 import { useLexicalEditable } from "@lexical/react/useLexicalEditable";
 import { EraserIcon } from "@passui/icons/eraser";

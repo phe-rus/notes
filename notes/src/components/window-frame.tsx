@@ -14,7 +14,10 @@ export function WindowFrame({ children }: PropsWithChildren) {
 			<div
 				className={cn(
 					"relative flex h-full overflow-hidden bg-(--window) text-label",
-					"in-data-[desktop]:squircle in-data-[desktop]:[--squircle-radius:0.75rem] window-edge",
+					"in-data-[desktop]:squircle in-data-[desktop]:[--squircle-radius:0.75rem]",
+					// A dark hairline outside and a light one inside hold the outline over its own colour.
+					"in-data-[desktop]:shadow-[0_0_0_0.5px_rgb(0_0_0/0.28),inset_0_0_0_0.5px_rgb(255_255_255/0.7),0_8px_24px_-10px_var(--color-shadow-floating)]",
+					"dark:in-data-[desktop]:shadow-[0_0_0_0.5px_rgb(0_0_0/0.6),inset_0_0_0_0.5px_rgb(255_255_255/0.14),0_8px_24px_-10px_var(--color-shadow-floating)]",
 					"in-data-[maximized]:[--squircle-radius:0px] in-data-[maximized]:shadow-none",
 				)}
 			>

@@ -13,6 +13,7 @@ import { ArrowRightIcon } from "@passui/icons/arrow-right";
 import { ArrowUpIcon } from "@passui/icons/arrow-up";
 import { EraserIcon } from "@passui/icons/eraser";
 import { TrashIcon } from "@passui/icons/trash";
+import { cn } from "@passui/react/cn";
 import {
 	DropdownMenu,
 	DropdownMenuContent,
@@ -307,7 +308,7 @@ function Grip({
 	children: ReactNode;
 }) {
 	return (
-		<div className="table-grip" style={style} {...ours}>
+		<div className="fixed z-30" style={style} {...ours}>
 			<DropdownMenu placement="bottom-start" onOpenChange={onOpenChange}>
 				<DropdownMenuTrigger
 					render={
@@ -315,11 +316,21 @@ function Grip({
 							type="button"
 							aria-label={`${label} options`}
 							onMouseDown={(event) => event.preventDefault()}
-							className={vertical ? "is-vertical" : undefined}
+							className={cn(
+								"grid place-items-center rounded-full bg-fill text-xs leading-none tracking-[0.05em] text-label-tertiary outline-none transition-colors hover:bg-accent-soft hover:text-accent-text data-[state=open]:bg-accent-soft data-[state=open]:text-accent-text",
+								vertical ? "h-8 w-[0.8125rem]" : "h-[0.8125rem] w-8",
+							)}
 						/>
 					}
 				>
-					<span aria-hidden>···</span>
+					<span
+						aria-hidden
+						className={cn(
+							vertical && "tracking-widest [writing-mode:vertical-rl]",
+						)}
+					>
+						···
+					</span>
 				</DropdownMenuTrigger>
 				<DropdownMenuContent>{children}</DropdownMenuContent>
 			</DropdownMenu>

@@ -1,9 +1,10 @@
 import { Badge } from "@passui/react/badge";
+import { cn } from "@passui/react/cn";
 import { SidebarGroup } from "@passui/react/sidebar";
 import { Text } from "@passui/react/text";
 import { Link } from "@tanstack/react-router";
 import type { Notebook } from "@/features/notebooks/notebook-state";
-import { tagHue } from "@/lib/tag-hue";
+import { TAG_PILL, tagHue } from "@/lib/tag-hue";
 
 const TAG = /(?:^|\s)(#[\p{L}\p{N}_-]+)/gu;
 
@@ -60,7 +61,10 @@ export function NotebookTags({ notebook, className }: Props) {
 						>
 							<Badge
 								variant="secondary"
-								className="tag-colored h-auto px-1.5! py-[3px]! text-[0.625rem]! font-normal! leading-none shadow-none!"
+								className={cn(
+									TAG_PILL,
+									"h-auto px-1.5! py-[3px]! text-[0.625rem]! font-normal! leading-none shadow-none!",
+								)}
 								style={{ "--tag-hue": tagHue(tag) } as React.CSSProperties}
 							>
 								{tag}

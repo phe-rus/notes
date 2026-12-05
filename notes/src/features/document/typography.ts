@@ -137,7 +137,7 @@ export function useTypography() {
 	);
 }
 
-/** The custom properties the note page reads (see `.note-body` in globals.css). */
+/** The custom properties the note page reads (read by the note theme, editor-theme.ts). */
 export function typographyStyle({ font, spacing }: Typography): CSSProperties {
 	const face = FONTS.find((f) => f.id === font) ?? FONTS[0];
 	const air = SPACINGS.find((s) => s.id === spacing) ?? SPACINGS[1];

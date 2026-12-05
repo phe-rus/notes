@@ -31,7 +31,6 @@ import {
 	$getRoot,
 	$getSelection,
 	$isRangeSelection,
-	type EditorThemeClasses,
 	type Klass,
 	type LexicalEditor,
 	type LexicalNode,
@@ -70,41 +69,6 @@ export const editorNodes: Array<Klass<LexicalNode>> = [
 	AudioNode,
 	LinkCardNode,
 ];
-
-/** Class names for every node and format; styled in `globals.css`. */
-export const editorTheme: EditorThemeClasses = {
-	root: "note-body typeset typeset-base",
-	paragraph: "note-p",
-	heading: { h1: "note-h1", h2: "note-h2", h3: "note-h3" },
-	quote: "note-quote",
-	code: "note-code-block",
-	link: "note-link",
-	hashtag: "note-tag",
-	hr: "note-hr",
-	table: "note-table",
-	tableScrollableWrapper: "note-table-scroll",
-	tableCell: "note-cell",
-	tableCellHeader: "note-cell-header",
-	tableCellSelected: "note-cell-selected",
-	list: {
-		ul: "note-ul",
-		ol: "note-ol",
-		checklist: "note-checklist",
-		listitem: "note-li",
-		listitemChecked: "note-li-checked",
-		listitemUnchecked: "note-li-unchecked",
-		nested: { listitem: "note-li-nested" },
-	},
-	text: {
-		bold: "note-bold",
-		italic: "note-italic",
-		underline: "note-underline",
-		strikethrough: "note-strike",
-		underlineStrikethrough: "note-underline note-strike",
-		code: "note-code",
-		highlight: "note-highlight",
-	},
-};
 
 /** `==text==` highlights, with the markdown shortcuts typed inline. */
 const HIGHLIGHT: TextFormatTransformer = {

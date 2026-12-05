@@ -16,7 +16,7 @@ import {
 	tagsOf,
 } from "@/features/notebooks/notebook";
 import { formatWhen } from "@/lib/format-age";
-import { tagHue } from "@/lib/tag-hue";
+import { TAG_PILL, tagHue } from "@/lib/tag-hue";
 
 type Props = {
 	artifact: Artifact;
@@ -275,7 +275,10 @@ export function NotebookNoteCard({ artifact, where, showTags }: Props) {
 					{tagsOf(artifact.text).map((tag) => (
 						<span
 							key={tag}
-							className="tag-colored rounded-full px-1.5 py-[3px] text-[0.625rem] leading-none shadow-none!"
+							className={cn(
+								TAG_PILL,
+								"rounded-full px-1.5 py-[3px] text-[0.625rem] leading-none shadow-none!",
+							)}
 							style={{ "--tag-hue": tagHue(tag) } as React.CSSProperties}
 						>
 							{tag}

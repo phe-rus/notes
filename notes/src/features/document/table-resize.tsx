@@ -89,7 +89,8 @@ export function TableResizePlugin() {
 
 	useEffect(() => {
 		const guide = document.createElement("div");
-		guide.className = "table-guide";
+		guide.className =
+			"pointer-events-none fixed z-40 rounded-[1px] bg-accent/85";
 		guide.hidden = true;
 		document.body.append(guide);
 

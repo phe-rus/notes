@@ -31,7 +31,7 @@ function NoteImage({ src, alt, blobId = "", mime = "" }: ImagePayload) {
 			src={url || undefined}
 			alt={alt}
 			draggable={false}
-			className="note-image"
+			className="my-1 block max-w-full rounded-[0.875rem]"
 		/>
 	);
 }

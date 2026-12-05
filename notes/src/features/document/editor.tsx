@@ -37,12 +37,12 @@ import {
 } from "@/features/document/audio-node";
 import {
 	editorNodes,
-	editorTheme,
 	initialState,
 	markdownTransformers,
 	sanitizeUrl,
 	UNTITLED,
 } from "@/features/document/document";
+import { editorTheme } from "@/features/document/editor-theme";
 import {
 	ImageNode,
 	INSERT_IMAGE_COMMAND,

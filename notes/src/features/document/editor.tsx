@@ -55,6 +55,7 @@ import {
 	INSERT_LINK_CARD_COMMAND,
 	LinkCardNode,
 } from "@/features/document/link-card-node";
+import { NoteSummary } from "@/features/document/note-summary";
 import { SavePlugin } from "@/features/document/save-plugin";
 import { SlashPlugin } from "@/features/document/slash-plugin";
 import { WritingTools } from "@/features/document/toolbar";
@@ -190,6 +191,7 @@ export function NoteEditor({ note, body, folderName }: Props) {
 					</Text>
 				</span>
 			)}
+			<NoteSummary note={note} />
 			{/* A new note gets a fresh editor, so nothing carries over. */}
 			<LexicalComposer
 				key={note.id}

@@ -1,0 +1,123 @@
+import { CheckListPlugin } from "@lexical/react/LexicalCheckListPlugin";
+import { ClickableLinkPlugin } from "@lexical/react/LexicalClickableLinkPlugin";
+import { LexicalComposer } from "@lexical/react/LexicalComposer";
+import { useLexicalComposerContext } from "@lexical/react/LexicalComposerContext";
+import { ContentEditable } from "@lexical/react/LexicalContentEditable";
+import { LexicalErrorBoundary } from "@lexical/react/LexicalErrorBoundary";
+import { HistoryPlugin } from "@lexical/react/LexicalHistoryPlugin";
+import { HorizontalRulePlugin } from "@lexical/react/LexicalHorizontalRulePlugin";
+import { LinkPlugin } from "@lexical/react/LexicalLinkPlugin";
+import { ListPlugin } from "@lexical/react/LexicalListPlugin";
+import { MarkdownShortcutPlugin } from "@lexical/react/LexicalMarkdownShortcutPlugin";
+import { RichTextPlugin } from "@lexical/react/LexicalRichTextPlugin";
+import { TabIndentationPlugin } from "@lexical/react/LexicalTabIndentationPlugin";
+import { TablePlugin } from "@lexical/react/LexicalTablePlugin";
+import { $insertNodeToNearestRoot } from "@lexical/utils";
+import { FolderIcon } from "@passui/icons/folder";
+import { Text } from "@passui/react/text";
+import { COMMAND_PRIORITY_EDITOR } from "lexical";
+import { useEffect } from "react";
+import {
+	editorNodes,
+	editorTheme,
+	initialState,
+	markdownTransformers,
+	sanitizeUrl,
+	UNTITLED,
+} from "@/features/document/document";
+import {
+	ImageNode,
+	INSERT_IMAGE_COMMAND,
+} from "@/features/document/image-node";
+import { SavePlugin } from "@/features/document/save-plugin";
+import { SlashPlugin } from "@/features/document/slash-plugin";
+import { WritingTools } from "@/features/document/toolbar";
+import type { Artifact } from "@/features/notebooks/notebook";
+import { formatWhen } from "@/lib/format-age";
+
+type Props = {
+	note: Artifact;
+	/** The folder the note sits in, as the small line above the title. */
+	folderName?: string;
+};
+
+/** Puts a picture in the text when the tools or a paste ask for one. */
+function ImagePlugin() {
+	const [editor] = useLexicalComposerContext();
+	useEffect(
+		() =>
+			editor.registerCommand(
+				INSERT_IMAGE_COMMAND,
+				({ src, alt }) => {
+					$insertNodeToNearestRoot(new ImageNode(src, alt));
+
+					return true;
+				},
+				COMMAND_PRIORITY_EDITOR,
+			),
+		[editor],
+	);
+
+	return null;
+}
+
+/**
+ * The page of a note: one document of blocks, edited in one place. The first
+ * line is the Title and the note's name follows it. The tools at the foot and
+ * the "/" menu add more blocks. Saves shortly after you stop and when you leave.
+ */
+export function NoteEditor({ note, folderName }: Props) {
+	return (
+		<article className="mx-auto flex min-h-full w-full max-w-140 flex-col gap-5 px-6 pt-12 pb-5">
+			{folderName && (
+				<span className="flex items-center gap-1.5">
+					<FolderIcon
+						className="size-3.5 fill-accent text-accent"
+						aria-hidden
+					/>
+					<Text as="span" size="footnote" tone="secondary">
+						{folderName} · {formatWhen(note.updatedAt, Date.now())}
+					</Text>
+				</span>
+			)}
+			{/* A new note gets a fresh editor, so nothing carries over. */}
+			<LexicalComposer
+				key={note.id}
+				initialConfig={{
+					namespace: `notables:${note.id}`,
+					theme: editorTheme,
+					nodes: editorNodes,
+					editorState: initialState(note.body),
+					onError: (error) => console.error(error),
+				}}
+			>
+				<HistoryPlugin />
+				<ListPlugin />
+				<CheckListPlugin />
+				<LinkPlugin validateUrl={(url) => sanitizeUrl(url) !== null} />
+				<ClickableLinkPlugin newTab />
+				<HorizontalRulePlugin />
+				<TabIndentationPlugin />
+				<TablePlugin hasCellMerge hasCellBackgroundColor={false} />
+				<MarkdownShortcutPlugin transformers={markdownTransformers} />
+				<ImagePlugin />
+				<div className="relative">
+					<RichTextPlugin
+						contentEditable={
+							<ContentEditable
+								aria-label="Note text"
+								className="outline-none"
+								aria-placeholder={UNTITLED}
+								placeholder={<div className="note-placeholder">{UNTITLED}</div>}
+							/>
+						}
+						ErrorBoundary={LexicalErrorBoundary}
+					/>
+				</div>
+				<SlashPlugin />
+				<SavePlugin note={note} />
+				<WritingTools />
+			</LexicalComposer>
+		</article>
+	);
+}

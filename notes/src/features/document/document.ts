@@ -1,0 +1,262 @@
+import { $createCodeNode, CodeNode } from "@lexical/code";
+import { AutoLinkNode, LinkNode } from "@lexical/link";
+import {
+	INSERT_CHECK_LIST_COMMAND,
+	INSERT_ORDERED_LIST_COMMAND,
+	INSERT_UNORDERED_LIST_COMMAND,
+	ListItemNode,
+	ListNode,
+	REMOVE_LIST_COMMAND,
+} from "@lexical/list";
+import {
+	CHECK_LIST,
+	type TextFormatTransformer,
+	TRANSFORMERS,
+	type Transformer,
+} from "@lexical/markdown";
+import { HorizontalRuleNode } from "@lexical/react/LexicalHorizontalRuleNode";
+import {
+	$createHeadingNode,
+	$createQuoteNode,
+	HeadingNode,
+	QuoteNode,
+} from "@lexical/rich-text";
+import { $setBlocksType } from "@lexical/selection";
+import { TableCellNode, TableNode, TableRowNode } from "@lexical/table";
+import {
+	$createParagraphNode,
+	$createTextNode,
+	$getRoot,
+	$getSelection,
+	$isRangeSelection,
+	type EditorThemeClasses,
+	type Klass,
+	type LexicalEditor,
+	type LexicalNode,
+} from "lexical";
+import { ImageNode } from "@/features/document/image-node";
+
+/**
+ * A note's `body` is a string in storage. A block note keeps its Lexical state
+ * there as JSON. Older bodies (plain text, or the first block editor's JSON)
+ * still open: they are read as lines and saved as Lexical the next time.
+ *
+ * The first block is the title, in Title style. The note's name is the first
+ * line with words in it, so there is no separate title field.
+ */
+export const UNTITLED = "Untitled";
+
+/** Every node the editor understands. Stored documents depend on these types. */
+export const editorNodes: Array<Klass<LexicalNode>> = [
+	HeadingNode,
+	QuoteNode,
+	ListNode,
+	ListItemNode,
+	CodeNode,
+	LinkNode,
+	AutoLinkNode,
+	HorizontalRuleNode,
+	TableNode,
+	TableRowNode,
+	TableCellNode,
+	ImageNode,
+];
+
+/** Class names for every node and format; styled in `globals.css`. */
+export const editorTheme: EditorThemeClasses = {
+	root: "note-body",
+	paragraph: "note-p",
+	heading: { h1: "note-h1", h2: "note-h2", h3: "note-h3" },
+	quote: "note-quote",
+	code: "note-code-block",
+	link: "note-link",
+	hr: "note-hr",
+	table: "note-table",
+	tableCell: "note-cell",
+	tableCellHeader: "note-cell-header",
+	tableCellSelected: "note-cell-selected",
+	list: {
+		ul: "note-ul",
+		ol: "note-ol",
+		checklist: "note-checklist",
+		listitem: "note-li",
+		listitemChecked: "note-li-checked",
+		listitemUnchecked: "note-li-unchecked",
+		nested: { listitem: "note-li-nested" },
+	},
+	text: {
+		bold: "note-bold",
+		italic: "note-italic",
+		underline: "note-underline",
+		strikethrough: "note-strike",
+		underlineStrikethrough: "note-underline note-strike",
+		code: "note-code",
+		highlight: "note-highlight",
+	},
+};
+
+/** `==text==` highlights, with the markdown shortcuts typed inline. */
+const HIGHLIGHT: TextFormatTransformer = {
+	format: ["highlight"],
+	tag: "==",
+	type: "text-format",
+};
+export const markdownTransformers: Transformer[] = [
+	CHECK_LIST,
+	HIGHLIGHT,
+	...TRANSFORMERS,
+];
+
+const SAFE_PROTOCOLS = new Set(["http:", "https:", "mailto:", "tel:"]);
+
+/** Adds https:// to a bare domain and refuses anything but http(s), mailto and tel. */
+export function sanitizeUrl(input: string): string | null {
+	const value = input.trim();
+	if (!value) return null;
+	const withScheme = /^[a-z][a-z\d+.-]*:/i.test(value)
+		? value
+		: `https://${value}`;
+	try {
+		const url = new URL(withScheme);
+
+		return SAFE_PROTOCOLS.has(url.protocol) ? url.href : null;
+	} catch {
+		return null;
+	}
+}
+
+export type BlockType =
+	| "title"
+	| "heading"
+	| "subheading"
+	| "body"
+	| "quote"
+	| "code"
+	| "bullet"
+	| "number"
+	| "check";
+
+const lists = {
+	bullet: INSERT_UNORDERED_LIST_COMMAND,
+	number: INSERT_ORDERED_LIST_COMMAND,
+	check: INSERT_CHECK_LIST_COMMAND,
+} as const;
+
+/** Turns the selected blocks into `type`; picking the list type already active removes the list. */
+export function setBlockType(
+	editor: LexicalEditor,
+	type: BlockType,
+	current?: BlockType,
+) {
+	if (type === "bullet" || type === "number" || type === "check") {
+		editor.dispatchCommand(
+			current === type ? REMOVE_LIST_COMMAND : lists[type],
+			undefined,
+		);
+
+		return;
+	}
+	editor.update(() => {
+		const selection = $getSelection();
+		if (!$isRangeSelection(selection)) return;
+		$setBlocksType(selection, () => {
+			switch (type) {
+				case "title":
+					return $createHeadingNode("h1");
+				case "heading":
+					return $createHeadingNode("h2");
+				case "subheading":
+					return $createHeadingNode("h3");
+				case "quote":
+					return $createQuoteNode();
+				case "code":
+					return $createCodeNode();
+				default:
+					return $createParagraphNode();
+			}
+		});
+	});
+}
+
+/** What a body opens as: its Lexical JSON, or a seed built from older text. */
+export function initialState(body: string): string | (() => void) {
+	if (body.startsWith('{"root"')) return body;
+
+	// A new note, or older text: the first line becomes the Title.
+	const lines = body.startsWith('{"type":"doc"')
+		? textOf(body).split("\n")
+		: body.split("\n");
+
+	return () => {
+		const root = $getRoot();
+		if (!root.isEmpty()) return;
+		lines.forEach((line, index) => {
+			const block =
+				index === 0 ? $createHeadingNode("h1") : $createParagraphNode();
+			if (line) block.append($createTextNode(line));
+			root.append(block);
+		});
+		if (lines.length === 1) root.append($createParagraphNode());
+	};
+}
+
+type Json = {
+	text?: string;
+	type?: string;
+	children?: Json[];
+	content?: Json[];
+	root?: Json;
+};
+
+const BREAKS = new Set(["text", "linebreak", "root", "doc", "tab"]);
+
+function collect(node: Json, out: string[]) {
+	if (node.text) out.push(node.text);
+	for (const child of node.root
+		? [node.root]
+		: (node.children ?? node.content ?? [])) {
+		collect(child, out);
+	}
+	// Block ends become a break so words from two blocks never run together.
+	if (node.type && !BREAKS.has(node.type)) out.push("\n");
+}
+
+/** One line per block of a stored body, whichever editor wrote it. */
+function linesOf(body: string) {
+	if (!(body.startsWith('{"root"') || body.startsWith('{"type":"doc"'))) {
+		return body.split("\n");
+	}
+	let json: Json;
+	try {
+		json = JSON.parse(body) as Json;
+	} catch {
+		return [body];
+	}
+	const blocks = json.root?.children ?? json.content ?? [];
+
+	return blocks.map((block) => {
+		const out: string[] = [];
+		collect(block, out);
+
+		return out.join("").replace(/\n+/g, " ").trim();
+	});
+}
+
+/**
+ * What a note says, as plain text: for previews, search and #tags. A preview
+ * leaves out the title, which a list already shows as the name.
+ */
+export function textOf(body: string, skipTitle = false) {
+	const lines = linesOf(body);
+
+	return (skipTitle ? lines.slice(1) : lines).join("\n").trim();
+}
+
+/** Apple Notes style: the first line with words in it is the note's name. */
+export function nameOf(body: string) {
+	const first = linesOf(body)
+		.map((line) => line.trim())
+		.find(Boolean);
+
+	return (first ?? "").slice(0, 120) || UNTITLED;
+}

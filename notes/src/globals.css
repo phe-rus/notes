@@ -20,54 +20,91 @@ html[data-desktop] body {
 .note-body > * + * {
 	margin-top: 0.25rem;
 }
-.note-body p.is-editor-empty:first-child::before {
-	content: attr(data-placeholder);
-	float: left;
-	height: 0;
+.note-placeholder {
+	position: absolute;
+	top: 0;
+	inset-inline-start: 0;
 	pointer-events: none;
+	font-family: var(--font-serif);
+	font-size: 2.125rem;
+	line-height: 2.5625rem;
+	font-weight: 500;
+	letter-spacing: -0.02em;
 	color: var(--color-label-tertiary);
 }
-.note-body h1,
-.note-body h2,
-.note-body h3 {
+
+/* The first line is the note's name, so it takes the large serif Title style. */
+.note-body > .note-h1:first-child {
+	font-size: 2.125rem;
+	line-height: 2.5625rem;
+	font-weight: 500;
+	letter-spacing: -0.02em;
+	margin: 0 0 0.5rem;
+}
+.note-h1,
+.note-h2,
+.note-h3 {
 	font-weight: 500;
 	letter-spacing: -0.01em;
 	margin-top: 1rem;
 }
-.note-body h1 {
+.note-h1 {
 	font-size: 1.75rem;
 	line-height: 2.25rem;
 }
-.note-body h2 {
+.note-h2 {
 	font-size: 1.5rem;
 	line-height: 2rem;
 }
-.note-body h3 {
+.note-h3 {
 	font-size: 1.25rem;
 	line-height: 1.75rem;
 	font-weight: 600;
 }
-.note-body ul:not([data-type="taskList"]) {
+.note-ul {
 	list-style: disc;
 	padding-inline-start: 1.5rem;
 }
-.note-body ol {
+.note-ol {
 	list-style: decimal;
 	padding-inline-start: 1.5rem;
 }
-.note-body blockquote {
+.note-li-nested {
+	list-style: none;
+}
+.note-quote {
 	border-inline-start: 2px solid var(--color-accent);
 	padding-inline-start: 1rem;
 	color: var(--color-label-secondary);
 }
-.note-body code {
+.note-bold {
+	font-weight: 700;
+}
+.note-italic {
+	font-style: italic;
+}
+.note-underline {
+	text-decoration: underline;
+}
+.note-strike {
+	text-decoration: line-through;
+}
+.note-underline.note-strike {
+	text-decoration: underline line-through;
+}
+.note-highlight {
+	background: color-mix(in srgb, var(--color-accent) 22%, transparent);
+	border-radius: 0.25rem;
+}
+.note-code {
 	font-family: ui-monospace, "SF Mono", Menlo, monospace;
 	font-size: 0.85em;
 	background: var(--color-fill);
 	border-radius: 0.375rem;
 	padding: 0.1em 0.35em;
 }
-.note-body pre {
+.note-code-block {
+	display: block;
 	font-family: ui-monospace, "SF Mono", Menlo, monospace;
 	font-size: 0.875rem;
 	line-height: 1.5rem;
@@ -75,80 +112,76 @@ html[data-desktop] body {
 	border-radius: 0.75rem;
 	padding: 0.75rem 1rem;
 	overflow-x: auto;
+	white-space: pre;
 }
-.note-body pre code {
-	background: none;
-	padding: 0;
-}
-.note-body a {
+.note-link {
 	color: var(--color-accent);
 	text-decoration: underline;
 	text-underline-offset: 3px;
+	cursor: pointer;
 }
-.note-body hr {
+.note-hr {
 	border: 0;
 	border-top: 1px solid var(--color-separator);
 	margin: 1rem 0;
 }
+.note-hr.selected {
+	border-top-color: var(--color-accent);
+}
 
 /* Checklist: a round check, struck and faded when done. */
-.note-body ul[data-type="taskList"] {
+.note-checklist {
 	list-style: none;
 	padding: 0;
 }
-.note-body ul[data-type="taskList"] li {
-	display: flex;
-	align-items: flex-start;
-	gap: 0.625rem;
+.note-li-checked,
+.note-li-unchecked {
+	position: relative;
+	list-style: none;
+	padding-inline-start: 2rem;
 	min-height: 2.125rem;
 }
-.note-body ul[data-type="taskList"] li > label {
-	flex: none;
-	height: 2rem;
-	display: grid;
-	place-items: center;
-}
-.note-body ul[data-type="taskList"] li > div {
-	flex: 1;
-	min-width: 0;
-}
-.note-body ul[data-type="taskList"] input[type="checkbox"] {
-	appearance: none;
+.note-li-checked::before,
+.note-li-unchecked::before {
+	content: "";
+	position: absolute;
+	inset-inline-start: 0;
+	top: 0.3125rem;
 	width: 1.375rem;
 	height: 1.375rem;
+	box-sizing: border-box;
 	border-radius: 999px;
 	border: 1.8px solid var(--color-label-tertiary);
-	display: grid;
-	place-items: center;
 	cursor: pointer;
 }
-.note-body ul[data-type="taskList"] input[type="checkbox"]:checked {
+.note-li-checked::before {
 	background: var(--color-accent);
 	border-color: var(--color-accent);
 }
-.note-body ul[data-type="taskList"] input[type="checkbox"]:checked::after {
+.note-li-checked::after {
 	content: "";
+	position: absolute;
+	inset-inline-start: 0.5rem;
+	top: 0.6rem;
 	width: 0.3rem;
 	height: 0.6rem;
 	border: solid #fff;
 	border-width: 0 2px 2px 0;
-	transform: translateY(-1px) rotate(45deg);
+	transform: rotate(45deg);
+	pointer-events: none;
 }
-.note-body ul[data-type="taskList"] li[data-checked="true"] > div {
+.note-li-checked {
 	color: var(--color-label-tertiary);
 	text-decoration: line-through;
 }
 
 /* Table: header row tinted, hairline rules, rounded outside. */
-.note-body .tableWrapper {
-	margin: 0.75rem 0;
-	overflow-x: auto;
-}
-.note-body table {
+.note-table {
 	border-collapse: separate;
 	border-spacing: 0;
 	width: 100%;
 	table-layout: fixed;
+	margin: 0.75rem 0;
 	border: 1px solid var(--color-separator);
 	border-radius: 0.75rem;
 	overflow: hidden;
@@ -156,65 +189,41 @@ html[data-desktop] body {
 	font-size: 0.9375rem;
 	line-height: 1.25rem;
 }
-.note-body th,
-.note-body td {
+.note-cell,
+.note-cell-header {
 	padding: 0.5rem 0.625rem;
 	border-bottom: 1px solid var(--color-separator);
 	border-inline-end: 1px solid var(--color-separator);
 	vertical-align: top;
 	position: relative;
+	text-align: start;
 }
-.note-body tr:last-child > * {
+.note-table tr:last-child > * {
 	border-bottom: 0;
 }
-.note-body tr > *:last-child {
+.note-table tr > *:last-child {
 	border-inline-end: 0;
 }
-.note-body th {
+.note-cell-header {
 	background: var(--color-fill);
 	font-size: 0.8125rem;
 	font-weight: 600;
-	text-align: start;
 	color: var(--color-label-secondary);
 }
-.note-body td p,
-.note-body th p {
-	margin: 0;
-}
-.note-body .selectedCell::after {
+.note-cell-selected::after {
 	content: "";
 	position: absolute;
 	inset: 0;
 	background: color-mix(in srgb, var(--color-accent) 14%, transparent);
 	pointer-events: none;
 }
+.note-table p {
+	margin: 0;
+}
 
-.note-body img {
+.note-image {
 	display: block;
 	max-width: 100%;
 	border-radius: 0.875rem;
 	margin: 0.75rem 0;
-}
-.note-body img.ProseMirror-selectednode {
-	outline: 2px solid var(--color-accent);
-}
-
-.note-body .note-tag {
-	color: var(--color-accent);
-}
-
-/* The first line is the note's name, so it takes the large serif Title style. */
-.note-body > h1:first-child {
-	font-size: 2.125rem;
-	line-height: 2.5625rem;
-	font-weight: 500;
-	letter-spacing: -0.02em;
-	margin: 0 0 0.5rem;
-}
-.note-body .is-empty::before {
-	content: attr(data-placeholder);
-	float: left;
-	height: 0;
-	pointer-events: none;
-	color: var(--color-label-tertiary);
 }

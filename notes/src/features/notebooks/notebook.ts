@@ -5,7 +5,7 @@ import {
 	useSuspenseQuery,
 } from "@tanstack/react-query";
 import { z } from "zod";
-import { textOf } from "@/features/notebooks/note-document";
+import { textOf } from "@/features/document/document";
 import { invokeCommand } from "@/lib/platform";
 
 /**

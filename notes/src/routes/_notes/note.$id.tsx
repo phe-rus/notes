@@ -1,6 +1,6 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, notFound } from "@tanstack/react-router";
-import { NoteEditor } from "@/features/notebooks/note-editor";
+import { NoteEditor } from "@/features/document/editor";
 import { artifactsQueryOptions } from "@/features/notebooks/notebook";
 import { visit } from "@/features/notebooks/recent";
 

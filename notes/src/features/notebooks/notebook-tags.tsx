@@ -2,7 +2,7 @@ import { Badge } from "@passui/react/badge";
 import { SidebarGroup } from "@passui/react/sidebar";
 import { Text } from "@passui/react/text";
 import { Link } from "@tanstack/react-router";
-import { textOf } from "@/features/notebooks/note-document";
+import { textOf } from "@/features/document/document";
 import type { Notebook } from "@/features/notebooks/notebook-state";
 
 const TAG = /(?:^|\s)(#[\p{L}\p{N}_-]+)/gu;

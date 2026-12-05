@@ -1,0 +1,104 @@
+import { $isCodeNode } from "@lexical/code";
+import { $isLinkNode } from "@lexical/link";
+import { $isListNode, ListNode } from "@lexical/list";
+import { useLexicalComposerContext } from "@lexical/react/LexicalComposerContext";
+import { $isHeadingNode, $isQuoteNode } from "@lexical/rich-text";
+import { TableCellNode } from "@lexical/table";
+import { $getNearestNodeOfType, mergeRegister } from "@lexical/utils";
+import {
+	$getSelection,
+	$isRangeSelection,
+	COMMAND_PRIORITY_LOW,
+	SELECTION_CHANGE_COMMAND,
+} from "lexical";
+import { useEffect, useState } from "react";
+import type { BlockType } from "@/features/document/document";
+
+export type SelectionState = {
+	block: BlockType;
+	inTable: boolean;
+	bold: boolean;
+	italic: boolean;
+	strikethrough: boolean;
+	link: string | null;
+};
+
+const INITIAL: SelectionState = {
+	block: "body",
+	inTable: false,
+	bold: false,
+	italic: false,
+	strikethrough: false,
+	link: null,
+};
+
+function $read(): SelectionState | null {
+	const selection = $getSelection();
+	if (!$isRangeSelection(selection)) return null;
+	const anchor = selection.anchor.getNode();
+	const element =
+		anchor.getKey() === "root" ? anchor : anchor.getTopLevelElementOrThrow();
+
+	let block: BlockType = "body";
+	if ($isListNode(element)) {
+		const list = $getNearestNodeOfType(anchor, ListNode) ?? element;
+		const type = list.getListType();
+		block =
+			type === "check" ? "check" : type === "number" ? "number" : "bullet";
+	} else if ($isHeadingNode(element)) {
+		const tag = element.getTag();
+		block = tag === "h1" ? "title" : tag === "h2" ? "heading" : "subheading";
+	} else if ($isQuoteNode(element)) {
+		block = "quote";
+	} else if ($isCodeNode(element)) {
+		block = "code";
+	}
+	const parent = anchor.getParent();
+	const link = $isLinkNode(parent) ? parent : null;
+
+	return {
+		block,
+		inTable: Boolean($getNearestNodeOfType(anchor, TableCellNode)),
+		bold: selection.hasFormat("bold"),
+		italic: selection.hasFormat("italic"),
+		strikethrough: selection.hasFormat("strikethrough"),
+		link: link ? link.getURL() : null,
+	};
+}
+
+/** The formatting at the caret, live, for the toolbar. */
+export function useSelectionState() {
+	const [editor] = useLexicalComposerContext();
+	const [state, setState] = useState(INITIAL);
+
+	useEffect(() => {
+		const read = () => {
+			const next = $read();
+			if (!next) return;
+			setState((now) =>
+				(Object.keys(next) as Array<keyof SelectionState>).every(
+					(key) => now[key] === next[key],
+				)
+					? now
+					: next,
+			);
+		};
+
+		return mergeRegister(
+			editor.registerUpdateListener(({ editorState }) =>
+				editorState.read(read),
+			),
+			editor.registerCommand(
+				SELECTION_CHANGE_COMMAND,
+				() => {
+					read();
+
+					return false;
+				},
+				COMMAND_PRIORITY_LOW,
+			),
+		);
+	}, [editor]);
+
+	return state;
+}

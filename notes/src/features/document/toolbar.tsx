@@ -1,3 +1,13 @@
+import { TOGGLE_LINK_COMMAND } from "@lexical/link";
+import { useLexicalComposerContext } from "@lexical/react/LexicalComposerContext";
+import {
+	$deleteTableColumnAtSelection,
+	$deleteTableRowAtSelection,
+	$getTableNodeFromLexicalNodeOrThrow,
+	$insertTableColumnAtSelection,
+	$insertTableRowAtSelection,
+	INSERT_TABLE_COMMAND,
+} from "@lexical/table";
 import { CheckListIcon } from "@passui/icons/check-list";
 import { GridIcon } from "@passui/icons/grid";
 import { ImageIcon } from "@passui/icons/image";
@@ -13,11 +23,16 @@ import {
 	PopoverTrigger,
 } from "@passui/react/popover";
 import { Text } from "@passui/react/text";
-import { type Editor, useEditorState } from "@tiptap/react";
+import { $getSelection, $isRangeSelection, FORMAT_TEXT_COMMAND } from "lexical";
 import { type FormEvent, useRef } from "react";
 import { IconButton } from "@/components/icon-button";
-
-type Props = { editor: Editor };
+import {
+	type BlockType,
+	sanitizeUrl,
+	setBlockType,
+} from "@/features/document/document";
+import { INSERT_IMAGE_COMMAND } from "@/features/document/image-node";
+import { useSelectionState } from "@/features/document/selection";
 
 const IMAGE_EDGE = 1600;
 
@@ -33,70 +48,54 @@ async function shrink(file: File) {
 	return canvas.toDataURL("image/jpeg", 0.85);
 }
 
-/** The pill that floats at the foot of a note: text style, then the blocks you can add. */
-export function WritingTools({ editor }: Props) {
-	const files = useRef<HTMLInputElement>(null);
-	const on = useEditorState({
-		editor,
-		selector: ({ editor }) => ({
-			title: editor.isActive("heading", { level: 1 }),
-			heading: editor.isActive("heading", { level: 2 }),
-			sub: editor.isActive("heading", { level: 3 }),
-			bullets: editor.isActive("bulletList"),
-			numbers: editor.isActive("orderedList"),
-			quote: editor.isActive("blockquote"),
-			code: editor.isActive("codeBlock"),
-			bold: editor.isActive("bold"),
-			italic: editor.isActive("italic"),
-			strike: editor.isActive("strike"),
-			tasks: editor.isActive("taskList"),
-			table: editor.isActive("table"),
-			link: editor.isActive("link"),
-			href: (editor.getAttributes("link").href as string | undefined) ?? "",
-		}),
-	});
-	const chain = () => editor.chain().focus();
+const STYLES: Array<[string, BlockType]> = [
+	["Title", "title"],
+	["Heading", "heading"],
+	["Subheading", "subheading"],
+	["Body", "body"],
+	["Bulleted list", "bullet"],
+	["Numbered list", "number"],
+	["Quote", "quote"],
+	["Code", "code"],
+];
 
-	const styles = [
-		["Title", on.title, () => chain().toggleHeading({ level: 1 }).run()],
-		["Heading", on.heading, () => chain().toggleHeading({ level: 2 }).run()],
-		["Subheading", on.sub, () => chain().toggleHeading({ level: 3 }).run()],
-		["Body", false, () => chain().setParagraph().run()],
-		["Bulleted list", on.bullets, () => chain().toggleBulletList().run()],
-		["Numbered list", on.numbers, () => chain().toggleOrderedList().run()],
-		["Quote", on.quote, () => chain().toggleBlockquote().run()],
-		["Code", on.code, () => chain().toggleCodeBlock().run()],
-	] as const;
+/** The pill that floats at the foot of a note: text style, then the blocks you can add. */
+export function WritingTools() {
+	const [editor] = useLexicalComposerContext();
+	const on = useSelectionState();
+	const files = useRef<HTMLInputElement>(null);
+
 	const marks = [
-		["B", "Bold", on.bold, () => chain().toggleBold().run(), "font-bold"],
-		["I", "Italic", on.italic, () => chain().toggleItalic().run(), "italic"],
-		[
-			"S",
-			"Strikethrough",
-			on.strike,
-			() => chain().toggleStrike().run(),
-			"line-through",
-		],
+		["B", "Bold", "bold", on.bold, "font-bold"],
+		["I", "Italic", "italic", on.italic, "italic"],
+		["S", "Strikethrough", "strikethrough", on.strikethrough, "line-through"],
 	] as const;
 
 	const setLink = (event: FormEvent<HTMLFormElement>) => {
 		event.preventDefault();
 		const value = new FormData(event.currentTarget).get("href");
-		const href = typeof value === "string" ? value.trim() : "";
-		if (href) chain().extendMarkRange("link").setLink({ href }).run();
-		else chain().extendMarkRange("link").unsetLink().run();
+		const href = typeof value === "string" ? sanitizeUrl(value) : null;
+		editor.dispatchCommand(TOGGLE_LINK_COMMAND, href);
 	};
 
 	const addPhoto = async (file: File | undefined) => {
 		if (!file) return;
-		chain()
-			.setImage({ src: await shrink(file), alt: file.name })
-			.run();
+		editor.dispatchCommand(INSERT_IMAGE_COMMAND, {
+			src: await shrink(file),
+			alt: file.name,
+		});
 	};
+
+	const removeTable = () =>
+		editor.update(() => {
+			const selection = $getSelection();
+			if (!$isRangeSelection(selection)) return;
+			$getTableNodeFromLexicalNodeOrThrow(selection.anchor.getNode()).remove();
+		});
 
 	return (
 		<div className="sticky bottom-5 z-10 mx-auto mt-auto flex w-fit flex-col items-center gap-2">
-			{on.table && <TableTools editor={editor} />}
+			{on.inTable && <TableTools />}
 			<div
 				role="toolbar"
 				aria-label="Writing tools"
@@ -118,26 +117,28 @@ export function WritingTools({ editor }: Props) {
 					</PopoverTrigger>
 					<PopoverContent className="w-56 p-1.5">
 						<div className="mb-1 flex gap-1 border-separator border-b pb-1.5">
-							{marks.map(([glyph, label, active, run, look]) => (
+							{marks.map(([glyph, label, format, active, look]) => (
 								<Button
 									key={label}
 									variant={active ? "secondary" : "ghost"}
 									size="icon-sm"
 									aria-label={label}
 									aria-pressed={active}
-									onClick={run}
+									onClick={() =>
+										editor.dispatchCommand(FORMAT_TEXT_COMMAND, format)
+									}
 									className="flex-1"
 								>
 									<span className={look}>{glyph}</span>
 								</Button>
 							))}
 						</div>
-						{styles.map(([label, active, run]) => (
+						{STYLES.map(([label, type]) => (
 							<PopoverClose
 								key={label}
-								onClick={run}
+								onClick={() => setBlockType(editor, type, on.block)}
+								data-active={on.block === type}
 								className="flex h-8 w-full items-center rounded-lg px-2.5 text-start text-subheadline hover:bg-fill data-[active=true]:text-accent"
-								data-active={active}
 							>
 								{label}
 							</PopoverClose>
@@ -146,21 +147,23 @@ export function WritingTools({ editor }: Props) {
 				</Popover>
 				<IconButton
 					label="Checklist"
-					aria-pressed={on.tasks}
-					onClick={() => chain().toggleTaskList().run()}
+					aria-pressed={on.block === "check"}
+					onClick={() => setBlockType(editor, "check", on.block)}
 					className="size-10! aria-pressed:bg-fill"
 				>
 					<CheckListIcon className="size-5" />
 				</IconButton>
 				<IconButton
-					label={on.table ? "Remove table" : "Table"}
-					aria-pressed={on.table}
+					label={on.inTable ? "Remove table" : "Table"}
+					aria-pressed={on.inTable}
 					onClick={() =>
-						on.table
-							? chain().deleteTable().run()
-							: chain()
-									.insertTable({ rows: 3, cols: 3, withHeaderRow: true })
-									.run()
+						on.inTable
+							? removeTable()
+							: editor.dispatchCommand(INSERT_TABLE_COMMAND, {
+									rows: "3",
+									columns: "3",
+									includeHeaders: true,
+								})
 					}
 					className="size-10! aria-pressed:bg-fill"
 				>
@@ -171,7 +174,7 @@ export function WritingTools({ editor }: Props) {
 						render={
 							<IconButton
 								label="Link"
-								aria-pressed={on.link}
+								aria-pressed={on.link !== null}
 								className="size-10! aria-pressed:bg-fill"
 							/>
 						}
@@ -181,9 +184,9 @@ export function WritingTools({ editor }: Props) {
 					<PopoverContent className="w-72 p-2">
 						<form onSubmit={setLink} className="flex gap-2">
 							<Input
-								key={on.href}
+								key={on.link ?? ""}
 								name="href"
-								defaultValue={on.href}
+								defaultValue={on.link ?? ""}
 								placeholder="Paste a link"
 								aria-label="Link address"
 								autoFocus
@@ -224,16 +227,16 @@ export function WritingTools({ editor }: Props) {
 }
 
 /** Shows above the tools while the caret is in a table. */
-function TableTools({ editor }: Props) {
-	const chain = () => editor.chain().focus();
-	const actions = [
-		["Row above", () => chain().addRowBefore().run()],
-		["Row below", () => chain().addRowAfter().run()],
-		["Column left", () => chain().addColumnBefore().run()],
-		["Column right", () => chain().addColumnAfter().run()],
-		["Delete row", () => chain().deleteRow().run()],
-		["Delete column", () => chain().deleteColumn().run()],
-	] as const;
+function TableTools() {
+	const [editor] = useLexicalComposerContext();
+	const actions: Array<[string, () => void]> = [
+		["Row above", () => $insertTableRowAtSelection(false)],
+		["Row below", () => $insertTableRowAtSelection(true)],
+		["Column left", () => $insertTableColumnAtSelection(false)],
+		["Column right", () => $insertTableColumnAtSelection(true)],
+		["Delete row", () => $deleteTableRowAtSelection()],
+		["Delete column", () => $deleteTableColumnAtSelection()],
+	];
 
 	return (
 		<div
@@ -247,7 +250,7 @@ function TableTools({ editor }: Props) {
 					variant="ghost"
 					size="sm"
 					onMouseDown={(event) => event.preventDefault()}
-					onClick={run}
+					onClick={() => editor.update(run)}
 					className="h-7 rounded-full px-2.5 text-footnote"
 				>
 					{label}

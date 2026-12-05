@@ -280,6 +280,13 @@ function linesOf(body: string) {
 				return mark + textOfNode(item);
 			});
 		}
+		if (block.type === "table") {
+			// A grid keeps its rows: "| a | b |", which is also how markdown writes one.
+			return (block.children ?? []).map(
+				(row) =>
+					`| ${(row.children ?? []).map((cell) => textOfNode(cell)).join(" | ")} |`,
+			);
+		}
 		const text = textOfNode(block);
 		if (block.type === "heading" && index > 0 && block.tag !== "h1") {
 			return [`## ${text}`];

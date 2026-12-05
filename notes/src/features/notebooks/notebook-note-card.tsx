@@ -9,6 +9,7 @@ import {
 	budgetOf,
 	type Countdown,
 	countdownOf,
+	gridOf,
 	previewLines,
 	type Secrets,
 	secretsOf,
@@ -132,12 +133,48 @@ function SecretsFace({ secrets }: { secrets: Secrets }) {
 	);
 }
 
+/** A note that is a grid: its first rows and columns, as a small sheet. */
+function GridFace({ rows }: { rows: string[][] }) {
+	const shown = rows.slice(0, 6).map((row) => row.slice(0, 3));
+
+	return (
+		<div className="overflow-hidden rounded-md shadow-[0_0_0_0.5px_var(--color-separator)]">
+			{shown.map((row, r) => (
+				<div
+					key={r}
+					className={cn(
+						"grid grid-cols-3 divide-x divide-separator/60 font-sans",
+						r === 0
+							? "bg-accent/12 font-semibold text-ink"
+							: "border-t border-separator/60",
+					)}
+				>
+					{row.map((cell, i) => (
+						<span
+							key={i}
+							className={cn(
+								"truncate px-1 py-0.5 text-[0.625rem] leading-tight",
+								i > 0 &&
+									/^[-+]?[$€£]?[\d.,]+$/.test(cell) &&
+									"text-end tabular-nums",
+							)}
+						>
+							{cell}
+						</span>
+					))}
+				</div>
+			))}
+		</div>
+	);
+}
+
 /** One note in the gallery: a small page showing its start, then its name, time and folder. */
 export function NotebookNoteCard({ artifact, where }: Props) {
 	const { id, name, text, updatedAt } = artifact;
 	const budget = budgetOf(text);
 	const countdown = budget ? null : countdownOf(name, text, Date.now());
 	const secrets = budget || countdown ? null : secretsOf(name, text);
+	const grid = budget || countdown || secrets ? null : gridOf(text);
 
 	return (
 		<Link
@@ -158,6 +195,8 @@ export function NotebookNoteCard({ artifact, where }: Props) {
 					<CountdownFace countdown={countdown} />
 				) : secrets ? (
 					<SecretsFace secrets={secrets} />
+				) : grid ? (
+					<GridFace rows={grid} />
 				) : (
 					<ul className="grid gap-0.5 [mask-image:linear-gradient(to_bottom,#000_72%,transparent)]">
 						{previewLines(text).map((line, index) => (

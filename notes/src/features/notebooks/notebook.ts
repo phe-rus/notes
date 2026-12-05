@@ -367,3 +367,19 @@ export function secretsOf(name: string, text: string): Secrets | null {
 
 	return rows.length > 0 ? { rows: rows.slice(0, 4) } : null;
 }
+
+/** The rows of a note that holds a grid ("| a | b |" lines); null when it has none. */
+export function gridOf(text: string): string[][] | null {
+	const rows = text
+		.split("\n")
+		.filter((line) => /^\|.*\|$/.test(line.trim()))
+		.map((line) =>
+			line
+				.trim()
+				.slice(1, -1)
+				.split("|")
+				.map((cell) => cell.trim()),
+		);
+
+	return rows.length >= 2 ? rows : null;
+}

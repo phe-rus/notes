@@ -15,6 +15,8 @@ enum Block {
     Heading(&'static str),
     Bullets(&'static [&'static str]),
     Checks(&'static [(bool, &'static str)]),
+    /// Rows of cells; the first row is the header.
+    Table(&'static [&'static [&'static str]]),
 }
 
 fn text_node(text: &str) -> Value {
@@ -85,6 +87,27 @@ fn document(blocks: &[Block]) -> (String, String) {
                     .collect();
                 nodes.push(list("bullet", rows));
                 lines.extend(items.iter().map(|t| format!("- {t}")));
+            }
+            Block::Table(rows) => {
+                let body = rows
+                    .iter()
+                    .enumerate()
+                    .map(|(r, cells)| {
+                        let cells = cells
+                            .iter()
+                            .map(|text| {
+                                element(
+                                    "tablecell",
+                                    json!({"headerState": if r == 0 { 1 } else { 0 }, "colSpan": 1, "rowSpan": 1}),
+                                    vec![element("paragraph", json!({}), vec![text_node(text)])],
+                                )
+                            })
+                            .collect();
+                        element("tablerow", json!({}), cells)
+                    })
+                    .collect();
+                nodes.push(element("table", json!({}), body));
+                lines.extend(rows.iter().map(|cells| format!("| {} |", cells.join(" | "))));
             }
             Block::Checks(items) => {
                 let rows = items
@@ -227,6 +250,21 @@ pub fn seed(a: &mut Artifacts) -> Result<(), Error> {
             Para("Wi-Fi password: correct-horse-battery"),
             Para("Router login: admin"),
             Para("Router password: tomato-fence-42"),
+        ],
+    )?;
+    note(
+        a,
+        Some(&home),
+        "Fuel log",
+        &[
+            Title("Fuel log"),
+            Table(&[
+                &["Date", "Litres", "Cost", "Km"],
+                &["2 Nov", "41.2", "62.80", "612"],
+                &["14 Nov", "38.7", "59.10", "580"],
+                &["27 Nov", "43.0", "65.90", "640"],
+                &["3 Dec", "40.5", "61.70", "598"],
+            ]),
         ],
     )?;
     note(

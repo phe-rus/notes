@@ -27,7 +27,7 @@ import {
 	type LexicalNode,
 	type NodeKey,
 } from "lexical";
-import { type ReactNode, useEffect } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { AudioNode, INSERT_AUDIO_COMMAND } from "./blocks/audio-node";
 import { ImageNode, INSERT_IMAGE_COMMAND } from "./blocks/image-node";
 import { markInkInserted } from "./blocks/ink/ink-block";
@@ -46,6 +46,7 @@ import {
 	sanitizeUrl,
 	UNTITLED,
 } from "./document";
+import { DragHandlePlugin } from "./drag-handle";
 import { editorTheme } from "./editor-theme";
 import { FloatingToolbar } from "./floating-toolbar";
 import { type NoteSaving, SavePlugin } from "./save-plugin";
@@ -177,6 +178,8 @@ export function NoteEditor({
 	...saving
 }: Props) {
 	const typography = useTypography();
+	// The page the drag handle sits in (it is placed against this box).
+	const [page, setPage] = useState<HTMLDivElement | null>(null);
 
 	return (
 		<article
@@ -215,7 +218,7 @@ export function NoteEditor({
 				<TableGripsPlugin />
 				<MarkdownShortcutPlugin transformers={markdownTransformers} />
 				<ImagePlugin />
-				<div className="relative mb-20">
+				<div ref={setPage} className="relative -mx-8 mb-20 px-8">
 					<RichTextPlugin
 						contentEditable={
 							<ContentEditable
@@ -230,6 +233,7 @@ export function NoteEditor({
 				</div>
 				<SlashPlugin />
 				<SavePlugin id={id} name={name} {...saving} />
+				{page && <DragHandlePlugin anchor={page} />}
 				<FloatingToolbar />
 				<WritingTools />
 			</LexicalComposer>

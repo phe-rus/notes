@@ -186,7 +186,33 @@ html[data-desktop] body {
 	box-shadow: 0 2px 4px oklch(0.4 0.1 var(--tag-hue) / 0.22);
 	transform: translateY(-0.5px);
 }
+.note-tag {
+	cursor: pointer;
+}
+/* A tag tile on All Tags: the tag's own soft hue, name large, a peek of its notes. */
+.tag-tile {
+	background: oklch(0.95 0.04 var(--tag-hue));
+	box-shadow: 0 1px 2px oklch(0.4 0.1 var(--tag-hue) / 0.16);
+}
+.tag-tile:hover {
+	box-shadow: 0 4px 10px oklch(0.4 0.1 var(--tag-hue) / 0.2);
+}
+.tag-tile-name {
+	color: oklch(0.4 0.13 var(--tag-hue));
+}
+.tag-tile-peek {
+	color: oklch(0.45 0.08 var(--tag-hue));
+}
 @media (prefers-color-scheme: dark) {
+	html:not([data-theme="light"]) .tag-tile {
+		background: oklch(0.3 0.05 var(--tag-hue));
+	}
+	html:not([data-theme="light"]) .tag-tile-name {
+		color: oklch(0.86 0.1 var(--tag-hue));
+	}
+	html:not([data-theme="light"]) .tag-tile-peek {
+		color: oklch(0.78 0.07 var(--tag-hue));
+	}
 	html:not([data-theme="light"]) .note-tag,
 	html:not([data-theme="light"]) .tag-colored {
 		color: oklch(0.86 0.1 var(--tag-hue));

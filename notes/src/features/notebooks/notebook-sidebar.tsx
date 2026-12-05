@@ -22,8 +22,10 @@ export function NotebookSidebar({ children }: PropsWithChildren) {
 	const notebook = useNotebook();
 	const navigate = useNavigate();
 	const { byId, selectedId, folderId, atFront } = notebook;
-	const leaf = useMatches().at(-1)?.staticData;
-	const pageTitle = leaf?.title;
+	const leafMatch = useMatches().at(-1);
+	const leaf = leafMatch?.staticData;
+	const tagParam = (leafMatch?.params as { tag?: string } | undefined)?.tag;
+	const pageTitle = leaf?.title ?? (tagParam ? `#${tagParam}` : undefined);
 	const showList = leaf?.list === true;
 	const [hidden, setHidden] = useState(false);
 	const [tab, setTab] = useState<TabId>("workspace");

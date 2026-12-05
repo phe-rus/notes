@@ -45,7 +45,7 @@ export function NotebookTags({ notebook, className }: Props) {
 					>
 						<Badge
 							variant="secondary"
-							className="h-4 bg-separator! px-1.5! text-caption2! font-normal! leading-none"
+							className="h-auto bg-separator! px-1.5! py-[3px]! text-[0.625rem]! font-normal! leading-none"
 						>
 							All Tags
 						</Badge>
@@ -53,13 +53,19 @@ export function NotebookTags({ notebook, className }: Props) {
 				</li>
 				{tags.map((tag) => (
 					<li key={tag}>
-						<Badge
-							variant="secondary"
-							className="tag-colored h-4 px-1.5! text-caption2! font-normal! leading-none"
-							style={{ "--tag-hue": tagHue(tag) } as React.CSSProperties}
+						<Link
+							to="/tag/$tag"
+							params={{ tag: tag.slice(1) }}
+							className="rounded-full outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
 						>
-							{tag}
-						</Badge>
+							<Badge
+								variant="secondary"
+								className="tag-colored h-auto px-1.5! py-[3px]! text-[0.625rem]! font-normal! leading-none shadow-none!"
+								style={{ "--tag-hue": tagHue(tag) } as React.CSSProperties}
+							>
+								{tag}
+							</Badge>
+						</Link>
 					</li>
 				))}
 			</ul>

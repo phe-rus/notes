@@ -13,13 +13,17 @@ import {
 	previewLines,
 	type Secrets,
 	secretsOf,
+	tagsOf,
 } from "@/features/notebooks/notebook";
 import { formatWhen } from "@/lib/format-age";
+import { tagHue } from "@/lib/tag-hue";
 
 type Props = {
 	artifact: Artifact;
 	/** The folder it sits in. */
 	where: string | undefined;
+	/** Show the note's tags under it (the All Tags page). */
+	showTags?: boolean;
 };
 
 /** A budget note on its card: what is left, how much of the income is spent, where it goes. */
@@ -169,7 +173,7 @@ function GridFace({ rows }: { rows: string[][] }) {
 }
 
 /** One note in the gallery: a small page showing its start, then its name, time and folder. */
-export function NotebookNoteCard({ artifact, where }: Props) {
+export function NotebookNoteCard({ artifact, where, showTags }: Props) {
 	const { id, name, text, updatedAt } = artifact;
 	const budget = budgetOf(text);
 	const countdown = budget ? null : countdownOf(name, text, Date.now());
@@ -180,7 +184,7 @@ export function NotebookNoteCard({ artifact, where }: Props) {
 		<Link
 			to="/note/$id"
 			params={{ id }}
-			className="group grid min-w-0 justify-items-center gap-1 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
+			className="group grid min-w-0 content-start justify-items-center gap-1 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
 		>
 			<div
 				aria-hidden
@@ -264,6 +268,19 @@ export function NotebookNoteCard({ artifact, where }: Props) {
 					<Text as="span" size="caption" tone="secondary" truncate>
 						{where}
 					</Text>
+				</span>
+			)}
+			{showTags && (
+				<span className="mt-1 flex max-w-full flex-wrap justify-center gap-1">
+					{tagsOf(artifact.text).map((tag) => (
+						<span
+							key={tag}
+							className="tag-colored rounded-full px-1.5 py-[3px] text-[0.625rem] leading-none shadow-none!"
+							style={{ "--tag-hue": tagHue(tag) } as React.CSSProperties}
+						>
+							{tag}
+						</span>
+					))}
 				</span>
 			)}
 		</Link>

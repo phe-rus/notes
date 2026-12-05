@@ -139,7 +139,7 @@ function ImagePlugin() {
  */
 export function NoteEditor({ note, folderName }: Props) {
 	return (
-		<article className="mx-auto flex min-h-full w-full max-w-140 flex-col gap-5 px-6 pt-12 pb-5">
+		<article className="mx-auto flex min-h-full w-full max-w-140 flex-col gap-5 px-6 pt-12 pb-24">
 			{folderName && (
 				<span className="flex items-center gap-1.5">
 					<FolderIcon

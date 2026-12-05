@@ -124,7 +124,11 @@ export function InkBlock({
 	useEffect(() => {
 		const element = frame.current;
 		if (!element || !editable) return;
-		const tapped = () => setActive(true);
+		// A tap on the page, not on one of its own controls (Done would reopen it).
+		const tapped = (event: MouseEvent) => {
+			if ((event.target as Element).closest("button,[role=toolbar]")) return;
+			setActive(true);
+		};
 		element.addEventListener("click", tapped);
 		return () => element.removeEventListener("click", tapped);
 	}, [editable]);

@@ -10,7 +10,7 @@ import { Button } from "@passui/react/button";
 import { Card } from "@passui/react/card";
 import { Text } from "@passui/react/text";
 import type { LexicalEditor } from "lexical";
-import { useMemo, useState } from "react";
+import { type CSSProperties, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { type BlockType, setBlockType } from "@/features/document/document";
 
@@ -57,11 +57,17 @@ const COMMANDS = [
 	),
 ];
 
-/** Just under the caret, read live so the menu never sits where the line used to be. */
-function caretBelow() {
-	const range = window.getSelection()?.rangeCount
-		? window.getSelection()?.getRangeAt(0)
-		: null;
+const MENU_WIDTH = 288;
+const MENU_MAX = 256;
+const GAP = 8;
+
+/**
+ * Beside the caret, read live: under it when there is room, above it when
+ * there isn't, kept inside the window and never taller than the space it has.
+ */
+function placeBesideCaret(): CSSProperties {
+	const selection = window.getSelection();
+	const range = selection?.rangeCount ? selection.getRangeAt(0) : null;
 	const node = range?.startContainer;
 	const box =
 		range?.getClientRects()[0] ??
@@ -69,8 +75,22 @@ function caretBelow() {
 			? node
 			: node?.parentElement
 		)?.getBoundingClientRect();
+	const top = box?.top ?? 0;
+	const bottom = box?.bottom ?? 0;
+	const left = Math.min(
+		Math.max(GAP, box?.left ?? 0),
+		window.innerWidth - MENU_WIDTH - GAP,
+	);
+	const below = window.innerHeight - bottom - GAP * 2;
+	const above = top - GAP * 2;
 
-	return { left: box?.left ?? 0, top: (box?.bottom ?? 0) + 8 };
+	return below >= Math.min(MENU_MAX, above) || below >= 180
+		? { left, top: bottom + GAP, maxHeight: Math.min(MENU_MAX, below) }
+		: {
+				left,
+				bottom: window.innerHeight - top + GAP,
+				maxHeight: Math.min(MENU_MAX, above),
+			};
 }
 
 /** The list that opens when you type "/" at the start of a line. */
@@ -107,8 +127,8 @@ export function SlashPlugin() {
 							<Card
 								role="listbox"
 								aria-label="Insert a block"
-								style={caretBelow()}
-								className="fixed z-30 max-h-64 w-72 gap-0! overflow-y-auto p-1.5! shadow-floating"
+								style={placeBesideCaret()}
+								className="fixed z-30 w-72 gap-0! overflow-y-auto p-1.5! shadow-floating"
 							>
 								{options.map((option, index) => (
 									<Button

@@ -3,6 +3,7 @@ use tauri::Manager;
 mod commands;
 mod core;
 mod error;
+mod hardening;
 mod state;
 mod window;
 
@@ -40,6 +41,7 @@ fn places(app: &tauri::App) -> Option<state::Places> {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    hardening::lock_down();
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_window_state::Builder::default().build())

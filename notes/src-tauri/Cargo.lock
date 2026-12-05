@@ -2344,6 +2344,7 @@ dependencies = [
  "hkdf",
  "hmac",
  "keyring",
+ "libc",
  "serde",
  "serde_json",
  "sha2",

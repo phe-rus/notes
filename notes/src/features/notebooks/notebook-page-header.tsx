@@ -1,6 +1,8 @@
 import { ChevronLeftIcon } from "@passui/icons/chevron-left";
 import { EditIcon } from "@passui/icons/edit";
 import { FolderIcon } from "@passui/icons/folder";
+import { GlobeIcon } from "@passui/icons/globe";
+import { HistoryIcon } from "@passui/icons/history";
 import { SearchIcon } from "@passui/icons/search";
 import { SidebarIcon } from "@passui/icons/sidebar";
 import { Button, buttonVariants } from "@passui/react/button";
@@ -82,14 +84,32 @@ export function NotebookPageHeader({
 				</span>
 			)}
 			{folderName && (
-				<span className="flex h-7 shrink-0 items-center gap-1.5 rounded-full bg-fill px-2.5">
-					<FolderIcon
-						className="size-3.5 fill-accent text-accent"
-						aria-hidden
-					/>
-					<Text as="span" size="footnote" tone="secondary">
-						{folderName}
-					</Text>
+				<span className="ms-auto flex items-center gap-1">
+					<span className="me-1 flex h-7 shrink-0 items-center gap-1.5 rounded-full bg-fill px-2.5">
+						<FolderIcon
+							className="size-3.5 fill-accent text-accent"
+							aria-hidden
+						/>
+						<Text as="span" size="footnote" tone="secondary">
+							{folderName}
+						</Text>
+					</span>
+					<IconButton
+						label="Who can read it"
+						className="size-8! rounded-full bg-fill!"
+					>
+						<GlobeIcon className="size-4.5" />
+					</IconButton>
+					<IconButton label="History" className="size-8! rounded-full bg-fill!">
+						<HistoryIcon className="size-4.5" />
+					</IconButton>
+					<Button
+						variant="secondary"
+						size="sm"
+						className="ms-2 h-7.5 rounded-full bg-accent-soft! px-3.5 text-accent-text!"
+					>
+						Share
+					</Button>
 				</span>
 			)}
 			{onCreate && (

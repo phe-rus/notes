@@ -1,8 +1,10 @@
+import { FolderIcon } from "@passui/icons/folder";
 import { Text } from "@passui/react/text";
 import { Textarea } from "@passui/react/textarea";
 import { useRef } from "react";
 import { type Artifact, useArtifacts } from "@/features/notebooks/notebook";
 import { WritingTools } from "@/features/notebooks/writing-tools";
+import { formatWhen } from "@/lib/format-age";
 
 const SAVE_DELAY = 400;
 
@@ -51,9 +53,15 @@ export function NoteEditor({ note, folderName }: Props) {
 	return (
 		<article className="mx-auto flex w-full max-w-140 flex-col gap-5 px-6 pt-12 pb-5">
 			{folderName && (
-				<Text as="span" size="footnote" tone="secondary" weight="medium">
-					{folderName}
-				</Text>
+				<span className="flex items-center gap-1.5">
+					<FolderIcon
+						className="size-3.5 fill-accent text-accent"
+						aria-hidden
+					/>
+					<Text as="span" size="footnote" tone="secondary">
+						{folderName} · {formatWhen(note.updatedAt, Date.now())}
+					</Text>
+				</span>
 			)}
 			<Text
 				as="h2"

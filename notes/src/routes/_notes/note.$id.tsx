@@ -5,7 +5,6 @@ import { artifactsQueryOptions } from "@/features/notebooks/notebook";
 import { visit } from "@/features/notebooks/recent";
 
 export const Route = createFileRoute("/_notes/note/$id")({
-	staticData: { list: true },
 	loader: async ({ context, params }) => {
 		const artifacts = await context.queryClient.ensureQueryData(
 			artifactsQueryOptions,

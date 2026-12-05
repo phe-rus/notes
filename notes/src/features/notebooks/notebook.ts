@@ -117,3 +117,16 @@ const PREVIEW_LENGTH = 140;
 export function previewOf(body: string) {
 	return body.replace(/\s+/g, " ").trim().slice(0, PREVIEW_LENGTH);
 }
+
+/** The notes in a folder and in every folder beneath it, newest first. "All notes" lists every note. */
+export function notesIn(artifacts: Artifact[], folderId: string) {
+	const byId = new Map(artifacts.map((artifact) => [artifact.id, artifact]));
+
+	return artifacts
+		.filter(
+			(artifact) =>
+				artifact.kind === "file" &&
+				(folderId === ALL_NOTES_ID || isWithin(byId, folderId, artifact.id)),
+		)
+		.sort((a, b) => b.updatedAt - a.updatedAt);
+}

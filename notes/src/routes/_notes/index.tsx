@@ -1,6 +1,10 @@
-import { Text } from "@passui/react/text";
+import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import { artifactsQueryOptions } from "@/features/notebooks/notebook";
+import {
+	ALL_NOTES_ID,
+	artifactsQueryOptions,
+} from "@/features/notebooks/notebook";
+import { NotebookNoteList } from "@/features/notebooks/notebook-note-list";
 
 export const Route = createFileRoute("/_notes/")({
 	staticData: { title: "All notes", list: true },
@@ -10,11 +14,7 @@ export const Route = createFileRoute("/_notes/")({
 });
 
 function RouteComponent() {
-	return (
-		<section className="grid h-full place-items-center">
-			<Text as="p" size="body" tone="tertiary">
-				Pick a note to read it, or press New note.
-			</Text>
-		</section>
-	);
+	const { data: artifacts } = useSuspenseQuery(artifactsQueryOptions);
+
+	return <NotebookNoteList artifacts={artifacts} folderId={ALL_NOTES_ID} />;
 }

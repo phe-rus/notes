@@ -1,6 +1,9 @@
 import { ChevronLeftIcon } from "@passui/icons/chevron-left";
+import { EditIcon } from "@passui/icons/edit";
 import { FolderIcon } from "@passui/icons/folder";
 import { SidebarIcon } from "@passui/icons/sidebar";
+import { Button } from "@passui/react/button";
+import { cn } from "@passui/react/cn";
 import { Text } from "@passui/react/text";
 import { IconButton } from "@/components/icon-button";
 import { WindowControls } from "@/components/window-controls";
@@ -8,10 +11,16 @@ import { WindowControls } from "@/components/window-controls";
 type Props = {
 	/** What the page is: a note's name, or the name of a screen. */
 	title: string | undefined;
+	/** A quiet line under the title, such as how many notes a folder holds. Makes the bar taller. */
+	subtitle?: string;
 	/** The folder a note sits in, shown as a chip beside the title. */
 	folderName?: string;
 	/** The Library is hidden, so the window controls and the way back to it move here. */
 	libraryHidden: boolean;
+	/** Show the way back to the gallery on desktop too, not only on a phone. */
+	backOnDesktop?: boolean;
+	/** Makes a note here; shows the round New note button. */
+	onCreate?: () => void;
 	onBack: () => void;
 	onShowLibrary: () => void;
 };
@@ -19,21 +28,26 @@ type Props = {
 /** The bar above the page: says what is open, or the app name when nothing is. */
 export function NotebookPageHeader({
 	title,
+	subtitle,
 	folderName,
 	libraryHidden,
+	backOnDesktop = false,
+	onCreate,
 	onBack,
 	onShowLibrary,
 }: Props) {
 	return (
 		<header
 			data-tauri-drag-region
-			className="flex h-12 shrink-0 items-center gap-2 px-3 select-none"
+			className={cn(
+				"flex shrink-0 items-center gap-2 px-3 select-none",
+				subtitle ? "h-16 md:px-5" : "h-12",
+			)}
 		>
-			{/* Back to the list on a phone. */}
 			<IconButton
 				label="Back to notes"
 				onClick={onBack}
-				className="-ms-2 md:hidden"
+				className={cn("-ms-2", !backOnDesktop && "md:hidden")}
 			>
 				<ChevronLeftIcon />
 			</IconButton>
@@ -48,15 +62,22 @@ export function NotebookPageHeader({
 				</IconButton>
 			)}
 			{title !== "" && (
-				<Text
-					as="h1"
-					size="subheadline"
-					weight="semibold"
-					truncate
-					data-tauri-drag-region
-				>
-					{title ?? "Notables"}
-				</Text>
+				<span className="grid min-w-0" data-tauri-drag-region>
+					<Text
+						as="h1"
+						size={subtitle ? "headline" : "subheadline"}
+						weight="semibold"
+						truncate
+						data-tauri-drag-region
+					>
+						{title ?? "Notables"}
+					</Text>
+					{subtitle && (
+						<Text as="p" size="footnote" tone="secondary">
+							{subtitle}
+						</Text>
+					)}
+				</span>
 			)}
 			{folderName && (
 				<span className="flex h-7 shrink-0 items-center gap-1.5 rounded-full bg-fill px-2.5">
@@ -68,6 +89,17 @@ export function NotebookPageHeader({
 						{folderName}
 					</Text>
 				</span>
+			)}
+			{onCreate && (
+				<Button
+					variant="secondary"
+					size="icon-xs"
+					aria-label="New note"
+					className="ms-auto size-7! rounded-full bg-accent-soft! text-accent-text!"
+					onClick={onCreate}
+				>
+					<EditIcon className="size-3.5" />
+				</Button>
 			)}
 		</header>
 	);

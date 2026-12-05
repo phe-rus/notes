@@ -198,3 +198,7 @@ html[data-desktop] body {
 .note-body img.ProseMirror-selectednode {
 	outline: 2px solid var(--color-accent);
 }
+
+.note-body .note-tag {
+	color: var(--color-accent);
+}

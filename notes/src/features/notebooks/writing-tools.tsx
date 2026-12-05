@@ -95,127 +95,164 @@ export function WritingTools({ editor }: Props) {
 	};
 
 	return (
+		<div className="sticky bottom-5 z-10 mx-auto mt-auto flex w-fit flex-col items-center gap-2">
+			{on.table && <TableTools editor={editor} />}
+			<div
+				role="toolbar"
+				aria-label="Writing tools"
+				className="flex w-fit items-center gap-1 rounded-full bg-elevated p-1.5 shadow-floating ring-[0.5px] ring-separator"
+			>
+				<Popover placement="top" offset={14}>
+					<PopoverTrigger
+						aria-label="Text style"
+						className="grid h-10 w-11 place-items-center rounded-full bg-accent-soft outline-none focus-visible:ring-2 focus-visible:ring-accent"
+					>
+						<Text
+							as="span"
+							size="body"
+							weight="semibold"
+							className="text-accent-text"
+						>
+							Aa
+						</Text>
+					</PopoverTrigger>
+					<PopoverContent className="w-56 p-1.5">
+						<div className="mb-1 flex gap-1 border-separator border-b pb-1.5">
+							{marks.map(([glyph, label, active, run, look]) => (
+								<Button
+									key={label}
+									variant={active ? "secondary" : "ghost"}
+									size="icon-sm"
+									aria-label={label}
+									aria-pressed={active}
+									onClick={run}
+									className="flex-1"
+								>
+									<span className={look}>{glyph}</span>
+								</Button>
+							))}
+						</div>
+						{styles.map(([label, active, run]) => (
+							<PopoverClose
+								key={label}
+								onClick={run}
+								className="flex h-8 w-full items-center rounded-lg px-2.5 text-start text-subheadline hover:bg-fill data-[active=true]:text-accent"
+								data-active={active}
+							>
+								{label}
+							</PopoverClose>
+						))}
+					</PopoverContent>
+				</Popover>
+				<IconButton
+					label="Checklist"
+					aria-pressed={on.tasks}
+					onClick={() => chain().toggleTaskList().run()}
+					className="size-10! aria-pressed:bg-fill"
+				>
+					<CheckListIcon className="size-5" />
+				</IconButton>
+				<IconButton
+					label={on.table ? "Remove table" : "Table"}
+					aria-pressed={on.table}
+					onClick={() =>
+						on.table
+							? chain().deleteTable().run()
+							: chain()
+									.insertTable({ rows: 3, cols: 3, withHeaderRow: true })
+									.run()
+					}
+					className="size-10! aria-pressed:bg-fill"
+				>
+					<GridIcon className="size-5" />
+				</IconButton>
+				<Popover placement="top" offset={14}>
+					<PopoverTrigger
+						render={
+							<IconButton
+								label="Link"
+								aria-pressed={on.link}
+								className="size-10! aria-pressed:bg-fill"
+							/>
+						}
+					>
+						<LinkIcon className="size-5" />
+					</PopoverTrigger>
+					<PopoverContent className="w-72 p-2">
+						<form onSubmit={setLink} className="flex gap-2">
+							<Input
+								key={on.href}
+								name="href"
+								defaultValue={on.href}
+								placeholder="Paste a link"
+								aria-label="Link address"
+								autoFocus
+							/>
+							<PopoverClose
+								type="submit"
+								render={<Button variant="secondary">Set</Button>}
+							/>
+						</form>
+					</PopoverContent>
+				</Popover>
+				<IconButton
+					label="Photo"
+					onClick={() => files.current?.click()}
+					className="size-10!"
+				>
+					<ImageIcon className="size-5" />
+				</IconButton>
+				<input
+					ref={files}
+					type="file"
+					accept="image/*"
+					hidden
+					onChange={(event) => {
+						void addPhoto(event.target.files?.[0]);
+						event.target.value = "";
+					}}
+				/>
+				<IconButton label="Audio" disabled className="size-10!">
+					<MicIcon className="size-5" />
+				</IconButton>
+				<IconButton label="Markup" disabled className="size-10!">
+					<PenIcon className="size-5" />
+				</IconButton>
+			</div>
+		</div>
+	);
+}
+
+/** Shows above the tools while the caret is in a table. */
+function TableTools({ editor }: Props) {
+	const chain = () => editor.chain().focus();
+	const actions = [
+		["Row above", () => chain().addRowBefore().run()],
+		["Row below", () => chain().addRowAfter().run()],
+		["Column left", () => chain().addColumnBefore().run()],
+		["Column right", () => chain().addColumnAfter().run()],
+		["Delete row", () => chain().deleteRow().run()],
+		["Delete column", () => chain().deleteColumn().run()],
+	] as const;
+
+	return (
 		<div
 			role="toolbar"
-			aria-label="Writing tools"
-			className="sticky bottom-5 z-10 mx-auto mt-auto flex w-fit items-center gap-1 rounded-full bg-elevated p-1.5 shadow-floating ring-[0.5px] ring-separator"
+			aria-label="Table tools"
+			className="flex items-center gap-0.5 rounded-full bg-elevated p-1 shadow-floating ring-[0.5px] ring-separator"
 		>
-			<Popover placement="top" offset={14}>
-				<PopoverTrigger
-					aria-label="Text style"
-					className="grid h-10 w-11 place-items-center rounded-full bg-accent-soft outline-none focus-visible:ring-2 focus-visible:ring-accent"
+			{actions.map(([label, run]) => (
+				<Button
+					key={label}
+					variant="ghost"
+					size="sm"
+					onMouseDown={(event) => event.preventDefault()}
+					onClick={run}
+					className="h-7 rounded-full px-2.5 text-footnote"
 				>
-					<Text
-						as="span"
-						size="body"
-						weight="semibold"
-						className="text-accent-text"
-					>
-						Aa
-					</Text>
-				</PopoverTrigger>
-				<PopoverContent className="w-56 p-1.5">
-					<div className="mb-1 flex gap-1 border-separator border-b pb-1.5">
-						{marks.map(([glyph, label, active, run, look]) => (
-							<Button
-								key={label}
-								variant={active ? "secondary" : "ghost"}
-								size="icon-sm"
-								aria-label={label}
-								aria-pressed={active}
-								onClick={run}
-								className="flex-1"
-							>
-								<span className={look}>{glyph}</span>
-							</Button>
-						))}
-					</div>
-					{styles.map(([label, active, run]) => (
-						<PopoverClose
-							key={label}
-							onClick={run}
-							className="flex h-8 w-full items-center rounded-lg px-2.5 text-start text-subheadline hover:bg-fill data-[active=true]:text-accent"
-							data-active={active}
-						>
-							{label}
-						</PopoverClose>
-					))}
-				</PopoverContent>
-			</Popover>
-			<IconButton
-				label="Checklist"
-				aria-pressed={on.tasks}
-				onClick={() => chain().toggleTaskList().run()}
-				className="size-10! aria-pressed:bg-fill"
-			>
-				<CheckListIcon className="size-5" />
-			</IconButton>
-			<IconButton
-				label={on.table ? "Remove table" : "Table"}
-				aria-pressed={on.table}
-				onClick={() =>
-					on.table
-						? chain().deleteTable().run()
-						: chain()
-								.insertTable({ rows: 3, cols: 3, withHeaderRow: true })
-								.run()
-				}
-				className="size-10! aria-pressed:bg-fill"
-			>
-				<GridIcon className="size-5" />
-			</IconButton>
-			<Popover placement="top" offset={14}>
-				<PopoverTrigger
-					render={
-						<IconButton
-							label="Link"
-							aria-pressed={on.link}
-							className="size-10! aria-pressed:bg-fill"
-						/>
-					}
-				>
-					<LinkIcon className="size-5" />
-				</PopoverTrigger>
-				<PopoverContent className="w-72 p-2">
-					<form onSubmit={setLink} className="flex gap-2">
-						<Input
-							key={on.href}
-							name="href"
-							defaultValue={on.href}
-							placeholder="Paste a link"
-							aria-label="Link address"
-							autoFocus
-						/>
-						<PopoverClose
-							type="submit"
-							render={<Button variant="secondary">Set</Button>}
-						/>
-					</form>
-				</PopoverContent>
-			</Popover>
-			<IconButton
-				label="Photo"
-				onClick={() => files.current?.click()}
-				className="size-10!"
-			>
-				<ImageIcon className="size-5" />
-			</IconButton>
-			<input
-				ref={files}
-				type="file"
-				accept="image/*"
-				hidden
-				onChange={(event) => {
-					void addPhoto(event.target.files?.[0]);
-					event.target.value = "";
-				}}
-			/>
-			<IconButton label="Audio" disabled className="size-10!">
-				<MicIcon className="size-5" />
-			</IconButton>
-			<IconButton label="Markup" disabled className="size-10!">
-				<PenIcon className="size-5" />
-			</IconButton>
+					{label}
+				</Button>
+			))}
 		</div>
 	);
 }

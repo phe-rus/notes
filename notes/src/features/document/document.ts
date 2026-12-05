@@ -10,6 +10,7 @@ import {
 } from "@lexical/list";
 import {
 	CHECK_LIST,
+	HEADING,
 	type TextFormatTransformer,
 	TRANSFORMERS,
 	type Transformer,
@@ -103,10 +104,14 @@ const HIGHLIGHT: TextFormatTransformer = {
 	tag: "==",
 	type: "text-format",
 };
+/**
+ * Like Apple Notes, a typed "#" never makes a heading: the first line is the
+ * title, and headings are styles you pick. "#word" stays text, and is a tag.
+ */
 export const markdownTransformers: Transformer[] = [
 	CHECK_LIST,
 	HIGHLIGHT,
-	...TRANSFORMERS,
+	...TRANSFORMERS.filter((transformer) => transformer !== HEADING),
 ];
 
 const SAFE_PROTOCOLS = new Set(["http:", "https:", "mailto:", "tel:"]);

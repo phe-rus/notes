@@ -8,15 +8,26 @@ import {
 	$insertTableRowAtSelection,
 	INSERT_TABLE_COMMAND,
 } from "@lexical/table";
+import { CheckIcon } from "@passui/icons/check";
 import { CheckListIcon } from "@passui/icons/check-list";
 import { GridIcon } from "@passui/icons/grid";
 import { ImageIcon } from "@passui/icons/image";
 import { LinkIcon } from "@passui/icons/link";
+import { ListIcon } from "@passui/icons/list";
 import { MicIcon } from "@passui/icons/mic";
+import { MinusSignIcon } from "@passui/icons/minus-sign";
 import { PenIcon } from "@passui/icons/pen";
+import { PlusSignIcon } from "@passui/icons/plus-sign";
+import { QuoteIcon } from "@passui/icons/quote";
 import { StopIcon } from "@passui/icons/stop";
+import { TextBoldIcon } from "@passui/icons/text-bold";
+import { TextItalicIcon } from "@passui/icons/text-italic";
+import { TextStrikethroughIcon } from "@passui/icons/text-strikethrough";
+import { TextUnderlineIcon } from "@passui/icons/text-underline";
+import { ViewColumnsIcon } from "@passui/icons/view-columns";
 import { Button } from "@passui/react/button";
 import { ButtonGroup } from "@passui/react/button-group";
+import { cn } from "@passui/react/cn";
 import {
 	InputGroup,
 	InputGroupAddon,
@@ -65,15 +76,17 @@ async function shrink(file: File) {
 	return canvas.toDataURL("image/jpeg", 0.85);
 }
 
-const STYLES: Array<[string, BlockType]> = [
-	["Title", "title"],
-	["Heading", "heading"],
-	["Subheading", "subheading"],
-	["Body", "body"],
-	["Bulleted list", "bullet"],
-	["Numbered list", "number"],
-	["Quote", "quote"],
-	["Code", "code"],
+/** Each style shows as it will look, in the note's own type. */
+const STYLES: Array<[string, BlockType, string]> = [
+	["Title", "title", "note-serif text-xl font-semibold tracking-tight"],
+	["Heading", "heading", "note-serif text-lg font-bold"],
+	[
+		"Subheading",
+		"subheading",
+		"note-serif text-base font-bold text-label-secondary",
+	],
+	["Body", "body", "note-serif text-base font-normal"],
+	["Monospaced", "code", "font-mono text-sm font-normal"],
 ];
 
 /** The pill that floats at the foot of a note: text style, then the blocks you can add. */
@@ -87,9 +100,21 @@ export function WritingTools() {
 	const files = useRef<HTMLInputElement>(null);
 
 	const marks = [
-		["B", "Bold", "bold", on.bold, "font-bold"],
-		["I", "Italic", "italic", on.italic, "italic"],
-		["S", "Strikethrough", "strikethrough", on.strikethrough, "line-through"],
+		[TextBoldIcon, "Bold", "bold", on.bold],
+		[TextItalicIcon, "Italic", "italic", on.italic],
+		[TextUnderlineIcon, "Underline", "underline", on.underline],
+		[TextStrikethroughIcon, "Strikethrough", "strikethrough", on.strikethrough],
+	] as const;
+	const blocks = [
+		["Bulleted list", "bullet", <ListIcon key="b" />],
+		[
+			"Numbered list",
+			"number",
+			<Text key="n" as="span" size="subheadline" weight="semibold">
+				1.
+			</Text>,
+		],
+		["Quote", "quote", <QuoteIcon key="q" />],
 	] as const;
 
 	const setLink = (event: FormEvent<HTMLFormElement>) => {
@@ -173,7 +198,7 @@ export function WritingTools() {
 									{...rowMotion()}
 									className="flex w-full flex-col items-center overflow-hidden"
 								>
-									<TableTools />
+									<TableTools tip={tip} />
 									<Separator className="my-1" />
 								</motion.div>
 							)}
@@ -194,42 +219,62 @@ export function WritingTools() {
 										Aa
 									</Text>
 								</PopoverTrigger>
-								<PopoverContent className="w-56 p-1.5">
-									<ButtonGroup className="mb-1 w-full">
-										{marks.map(([glyph, label, format, active, look]) => (
+								<PopoverContent className="w-60 p-1.5">
+									<ButtonGroup className="w-full">
+										{marks.map(([Glyph, label, format, active]) => (
 											<Toggle
 												key={label}
 												size={scale.toggle}
 												aria-label={label}
 												pressed={active}
+												onMouseDown={(event) => event.preventDefault()}
 												onPressedChange={() =>
 													editor.dispatchCommand(FORMAT_TEXT_COMMAND, format)
 												}
-												className="flex-1"
+												className="flex-1 [&_svg:not([class*='size-'])]:size-4.5 [&_svg]:stroke-2"
 											>
-												<Text as="span" size="subheadline" className={look}>
-													{glyph}
-												</Text>
+												<Glyph />
 											</Toggle>
 										))}
 									</ButtonGroup>
-									{STYLES.map(([label, type]) => (
+									<Separator className="my-1.5" />
+									{STYLES.map(([label, type, look]) => (
 										<PopoverClose
 											key={label}
 											render={
 												<Button
-													variant={on.block === type ? "secondary" : "ghost"}
-													size={scale.text}
-													className="w-full justify-start font-normal"
+													variant="ghost"
+													aria-label={label}
+													aria-pressed={on.block === type}
+													className="h-9 w-full justify-between! px-3 text-start"
 												/>
 											}
 											onClick={() => setBlockType(editor, type, on.block)}
 										>
-											<Text as="span" size="subheadline">
-												{label}
-											</Text>
+											<span className={look}>{label}</span>
+											{on.block === type && (
+												<CheckIcon className="size-4 stroke-2 text-accent" />
+											)}
 										</PopoverClose>
 									))}
+									<Separator className="my-1.5" />
+									<ButtonGroup className="w-full">
+										{blocks.map(([label, type, glyph]) => (
+											<Toggle
+												key={label}
+												size={scale.toggle}
+												aria-label={label}
+												pressed={on.block === type}
+												onMouseDown={(event) => event.preventDefault()}
+												onPressedChange={() =>
+													setBlockType(editor, type, on.block)
+												}
+												className="flex-1 [&_svg:not([class*='size-'])]:size-4.5 [&_svg]:stroke-2"
+											>
+												{glyph}
+											</Toggle>
+										))}
+									</ButtonGroup>
 								</PopoverContent>
 							</Popover>
 							<IconButton
@@ -345,31 +390,46 @@ export function WritingTools() {
 	);
 }
 
-/** The row that opens above the tools while the caret is in a table. */
-function TableTools() {
+/** A row or a column with what happens to it: PassUI's columns glyph, turned for rows, badged. */
+function LineGlyph({ rows, remove }: { rows: boolean; remove: boolean }) {
+	const Badge = remove ? MinusSignIcon : PlusSignIcon;
+
+	return (
+		<span className="relative grid place-items-center">
+			<ViewColumnsIcon className={cn("size-4.5", rows && "rotate-90")} />
+			<Badge className="-end-1 -bottom-1 absolute size-2.5 rounded-full bg-elevated stroke-[3]" />
+		</span>
+	);
+}
+
+/** The row that opens above the tools while the caret is in a table: icons, named in tooltips. */
+function TableTools({ tip }: { tip?: number }) {
 	const [editor] = useLexicalComposerContext();
-	const actions: Array<[string, () => void]> = [
-		["Row above", () => $insertTableRowAtSelection(false)],
-		["Row below", () => $insertTableRowAtSelection(true)],
-		["Col left", () => $insertTableColumnAtSelection(false)],
-		["Col right", () => $insertTableColumnAtSelection(true)],
-		["Del row", () => $deleteTableRowAtSelection()],
-		["Del col", () => $deleteTableColumnAtSelection()],
+	const actions: Array<[string, boolean, boolean, () => void]> = [
+		["Add row", true, false, () => $insertTableRowAtSelection(true)],
+		["Add column", false, false, () => $insertTableColumnAtSelection(true)],
+		["Delete row", true, true, () => $deleteTableRowAtSelection()],
+		["Delete column", false, true, () => $deleteTableColumnAtSelection()],
 	];
 
 	return (
-		<ButtonGroup role="toolbar" aria-label="Table tools">
-			{actions.map(([label, run]) => (
-				<Button
+		<div
+			role="toolbar"
+			aria-label="Table tools"
+			className="flex items-center gap-0.5"
+		>
+			{actions.map(([label, rows, remove, run]) => (
+				<IconButton
 					key={label}
-					variant="ghost"
-					size="xs"
+					tier="tool"
+					label={label}
+					tipOffset={tip}
 					onMouseDown={(event) => event.preventDefault()}
 					onClick={() => editor.update(run)}
 				>
-					{label}
-				</Button>
+					<LineGlyph rows={rows} remove={remove} />
+				</IconButton>
 			))}
-		</ButtonGroup>
+		</div>
 	);
 }

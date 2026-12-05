@@ -76,7 +76,7 @@ export class LinkCardNode extends DecoratorNode<ReactNode> {
 				className={buttonVariants({
 					variant: "secondary",
 					className:
-						"my-2 h-auto w-full flex-col items-start gap-0 whitespace-normal py-2",
+						"my-1 h-auto w-full flex-col items-start gap-0 whitespace-normal py-2",
 				})}
 			>
 				<Text as="span" size="subheadline" weight="medium">

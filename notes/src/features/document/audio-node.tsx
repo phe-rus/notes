@@ -107,7 +107,7 @@ function AudioClip({
 	return (
 		<Card
 			contentEditable={false}
-			className="my-2 w-64 max-w-full select-none flex-col items-stretch gap-2 squircle rounded-xl border-0 bg-fill p-3! font-sans"
+			className="my-1 w-64 max-w-full select-none flex-col items-stretch gap-2 squircle rounded-xl border-0 bg-fill p-3! font-sans"
 		>
 			{/* biome-ignore lint/a11y/useMediaCaption: the transcript is the caption */}
 			<audio ref={audio} src={src} preload="metadata" />

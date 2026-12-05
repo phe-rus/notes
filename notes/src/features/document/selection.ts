@@ -18,6 +18,7 @@ export type SelectionState = {
 	block: BlockType;
 	inTable: boolean;
 	bold: boolean;
+	underline: boolean;
 	italic: boolean;
 	strikethrough: boolean;
 	link: string | null;
@@ -27,6 +28,7 @@ const INITIAL: SelectionState = {
 	block: "body",
 	inTable: false,
 	bold: false,
+	underline: false,
 	italic: false,
 	strikethrough: false,
 	link: null,
@@ -61,6 +63,7 @@ function $read(): SelectionState | null {
 		inTable: Boolean($getNearestNodeOfType(anchor, TableCellNode)),
 		bold: selection.hasFormat("bold"),
 		italic: selection.hasFormat("italic"),
+		underline: selection.hasFormat("underline"),
 		strikethrough: selection.hasFormat("strikethrough"),
 		link: link ? link.getURL() : null,
 	};

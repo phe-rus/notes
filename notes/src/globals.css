@@ -9,16 +9,44 @@ html[data-desktop] body {
 }
 
 /* The blocks of a note, as on the board: serif 20/32 text, quiet rules. */
+:root {
+	/* The board's stack: Newsreader where installed, then the system's own book serifs. */
+	--note-serif:
+		Newsreader, "New York", "Iowan Old Style", "Source Serif 4", "Noto Serif",
+		Georgia, serif;
+}
+.note-serif {
+	font-family: var(--note-serif);
+}
 .note-body {
-	font-family: var(--font-serif);
-	font-size: 1.25rem;
-	line-height: 2rem;
+	font-family: var(--note-serif);
+	font-optical-sizing: auto;
+	-webkit-font-smoothing: antialiased;
+	font-size: 1.125rem;
+	line-height: 1.8125rem;
 	color: var(--color-label);
 	outline: none;
 	min-height: 12rem;
 }
+/* One rhythm: 8px between blocks, more above a heading, little below it. */
 .note-body > * + * {
+	margin-top: 0.5rem;
+}
+.note-body > .note-h2 {
+	margin-top: 1.5rem;
+}
+.note-body > .note-h3 {
+	margin-top: 1.25rem;
+}
+.note-body > .note-h1:not(:first-child) {
+	margin-top: 1.75rem;
+}
+.note-body > :is(.note-h1, .note-h2, .note-h3) + * {
 	margin-top: 0.25rem;
+}
+.note-ul li,
+.note-ol li {
+	margin-top: 0.125rem;
 }
 /* An empty first line shows "Untitled" in the Title style. */
 .note-body > .note-h1:first-child:has(> br:only-child)::before {
@@ -37,25 +65,24 @@ html[data-desktop] body {
 	letter-spacing: -0.02em;
 	margin: 0 0 0.5rem;
 }
-.note-h1,
-.note-h2,
-.note-h3 {
-	font-weight: 500;
-	letter-spacing: -0.01em;
-	margin-top: 1rem;
-}
+/* Three steps you can tell apart at a glance: Title, Heading, Subheading. */
 .note-h1 {
-	font-size: 1.75rem;
+	font-size: 1.875rem;
 	line-height: 2.25rem;
+	font-weight: 600;
+	letter-spacing: -0.02em;
 }
 .note-h2 {
 	font-size: 1.5rem;
-	line-height: 2rem;
+	line-height: 1.875rem;
+	font-weight: 700;
+	letter-spacing: -0.01em;
 }
 .note-h3 {
 	font-size: 1.25rem;
 	line-height: 1.75rem;
-	font-weight: 600;
+	font-weight: 700;
+	color: var(--color-label-secondary);
 }
 .note-ul {
 	list-style: disc;
@@ -177,9 +204,9 @@ html[data-desktop] body {
 	border-spacing: 0;
 	width: 100%;
 	table-layout: fixed;
-	margin: 0.75rem 0;
-	border: 1px solid var(--color-separator);
-	border-radius: 0.75rem;
+	margin: 0.25rem 0;
+	border: 0.5px solid var(--color-separator);
+	border-radius: 0.625rem;
 	overflow: hidden;
 	font-family: var(--font-sans);
 	font-size: 0.9375rem;
@@ -187,9 +214,9 @@ html[data-desktop] body {
 }
 .note-cell,
 .note-cell-header {
-	padding: 0.5rem 0.625rem;
-	border-bottom: 1px solid var(--color-separator);
-	border-inline-end: 1px solid var(--color-separator);
+	padding: 0.625rem 0.75rem;
+	border-bottom: 0.5px solid var(--color-separator);
+	border-inline-end: 0.5px solid var(--color-separator);
 	vertical-align: top;
 	position: relative;
 	text-align: start;
@@ -201,10 +228,9 @@ html[data-desktop] body {
 	border-inline-end: 0;
 }
 .note-cell-header {
-	background: var(--color-fill);
-	font-size: 0.8125rem;
+	background: color-mix(in srgb, var(--color-fill) 55%, transparent);
 	font-weight: 600;
-	color: var(--color-label-secondary);
+	color: var(--color-label);
 }
 .note-cell-selected::after {
 	content: "";
@@ -221,12 +247,12 @@ html[data-desktop] body {
 	display: block;
 	max-width: 100%;
 	border-radius: 0.875rem;
-	margin: 0.75rem 0;
+	margin: 0.25rem 0;
 }
 
 /* Handwriting blocks, from Pluraliti. */
 .note-ink-block {
-	margin: 0.6em 0;
+	margin: 0.25rem 0;
 }
 
 .note-ink-frame {

@@ -409,3 +409,18 @@ html[data-desktop][data-theme="dark"] .window-edge {
 html[data-desktop][data-maximized] .window-edge {
 	box-shadow: none;
 }
+
+/* The window's own colour, the board's warm tan, so the page card floats on it.
+   In dark mode the window keeps PassUI's page colour. */
+:root {
+	--window: #f3efe6;
+}
+html.dark,
+html[data-theme="dark"] {
+	--window: var(--color-background);
+}
+@media (prefers-color-scheme: dark) {
+	html:not(.light):not([data-theme="light"]) {
+		--window: var(--color-background);
+	}
+}

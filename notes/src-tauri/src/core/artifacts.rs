@@ -29,6 +29,8 @@ pub struct Artifacts {
     items: Vec<Artifact>,
     next: u64,
     store: Option<Notebook>,
+    /// Where the mirror remembers what it wrote (in the app config folder).
+    mirror: Option<std::path::PathBuf>,
 }
 
 impl Default for Artifacts {
@@ -37,11 +39,27 @@ impl Default for Artifacts {
             items: Artifact::defaults(),
             next: 1,
             store: None,
+            mirror: None,
         }
     }
 }
 
 impl Artifacts {
+    /// Turns the readable mirror on: `manifest` is the file that lists what it wrote.
+    pub fn set_mirror(&mut self, manifest: std::path::PathBuf) {
+        self.mirror = Some(manifest);
+    }
+
+    /// Rebuilds the readable copy beside `.notes/`. A failure is logged, never fatal:
+    /// the sealed notes are the truth and the mirror is rebuilt on the next change.
+    pub fn sync_mirror(&self) {
+        if let (Some(store), Some(manifest)) = (&self.store, &self.mirror) {
+            if let Err(error) = crate::core::mirror::sync(store.root(), &self.list(), manifest) {
+                eprintln!("mirror not updated: {error}");
+            }
+        }
+    }
+
     /// Takes the notebook and reads the tree from it. A new notebook gets its
     /// first folder. A document that will not open is skipped and logged by id.
     pub fn attach(&mut self, notebook: Notebook) -> Result<(), Error> {
@@ -61,12 +79,10 @@ impl Artifacts {
         self.items.extend(items);
         self.store = Some(notebook);
         if ids.is_empty() {
-            let id = self.new_id()?;
-            let mut basics = Artifact::root(&id, "Basics", "V");
-            basics.updated_at = now();
-            self.commit(basics)?;
+            crate::core::starter::seed(self)?;
         }
         self.purge_due(now(), retention_ms())?;
+        self.sync_mirror();
 
         Ok(())
     }

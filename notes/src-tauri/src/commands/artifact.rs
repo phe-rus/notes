@@ -31,7 +31,11 @@ pub fn create_artifact(
     kind: Kind,
     parent_id: Option<String>,
 ) -> Result<Artifact, Error> {
-    unlocked(&state)?.create(&name, kind, parent_id)
+    let mut artifacts = unlocked(&state)?;
+    let made = artifacts.create(&name, kind, parent_id)?;
+    artifacts.sync_mirror();
+
+    Ok(made)
 }
 
 #[tauri::command]
@@ -40,12 +44,20 @@ pub fn rename_artifact(
     id: String,
     name: String,
 ) -> Result<Artifact, Error> {
-    unlocked(&state)?.rename(&id, &name)
+    let mut artifacts = unlocked(&state)?;
+    let renamed = artifacts.rename(&id, &name)?;
+    artifacts.sync_mirror();
+
+    Ok(renamed)
 }
 
 #[tauri::command]
 pub fn delete_artifact(state: State<AppState>, id: String) -> Result<(), Error> {
-    unlocked(&state)?.delete(&id)
+    let mut artifacts = unlocked(&state)?;
+    artifacts.delete(&id)?;
+    artifacts.sync_mirror();
+
+    Ok(())
 }
 
 #[tauri::command]
@@ -55,7 +67,11 @@ pub fn move_artifact(
     parent_id: Option<String>,
     before_id: Option<String>,
 ) -> Result<Artifact, Error> {
-    unlocked(&state)?.move_to(&id, parent_id, before_id)
+    let mut artifacts = unlocked(&state)?;
+    let moved = artifacts.move_to(&id, parent_id, before_id)?;
+    artifacts.sync_mirror();
+
+    Ok(moved)
 }
 
 #[tauri::command]
@@ -65,7 +81,11 @@ pub fn update_artifact_body(
     body: String,
     text: String,
 ) -> Result<Artifact, Error> {
-    unlocked(&state)?.update_body(&id, &body, &text)
+    let mut artifacts = unlocked(&state)?;
+    let saved = artifacts.update_body(&id, &body, &text)?;
+    artifacts.sync_mirror();
+
+    Ok(saved)
 }
 
 /// A note's body, read when the note opens. The list leaves bodies out.
@@ -81,7 +101,11 @@ pub fn list_trashed_artifacts(state: State<AppState>) -> Result<Vec<Artifact>, E
 
 #[tauri::command]
 pub fn restore_artifact(state: State<AppState>, id: String) -> Result<Vec<Artifact>, Error> {
-    unlocked(&state)?.restore(&id)
+    let mut artifacts = unlocked(&state)?;
+    let back = artifacts.restore(&id)?;
+    artifacts.sync_mirror();
+
+    Ok(back)
 }
 
 /// Keeps an attachment. The bytes travel as the raw request body, not as JSON.

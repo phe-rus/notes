@@ -1,0 +1,260 @@
+//! What a brand new notebook holds: a small, believable set of folders and notes
+//! (a book, lists, a budget, a journal) so the first launch shows how Notables
+//! looks with real things in it. Made once, when the notebook is made, and
+//! afterwards yours to change or delete.
+
+use serde_json::{json, Value};
+
+use crate::core::artifacts::Artifacts;
+use crate::core::model::Kind;
+use crate::error::Error;
+
+enum Block {
+    Para(&'static str),
+    Title(&'static str),
+    Heading(&'static str),
+    Bullets(&'static [&'static str]),
+    Checks(&'static [(bool, &'static str)]),
+}
+
+fn text_node(text: &str) -> Value {
+    json!({"type":"text","text":text,"detail":0,"format":0,"mode":"normal","style":"","version":1})
+}
+
+fn element(kind: &str, extra: Value, children: Vec<Value>) -> Value {
+    let mut node = json!({
+        "type": kind, "children": children, "direction": "ltr",
+        "format": "", "indent": 0, "version": 1
+    });
+    if let (Some(node), Some(extra)) = (node.as_object_mut(), extra.as_object()) {
+        node.extend(extra.clone());
+    }
+
+    node
+}
+
+fn list(kind: &str, items: Vec<Value>) -> Value {
+    let tag = "ul";
+    element(
+        "list",
+        json!({"listType": kind, "start": 1, "tag": tag}),
+        items,
+    )
+}
+
+fn item(text: &str, value: usize, checked: Option<bool>) -> Value {
+    let mut extra = json!({ "value": value });
+    if let Some(checked) = checked {
+        extra["checked"] = json!(checked);
+    }
+
+    element("listitem", extra, vec![text_node(text)])
+}
+
+/// The editor's JSON for `blocks`, and the plain lines the list and search read.
+fn document(blocks: &[Block]) -> (String, String) {
+    let mut nodes = Vec::new();
+    let mut lines: Vec<String> = Vec::new();
+    for block in blocks {
+        match block {
+            Block::Para(text) => {
+                nodes.push(element("paragraph", json!({}), vec![text_node(text)]));
+                lines.push((*text).to_owned());
+            }
+            Block::Title(text) => {
+                nodes.push(element(
+                    "heading",
+                    json!({"tag": "h1"}),
+                    vec![text_node(text)],
+                ));
+                lines.push((*text).to_owned());
+            }
+            Block::Heading(text) => {
+                nodes.push(element(
+                    "heading",
+                    json!({"tag": "h2"}),
+                    vec![text_node(text)],
+                ));
+                lines.push((*text).to_owned());
+            }
+            Block::Bullets(items) => {
+                let rows = items
+                    .iter()
+                    .enumerate()
+                    .map(|(i, t)| item(t, i + 1, None))
+                    .collect();
+                nodes.push(list("bullet", rows));
+                lines.extend(items.iter().map(|t| (*t).to_owned()));
+            }
+            Block::Checks(items) => {
+                let rows = items
+                    .iter()
+                    .enumerate()
+                    .map(|(i, (done, t))| item(t, i + 1, Some(*done)))
+                    .collect();
+                nodes.push(list("check", rows));
+                lines.extend(items.iter().map(|(_, t)| (*t).to_owned()));
+            }
+        }
+    }
+    let root = element("root", json!({}), nodes);
+
+    (json!({ "root": root }).to_string(), lines.join("\n"))
+}
+
+fn note(
+    artifacts: &mut Artifacts,
+    parent: Option<&str>,
+    name: &str,
+    blocks: &[Block],
+) -> Result<(), Error> {
+    let made = artifacts.create(name, Kind::File, parent.map(str::to_owned))?;
+    let (body, text) = document(blocks);
+    artifacts.update_body(&made.id, &body, &text)?;
+
+    Ok(())
+}
+
+fn folder(artifacts: &mut Artifacts, parent: Option<&str>, name: &str) -> Result<String, Error> {
+    Ok(artifacts
+        .create(name, Kind::Folder, parent.map(str::to_owned))?
+        .id)
+}
+
+pub fn seed(a: &mut Artifacts) -> Result<(), Error> {
+    use Block::*;
+
+    note(
+        a,
+        None,
+        "Welcome to Notables",
+        &[
+            Title("Welcome to Notables"),
+            Para("Everything here is yours, kept on this device and sealed with a key only it holds. Write on the first line and that becomes the note's name."),
+            Heading("Try this"),
+            Checks(&[
+                (true, "Open this note"),
+                (false, "Make a note with Ctrl N"),
+                (false, "Drag a note into a folder"),
+                (false, "Type #ideas in any note to tag it"),
+                (false, "Delete this note when you are done with it"),
+            ]),
+        ],
+    )?;
+
+    let fiction = folder(a, None, "Fiction")?;
+    let salt = folder(a, Some(&fiction), "The Salt Road")?;
+    note(
+        a,
+        Some(&salt),
+        "Chapter 1",
+        &[
+            Title("Chapter 1"),
+            Heading("The caravan leaves"),
+            Para("The caravan left before the heat, when the dunes were still the colour of ash and the camels walked as if they were asleep. Imara counted the water skins twice, then a third time, because counting was the only part of the journey she could control."),
+            Para("Behind her the city folded into the haze until only the minarets were left, thin as needles, and then not even those."),
+        ],
+    )?;
+    note(
+        a,
+        Some(&salt),
+        "Chapter 2",
+        &[
+            Title("Chapter 2"),
+            Heading("Noon"),
+            Para("By noon the road had become a rumour. Somewhere ahead was the well at Teru, and behind them, everything they had agreed not to talk about."),
+            Para("Teodor rode beside her without speaking. He had a way of being silent that made the silence feel like a gift, and she was careful not to spend it."),
+        ],
+    )?;
+    note(
+        a,
+        Some(&salt),
+        "Chapter 3",
+        &[
+            Title("Chapter 3"),
+            Heading("The well at Teru"),
+            Para("The well was dry, which she had half expected, and there was a man sitting at the edge of it, which she had not."),
+            Bullets(&[
+                "Who is he, and how long has he been waiting?",
+                "Does Teodor know him?",
+                "Water left for two more days",
+            ]),
+        ],
+    )?;
+    note(
+        a,
+        Some(&fiction),
+        "Reading list",
+        &[
+            Title("Reading list"),
+            Checks(&[
+                (true, "Invisible Cities"),
+                (true, "The Dispossessed"),
+                (false, "Piranesi"),
+                (false, "A Pale View of Hills"),
+                (false, "The Remains of the Day"),
+            ]),
+        ],
+    )?;
+
+    let home = folder(a, None, "Home")?;
+    note(
+        a,
+        Some(&home),
+        "Shopping list",
+        &[
+            Title("Shopping list"),
+            Checks(&[
+                (false, "Oat milk"),
+                (false, "Sourdough"),
+                (true, "Eggs"),
+                (false, "Tomatoes, the good ones"),
+                (false, "Basil"),
+                (false, "Dishwasher tablets"),
+            ]),
+        ],
+    )?;
+    note(
+        a,
+        Some(&home),
+        "December budget",
+        &[
+            Title("December budget"),
+            Heading("Income"),
+            Bullets(&["Salary 3,200", "Freelance 450"]),
+            Heading("Spending"),
+            Bullets(&[
+                "Rent 1,150",
+                "Groceries 380",
+                "Gifts 300",
+                "Travel home 220",
+                "Everything else 400",
+            ]),
+            Para("Left over: 1,200. Put 800 of it away before the new year."),
+        ],
+    )?;
+    note(
+        a,
+        Some(&home),
+        "Ideas for the garden",
+        &[
+            Title("Ideas for the garden"),
+            Para("Plant tomatoes along the south fence and put the herbs by the kitchen door. #garden #outdoors"),
+            Bullets(&["Compost bin by the shed", "Raised bed for beans", "Fix the gate latch"]),
+        ],
+    )?;
+
+    let journal = folder(a, None, "Journal")?;
+    note(
+        a,
+        Some(&journal),
+        "A slow Sunday",
+        &[
+            Title("A slow Sunday"),
+            Para("Woke up late, made coffee, and did nothing useful until noon. Walked to the market, bought more basil than I need. Called Mum. Read three chapters and fell asleep with the lamp on."),
+            Para("I want more days like this. #journal"),
+        ],
+    )?;
+
+    Ok(())
+}

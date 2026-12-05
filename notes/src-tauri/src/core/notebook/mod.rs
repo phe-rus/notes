@@ -64,6 +64,11 @@ pub struct Notebook {
 }
 
 impl Notebook {
+    /// The notebook folder: `.notes/` sits inside it.
+    pub fn root(&self) -> &std::path::Path {
+        &self.root
+    }
+
     pub fn id(&self) -> &str {
         &self.id
     }

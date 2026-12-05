@@ -17,12 +17,16 @@ pub fn try_open(state: &AppState) -> Status {
         },
         Some(places) => {
             match startup::open(&places.config_dir, &places.default_root, &OsKeyStore) {
-                Ok(notebook) => match state.artifacts.lock().unwrap().attach(notebook) {
-                    Ok(()) => Status::Unlocked,
-                    Err(_) => Status::Locked {
-                        reason: LockReason::Unreadable,
-                    },
-                },
+                Ok(notebook) => {
+                    let mut artifacts = state.artifacts.lock().unwrap();
+                    artifacts.set_mirror(places.config_dir.join("mirror.json"));
+                    match artifacts.attach(notebook) {
+                        Ok(()) => Status::Unlocked,
+                        Err(_) => Status::Locked {
+                            reason: LockReason::Unreadable,
+                        },
+                    }
+                }
                 Err(reason) => Status::Locked { reason },
             }
         }
@@ -60,12 +64,13 @@ pub fn restore_with_phrase(state: State<AppState>, phrase: String) -> Result<Sta
             &OsKeyStore,
         )?,
     };
-    state
-        .artifacts
-        .lock()
-        .unwrap()
-        .attach(notebook)
-        .map_err(|_| Error::Damaged)?;
+    {
+        let mut artifacts = state.artifacts.lock().unwrap();
+        if let Some(places) = &*state.places.lock().unwrap() {
+            artifacts.set_mirror(places.config_dir.join("mirror.json"));
+        }
+        artifacts.attach(notebook).map_err(|_| Error::Damaged)?;
+    }
     *state.status.lock().unwrap() = Status::Unlocked;
 
     Ok(Status::Unlocked)

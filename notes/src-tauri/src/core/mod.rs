@@ -1,7 +1,9 @@
 pub mod artifacts;
 #[allow(dead_code)] // until the commands use the store (spec 0002, build step 3)
 pub mod crypto;
+pub mod mirror;
 pub mod model;
 #[allow(dead_code)] // same
 pub mod notebook;
+pub mod starter;
 pub mod startup;

@@ -13,7 +13,7 @@ export function WindowFrame({ children }: PropsWithChildren) {
 		<div className="h-dvh in-data-[desktop]:p-2 in-data-[maximized]:p-0">
 			<div
 				className={cn(
-					"relative flex h-full overflow-hidden bg-background text-label",
+					"relative flex h-full overflow-hidden bg-(--window) text-label",
 					"in-data-[desktop]:squircle in-data-[desktop]:[--squircle-radius:0.75rem] window-edge",
 					"in-data-[maximized]:[--squircle-radius:0px] in-data-[maximized]:shadow-none",
 				)}

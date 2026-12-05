@@ -1,4 +1,5 @@
 import {
+	type QueryClient,
 	queryOptions,
 	useMutation,
 	useQueryClient,
@@ -51,6 +52,18 @@ export const artifactsQueryOptions = queryOptions({
 		artifactsSchema.parse(await invokeCommand("list_artifacts")),
 });
 
+/** Puts a name in the local list now, ahead of the write, and drops any refresh still on its way that would bring back an older one. */
+async function showName(queryClient: QueryClient, id: string, name: string) {
+	await queryClient.cancelQueries({ queryKey: artifactsQueryOptions.queryKey });
+	queryClient.setQueryData(
+		artifactsQueryOptions.queryKey,
+		(list?: Artifact[]) =>
+			list?.map((artifact) =>
+				artifact.id === id ? { ...artifact, name } : artifact,
+			),
+	);
+}
+
 /** A note's body, read from its file when the note opens: the list leaves bodies out. */
 export const artifactBodyQueryOptions = (id: string) =>
 	queryOptions({
@@ -74,12 +87,25 @@ export function useArtifacts() {
 		onSuccess,
 	});
 
+	// The new name shows at once, from the local list; the write follows. What
+	// comes back adds only the time, so a newer name typed meanwhile is not undone.
 	const rename = useMutation({
 		mutationFn: async ({ id, name }: Artifact) =>
 			artifactSchema.parse(
 				await invokeCommand("rename_artifact", { args: { id, name } }),
 			),
-		onSuccess,
+		onMutate: ({ id, name }) => showName(queryClient, id, name),
+		onSuccess: (saved) =>
+			queryClient.setQueryData(
+				artifactsQueryOptions.queryKey,
+				(list?: Artifact[]) =>
+					list?.map((artifact) =>
+						artifact.id === saved.id
+							? { ...artifact, updatedAt: saved.updatedAt }
+							: artifact,
+					),
+			),
+		onError: onSuccess,
 	});
 
 	const remove = useMutation({
@@ -107,7 +133,15 @@ export function useArtifacts() {
 		},
 	});
 
-	return { artifacts, create, rename, remove, move, updateBody };
+	return {
+		artifacts,
+		create,
+		rename,
+		remove,
+		move,
+		updateBody,
+		showName: (id: string, name: string) => showName(queryClient, id, name),
+	};
 }
 
 /** True when `id` is `ancestorId` or sits anywhere beneath it. */

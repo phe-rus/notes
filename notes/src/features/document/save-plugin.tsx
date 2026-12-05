@@ -6,7 +6,7 @@ import {
 	type EditorState,
 } from "lexical";
 import { useEffect, useRef } from "react";
-import { nameOf, plainText, UNTITLED } from "@/features/document/document";
+import { plainText, UNTITLED } from "@/features/document/document";
 import { type Artifact, useArtifacts } from "@/features/notebooks/notebook";
 
 const SAVE_DELAY = 400;
@@ -21,6 +21,18 @@ function $isBlank() {
 	);
 }
 
+/** Apple Notes style: the first line with words in it is the note's name. */
+function liveName(state: EditorState) {
+	return state.read(() => {
+		for (const block of $getRoot().getChildren()) {
+			const line = block.getTextContent().replace(/\n+/g, " ").trim();
+			if (line) return line.slice(0, 120);
+		}
+
+		return UNTITLED;
+	});
+}
+
 /**
  * Keeps the note in step with the editor, with no UI of its own: saves the
  * document shortly after you stop typing and when you leave, renames the note
@@ -29,11 +41,13 @@ function $isBlank() {
  */
 export function SavePlugin({ note }: { note: Artifact }) {
 	const [editor] = useLexicalComposerContext();
-	const { updateBody, rename, remove } = useArtifacts();
-	const latest = useRef({ note, updateBody, rename, remove });
-	latest.current = { note, updateBody, rename, remove };
-	// The name the note last had, so a change from either side is noticed.
+	const { updateBody, rename, remove, showName } = useArtifacts();
+	const latest = useRef({ note, updateBody, rename, remove, showName });
+	latest.current = { note, updateBody, rename, remove, showName };
+	// The name the note last showed, so a change from either side is noticed,
+	// and the one last written, so the write goes only when it differs.
 	const lastName = useRef(note.name);
+	const savedName = useRef(note.name);
 
 	useEffect(() => {
 		let timer: ReturnType<typeof setTimeout> | undefined;
@@ -46,10 +60,9 @@ export function SavePlugin({ note }: { note: Artifact }) {
 			const { note, updateBody, rename } = latest.current;
 			const body = JSON.stringify(state.toJSON());
 			updateBody.mutate({ id: note.id, body, text: plainText(body) });
-			// The first line with words in it is the note's name.
-			const name = nameOf(body);
-			if (name !== lastName.current) {
-				lastName.current = name;
+			const name = liveName(state);
+			if (name !== savedName.current) {
+				savedName.current = name;
 				rename.mutate({ ...note, name });
 			}
 		};
@@ -59,6 +72,12 @@ export function SavePlugin({ note }: { note: Artifact }) {
 				if (dirtyElements.size === 0 && dirtyLeaves.size === 0) return;
 				if (tags.has("external-name")) return;
 				dirty = true;
+				// The name follows the Title on every edit, ahead of the write.
+				const name = liveName(editor.getEditorState());
+				if (name !== lastName.current) {
+					lastName.current = name;
+					void latest.current.showName(latest.current.note.id, name);
+				}
 				clearTimeout(timer);
 				timer = setTimeout(() => flush(editor.getEditorState()), SAVE_DELAY);
 			},
@@ -86,6 +105,7 @@ export function SavePlugin({ note }: { note: Artifact }) {
 	useEffect(() => {
 		if (note.name === lastName.current) return;
 		lastName.current = note.name;
+		savedName.current = note.name;
 		editor.update(
 			() => {
 				const first = $getRoot()

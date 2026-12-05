@@ -99,12 +99,14 @@ export function Security() {
 
 	return (
 		<ItemGroup
+			className="[&>div]:divide-separator/50 [&>div]:border-separator/50 [&>div]:bg-paper [&>div]:[--squircle-radius:0.875rem]"
+			size="sm"
 			title="Encryption"
 			footer="Recovery words open your notebook on a new device if this device's keychain is lost. They are shown on screen only, never saved."
 		>
-			<Item>
+			<Item className="p-0! [&>div]:h-auto! [&>div]:min-h-11! [&>div]:px-3! [&>div]:py-1.5!">
 				<ItemContent>
-					<ItemTitle>Key storage</ItemTitle>
+					<ItemTitle className="font-normal!">Key storage</ItemTitle>
 					<ItemDescription>The key never leaves this device</ItemDescription>
 				</ItemContent>
 				<ItemActions>
@@ -112,6 +114,7 @@ export function Security() {
 				</ItemActions>
 			</Item>
 			<Item
+				className="p-0! [&>div]:h-auto! [&>div]:min-h-11! [&>div]:px-3! [&>div]:py-1.5!"
 				open={open === "words"}
 				onOpenChange={toggle("words")}
 				panel={
@@ -119,7 +122,7 @@ export function Security() {
 				}
 			>
 				<ItemContent>
-					<ItemTitle>Recovery words</ItemTitle>
+					<ItemTitle className="font-normal!">Recovery words</ItemTitle>
 					<ItemDescription>
 						{made
 							? "Making new words stops the old ones working"
@@ -128,12 +131,13 @@ export function Security() {
 				</ItemContent>
 			</Item>
 			<Item
+				className="p-0! [&>div]:h-auto! [&>div]:min-h-11! [&>div]:px-3! [&>div]:py-1.5!"
 				open={open === "phrase"}
 				onOpenChange={toggle("phrase")}
 				panel={open === "phrase" ? <Reveal advanced /> : null}
 			>
 				<ItemContent>
-					<ItemTitle>24 word phrase</ItemTitle>
+					<ItemTitle className="font-normal!">24 word phrase</ItemTitle>
 					<ItemDescription>
 						The key itself, for advanced use. It does not change.
 					</ItemDescription>

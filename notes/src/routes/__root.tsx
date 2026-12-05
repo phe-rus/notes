@@ -7,6 +7,7 @@ import {
 	Outlet,
 } from "@tanstack/react-router";
 import { MotionConfig } from "motion/react";
+import { useAppearanceBoot } from "@/features/settings/appearance-boot";
 import tailwindcss from "@/globals.css?url";
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
@@ -22,6 +23,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 );
 
 function RootComponent() {
+	useAppearanceBoot();
+
 	return (
 		<>
 			<HeadContent />

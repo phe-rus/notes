@@ -10,9 +10,10 @@ html[data-desktop] body {
 	background-color: transparent;
 }
 
-/* The window's own colour, so the page card floats on it; PassUI's page colour in dark. */
+/* The window layer, under the page: the sidebar beige in light, as the first Notables had it;
+   in dark PassUI's page black, so the lighter page above it still reads as its own layer. */
 :root {
-	--window: #f3efe6;
+	--window: var(--color-sidebar);
 }
 html.dark,
 html[data-theme="dark"] {

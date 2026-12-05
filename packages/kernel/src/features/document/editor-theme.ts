@@ -3,7 +3,7 @@ import { TAG_PILL } from "../../utils/tag-hue";
 
 /**
  * The note's look, as classes on Lexical's own nodes. The reading type itself
- * is PassUI's `typeset typeset-base` (headings, lists, quotes, code, links,
+ * is PassUI's `typeset typeset-lg` (headings, lists, quotes, code, links,
  * rules); what is set here is only what typeset does not decide: the page's
  * Font and Spacing choices (typography.ts) fed into typeset's variables, the
  * gap between blocks, checklists, tables and tags.
@@ -38,7 +38,7 @@ const CELL = [
 
 export const editorTheme: EditorThemeClasses = {
 	root: [
-		"typeset typeset-base flex min-h-48 flex-col gap-(--gap) text-label antialiased outline-none",
+		"typeset typeset-lg flex min-h-48 flex-col gap-(--gap) text-label antialiased outline-none",
 		"[--gap:var(--note-gap,0.65rem)] [--muted-foreground:var(--color-label)] [--typeset-font-body:var(--note-serif)]",
 		"[--typeset-font-heading:var(--note-serif)] [--typeset-leading:var(--note-leading,1.75)] [font-optical-sizing:auto]",
 	].join(" "),

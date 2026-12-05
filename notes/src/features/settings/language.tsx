@@ -15,13 +15,18 @@ export function Language() {
 	const [locale, setLocale] = useState<(typeof LOCALES)[number]>("en");
 
 	return (
-		<ItemGroup title="Language">
-			<Item>
+		<ItemGroup
+			size="sm"
+			className="[&>div]:divide-separator/50 [&>div]:border-separator/50 [&>div]:bg-paper [&>div]:[--squircle-radius:0.875rem]"
+		>
+			<Item className="p-0! [&>div]:h-auto! [&>div]:min-h-11! [&>div]:px-3! [&>div]:py-1.5!">
 				<ItemContent>
-					<ItemTitle>App language</ItemTitle>
+					<ItemTitle className="font-normal!">App language</ItemTitle>
 				</ItemContent>
 				<ItemActions>
 					<Locales
+						size="sm"
+						className="[&_button]:h-8! [&_button]:bg-separator/50! [&_button]:ring-1 [&_button]:ring-separator [&_button]:ring-inset [&_button]:py-0! [&_button]:ps-3! [&_button]:pe-2.5! [&_button]:text-footnote!"
 						label="App language"
 						locales={LOCALES}
 						locale={locale}

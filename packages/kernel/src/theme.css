@@ -1,5 +1,5 @@
 /* The note's fonts (the Aa panel shows each in its own face) and the page's own motion. */
-@import "@fontsource-variable/newsreader/opsz.css";
+@import "@fontsource-variable/newsreader";
 @import "@fontsource-variable/lora/index.css";
 @import "@fontsource-variable/source-serif-4/opsz.css";
 @import "@fontsource-variable/eb-garamond/index.css";

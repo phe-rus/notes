@@ -8,7 +8,11 @@ import {
 	$insertTableRowAtSelection,
 	INSERT_TABLE_COMMAND,
 } from "@lexical/table";
+import { ArrowLeftIcon } from "@passui/icons/arrow-left";
+import { ArrowRightIcon } from "@passui/icons/arrow-right";
 import { CheckListIcon } from "@passui/icons/check-list";
+import { CopyIcon } from "@passui/icons/copy";
+import { ExternalLinkIcon } from "@passui/icons/external-link";
 import { GridIcon } from "@passui/icons/grid";
 import { ImageIcon } from "@passui/icons/image";
 import { LinkIcon } from "@passui/icons/link";
@@ -21,6 +25,7 @@ import { QuoteIcon } from "@passui/icons/quote";
 import { RedoIcon } from "@passui/icons/redo";
 import { StopIcon } from "@passui/icons/stop";
 import { UndoIcon } from "@passui/icons/undo";
+import { UnlinkIcon } from "@passui/icons/unlink";
 import { ViewColumnsIcon } from "@passui/icons/view-columns";
 import { Button } from "@passui/react/button";
 import { cn } from "@passui/react/cn";
@@ -45,6 +50,8 @@ import {
 	CAN_UNDO_COMMAND,
 	COMMAND_PRIORITY_LOW,
 	FORMAT_TEXT_COMMAND,
+	INDENT_CONTENT_COMMAND,
+	OUTDENT_CONTENT_COMMAND,
 	REDO_COMMAND,
 	UNDO_COMMAND,
 } from "lexical";
@@ -91,7 +98,14 @@ export function WritingTools() {
 	const drawing = useInkOpen();
 	const on = useSelectionState();
 	// Tooltips clear the table row when it is open above the tools.
-	const tip = on.inTable ? 46 : undefined;
+	const context = on.inTable
+		? "table"
+		: on.link
+			? "link"
+			: on.block === "bullet" || on.block === "number" || on.block === "check"
+				? "list"
+				: null;
+	const tip = context ? 46 : undefined;
 	const files = useRef<HTMLInputElement>(null);
 	const [history, setHistory] = useState({ undo: false, redo: false });
 	useEffect(() => {
@@ -209,13 +223,17 @@ export function WritingTools() {
 						className="flex w-fit flex-col items-center rounded-3xl"
 					>
 						<AnimatePresence initial={false}>
-							{on.inTable && (
+							{context && (
 								<motion.div
-									key="table"
+									key={context}
 									{...rowMotion()}
 									className="flex w-full flex-col items-center overflow-hidden"
 								>
-									<TableTools tip={tip} />
+									{context === "table" && <TableTools tip={tip} />}
+									{context === "link" && on.link && (
+										<LinkTools url={on.link} tip={tip} />
+									)}
+									{context === "list" && <ListTools tip={tip} />}
 									<Separator className="my-1" />
 								</motion.div>
 							)}
@@ -462,6 +480,83 @@ function TableTools({ tip }: { tip?: number }) {
 					<LineGlyph rows={rows} remove={remove} />
 				</IconButton>
 			))}
+		</div>
+	);
+}
+
+/** While the caret is in a link: open it, copy it, or take the link off and keep the words. */
+function LinkTools({ url, tip }: { url: string; tip?: number }) {
+	const [editor] = useLexicalComposerContext();
+
+	return (
+		<div
+			role="toolbar"
+			aria-label="Link tools"
+			className="flex items-center gap-0.5"
+		>
+			<IconButton
+				tier="tool"
+				tipOffset={tip}
+				label="Open link"
+				onMouseDown={(event) => event.preventDefault()}
+				onClick={() => window.open(url, "_blank", "noopener,noreferrer")}
+			>
+				<ExternalLinkIcon />
+			</IconButton>
+			<IconButton
+				tier="tool"
+				tipOffset={tip}
+				label="Copy link"
+				onMouseDown={(event) => event.preventDefault()}
+				onClick={() => void navigator.clipboard.writeText(url)}
+			>
+				<CopyIcon />
+			</IconButton>
+			<IconButton
+				tier="tool"
+				tipOffset={tip}
+				label="Remove link"
+				onMouseDown={(event) => event.preventDefault()}
+				onClick={() => editor.dispatchCommand(TOGGLE_LINK_COMMAND, null)}
+			>
+				<UnlinkIcon />
+			</IconButton>
+		</div>
+	);
+}
+
+/** While the caret is in a list: move the item out or in a level. */
+function ListTools({ tip }: { tip?: number }) {
+	const [editor] = useLexicalComposerContext();
+
+	return (
+		<div
+			role="toolbar"
+			aria-label="List tools"
+			className="flex items-center gap-0.5"
+		>
+			<IconButton
+				tier="tool"
+				tipOffset={tip}
+				label="Outdent"
+				onMouseDown={(event) => event.preventDefault()}
+				onClick={() =>
+					editor.dispatchCommand(OUTDENT_CONTENT_COMMAND, undefined)
+				}
+			>
+				<ArrowLeftIcon />
+			</IconButton>
+			<IconButton
+				tier="tool"
+				tipOffset={tip}
+				label="Indent"
+				onMouseDown={(event) => event.preventDefault()}
+				onClick={() =>
+					editor.dispatchCommand(INDENT_CONTENT_COMMAND, undefined)
+				}
+			>
+				<ArrowRightIcon />
+			</IconButton>
 		</div>
 	);
 }

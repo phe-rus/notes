@@ -56,8 +56,15 @@ pub fn update_artifact_body(
     state: State<AppState>,
     id: String,
     body: String,
+    text: String,
 ) -> Result<Artifact, Error> {
-    state.artifacts.lock().unwrap().update_body(&id, &body)
+    state.artifacts.lock().unwrap().update_body(&id, &body, &text)
+}
+
+/// A note's body, read when the note opens. The list leaves bodies out.
+#[tauri::command]
+pub fn get_artifact_body(state: State<AppState>, id: String) -> Result<String, Error> {
+    state.artifacts.lock().unwrap().body_of(&id)
 }
 
 #[tauri::command]

@@ -6,13 +6,17 @@ import type { Artifact } from "@/features/notebooks/notebook";
  */
 const PROTECTED_ID = "all";
 
-let items: Artifact[] = [
+/** What the browser keeps: the list leaves `body` out, as the Rust store does. */
+type Item = Artifact & { body: string };
+
+let items: Item[] = [
 	{
 		id: "all",
 		name: "All notes",
 		kind: "folder",
 		parentId: null,
 		updatedAt: Date.now(),
+		text: "",
 		body: "",
 	},
 	{
@@ -21,6 +25,7 @@ let items: Artifact[] = [
 		kind: "folder",
 		parentId: null,
 		updatedAt: Date.now(),
+		text: "",
 		body: "",
 	},
 ];
@@ -55,15 +60,17 @@ const descendants = (id: string) => {
 };
 
 export const browserCommands: Record<string, (args: Args) => unknown> = {
-	list_artifacts: () => items,
+	list_artifacts: () => items.map(({ body, ...rest }) => rest),
+	get_artifact_body: ({ id }) => find(id).body,
 	create_artifact({ name, kind, parentId }) {
 		const parent = parentId ? find(parentId).id : null;
-		const artifact: Artifact = {
+		const artifact: Item = {
 			id: `artifact-${next++}`,
 			name: clean(name),
 			kind: kind === "folder" ? "folder" : "file",
 			parentId: parent,
 			updatedAt: Date.now(),
+			text: "",
 			body: "",
 		};
 		items = [...items, artifact];
@@ -81,10 +88,11 @@ export const browserCommands: Record<string, (args: Args) => unknown> = {
 		const doomed = descendants(find(id).id);
 		items = items.filter((item) => !doomed.includes(item.id));
 	},
-	update_artifact_body({ id, body }) {
+	update_artifact_body({ id, body, text }) {
 		guard(id);
 		const artifact = find(id);
 		artifact.body = String(body ?? "");
+		artifact.text = String(text ?? "");
 		artifact.updatedAt = Date.now();
 		return artifact;
 	},

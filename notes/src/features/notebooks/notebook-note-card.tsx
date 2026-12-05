@@ -12,7 +12,7 @@ type Props = {
 
 /** One note in the gallery: a small page showing its start, then its name, time and folder. */
 export function NotebookNoteCard({ artifact, where }: Props) {
-	const { id, name, body, updatedAt } = artifact;
+	const { id, name, text, updatedAt } = artifact;
 
 	return (
 		<Link
@@ -27,7 +27,7 @@ export function NotebookNoteCard({ artifact, where }: Props) {
 				<span className="mb-1 block truncate font-semibold text-ink">
 					{name}
 				</span>
-				<span className="line-clamp-6">{previewOf(body)}</span>
+				<span className="line-clamp-6">{previewOf(text)}</span>
 			</div>
 			<Text
 				as="span"

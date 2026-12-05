@@ -63,6 +63,8 @@ import { formatWhen } from "@/lib/format-age";
 
 type Props = {
 	note: Artifact;
+	/** The body the note opens with, read from its file. */
+	body: string;
 	/** The folder the note sits in, as the small line above the title. */
 	folderName?: string;
 };
@@ -167,7 +169,7 @@ function ImagePlugin() {
  * line is the Title and the note's name follows it. The tools at the foot and
  * the "/" menu add more blocks. Saves shortly after you stop and when you leave.
  */
-export function NoteEditor({ note, folderName }: Props) {
+export function NoteEditor({ note, body, folderName }: Props) {
 	return (
 		<article
 			key={note.id}
@@ -191,7 +193,7 @@ export function NoteEditor({ note, folderName }: Props) {
 					namespace: `notables:${note.id}`,
 					theme: editorTheme,
 					nodes: editorNodes,
-					editorState: initialState(note.body),
+					editorState: initialState(body),
 					onError: (error) => console.error(error),
 				}}
 			>

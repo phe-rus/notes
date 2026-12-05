@@ -5,7 +5,6 @@ import {
 	useSuspenseQuery,
 } from "@tanstack/react-query";
 import { z } from "zod";
-import { textOf } from "@/features/document/document";
 import { invokeCommand } from "@/lib/platform";
 
 /**
@@ -23,8 +22,8 @@ export const artifactSchema = z.object({
 	parentId: z.string().nullable(),
 	/** Milliseconds since the Unix epoch. */
 	updatedAt: z.number(),
-	/** The note's text. Empty for a folder. */
-	body: z.string(),
+	/** What the note says as plain lines, for previews, search and #tags. */
+	text: z.string(),
 });
 
 export const artifactsSchema = z.array(artifactSchema);
@@ -51,6 +50,13 @@ export const artifactsQueryOptions = queryOptions({
 	queryFn: async () =>
 		artifactsSchema.parse(await invokeCommand("list_artifacts")),
 });
+
+/** A note's body, read from its file when the note opens: the list leaves bodies out. */
+export const artifactBodyQueryOptions = (id: string) =>
+	queryOptions({
+		queryKey: ["artifact-body", id],
+		queryFn: () => invokeCommand<string>("get_artifact_body", { args: { id } }),
+	});
 
 /** The notebook's items and the four changes you can make to them. */
 export function useArtifacts() {
@@ -89,12 +95,16 @@ export function useArtifacts() {
 	});
 
 	const updateBody = useMutation({
-		mutationFn: async ({ id, body }: { id: string; body: string }) =>
+		mutationFn: async (args: { id: string; body: string; text: string }) =>
 			artifactSchema.parse(
-				await invokeCommand("update_artifact_body", { args: { id, body } }),
+				await invokeCommand("update_artifact_body", { args }),
 			),
-		// The editor already shows what was typed; refreshing the lists is enough.
-		onSuccess,
+		// The editor already shows what was typed. Keep the body a reopened note
+		// starts from current, and refresh the lists.
+		onSuccess: (_saved, { id, body }) => {
+			queryClient.setQueryData(artifactBodyQueryOptions(id).queryKey, body);
+			return onSuccess();
+		},
 	});
 
 	return { artifacts, create, rename, remove, move, updateBody };
@@ -114,9 +124,12 @@ export function isWithin(
 
 const PREVIEW_LENGTH = 140;
 
-/** The start of a note's text on one line, for lists. */
-export function previewOf(body: string) {
-	return textOf(body, true)
+/** The start of a note's text on one line, for lists. The first line is the title, which a list already shows as the name. */
+export function previewOf(text: string) {
+	return text
+		.split("\n")
+		.slice(1)
+		.join("\n")
 		.replace(/\s+/g, " ")
 		.trim()
 		.slice(0, PREVIEW_LENGTH);

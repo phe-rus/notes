@@ -258,6 +258,11 @@ function linesOf(body: string) {
 	});
 }
 
+/** One line per block, the first being the title: what the editor sends with each save for previews, search and #tags. */
+export function plainText(body: string) {
+	return linesOf(body).join("\n");
+}
+
 /**
  * What a note says, as plain text: for previews, search and #tags. A preview
  * leaves out the title, which a list already shows as the name.

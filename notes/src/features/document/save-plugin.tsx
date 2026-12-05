@@ -6,7 +6,7 @@ import {
 	type EditorState,
 } from "lexical";
 import { useEffect, useRef } from "react";
-import { nameOf, UNTITLED } from "@/features/document/document";
+import { nameOf, plainText, UNTITLED } from "@/features/document/document";
 import { type Artifact, useArtifacts } from "@/features/notebooks/notebook";
 
 const SAVE_DELAY = 400;
@@ -45,7 +45,7 @@ export function SavePlugin({ note }: { note: Artifact }) {
 			dirty = false;
 			const { note, updateBody, rename } = latest.current;
 			const body = JSON.stringify(state.toJSON());
-			updateBody.mutate({ id: note.id, body });
+			updateBody.mutate({ id: note.id, body, text: plainText(body) });
 			// The first line with words in it is the note's name.
 			const name = nameOf(body);
 			if (name !== lastName.current) {

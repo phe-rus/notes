@@ -179,6 +179,7 @@ impl Artifacts {
             parent_id,
             updated_at: now(),
             body: String::new(),
+            text: String::new(),
             position,
             trashed_at: None,
             trash_batch_id: None,
@@ -198,10 +199,11 @@ impl Artifacts {
     }
 
     /// Replaces a note's text and marks it changed.
-    pub fn update_body(&mut self, id: &str, body: &str) -> Result<Artifact, Error> {
+    pub fn update_body(&mut self, id: &str, body: &str, text: &str) -> Result<Artifact, Error> {
         ensure_editable(id)?;
         let mut artifact = self.get(id)?.clone();
         artifact.body = body.to_owned();
+        artifact.text = text.to_owned();
         artifact.updated_at = now();
 
         self.commit(artifact)
@@ -221,6 +223,15 @@ impl Artifacts {
         }
 
         Ok(())
+    }
+
+    /// One note's body, read from its file: the editor asks for it when the note opens.
+    pub fn body_of(&self, id: &str) -> Result<String, Error> {
+        let artifact = self.get(id)?;
+        match &self.store {
+            Some(store) => Ok(read_doc(store, id)?.body),
+            None => Ok(artifact.body.clone()),
+        }
     }
 
     /// What is in the trash, newest first.

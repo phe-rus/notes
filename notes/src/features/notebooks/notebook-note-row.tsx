@@ -15,8 +15,8 @@ type Props = {
 
 /** One note or folder in a list: its name, then time and the start of its text, then where it lives. Flat, with no divider. */
 export function NotebookNoteRow({ artifact, where }: Props) {
-	const { id, name, kind, body, updatedAt } = artifact;
-	const preview = previewOf(body);
+	const { id, name, kind, text, updatedAt } = artifact;
+	const preview = previewOf(text);
 	const content = (
 		<>
 			<Text

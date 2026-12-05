@@ -17,8 +17,12 @@ pub struct Artifact {
     /// When it last changed, in milliseconds since the Unix epoch.
     #[serde(rename = "updatedAt")]
     pub updated_at: u64,
-    /// The note's text. Empty for a folder.
+    /// The note's Lexical JSON. Never in the list: `get_artifact_body` loads it when the note opens.
+    #[serde(skip)]
     pub body: String,
+    /// What the note says as plain lines, set by the editor on every save, for
+    /// previews, search and #tags until Rust can read the body itself (spec 0002).
+    pub text: String,
     /// Where it sits among its siblings: a fractional position (spec 0002).
     #[serde(skip)]
     pub position: String,
@@ -47,6 +51,8 @@ pub struct Meta {
     pub position: String,
     pub updated_at: u64,
     #[serde(default)]
+    pub text: String,
+    #[serde(default)]
     pub trashed_at: Option<u64>,
     #[serde(default)]
     pub trash_batch_id: Option<String>,
@@ -61,6 +67,7 @@ impl Artifact {
                 parent_id: self.parent_id.clone(),
                 position: self.position.clone(),
                 updated_at: self.updated_at,
+                text: self.text.clone(),
                 trashed_at: self.trashed_at,
                 trash_batch_id: self.trash_batch_id.clone(),
             },
@@ -76,6 +83,7 @@ impl Artifact {
             parent_id: doc.meta.parent_id,
             updated_at: doc.meta.updated_at,
             body: doc.body,
+            text: doc.meta.text,
             position: doc.meta.position,
             trashed_at: doc.meta.trashed_at,
             trash_batch_id: doc.meta.trash_batch_id,
@@ -99,6 +107,7 @@ impl Artifact {
             parent_id: None,
             updated_at: now(),
             body: String::new(),
+            text: String::new(),
             position: position.into(),
             trashed_at: None,
             trash_batch_id: None,

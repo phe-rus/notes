@@ -61,6 +61,7 @@ pub fn run() {
             commands::artifact::delete_artifact,
             commands::artifact::move_artifact,
             commands::artifact::update_artifact_body,
+            commands::artifact::get_artifact_body,
             commands::artifact::list_trashed_artifacts,
             commands::artifact::restore_artifact,
             commands::artifact::save_blob,

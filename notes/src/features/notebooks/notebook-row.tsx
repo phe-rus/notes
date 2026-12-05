@@ -9,7 +9,11 @@ import {
 } from "@passui/react/sidebar";
 import { Text } from "@passui/react/text";
 import type { ReactNode } from "react";
-import { ALL_NOTES_ID, type Artifact } from "@/features/notebooks/notebook";
+import {
+	ALL_NOTES_ID,
+	type Artifact,
+	notesIn,
+} from "@/features/notebooks/notebook";
 import type { useTreeDrag } from "@/features/notebooks/notebook-drag";
 import { NotebookRowActions } from "@/features/notebooks/notebook-row-actions";
 import type { Notebook } from "@/features/notebooks/notebook-state";
@@ -128,7 +132,10 @@ export function NotebookRow({
 										tone="secondary"
 										className="shrink-0 whitespace-nowrap group-hover/row:hidden group-has-focus-visible/row:hidden group-has-data-[state=open]/row:hidden max-md:group-hover/row:inline"
 									>
-										{formatAge(artifact.updatedAt, Date.now())}
+										{/* A folder says how many notes it holds; a note says when it changed. */}
+										{isFolder
+											? notesIn(notebook.artifacts, id).length
+											: formatAge(artifact.updatedAt, Date.now())}
 									</Text>
 								)
 							}

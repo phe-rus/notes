@@ -39,7 +39,7 @@ export function NotebookNoteList({ artifacts, folderId }: Props) {
 	}
 
 	return (
-		<div className="px-5 pb-10 md:px-6">
+		<div className="px-5 pb-10">
 			{SECTIONS.map(({ id, title }) => {
 				const inSection = notes.filter(
 					(note) => ageGroup(note.updatedAt, now) === id,

@@ -2,7 +2,7 @@ import { cn } from "@passui/react/cn";
 import { useMatches, useNavigate } from "@tanstack/react-router";
 import { type PropsWithChildren, useEffect, useState } from "react";
 import { WindowFrame } from "@/components/window-frame";
-import { ALL_NOTES_ID, notesIn } from "@/features/notebooks/notebook";
+import { ALL_NOTES_ID } from "@/features/notebooks/notebook";
 import { NotebookDeleteDialog } from "@/features/notebooks/notebook-delete-dialog";
 import { NotebookLibrary } from "@/features/notebooks/notebook-library";
 import { NotebookPageHeader } from "@/features/notebooks/notebook-page-header";
@@ -45,7 +45,6 @@ export function NotebookSidebar({ children }: PropsWithChildren) {
 	const note = byId.get(selectedId ?? "");
 	const folder = byId.get(note?.parentId ?? folderId ?? "");
 	const listFolderId = folderId ?? ALL_NOTES_ID;
-	const count = showList ? notesIn(notebook.artifacts, listFolderId).length : 0;
 	const title = showList
 		? (byId.get(listFolderId)?.name ?? pageTitle ?? "Notes")
 		: (note?.name ?? folder?.name ?? pageTitle);
@@ -80,14 +79,6 @@ export function NotebookSidebar({ children }: PropsWithChildren) {
 				<div className="relative flex min-h-0 min-w-0 grow flex-col">
 					<NotebookPageHeader
 						title={title}
-						subtitle={
-							// Only a folder says how many notes it holds; the front page does not.
-							showList && folderId
-								? count === 1
-									? "1 note"
-									: `${count} notes`
-								: undefined
-						}
 						folderName={note ? folder?.name : undefined}
 						libraryHidden={hidden}
 						backOnDesktop={note !== undefined}

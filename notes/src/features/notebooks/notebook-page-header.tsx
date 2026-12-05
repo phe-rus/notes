@@ -15,8 +15,6 @@ import { WindowControls } from "@/components/window-controls";
 type Props = {
 	/** What the page is: a note's name, or the name of a screen. */
 	title: string | undefined;
-	/** A quiet line under the title, such as how many notes a folder holds. Makes the bar taller. */
-	subtitle?: string;
 	/** The folder a note sits in, shown as a chip beside the title. */
 	folderName?: string;
 	/** The Library is hidden, so the window controls and the way back to it move here. */
@@ -32,7 +30,6 @@ type Props = {
 /** The bar above the page: says what is open, or the app name when nothing is. */
 export function NotebookPageHeader({
 	title,
-	subtitle,
 	folderName,
 	libraryHidden,
 	backOnDesktop = false,
@@ -45,17 +42,15 @@ export function NotebookPageHeader({
 			data-tauri-drag-region
 			className={cn(
 				// Glass over the top of the page: what scrolls under it shows through, with a faint accent tint.
-				"absolute inset-x-0 top-0 z-20 flex h-12 items-center gap-2 px-3 select-none",
-				// Mostly clear: the page blurs behind it, with only a breath of the accent colour.
-				"bg-[color-mix(in_srgb,var(--color-paper)_28%,transparent)] bg-linear-to-b from-accent/[0.07] to-transparent backdrop-blur-xl backdrop-saturate-150",
-				"shadow-[inset_0_-0.5px_0_color-mix(in_srgb,var(--color-separator)_40%,transparent)]",
-				subtitle && "md:px-5",
+				"absolute inset-x-0 top-0 z-20 flex h-12 items-center gap-2 px-5 select-none",
+				// Nothing painted: the page shows through, blurred.
+				"backdrop-blur-xl",
 			)}
 		>
 			<IconButton
 				label="Back to notes"
 				onClick={onBack}
-				className={cn("-ms-2", !backOnDesktop && "md:hidden")}
+				className={cn(!backOnDesktop && "md:hidden")}
 			>
 				<ChevronLeftIcon />
 			</IconButton>
@@ -73,18 +68,13 @@ export function NotebookPageHeader({
 				<span className="grid min-w-0" data-tauri-drag-region>
 					<Text
 						as="h1"
-						size={subtitle ? "headline" : "subheadline"}
+						size="subheadline"
 						weight="semibold"
 						truncate
 						data-tauri-drag-region
 					>
 						{title ?? "Notables"}
 					</Text>
-					{subtitle && (
-						<Text as="p" size="footnote" tone="secondary">
-							{subtitle}
-						</Text>
-					)}
 				</span>
 			)}
 			{folderName && (

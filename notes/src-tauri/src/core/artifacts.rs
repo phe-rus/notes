@@ -60,6 +60,38 @@ impl Artifacts {
         }
     }
 
+    /// Reads back edits made to the readable files outside the app. Returns how many
+    /// notes changed. Call it when the app starts and when its window is shown again.
+    pub fn pull_mirror(&mut self) -> usize {
+        let (Some(store), Some(manifest)) = (&self.store, &self.mirror) else {
+            return 0;
+        };
+        let edits = crate::core::mirror::detect(store.root(), &self.list(), manifest);
+        let mut changed = 0;
+        crate::core::mirror::accepted(manifest, &edits);
+        for edit in edits {
+            let Some(read) = crate::core::markdown::read(&edit.content) else {
+                continue;
+            };
+            let Ok(current) = self.get(&edit.id).cloned() else {
+                continue;
+            };
+            if current.text == read.text {
+                continue;
+            }
+            if self.update_body(&edit.id, &read.body, &read.text).is_ok() {
+                if read.title != current.name {
+                    let _ = self.rename(&edit.id, &read.title);
+                }
+                changed += 1;
+            }
+        }
+        // The files are brought back in line with the notes, which also records what was read.
+        self.sync_mirror();
+
+        changed
+    }
+
     /// Takes the notebook and reads the tree from it. A new notebook gets its
     /// first folder. A document that will not open is skipped and logged by id.
     pub fn attach(&mut self, notebook: Notebook) -> Result<(), Error> {
@@ -82,7 +114,7 @@ impl Artifacts {
             crate::core::starter::seed(self)?;
         }
         self.purge_due(now(), retention_ms())?;
-        self.sync_mirror();
+        self.pull_mirror();
 
         Ok(())
     }

@@ -127,3 +127,11 @@ pub fn load_blob(state: State<AppState>, id: String) -> Result<tauri::ipc::Respo
         .load_blob(&id)
         .map(tauri::ipc::Response::new)
 }
+
+/// Reads back edits made to the readable files outside the app (the files in the
+/// notebook folder). The window calls this when it is shown again; it answers how
+/// many notes changed so the page can refresh.
+#[tauri::command]
+pub fn sync_from_files(state: State<AppState>) -> Result<usize, Error> {
+    Ok(unlocked(&state)?.pull_mirror())
+}

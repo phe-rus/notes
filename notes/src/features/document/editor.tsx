@@ -17,6 +17,7 @@ import { TableNode } from "@lexical/table";
 import { $findMatchingParent, mergeRegister } from "@lexical/utils";
 import { FolderIcon } from "@passui/icons/folder";
 import { Text } from "@passui/react/text";
+import { useSelector } from "@tanstack/react-store";
 import {
 	$createParagraphNode,
 	$getRoot,
@@ -64,6 +65,7 @@ import { SavePlugin } from "@/features/document/save-plugin";
 import { SlashPlugin } from "@/features/document/slash-plugin";
 import { WritingTools } from "@/features/document/toolbar";
 import { typographyStyle, useTypography } from "@/features/document/typography";
+import { externalEdits } from "@/features/notebooks/external";
 import type { Artifact } from "@/features/notebooks/notebook";
 import { formatWhen } from "@/lib/format-age";
 
@@ -177,6 +179,8 @@ function ImagePlugin() {
  */
 export function NoteEditor({ note, body, folderName }: Props) {
 	const typography = useTypography();
+	// An edit made outside the app gives the page a fresh editor, so it shows the new text.
+	const outside = useSelector(externalEdits);
 
 	return (
 		<article
@@ -198,7 +202,7 @@ export function NoteEditor({ note, body, folderName }: Props) {
 			<NoteSummary note={note} />
 			{/* A new note gets a fresh editor, so nothing carries over. */}
 			<LexicalComposer
-				key={note.id}
+				key={`${note.id}:${outside}`}
 				initialConfig={{
 					namespace: `notables:${note.id}`,
 					theme: editorTheme,

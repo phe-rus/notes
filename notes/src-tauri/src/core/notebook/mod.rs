@@ -5,8 +5,8 @@
 mod blob;
 mod envelope;
 mod note;
-mod slots;
 mod sealer;
+mod slots;
 
 use std::fs;
 use std::io::Write;
@@ -22,10 +22,10 @@ use crate::error::Error;
 #[allow(unused_imports)]
 pub use envelope::FileKind;
 pub(crate) use note::valid_id;
-pub use slots::read_recovery_slot;
 pub use sealer::KeySealer;
 #[allow(unused_imports)]
 pub use sealer::Sealer;
+pub use slots::read_recovery_slot;
 
 /// The newest `formatVersion` this app can write. A higher one opens read only.
 pub const FORMAT_VERSION: u32 = 1;

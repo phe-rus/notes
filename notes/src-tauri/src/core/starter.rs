@@ -19,11 +19,11 @@ enum Block {
     Table(&'static [&'static [&'static str]]),
 }
 
-fn text_node(text: &str) -> Value {
+pub(crate) fn text_node(text: &str) -> Value {
     json!({"type":"text","text":text,"detail":0,"format":0,"mode":"normal","style":"","version":1})
 }
 
-fn element(kind: &str, extra: Value, children: Vec<Value>) -> Value {
+pub(crate) fn element(kind: &str, extra: Value, children: Vec<Value>) -> Value {
     let mut node = json!({
         "type": kind, "children": children, "direction": "ltr",
         "format": "", "indent": 0, "version": 1
@@ -35,7 +35,7 @@ fn element(kind: &str, extra: Value, children: Vec<Value>) -> Value {
     node
 }
 
-fn list(kind: &str, items: Vec<Value>) -> Value {
+pub(crate) fn list(kind: &str, items: Vec<Value>) -> Value {
     let tag = "ul";
     element(
         "list",
@@ -44,7 +44,7 @@ fn list(kind: &str, items: Vec<Value>) -> Value {
     )
 }
 
-fn item(text: &str, value: usize, checked: Option<bool>) -> Value {
+pub(crate) fn item(text: &str, value: usize, checked: Option<bool>) -> Value {
     let mut extra = json!({ "value": value });
     if let Some(checked) = checked {
         extra["checked"] = json!(checked);
@@ -107,7 +107,10 @@ fn document(blocks: &[Block]) -> (String, String) {
                     })
                     .collect();
                 nodes.push(element("table", json!({}), body));
-                lines.extend(rows.iter().map(|cells| format!("| {} |", cells.join(" | "))));
+                lines.extend(
+                    rows.iter()
+                        .map(|cells| format!("| {} |", cells.join(" | "))),
+                );
             }
             Block::Checks(items) => {
                 let rows = items

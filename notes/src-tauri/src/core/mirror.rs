@@ -2,9 +2,11 @@
 //! as `.md` files beside the hidden `.notes/` store, so the notebook can be seen
 //! in the OS's file manager. It is derived: it is rebuilt from the notes, never
 //! synced, and it only ever removes files it wrote itself (the manifest lists them).
-//! Interim: one way. An edit made to a file outside the app is not read back yet.
+//! An edit made to a file outside the app is read back (see `detect`): applied when
+//! the note has not changed in the app since the file was last written, and otherwise
+//! kept beside it as "<name> (your edit).md", so no text is ever lost.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
@@ -93,6 +95,118 @@ fn contents(item: &Artifact) -> String {
     }
 }
 
+/// A small stable fingerprint of a file's text (FNV-1a), to tell "the file I wrote" from "a file someone edited".
+fn fingerprint(text: &str) -> u64 {
+    text.bytes().fold(0xcbf2_9ce4_8422_2325, |hash, byte| {
+        (hash ^ u64::from(byte)).wrapping_mul(0x0100_0000_01b3)
+    })
+}
+
+/// Where the fingerprints of the files last written are kept, beside the manifest.
+fn seen_file(manifest: &Path) -> PathBuf {
+    manifest.with_file_name("mirror-seen.json")
+}
+
+fn read_seen(manifest: &Path) -> Option<BTreeMap<String, u64>> {
+    serde_json::from_slice(&fs::read(seen_file(manifest)).ok()?).ok()
+}
+
+fn write_seen(manifest: &Path, seen: &BTreeMap<String, u64>) -> io::Result<()> {
+    fs::write(
+        seen_file(manifest),
+        serde_json::to_vec(seen).map_err(io::Error::other)?,
+    )
+}
+
+/// A free name beside `path` for an edit that cannot be applied: "Name (your edit).md".
+fn aside(path: &Path) -> PathBuf {
+    let stem = path
+        .file_stem()
+        .map_or_else(|| "note".into(), |s| s.to_string_lossy().into_owned());
+    let mut n = 1;
+    loop {
+        let label = if n == 1 {
+            String::new()
+        } else {
+            format!(" {n}")
+        };
+        let candidate = path.with_file_name(format!("{stem} (your edit{label}).md"));
+        if !candidate.exists() {
+            return candidate;
+        }
+        n += 1;
+    }
+}
+
+/// A note whose file was edited outside the app: its id and the file's new text.
+pub struct Edited {
+    pub id: String,
+    pub content: String,
+    /// The file's path in the notebook folder, as the fingerprints key it.
+    pub path: String,
+}
+
+/// Records that these edits were read, so writing the notes back does not treat them as
+/// something to keep aside.
+pub fn accepted(manifest: &Path, edits: &[Edited]) {
+    let mut seen = read_seen(manifest).unwrap_or_default();
+    for edit in edits {
+        seen.insert(edit.path.clone(), fingerprint(&edit.content));
+    }
+    let _ = write_seen(manifest, &seen);
+}
+
+/// Looks for `.md` files someone changed outside the app. A change is returned
+/// only when the note is untouched in the app since its file was written and holds
+/// plain text only. Any other edit is saved beside the file as "<name> (your edit).md"
+/// before the app's own version is written back over it. The first run after this
+/// was added only records what is there.
+pub fn detect(root: &Path, items: &[Artifact], manifest: &Path) -> Vec<Edited> {
+    let Some(seen) = read_seen(manifest) else {
+        let first: BTreeMap<String, u64> = layout(items)
+            .into_iter()
+            .filter(|(_, item)| item.kind == Kind::File)
+            .filter_map(|(path, _)| {
+                let text = fs::read_to_string(root.join(&path)).ok()?;
+                Some((path.to_string_lossy().into_owned(), fingerprint(&text)))
+            })
+            .collect();
+        let _ = write_seen(manifest, &first);
+
+        return Vec::new();
+    };
+    let mut edited = Vec::new();
+    for (path, item) in layout(items)
+        .into_iter()
+        .filter(|(_, i)| i.kind == Kind::File)
+    {
+        let full = root.join(&path);
+        let Ok(file) = fs::read_to_string(&full) else {
+            continue;
+        };
+        let ours = contents(item);
+        if file == ours {
+            continue;
+        }
+        let last = seen.get(path.to_string_lossy().as_ref()).copied();
+        if last == Some(fingerprint(&file)) {
+            continue; // the file is what the app wrote; the app has changed since
+        }
+        let app_unchanged = last == Some(fingerprint(&ours));
+        if app_unchanged && crate::core::markdown::is_plain(&item.body) && !file.trim().is_empty() {
+            edited.push(Edited {
+                id: item.id.clone(),
+                content: file,
+                path: path.to_string_lossy().into_owned(),
+            });
+        } else if !file.trim().is_empty() {
+            let _ = fs::write(aside(&full), file);
+        }
+    }
+
+    edited
+}
+
 fn read_manifest(path: &Path) -> Vec<PathBuf> {
     fs::read(path)
         .ok()
@@ -115,6 +229,8 @@ fn write_manifest(path: &Path, files: &[PathBuf]) -> io::Result<()> {
 pub fn sync(root: &Path, items: &[Artifact], manifest: &Path) -> io::Result<()> {
     let wanted = layout(items);
     let mut written: Vec<PathBuf> = Vec::new();
+    let mut seen: BTreeMap<String, u64> = BTreeMap::new();
+    let before = read_seen(manifest).unwrap_or_default();
 
     for (path, item) in &wanted {
         let full = root.join(path);
@@ -125,9 +241,22 @@ pub fn sync(root: &Path, items: &[Artifact], manifest: &Path) -> io::Result<()> 
                     fs::create_dir_all(parent)?;
                 }
                 let body = contents(item);
-                if fs::read_to_string(&full).ok().as_deref() != Some(body.as_str()) {
-                    fs::write(&full, body)?;
+                let key = path.to_string_lossy().into_owned();
+                match fs::read_to_string(&full) {
+                    Ok(existing) if existing == body => {}
+                    Ok(existing) => {
+                        // A file someone changed since the app wrote it is kept, not overwritten.
+                        let edited = before
+                            .get(&key)
+                            .is_some_and(|h| *h != fingerprint(&existing));
+                        if edited && !existing.trim().is_empty() {
+                            fs::write(aside(&full), &existing)?;
+                        }
+                        fs::write(&full, &body)?;
+                    }
+                    Err(_) => fs::write(&full, &body)?,
                 }
+                seen.insert(key, fingerprint(&body));
             }
         }
         written.push(path.clone());
@@ -145,6 +274,8 @@ pub fn sync(root: &Path, items: &[Artifact], manifest: &Path) -> io::Result<()> 
             let _ = fs::remove_file(&full);
         }
     }
+
+    write_seen(manifest, &seen)?;
 
     write_manifest(manifest, &written)
 }

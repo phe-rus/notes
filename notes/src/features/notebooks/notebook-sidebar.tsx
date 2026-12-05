@@ -1,13 +1,16 @@
 import { cn } from "@passui/react/cn";
+import { useQueryClient } from "@tanstack/react-query";
 import { useMatches, useNavigate } from "@tanstack/react-router";
 import { type PropsWithChildren, useEffect, useState } from "react";
 import { WindowFrame } from "@/components/window-frame";
+import { externalEdits } from "@/features/notebooks/external";
 import { ALL_NOTES_ID } from "@/features/notebooks/notebook";
 import { NotebookDeleteDialog } from "@/features/notebooks/notebook-delete-dialog";
 import { NotebookLibrary } from "@/features/notebooks/notebook-library";
 import { NotebookPageHeader } from "@/features/notebooks/notebook-page-header";
 import { useNotebook } from "@/features/notebooks/notebook-state";
 import { NotebookTabs, type TabId } from "@/features/notebooks/notebook-tabs";
+import { invokeCommand } from "@/lib/platform";
 
 /**
  * The notebook window: the Library on the sidebar surface and the page on a
@@ -24,6 +27,22 @@ export function NotebookSidebar({ children }: PropsWithChildren) {
 	const showList = leaf?.list === true;
 	const [hidden, setHidden] = useState(false);
 	const [tab, setTab] = useState<TabId>("workspace");
+
+	// Edits made to the readable files outside the app are read when the window is shown again.
+	const queryClient = useQueryClient();
+	useEffect(() => {
+		const pull = async () => {
+			const changed = await invokeCommand<number>("sync_from_files", {
+				fallback: 0,
+			}).catch(() => 0);
+			if (changed > 0) {
+				await queryClient.invalidateQueries();
+				externalEdits.set((count) => count + 1);
+			}
+		};
+		window.addEventListener("focus", pull);
+		return () => window.removeEventListener("focus", pull);
+	}, [queryClient]);
 
 	// Mod+B hides the Library, Mod+N makes a note, Mod+K opens search: the
 	// shortcuts the design shows. They listen on the window, which only an

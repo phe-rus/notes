@@ -1,3 +1,4 @@
+@import "@fontsource-variable/newsreader/opsz.css";
 @import "@passui/react/styles.css";
 @source "**/**/**.{ts,tsx}";
 
@@ -10,10 +11,10 @@ html[data-desktop] body {
 
 /* The blocks of a note, as on the board: serif 20/32 text, quiet rules. */
 :root {
-	/* The board's stack: Newsreader where installed, then the system's own book serifs. */
+	/* The board's stack: Newsreader (bundled), then the system's own book serifs. */
 	--note-serif:
-		Newsreader, "New York", "Iowan Old Style", "Source Serif 4", "Noto Serif",
-		Georgia, serif;
+		"Newsreader Variable", "New York", "Iowan Old Style", "Source Serif 4",
+		"Noto Serif", Georgia, serif;
 }
 .note-serif {
 	font-family: var(--note-serif);

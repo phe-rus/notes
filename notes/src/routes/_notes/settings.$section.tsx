@@ -9,6 +9,7 @@ import { Layout } from "@passui/react/layout";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { Appearance } from "@/features/settings/appearance";
 import { Language } from "@/features/settings/language";
+import { Security } from "@/features/settings/security";
 import {
 	isSettingsSection,
 	SETTINGS_SECTIONS,
@@ -49,16 +50,19 @@ function RouteComponent() {
 
 			{section === "appearance" && <Appearance />}
 			{section === "language" && <Language />}
-			{section !== "appearance" && section !== "language" && (
-				<Empty>
-					<EmptyHeader>
-						<EmptyTitle>Nothing to set here yet</EmptyTitle>
-						<EmptyDescription>
-							These settings arrive with the notebook folder and sync.
-						</EmptyDescription>
-					</EmptyHeader>
-				</Empty>
-			)}
+			{section === "security" && <Security />}
+			{section !== "appearance" &&
+				section !== "language" &&
+				section !== "security" && (
+					<Empty>
+						<EmptyHeader>
+							<EmptyTitle>Nothing to set here yet</EmptyTitle>
+							<EmptyDescription>
+								These settings arrive with the notebook folder and sync.
+							</EmptyDescription>
+						</EmptyHeader>
+					</Empty>
+				)}
 		</Layout>
 	);
 }

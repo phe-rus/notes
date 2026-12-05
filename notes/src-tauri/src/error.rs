@@ -27,6 +27,14 @@ pub enum Error {
     NotEmpty,
     #[error("this file is too big to keep")]
     TooLarge,
+    #[error("these words do not open this notebook")]
+    WrongPhrase,
+    #[error("{}", invalid_phrase(*.0))]
+    InvalidPhrase(Option<usize>),
+    #[error("this notebook has no recovery words yet")]
+    NoRecoverySlot,
+    #[error("the keychain could not be reached")]
+    KeychainUnavailable,
     #[error("the notebook is locked")]
     Locked,
     #[error("this note was deleted for good")]
@@ -35,6 +43,14 @@ pub enum Error {
     ReadOnly,
     #[error("the disk said: {0}")]
     Io(String),
+}
+
+/// Says which word is wrong when that is known, counting from 1.
+fn invalid_phrase(position: Option<usize>) -> String {
+    match position {
+        Some(at) => format!("word {at} is not one of the recovery words"),
+        None => "these are not valid recovery words".into(),
+    }
 }
 
 impl From<std::io::Error> for Error {
@@ -60,6 +76,10 @@ impl Error {
             Error::ReadOnly => "read_only",
             Error::Tombstoned => "tombstoned",
             Error::Locked => "locked",
+            Error::WrongPhrase => "wrong_phrase",
+            Error::InvalidPhrase(_) => "invalid_phrase",
+            Error::NoRecoverySlot => "no_recovery_slot",
+            Error::KeychainUnavailable => "keychain_unavailable",
             Error::TooLarge => "too_large",
             Error::Io(_) => "io",
         }

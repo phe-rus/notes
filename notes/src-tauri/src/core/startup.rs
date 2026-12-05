@@ -8,9 +8,11 @@ use std::path::{Path, PathBuf};
 use serde::{Deserialize, Serialize};
 
 use crate::core::crypto::keystore::{KeyStore, KeyStoreError};
+use crate::core::crypto::recovery::{self, parse_phrase, Phrase};
 use crate::core::crypto::{random_hex_id, MasterKey};
 use crate::core::notebook::{
-    create_notebook_with_id, has_notebook, notebook_id_at, open_notebook, Notebook,
+    create_notebook_with_id, has_notebook, notebook_id_at, open_notebook, read_recovery_slot,
+    Notebook,
 };
 use crate::error::Error;
 
@@ -74,6 +76,18 @@ fn lock_for(error: KeyStoreError) -> LockReason {
     }
 }
 
+/// Where this device's notebook is, whether this is the first run, and the config.
+fn locate(config_dir: &Path, default_root: &Path) -> (Config, PathBuf, bool) {
+    let config = read_config(config_dir);
+    let first_run = config.notebook_path.is_none();
+    let root = config
+        .notebook_path
+        .clone()
+        .unwrap_or_else(|| default_root.to_path_buf());
+
+    (config, root, first_run)
+}
+
 /// Opens this device's notebook. With no notebook ever opened here, one is made
 /// in `default_root`: key into the keychain first, `notebook.json` last, so a
 /// crash midway leaves nothing that looks like a notebook.
@@ -82,12 +96,7 @@ pub fn open(
     default_root: &Path,
     keys: &dyn KeyStore,
 ) -> Result<Notebook, LockReason> {
-    let mut config = read_config(config_dir);
-    let first_run = config.notebook_path.is_none();
-    let root = config
-        .notebook_path
-        .clone()
-        .unwrap_or_else(|| default_root.to_path_buf());
+    let (mut config, root, first_run) = locate(config_dir, default_root);
 
     let notebook = if has_notebook(&root) {
         let id = notebook_id_at(&root).map_err(|_| LockReason::HeaderDamaged)?;
@@ -109,6 +118,43 @@ pub fn open(
     if first_run {
         config.notebook_path = Some(root);
         write_config(config_dir, &config).map_err(|_| LockReason::Unreadable)?;
+    }
+
+    Ok(notebook)
+}
+
+/// Opens the notebook with typed recovery words: five words that unwrap the key
+/// from the recovery slot, or the 24 word phrase that is the key. The words are
+/// checked against the notebook before the key is put in this device's keychain,
+/// so wrong words change nothing.
+pub fn restore(
+    config_dir: &Path,
+    default_root: &Path,
+    phrase: &str,
+    keys: &dyn KeyStore,
+) -> Result<Notebook, Error> {
+    let (mut config, root, first_run) = locate(config_dir, default_root);
+    if !has_notebook(&root) {
+        return Err(Error::NotANotebook);
+    }
+    let id = notebook_id_at(&root)?;
+    let key = match parse_phrase(phrase)? {
+        Phrase::Five(words) => {
+            let slot = read_recovery_slot(&root)?.ok_or(Error::NoRecoverySlot)?;
+            recovery::unwrap(&slot, &id, &words)?
+        }
+        Phrase::TwentyFour(key) => key,
+    };
+    let for_keychain = MasterKey::from_bytes(*key.as_bytes());
+    let notebook = open_notebook(&root, key).map_err(|error| match error {
+        Error::WrongKey => Error::WrongPhrase,
+        other => other,
+    })?;
+    keys.store(&id, &for_keychain)
+        .map_err(|_| Error::KeychainUnavailable)?;
+    if first_run {
+        config.notebook_path = Some(root);
+        write_config(config_dir, &config)?;
     }
 
     Ok(notebook)

@@ -5,6 +5,7 @@
 mod blob;
 mod envelope;
 mod note;
+mod slots;
 mod sealer;
 
 use std::fs;
@@ -21,6 +22,7 @@ use crate::error::Error;
 #[allow(unused_imports)]
 pub use envelope::FileKind;
 pub(crate) use note::valid_id;
+pub use slots::read_recovery_slot;
 pub use sealer::KeySealer;
 #[allow(unused_imports)]
 pub use sealer::Sealer;

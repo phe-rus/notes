@@ -1,4 +1,5 @@
 import { Button } from "@passui/react/button";
+import { Input } from "@passui/react/input";
 import { Text } from "@passui/react/text";
 import { useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, redirect } from "@tanstack/react-router";
@@ -6,6 +7,8 @@ import { useState } from "react";
 import {
 	cryptoStatusQueryOptions,
 	type LockReason,
+	messageOf,
+	restoreWithPhrase,
 	retryKeychain,
 } from "@/features/security/status";
 
@@ -46,18 +49,37 @@ function RouteComponent() {
 			: "keychain_unavailable";
 	});
 	const [trying, setTrying] = useState(false);
+	const [phrase, setPhrase] = useState("");
+	const [problem, setProblem] = useState<string | null>(null);
+
+	/** Once open, everything that was read while locked is read again. */
+	const opened = async () => {
+		queryClient.setQueryData(cryptoStatusQueryOptions.queryKey, {
+			state: "unlocked",
+		});
+		await queryClient.invalidateQueries();
+		await navigate({ to: "/" });
+	};
 
 	const retry = async () => {
 		setTrying(true);
 		const status = await retryKeychain();
 		queryClient.setQueryData(cryptoStatusQueryOptions.queryKey, status);
-		if (status.state === "unlocked") {
-			await queryClient.invalidateQueries();
-			await navigate({ to: "/" });
-			return;
-		}
+		if (status.state === "unlocked") return opened();
 		setReason(status.lockReason);
 		setTrying(false);
+	};
+
+	const restore = async () => {
+		setTrying(true);
+		setProblem(null);
+		try {
+			await restoreWithPhrase(phrase);
+			await opened();
+		} catch (error) {
+			setProblem(messageOf(error));
+			setTrying(false);
+		}
 	};
 
 	return (
@@ -70,6 +92,32 @@ function RouteComponent() {
 				<Button variant="accent" onClick={retry} disabled={trying}>
 					Try again
 				</Button>
+				{(reason === "no_key" || reason === "wrong_key") && (
+					<form
+						className="grid gap-2"
+						onSubmit={(event) => {
+							event.preventDefault();
+							void restore();
+						}}
+					>
+						<Input
+							aria-label="Recovery words"
+							placeholder="Recovery words"
+							autoComplete="off"
+							spellCheck={false}
+							value={phrase}
+							onChange={(event) => setPhrase(event.target.value)}
+						/>
+						{problem && <Text tone="danger">{problem}</Text>}
+						<Button
+							type="submit"
+							variant="secondary"
+							disabled={trying || !phrase.trim()}
+						>
+							Open with recovery words
+						</Button>
+					</form>
+				)}
 			</div>
 		</main>
 	);

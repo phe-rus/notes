@@ -87,6 +87,11 @@ impl Artifacts {
     }
 
     /// The live items in tree order: siblings by position, then id.
+    /// The open notebook, for the commands that work on the key itself.
+    pub fn notebook(&self) -> Option<&Notebook> {
+        self.store.as_ref()
+    }
+
     pub fn list(&self) -> Vec<Artifact> {
         let mut live: Vec<_> = self
             .items

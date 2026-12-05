@@ -12,6 +12,7 @@ use zeroize::{Zeroize, ZeroizeOnDrop};
 use crate::error::Error;
 
 pub mod keystore;
+pub mod recovery;
 
 pub const SALT_LEN: usize = 16;
 pub const NONCE_LEN: usize = 12;

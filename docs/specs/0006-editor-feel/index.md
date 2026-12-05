@@ -55,7 +55,7 @@ Controls take their size from where they sit and from the pointer. The choice li
 
 ### 5. Page match to the board
 
-- Reading column content width 552 (board: max 600 with 24 padding), a tags line in accent serif 19/28 under the title when the note has tags, and `#tags` coloured in the text.
+- Reading column content width 552 (board: max 600 with 24 padding) and `#tags` coloured in the text (Lexical hashtag node). A separate tags line under the title is dropped: no board draws one and it would repeat what the text already shows.
 
 ### 6. Save path, for the feel of typing
 

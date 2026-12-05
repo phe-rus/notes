@@ -3,6 +3,8 @@ import {
 	type Artifact,
 	budgetOf,
 	countdownOf,
+	gridOf,
+	totalsOf,
 } from "@/features/notebooks/notebook";
 
 /**
@@ -108,6 +110,36 @@ export function NoteSummary({ note }: { note: Artifact }) {
 						</>
 					)}
 				</div>
+			</section>
+		);
+	}
+
+	const totals = totalsOf(gridOf(note.text) ?? []);
+	if (totals.length > 0) {
+		const show = (n: number, decimals: number) =>
+			n.toLocaleString("en-US", {
+				minimumFractionDigits: decimals,
+				maximumFractionDigits: decimals,
+			});
+
+		return (
+			<section
+				aria-label="Column totals"
+				className="mb-3 grid grid-cols-[repeat(auto-fit,minmax(7rem,1fr))] gap-px overflow-hidden rounded-3xl bg-separator/60 shadow-[inset_0_0_0_0.5px_var(--color-glass-rim)]"
+			>
+				{totals.map((column) => (
+					<div key={column.label} className="grid gap-0.5 bg-surface p-4">
+						<span className="text-caption text-label-secondary">
+							{column.label}
+						</span>
+						<span className="font-sans text-title3 font-semibold tabular-nums leading-tight text-ink">
+							{show(column.sum, column.decimals)}
+						</span>
+						<span className="text-caption2 tabular-nums text-label-tertiary">
+							avg {show(column.average, Math.max(column.decimals, 1))}
+						</span>
+					</div>
+				))}
 			</section>
 		);
 	}

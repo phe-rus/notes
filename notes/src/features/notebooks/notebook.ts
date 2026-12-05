@@ -383,3 +383,28 @@ export function gridOf(text: string): string[][] | null {
 
 	return rows.length >= 2 ? rows : null;
 }
+
+export type ColumnTotal = {
+	label: string;
+	sum: number;
+	average: number;
+	decimals: number;
+};
+
+/** The numeric columns of a grid (header row first): each with its sum and average. */
+export function totalsOf(rows: string[][]): ColumnTotal[] {
+	const [header, ...body] = rows;
+	if (!header || body.length === 0) return [];
+
+	return header.flatMap((label, column) => {
+		const cells = body.map((row) => row[column]?.replace(/[,$€£]/g, "") ?? "");
+		if (!cells.every((cell) => /^-?\d+(\.\d+)?$/.test(cell))) return [];
+		const values = cells.map(Number);
+		const sum = values.reduce((total, n) => total + n, 0);
+		const decimals = Math.max(
+			...cells.map((cell) => cell.split(".")[1]?.length ?? 0),
+		);
+
+		return [{ label, sum, average: sum / values.length, decimals }];
+	});
+}

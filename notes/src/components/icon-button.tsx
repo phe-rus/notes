@@ -12,14 +12,22 @@ type Props = Omit<
 	label: string;
 	/** Where it sits, which sets its size and icon. Without one it keeps the plain PassUI size. */
 	tier?: Tier;
+	/** How far the tooltip stands off, for a bar that has another row above it. */
+	tipOffset?: number;
 };
 
 /** A ghost icon `Button` that names itself in a tooltip, the one way icon-only actions look. */
-export function IconButton({ label, tier, className, ...props }: Props) {
+export function IconButton({
+	label,
+	tier,
+	tipOffset,
+	className,
+	...props
+}: Props) {
 	const scale = useScale(tier ?? "inline");
 
 	return (
-		<Tooltip>
+		<Tooltip offset={tipOffset}>
 			<TooltipTrigger
 				render={
 					<Button

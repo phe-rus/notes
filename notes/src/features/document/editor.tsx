@@ -12,6 +12,7 @@ import { MarkdownShortcutPlugin } from "@lexical/react/LexicalMarkdownShortcutPl
 import { RichTextPlugin } from "@lexical/react/LexicalRichTextPlugin";
 import { TabIndentationPlugin } from "@lexical/react/LexicalTabIndentationPlugin";
 import { TablePlugin } from "@lexical/react/LexicalTablePlugin";
+import { TableNode } from "@lexical/table";
 import { $findMatchingParent, mergeRegister } from "@lexical/utils";
 import { FolderIcon } from "@passui/icons/folder";
 import { Text } from "@passui/react/text";
@@ -103,6 +104,16 @@ function ImagePlugin() {
 	useEffect(
 		() =>
 			mergeRegister(
+				// Tables arrive through Lexical's own command; bring a new one into view too.
+				editor.registerMutationListener(
+					TableNode,
+					(mutations) => {
+						for (const [key, kind] of mutations) {
+							if (kind === "created") arrive(editor, key);
+						}
+					},
+					{ skipInitialization: true },
+				),
 				editor.registerCommand(
 					INSERT_IMAGE_COMMAND,
 					({ src, alt }) => {

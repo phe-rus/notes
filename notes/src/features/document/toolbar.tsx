@@ -82,6 +82,8 @@ export function WritingTools() {
 	const scale = useScale("tool");
 	const drawing = useInkOpen();
 	const on = useSelectionState();
+	// Tooltips clear the table row when it is open above the tools.
+	const tip = on.inTable ? 46 : undefined;
 	const files = useRef<HTMLInputElement>(null);
 
 	const marks = [
@@ -231,6 +233,7 @@ export function WritingTools() {
 								</PopoverContent>
 							</Popover>
 							<IconButton
+								tipOffset={tip}
 								tier="tool"
 								label="Checklist"
 								aria-pressed={on.block === "check"}
@@ -240,6 +243,7 @@ export function WritingTools() {
 								<CheckListIcon />
 							</IconButton>
 							<IconButton
+								tipOffset={tip}
 								tier="tool"
 								label={on.inTable ? "Remove table" : "Table"}
 								aria-pressed={on.inTable}
@@ -260,6 +264,7 @@ export function WritingTools() {
 								<PopoverTrigger
 									render={
 										<IconButton
+											tipOffset={tip}
 											tier="tool"
 											label="Link"
 											aria-pressed={on.link !== null}
@@ -295,6 +300,7 @@ export function WritingTools() {
 								</PopoverContent>
 							</Popover>
 							<IconButton
+								tipOffset={tip}
 								tier="tool"
 								label="Photo"
 								onClick={() => files.current?.click()}
@@ -312,6 +318,7 @@ export function WritingTools() {
 								}}
 							/>
 							<IconButton
+								tipOffset={tip}
 								tier="tool"
 								label={recording ? "Stop recording" : "Record audio"}
 								aria-pressed={recording}
@@ -321,6 +328,7 @@ export function WritingTools() {
 								{recording ? <StopIcon /> : <MicIcon />}
 							</IconButton>
 							<IconButton
+								tipOffset={tip}
 								tier="tool"
 								label="Markup"
 								onClick={() =>

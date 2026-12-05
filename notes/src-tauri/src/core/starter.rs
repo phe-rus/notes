@@ -220,6 +220,18 @@ pub fn seed(a: &mut Artifacts) -> Result<(), Error> {
     note(
         a,
         Some(&home),
+        "Home Wi-Fi and logins",
+        &[
+            Title("Home Wi-Fi and logins"),
+            Para("Wi-Fi network: Teru-5G"),
+            Para("Wi-Fi password: correct-horse-battery"),
+            Para("Router login: admin"),
+            Para("Router password: tomato-fence-42"),
+        ],
+    )?;
+    note(
+        a,
+        Some(&home),
         "Shopping list",
         &[
             Title("Shopping list"),

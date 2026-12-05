@@ -342,3 +342,28 @@ export function countdownOf(
 		done: lines.filter((l) => l.kind === "check" && l.done).length,
 	};
 }
+
+export type Secrets = {
+	/** Rows of "label: value". Secret values are never kept for the card, only whether a row is one. */
+	rows: Array<{ label: string; value: string | null }>;
+};
+
+const SECRET = /password|passcode|pin|secret|key|token/i;
+const VAULT = /password|login|logins|wi-?fi|account|credential/i;
+
+/** A note named like a vault of logins reads as a card whose secrets stay hidden. */
+export function secretsOf(name: string, text: string): Secrets | null {
+	if (!VAULT.test(name)) return null;
+	const rows = text
+		.split("\n")
+		.slice(1)
+		.map((line) => /^(.{1,40}?):\s*(.+)$/.exec(line))
+		.filter((m): m is RegExpExecArray => m !== null)
+		.map(([, label, value]) => ({
+			label,
+			// A secret's value is dropped here, so it can never reach the card.
+			value: SECRET.test(label) ? null : value,
+		}));
+
+	return rows.length > 0 ? { rows: rows.slice(0, 4) } : null;
+}

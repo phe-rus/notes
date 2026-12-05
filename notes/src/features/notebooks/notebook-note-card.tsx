@@ -10,6 +10,8 @@ import {
 	type Countdown,
 	countdownOf,
 	previewLines,
+	type Secrets,
+	secretsOf,
 } from "@/features/notebooks/notebook";
 import { formatWhen } from "@/lib/format-age";
 
@@ -107,11 +109,35 @@ function CountdownFace({ countdown }: { countdown: Countdown }) {
 	);
 }
 
+/** A note of logins: labels and plain details show, every secret is dots. */
+function SecretsFace({ secrets }: { secrets: Secrets }) {
+	return (
+		<ul className="grid gap-1">
+			{secrets.rows.map((row) => (
+				<li key={row.label} className="flex items-center justify-between gap-2">
+					<span className="truncate text-label-tertiary">{row.label}</span>
+					{row.value === null ? (
+						<span
+							aria-hidden
+							className="shrink-0 font-sans tracking-widest text-ink"
+						>
+							••••••
+						</span>
+					) : (
+						<span className="truncate text-ink">{row.value}</span>
+					)}
+				</li>
+			))}
+		</ul>
+	);
+}
+
 /** One note in the gallery: a small page showing its start, then its name, time and folder. */
 export function NotebookNoteCard({ artifact, where }: Props) {
 	const { id, name, text, updatedAt } = artifact;
 	const budget = budgetOf(text);
 	const countdown = budget ? null : countdownOf(name, text, Date.now());
+	const secrets = budget || countdown ? null : secretsOf(name, text);
 
 	return (
 		<Link
@@ -130,6 +156,8 @@ export function NotebookNoteCard({ artifact, where }: Props) {
 					<BudgetFace budget={budget} />
 				) : countdown ? (
 					<CountdownFace countdown={countdown} />
+				) : secrets ? (
+					<SecretsFace secrets={secrets} />
 				) : (
 					<ul className="grid gap-0.5 [mask-image:linear-gradient(to_bottom,#000_72%,transparent)]">
 						{previewLines(text).map((line, index) => (

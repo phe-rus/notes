@@ -1,7 +1,7 @@
 # 0006. One motion language, one size scale and one floating-surface recipe for the editor
 
 **Date**: 2026-12-05
-**Status**: Proposed
+**Status**: Accepted
 
 ## Summary
 
@@ -32,9 +32,9 @@ Controls take their size from where they sit and from the pointer. The choice li
 
 | Context | Fine pointer | Coarse pointer | Used by |
 |---|---|---|---|
-| Inline in content | control 24, icon 16, text caption | control 36, icon 18 | clip play, link card, "More room" |
-| Floating tool | control 30, icon 18, stroke 2 | control 40, icon 20 | writing pill, table row, handwriting bar |
-| Active canvas (handwriting open) | same as floating tool | control 44, icon 22 | handwriting tools |
+| Inline in content | control 26 (`icon-xs`), icon 16, text caption | control 34 (`icon`), icon 18 | clip play, link card, "More room" |
+| Floating tool | control 30 (`icon-sm`), icon 18, stroke 2 | control 38 (`icon-lg`), icon 20 | writing pill, table row, handwriting bar |
+| Active canvas (handwriting open) | same as floating tool | same as coarse floating tool (38) | handwriting tools |
 
 - A tool bar is internally uniform: toggles, icon buttons and text buttons in one bar share one size. Done and More room match the tools beside them.
 - Icons carry the size through a `size-*` class (PassUI's Button forces 14px on any SVG without one), and a stroke of 2 for the editor. This is set once in the shared `IconButton`, not at each icon.

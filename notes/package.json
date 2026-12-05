@@ -11,6 +11,7 @@
     "tauri": "tauri"
   },
   "dependencies": {
+    "@fontsource-variable/newsreader": "5.3.0",
     "@lexical/code": "0.52.0",
     "@lexical/html": "0.52.0",
     "@lexical/link": "0.52.0",

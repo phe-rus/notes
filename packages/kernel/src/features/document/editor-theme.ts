@@ -84,5 +84,7 @@ export const editorTheme: EditorThemeClasses = {
 		strikethrough: "line-through",
 		underlineStrikethrough: "underline line-through",
 		highlight: "rounded-sm bg-accent/20",
+		subscript: "align-sub text-[0.75em]",
+		superscript: "align-super text-[0.75em]",
 	},
 };

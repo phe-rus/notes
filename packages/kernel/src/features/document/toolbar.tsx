@@ -21,7 +21,6 @@ import { MicIcon } from "@passui/icons/mic";
 import { MinusSignIcon } from "@passui/icons/minus-sign";
 import { PenIcon } from "@passui/icons/pen";
 import { PlusSignIcon } from "@passui/icons/plus-sign";
-import { QuoteIcon } from "@passui/icons/quote";
 import { RedoIcon } from "@passui/icons/redo";
 import { StopIcon } from "@passui/icons/stop";
 import { UndoIcon } from "@passui/icons/undo";
@@ -49,6 +48,7 @@ import {
 	CAN_REDO_COMMAND,
 	CAN_UNDO_COMMAND,
 	COMMAND_PRIORITY_LOW,
+	FORMAT_ELEMENT_COMMAND,
 	FORMAT_TEXT_COMMAND,
 	INDENT_CONTENT_COMMAND,
 	OUTDENT_CONTENT_COMMAND,
@@ -128,18 +128,6 @@ export function WritingTools() {
 			offRedo();
 		};
 	}, [editor]);
-
-	const blocks = [
-		["Bulleted list", "bullet", <ListIcon key="b" />],
-		[
-			"Numbered list",
-			"number",
-			<Text key="n" as="span" size="subheadline" weight="semibold">
-				1.
-			</Text>,
-		],
-		["Quote", "quote", <QuoteIcon key="q" />],
-	] as const;
 
 	const setLink = (event: FormEvent<HTMLFormElement>) => {
 		event.preventDefault();
@@ -260,7 +248,12 @@ export function WritingTools() {
 								<RedoIcon />
 							</IconButton>
 							<span aria-hidden className="mx-1 h-5 w-px bg-separator/70" />
-							<Popover placement="top" offset={14}>
+							<Popover
+								placement="top"
+								offset={14}
+								// Applying a mark hands focus back to the note; that must not close the sheet.
+								onFocusOutside={(event) => event.preventDefault()}
+							>
 								<PopoverTrigger
 									render={
 										<Button
@@ -282,28 +275,12 @@ export function WritingTools() {
 									<FormatPanel
 										on={on}
 										onBlock={(type) => setBlockType(editor, type, on.block)}
-										onMark={(format) =>
-											editor.dispatchCommand(FORMAT_TEXT_COMMAND, format)
+										onMark={(mark) =>
+											editor.dispatchCommand(FORMAT_TEXT_COMMAND, mark)
 										}
-										blocks={blocks.map(([label, type, glyph], index) => (
-											<button
-												key={label}
-												type="button"
-												aria-label={label}
-												aria-pressed={on.block === type}
-												onMouseDown={(event) => event.preventDefault()}
-												onClick={() => setBlockType(editor, type, on.block)}
-												className={cn(
-													"grid w-11 place-items-center outline-none transition-colors focus-visible:bg-fill [&_svg]:size-4.5",
-													index > 0 && "border-s border-separator/60",
-													on.block === type
-														? "bg-accent-soft text-accent-text"
-														: "hover:bg-fill/70",
-												)}
-											>
-												{glyph}
-											</button>
-										))}
+										onAlign={(align) =>
+											editor.dispatchCommand(FORMAT_ELEMENT_COMMAND, align)
+										}
 									/>
 								</PopoverContent>
 							</Popover>

@@ -7,8 +7,10 @@ import { TableCellNode } from "@lexical/table";
 import { $getNearestNodeOfType, mergeRegister } from "@lexical/utils";
 import {
 	$getSelection,
+	$isElementNode,
 	$isRangeSelection,
 	COMMAND_PRIORITY_LOW,
+	type LexicalNode,
 	SELECTION_CHANGE_COMMAND,
 } from "lexical";
 import { useEffect, useState } from "react";
@@ -23,6 +25,10 @@ export type SelectionState = {
 	strikethrough: boolean;
 	code: boolean;
 	highlight: boolean;
+	subscript: boolean;
+	superscript: boolean;
+	/** How the block is aligned; an unset block reads as left. */
+	align: "left" | "center" | "right" | "justify";
 	link: string | null;
 };
 
@@ -35,8 +41,19 @@ const INITIAL: SelectionState = {
 	strikethrough: false,
 	code: false,
 	highlight: false,
+	subscript: false,
+	superscript: false,
+	align: "left",
 	link: null,
 };
+
+function alignOf(element: LexicalNode): SelectionState["align"] {
+	const format = $isElementNode(element) ? element.getFormatType() : "";
+
+	return format === "center" || format === "right" || format === "justify"
+		? format
+		: "left";
+}
 
 function $read(): SelectionState | null {
 	const selection = $getSelection();
@@ -71,6 +88,9 @@ function $read(): SelectionState | null {
 		strikethrough: selection.hasFormat("strikethrough"),
 		code: selection.hasFormat("code"),
 		highlight: selection.hasFormat("highlight"),
+		subscript: selection.hasFormat("subscript"),
+		superscript: selection.hasFormat("superscript"),
+		align: alignOf(element),
 		link: link ? link.getURL() : null,
 	};
 }

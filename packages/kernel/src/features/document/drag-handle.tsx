@@ -168,9 +168,9 @@ export function DragHandlePlugin({ anchor }: { anchor: HTMLElement }) {
 			onElementChanged={setBlock}
 			isOnMenu={(element) => !!element.closest("[data-drag-handle]")}
 			menuComponent={
+				// biome-ignore lint/a11y/noStaticElementInteractions: the grip is dragged with the pointer; its button inside carries the keyboard menu
 				<div
 					ref={menuRef}
-					role="presentation"
 					data-drag-handle
 					className="absolute top-0 left-0 cursor-grab touch-none opacity-0 will-change-transform select-none active:cursor-grabbing"
 					onMouseDown={(event) => event.preventDefault()}

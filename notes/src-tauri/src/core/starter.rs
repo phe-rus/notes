@@ -75,7 +75,7 @@ fn document(blocks: &[Block]) -> (String, String) {
                     json!({"tag": "h2"}),
                     vec![text_node(text)],
                 ));
-                lines.push((*text).to_owned());
+                lines.push(format!("## {text}"));
             }
             Block::Bullets(items) => {
                 let rows = items

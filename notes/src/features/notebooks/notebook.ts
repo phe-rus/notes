@@ -229,3 +229,57 @@ export function previewLines(text: string, max = 7): PreviewLine[] {
 		.slice(0, max)
 		.map(parseLine);
 }
+
+export type Budget = {
+	income: number;
+	spent: number;
+	left: number;
+	/** The biggest spending rows, each with its share of the biggest one (0 to 1). */
+	top: Array<{ label: string; amount: number; share: number }>;
+};
+
+const toNumber = (amount: string) =>
+	Number.parseFloat(amount.replace(/[^\d.-]/g, "")) || 0;
+
+/**
+ * A note with an Income and a Spending section of "name amount" rows is a
+ * budget: it reads as how much is left and where the money goes.
+ */
+export function budgetOf(text: string): Budget | null {
+	let section: "income" | "spending" | null = null;
+	const income: number[] = [];
+	const spending: Array<{ label: string; amount: number }> = [];
+	for (const raw of text.split("\n").slice(1)) {
+		const line = parseLine(raw);
+		if (
+			line.kind === "heading" ||
+			/^(income|earnings|spending|expenses)$/i.test(line.text)
+		) {
+			const name = line.text.toLowerCase();
+			section = /income|earn|salary/.test(name)
+				? "income"
+				: /spend|expense|cost/.test(name)
+					? "spending"
+					: null;
+			continue;
+		}
+		if (!section || !line.amount) continue;
+		const amount = toNumber(line.amount);
+		if (section === "income") income.push(amount);
+		else spending.push({ label: line.text, amount });
+	}
+	if (income.length === 0 || spending.length === 0) return null;
+	const total = income.reduce((sum, n) => sum + n, 0);
+	const spent = spending.reduce((sum, row) => sum + row.amount, 0);
+	const biggest = Math.max(...spending.map((row) => row.amount), 1);
+
+	return {
+		income: total,
+		spent,
+		left: total - spent,
+		top: [...spending]
+			.sort((a, b) => b.amount - a.amount)
+			.slice(0, 2)
+			.map((row) => ({ ...row, share: row.amount / biggest })),
+	};
+}

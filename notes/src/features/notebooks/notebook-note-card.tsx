@@ -3,7 +3,12 @@ import { FolderIcon } from "@passui/icons/folder";
 import { cn } from "@passui/react/cn";
 import { Text } from "@passui/react/text";
 import { Link } from "@tanstack/react-router";
-import { type Artifact, previewLines } from "@/features/notebooks/notebook";
+import {
+	type Artifact,
+	type Budget,
+	budgetOf,
+	previewLines,
+} from "@/features/notebooks/notebook";
 import { formatWhen } from "@/lib/format-age";
 
 type Props = {
@@ -12,9 +17,51 @@ type Props = {
 	where: string | undefined;
 };
 
+/** A budget note on its card: what is left, how much of the income is spent, where it goes. */
+function BudgetFace({ budget }: { budget: Budget }) {
+	const spentShare = Math.min(1, budget.spent / budget.income);
+
+	return (
+		<div className="grid gap-1.5">
+			<div>
+				<span className="block font-sans text-title3 font-semibold tabular-nums text-ink leading-none">
+					{budget.left.toLocaleString("en-US")}
+				</span>
+				<span className="text-caption2 text-label-tertiary">left to spend</span>
+			</div>
+			<div className="h-1.5 overflow-hidden rounded-full bg-fill">
+				<div
+					className={cn(
+						"h-full rounded-full",
+						budget.left < 0 ? "bg-danger" : "bg-accent",
+					)}
+					style={{ width: `${spentShare * 100}%` }}
+				/>
+			</div>
+			<ul className="grid gap-1">
+				{budget.top.map((row) => (
+					<li key={row.label} className="grid gap-0.5">
+						<span className="flex justify-between gap-2">
+							<span className="truncate">{row.label}</span>
+							<span className="tabular-nums text-ink">
+								{row.amount.toLocaleString("en-US")}
+							</span>
+						</span>
+						<span
+							className="h-0.5 rounded-full bg-accent/35"
+							style={{ width: `${row.share * 100}%` }}
+						/>
+					</li>
+				))}
+			</ul>
+		</div>
+	);
+}
+
 /** One note in the gallery: a small page showing its start, then its name, time and folder. */
 export function NotebookNoteCard({ artifact, where }: Props) {
 	const { id, name, text, updatedAt } = artifact;
+	const budget = budgetOf(text);
 
 	return (
 		<Link
@@ -29,49 +76,53 @@ export function NotebookNoteCard({ artifact, where }: Props) {
 				<span className="mb-1 block truncate font-semibold text-ink">
 					{name}
 				</span>
-				<ul className="grid gap-0.5 [mask-image:linear-gradient(to_bottom,#000_72%,transparent)]">
-					{previewLines(text).map((line, index) => (
-						<li
-							key={index}
-							className={cn(
-								"flex min-w-0 items-start gap-1.5",
-								line.kind === "heading" && "mt-0.5 font-semibold text-ink",
-								line.kind === "check" &&
-									line.done &&
-									"text-label-tertiary line-through",
-							)}
-						>
-							{line.kind === "check" && (
-								<span
-									className={cn(
-										"mt-px grid size-2.5 shrink-0 place-items-center rounded-full border",
-										line.done
-											? "border-accent bg-accent text-white"
-											: "border-label-tertiary",
-									)}
-								>
-									{line.done && <CheckIcon className="size-2" />}
-								</span>
-							)}
-							{line.kind === "bullet" && !line.amount && (
-								<span className="mt-1 size-1 shrink-0 rounded-full bg-label-tertiary" />
-							)}
-							<span
+				{budget ? (
+					<BudgetFace budget={budget} />
+				) : (
+					<ul className="grid gap-0.5 [mask-image:linear-gradient(to_bottom,#000_72%,transparent)]">
+						{previewLines(text).map((line, index) => (
+							<li
+								key={index}
 								className={cn(
-									"truncate",
-									line.kind === "heading" && "font-semibold",
+									"flex min-w-0 items-start gap-1.5",
+									line.kind === "heading" && "mt-0.5 font-semibold text-ink",
+									line.kind === "check" &&
+										line.done &&
+										"text-label-tertiary line-through",
 								)}
 							>
-								{line.text}
-							</span>
-							{line.amount && (
-								<span className="ms-auto shrink-0 ps-2 tabular-nums text-ink">
-									{line.amount}
+								{line.kind === "check" && (
+									<span
+										className={cn(
+											"mt-px grid size-2.5 shrink-0 place-items-center rounded-full border",
+											line.done
+												? "border-accent bg-accent text-white"
+												: "border-label-tertiary",
+										)}
+									>
+										{line.done && <CheckIcon className="size-2" />}
+									</span>
+								)}
+								{line.kind === "bullet" && !line.amount && (
+									<span className="mt-1 size-1 shrink-0 rounded-full bg-label-tertiary" />
+								)}
+								<span
+									className={cn(
+										"truncate",
+										line.kind === "heading" && "font-semibold",
+									)}
+								>
+									{line.text}
 								</span>
-							)}
-						</li>
-					))}
-				</ul>
+								{line.amount && (
+									<span className="ms-auto shrink-0 ps-2 tabular-nums text-ink">
+										{line.amount}
+									</span>
+								)}
+							</li>
+						))}
+					</ul>
+				)}
 			</div>
 			<Text
 				as="span"

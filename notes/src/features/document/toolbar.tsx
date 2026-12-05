@@ -32,6 +32,7 @@ import {
 	setBlockType,
 } from "@/features/document/document";
 import { INSERT_IMAGE_COMMAND } from "@/features/document/image-node";
+import { INSERT_INK_COMMAND } from "@/features/document/ink/ink-node";
 import { useSelectionState } from "@/features/document/selection";
 
 const IMAGE_EDGE = 1600;
@@ -218,7 +219,11 @@ export function WritingTools() {
 				<IconButton label="Audio" disabled className="size-10!">
 					<MicIcon className="size-5" />
 				</IconButton>
-				<IconButton label="Markup" disabled className="size-10!">
+				<IconButton
+					label="Markup"
+					onClick={() => editor.dispatchCommand(INSERT_INK_COMMAND, undefined)}
+					className="size-10!"
+				>
 					<PenIcon className="size-5" />
 				</IconButton>
 			</div>

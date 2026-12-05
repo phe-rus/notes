@@ -35,6 +35,7 @@ import {
 	type LexicalNode,
 } from "lexical";
 import { ImageNode } from "@/features/document/image-node";
+import { InkNode } from "@/features/document/ink/ink-node";
 
 /**
  * A note's `body` is a string in storage. A block note keeps its Lexical state
@@ -60,6 +61,7 @@ export const editorNodes: Array<Klass<LexicalNode>> = [
 	TableRowNode,
 	TableCellNode,
 	ImageNode,
+	InkNode,
 ];
 
 /** Class names for every node and format; styled in `globals.css`. */

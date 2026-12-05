@@ -12,7 +12,7 @@ import { MarkdownShortcutPlugin } from "@lexical/react/LexicalMarkdownShortcutPl
 import { RichTextPlugin } from "@lexical/react/LexicalRichTextPlugin";
 import { TabIndentationPlugin } from "@lexical/react/LexicalTabIndentationPlugin";
 import { TablePlugin } from "@lexical/react/LexicalTablePlugin";
-import { $insertNodeToNearestRoot } from "@lexical/utils";
+import { $insertNodeToNearestRoot, mergeRegister } from "@lexical/utils";
 import { FolderIcon } from "@passui/icons/folder";
 import { Text } from "@passui/react/text";
 import { COMMAND_PRIORITY_EDITOR } from "lexical";
@@ -29,6 +29,11 @@ import {
 	ImageNode,
 	INSERT_IMAGE_COMMAND,
 } from "@/features/document/image-node";
+import { markInkInserted } from "@/features/document/ink/ink-block";
+import {
+	$createInkNode,
+	INSERT_INK_COMMAND,
+} from "@/features/document/ink/ink-node";
 import { SavePlugin } from "@/features/document/save-plugin";
 import { SlashPlugin } from "@/features/document/slash-plugin";
 import { WritingTools } from "@/features/document/toolbar";
@@ -41,19 +46,31 @@ type Props = {
 	folderName?: string;
 };
 
-/** Puts a picture in the text when the tools or a paste ask for one. */
+/** Puts a picture or a handwriting page in the text when the tools ask for one. */
 function ImagePlugin() {
 	const [editor] = useLexicalComposerContext();
 	useEffect(
 		() =>
-			editor.registerCommand(
-				INSERT_IMAGE_COMMAND,
-				({ src, alt }) => {
-					$insertNodeToNearestRoot(new ImageNode(src, alt));
+			mergeRegister(
+				editor.registerCommand(
+					INSERT_IMAGE_COMMAND,
+					({ src, alt }) => {
+						$insertNodeToNearestRoot(new ImageNode(src, alt));
 
-					return true;
-				},
-				COMMAND_PRIORITY_EDITOR,
+						return true;
+					},
+					COMMAND_PRIORITY_EDITOR,
+				),
+				editor.registerCommand(
+					INSERT_INK_COMMAND,
+					() => {
+						markInkInserted();
+						$insertNodeToNearestRoot($createInkNode());
+
+						return true;
+					},
+					COMMAND_PRIORITY_EDITOR,
+				),
 			),
 		[editor],
 	);

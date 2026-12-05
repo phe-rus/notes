@@ -103,7 +103,7 @@ export function FloatingToolbar() {
 			{box && (
 				<div
 					key="floating"
-					className="fixed z-40"
+					className="fixed z-50"
 					style={{
 						left: Math.min(
 							Math.max(box.left + box.width / 2, 120),

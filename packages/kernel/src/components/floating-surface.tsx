@@ -9,9 +9,10 @@ type Props = ComponentProps<typeof motion.div> & {
 };
 
 /**
- * The one floating bar: elevated, a hairline ring, the floating shadow. Tool
- * bars and the handwriting bar are all this, so they read as one family. It
- * arrives and leaves with the surface motion; put it inside an AnimatePresence.
+ * A capsule in the sidebar's tone, so it reads as its own surface over the page
+ * and never as the page's colour: blurred, a hairline rim, one soft shadow.
+ * Tool bars and the handwriting bar are all this. It arrives and leaves with
+ * the surface motion; put it inside an AnimatePresence.
  */
 export function FloatingSurface({
 	from = "below",
@@ -22,7 +23,8 @@ export function FloatingSurface({
 		<motion.div
 			{...surfaceMotion(from)}
 			className={cn(
-				"rounded-full bg-elevated p-1 shadow-floating ring-[0.5px] ring-separator",
+				"rounded-full bg-sidebar/90 p-1.5 backdrop-blur-xl backdrop-saturate-150",
+				"shadow-[inset_0_0_0_0.5px_color-mix(in_srgb,var(--color-separator)_80%,transparent),0_4px_16px_-6px_rgb(0_0_0/0.16)]",
 				className,
 			)}
 			{...props}

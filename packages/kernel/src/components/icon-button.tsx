@@ -46,3 +46,7 @@ export function IconButton({
 		</Tooltip>
 	);
 }
+
+/** What a tool in a glass bar looks like while it is on: the accent droplet PassUI draws for the current choice. */
+export const LENS =
+	"rounded-full aria-pressed:glass-lens aria-pressed:text-accent-text data-[state=open]:glass-lens data-[state=open]:text-accent-text";

@@ -201,7 +201,7 @@ function SlashMenu({
 			{...surfaceMotion(from)}
 			exit={undefined}
 			style={place}
-			className="fixed z-30 w-72"
+			className="fixed z-50 w-72"
 		>
 			<Card
 				role="listbox"

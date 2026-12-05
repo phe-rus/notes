@@ -377,7 +377,7 @@ function AddButton({
 			{...ours}
 			onMouseDown={(event) => event.preventDefault()}
 			onClick={onClick}
-			className="fixed z-30 grid size-5 place-items-center rounded-full bg-fill text-label-tertiary outline-none transition-colors hover:bg-accent-soft hover:text-accent-text [&_svg]:size-3"
+			className="fixed z-20 grid size-5 place-items-center rounded-full bg-fill text-label-tertiary outline-none transition-colors hover:bg-accent-soft hover:text-accent-text [&_svg]:size-3"
 		>
 			<PlusSignIcon />
 		</button>
@@ -422,7 +422,7 @@ function Grip({
 	children: ReactNode;
 }) {
 	return (
-		<div className="fixed z-30" style={style} {...ours}>
+		<div className="fixed z-20" style={style} {...ours}>
 			<DropdownMenu placement="bottom-start" onOpenChange={onOpenChange}>
 				<DropdownMenuTrigger
 					render={

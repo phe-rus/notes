@@ -43,7 +43,7 @@ Controls take their size from where they sit and from the pointer. The choice li
 
 ### 3. Floating surfaces
 
-- **One recipe:** `bg-elevated`, a 0.5px `separator` ring, `shadow-floating`, fully rounded, 4px padding. The glass blur on the handwriting bar goes; PassUI has no glass surface and three recipes read as three apps.
+- **One recipe:** the sidebar's tone (`bg-sidebar` at 90%) with a backdrop blur, a 0.5px `separator` rim, one soft shadow, fully rounded, 6px padding. It must never match the page colour behind it, and shadows stay light. No stacked heavy shadows, no PassUI `glass` sheen on it.
 - **One bar at a time.** While a handwriting page is active, the writing pill leaves (it does not just sit under the handwriting bar) and returns when the page is done. The table row is a second row of the pill, not a second pill.
 - **Clearance:** the page keeps bottom space equal to the pill height, its offset from the edge and 16px, so the last line always sits above the pill.
 - **Anchored menus** (slash, link) are PassUI Popover content on a virtual anchor at the caret rectangle. They flip and shift to stay inside the window, cap their height to the space available, track scroll, and highlight by keyboard first (a still pointer does not steal the highlight).

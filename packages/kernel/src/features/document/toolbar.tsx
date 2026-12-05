@@ -18,7 +18,9 @@ import { MinusSignIcon } from "@passui/icons/minus-sign";
 import { PenIcon } from "@passui/icons/pen";
 import { PlusSignIcon } from "@passui/icons/plus-sign";
 import { QuoteIcon } from "@passui/icons/quote";
+import { RedoIcon } from "@passui/icons/redo";
 import { StopIcon } from "@passui/icons/stop";
+import { UndoIcon } from "@passui/icons/undo";
 import { ViewColumnsIcon } from "@passui/icons/view-columns";
 import { Button } from "@passui/react/button";
 import { cn } from "@passui/react/cn";
@@ -36,11 +38,20 @@ import {
 } from "@passui/react/popover";
 import { Separator } from "@passui/react/separator";
 import { Text } from "@passui/react/text";
-import { $getSelection, $isRangeSelection, FORMAT_TEXT_COMMAND } from "lexical";
+import {
+	$getSelection,
+	$isRangeSelection,
+	CAN_REDO_COMMAND,
+	CAN_UNDO_COMMAND,
+	COMMAND_PRIORITY_LOW,
+	FORMAT_TEXT_COMMAND,
+	REDO_COMMAND,
+	UNDO_COMMAND,
+} from "lexical";
 import { AnimatePresence, motion } from "motion/react";
-import { type FormEvent, useRef, useState } from "react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
 import { FloatingSurface } from "../../components/floating-surface";
-import { IconButton } from "../../components/icon-button";
+import { IconButton, LENS } from "../../components/icon-button";
 import { useScale } from "../../hooks/use-scale";
 import { keepBlob, toDataUrl } from "../../utils/blobs";
 import { rowMotion } from "../../utils/motion";
@@ -82,6 +93,27 @@ export function WritingTools() {
 	// Tooltips clear the table row when it is open above the tools.
 	const tip = on.inTable ? 46 : undefined;
 	const files = useRef<HTMLInputElement>(null);
+	const [history, setHistory] = useState({ undo: false, redo: false });
+	useEffect(() => {
+		const watch = (key: "undo" | "redo") => (can: boolean) => {
+			setHistory((now) => ({ ...now, [key]: can }));
+			return false;
+		};
+		const offUndo = editor.registerCommand(
+			CAN_UNDO_COMMAND,
+			watch("undo"),
+			COMMAND_PRIORITY_LOW,
+		);
+		const offRedo = editor.registerCommand(
+			CAN_REDO_COMMAND,
+			watch("redo"),
+			COMMAND_PRIORITY_LOW,
+		);
+		return () => {
+			offUndo();
+			offRedo();
+		};
+	}, [editor]);
 
 	const blocks = [
 		["Bulleted list", "bullet", <ListIcon key="b" />],
@@ -166,7 +198,7 @@ export function WritingTools() {
 		});
 
 	return (
-		<div className="sticky bottom-5 z-10 mx-auto mt-auto w-fit">
+		<div className="sticky bottom-5 z-40 mx-auto mt-auto w-fit">
 			{/* While a handwriting page is open its own tools take over. */}
 			<AnimatePresence>
 				{!drawing && (
@@ -188,7 +220,28 @@ export function WritingTools() {
 								</motion.div>
 							)}
 						</AnimatePresence>
-						<div className="flex items-center gap-0.5">
+						<div className="flex items-center gap-0.5 px-0.5">
+							<IconButton
+								tipOffset={tip}
+								tier="tool"
+								label="Undo"
+								disabled={!history.undo}
+								onMouseDown={(event) => event.preventDefault()}
+								onClick={() => editor.dispatchCommand(UNDO_COMMAND, undefined)}
+							>
+								<UndoIcon />
+							</IconButton>
+							<IconButton
+								tipOffset={tip}
+								tier="tool"
+								label="Redo"
+								disabled={!history.redo}
+								onMouseDown={(event) => event.preventDefault()}
+								onClick={() => editor.dispatchCommand(REDO_COMMAND, undefined)}
+							>
+								<RedoIcon />
+							</IconButton>
+							<span aria-hidden className="mx-1 h-5 w-px bg-separator/70" />
 							<Popover placement="top" offset={14}>
 								<PopoverTrigger
 									render={
@@ -196,7 +249,10 @@ export function WritingTools() {
 											variant="secondary"
 											size={scale.icon}
 											aria-label="Text style"
-											className="rounded-full"
+											className={cn(
+												"rounded-full",
+												"data-[popup-open]:glass-lens",
+											)}
 										/>
 									}
 								>
@@ -236,10 +292,21 @@ export function WritingTools() {
 							<IconButton
 								tipOffset={tip}
 								tier="tool"
+								label="Bulleted list"
+								aria-pressed={on.block === "bullet"}
+								onMouseDown={(event) => event.preventDefault()}
+								onClick={() => setBlockType(editor, "bullet", on.block)}
+								className={LENS}
+							>
+								<ListIcon />
+							</IconButton>
+							<IconButton
+								tipOffset={tip}
+								tier="tool"
 								label="Checklist"
 								aria-pressed={on.block === "check"}
 								onClick={() => setBlockType(editor, "check", on.block)}
-								className="aria-pressed:bg-fill"
+								className={LENS}
 							>
 								<CheckListIcon />
 							</IconButton>
@@ -257,7 +324,7 @@ export function WritingTools() {
 												includeHeaders: { rows: true, columns: false },
 											})
 								}
-								className="aria-pressed:bg-fill"
+								className={LENS}
 							>
 								<GridIcon />
 							</IconButton>
@@ -269,7 +336,7 @@ export function WritingTools() {
 											tier="tool"
 											label="Link"
 											aria-pressed={on.link !== null}
-											className="aria-pressed:bg-fill"
+											className={LENS}
 										/>
 									}
 								>
@@ -300,6 +367,7 @@ export function WritingTools() {
 									</form>
 								</PopoverContent>
 							</Popover>
+							<span aria-hidden className="mx-1 h-5 w-px bg-separator/70" />
 							<IconButton
 								tipOffset={tip}
 								tier="tool"
@@ -324,10 +392,11 @@ export function WritingTools() {
 								label={recording ? "Stop recording" : "Record audio"}
 								aria-pressed={recording}
 								onClick={() => void record()}
-								className="aria-pressed:bg-fill"
+								className={LENS}
 							>
 								{recording ? <StopIcon /> : <MicIcon />}
 							</IconButton>
+							<span aria-hidden className="mx-1 h-5 w-px bg-separator/70" />
 							<IconButton
 								tipOffset={tip}
 								tier="tool"

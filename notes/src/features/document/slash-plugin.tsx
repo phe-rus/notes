@@ -108,7 +108,7 @@ export function SlashPlugin() {
 								role="listbox"
 								aria-label="Insert a block"
 								style={caretBelow()}
-								className="fixed z-30 max-h-72 w-60 gap-0! overflow-y-auto p-1.5! shadow-floating"
+								className="fixed z-30 max-h-64 w-72 gap-0! overflow-y-auto p-1.5! shadow-floating"
 							>
 								{options.map((option, index) => (
 									<Button
@@ -120,9 +120,10 @@ export function SlashPlugin() {
 										onMouseDown={(event) => event.preventDefault()}
 										onClick={() => selectOptionAndCleanUp(option)}
 										onMouseEnter={() => setHighlightedIndex(index)}
-										className="h-auto w-full flex-col items-start gap-0 py-1.5"
+										size="sm"
+										className="w-full justify-start gap-3 font-normal"
 									>
-										<Text as="span" size="subheadline" weight="medium">
+										<Text as="span" size="subheadline">
 											{option.label}
 										</Text>
 										<Text as="span" size="caption" tone="secondary">

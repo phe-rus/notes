@@ -194,12 +194,14 @@ export function WritingTools() {
 									<Button
 										variant={on.block === type ? "secondary" : "ghost"}
 										size="sm"
-										className="w-full justify-start"
+										className="w-full justify-start font-normal"
 									/>
 								}
 								onClick={() => setBlockType(editor, type, on.block)}
 							>
-								{label}
+								<Text as="span" size="subheadline">
+									{label}
+								</Text>
 							</PopoverClose>
 						))}
 					</PopoverContent>

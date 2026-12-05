@@ -353,7 +353,7 @@ export function InkBlock({
 								)}
 								<Button
 									variant="secondary"
-									size="xs"
+									size="sm"
 									onClick={() => {
 										setActive(false);
 										setChoosingColor(false);
@@ -388,7 +388,7 @@ export function InkBlock({
 			{editable && active && (
 				<Button
 					variant="ghost"
-					size="xs"
+					size="sm"
 					onClick={addRoom}
 					className="self-center"
 				>

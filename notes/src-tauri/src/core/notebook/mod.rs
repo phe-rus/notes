@@ -2,10 +2,8 @@
 //! like `.git/`. Every file in it is sealed except `notebook.json`. This module
 //! never imports `tauri`, so the same code runs on every platform and in tools.
 
-#[cfg(debug_assertions)]
-mod dev_key;
-mod envelope;
 mod blob;
+mod envelope;
 mod note;
 mod sealer;
 
@@ -20,8 +18,6 @@ use serde::{Deserialize, Serialize};
 use crate::core::crypto::{random_hex_id, MasterKey};
 use crate::error::Error;
 
-#[cfg(debug_assertions)]
-pub use dev_key::open_dev_notebook;
 #[allow(unused_imports)]
 pub use envelope::FileKind;
 pub(crate) use note::valid_id;
@@ -122,12 +118,22 @@ fn write_atomic_in(tmp: &Path, path: &Path, bytes: &[u8]) -> Result<(), Error> {
 }
 
 /// Makes a new notebook in `root` with the given master key.
+#[allow(dead_code)]
 pub fn create_notebook(root: &Path, key: MasterKey) -> Result<Notebook, Error> {
+    create_notebook_with_id(root, key, random_hex_id()?)
+}
+
+/// The same, under an id chosen first, so the key can be put in the keychain
+/// under that id before `notebook.json` exists (spec 0003: key first, header last).
+pub fn create_notebook_with_id(
+    root: &Path,
+    key: MasterKey,
+    notebook_id: String,
+) -> Result<Notebook, Error> {
     let store = root.join(STORE);
     if store.exists() {
         return Err(Error::NotEmpty);
     }
-    let notebook_id = random_hex_id()?;
     let key_id = 1;
     let header = Header {
         format_version: FORMAT_VERSION,
@@ -153,6 +159,19 @@ pub fn create_notebook(root: &Path, key: MasterKey) -> Result<Notebook, Error> {
         read_only: false,
         sealer: KeySealer::new(key, notebook_id, key_id),
     })
+}
+
+/// True when `root` holds a notebook header.
+pub fn has_notebook(root: &Path) -> bool {
+    root.join(STORE).join(HEADER_FILE).exists()
+}
+
+/// The id in `root`'s plain `notebook.json`: how the keychain item is found.
+pub fn notebook_id_at(root: &Path) -> Result<String, Error> {
+    let bytes = fs::read(root.join(STORE).join(HEADER_FILE))?;
+    let header: Header = serde_json::from_slice(&bytes).map_err(|_| Error::NotANotebook)?;
+
+    Ok(header.notebook_id)
 }
 
 /// Opens the notebook in `root`. A key that does not match is `WrongKey`, which

@@ -48,7 +48,7 @@ A notebook is one folder, `notables/`, holding two things: the readable folders 
 ### On disk layout
 
 ```
-~/notables/                      the notebook folder: lowercase, any path may be chosen
+<Documents>/notables/            the notebook folder: lowercase, any path may be chosen
   .notes/                        the store: sealed, the only part that is synced or copied (like .git/)
     notebook.json                plain: formatVersion, notebookId, activeKeyId, keys[] (key check), slots[] (spec 0003)
     docs/<aa>/<id>/              one directory per note, per folder, and for the settings document; <aa> = first 2 hex chars of <id>
@@ -157,7 +157,7 @@ Note and folder lifecycle: `active` ⇄ `trashed` (set or clear `trashedAt`) →
 | Index key | The per device index is keyed by `notebookId` plus the canonical folder path. | Two copies of one notebook on one machine must not share an index. |
 | Format version gate | `formatVersion` above what the app knows: open read only with a clear message, write nothing. A document whose `schemaVersion` is above what the app knows opens read only for that note alone, with its bytes untouched. | Satisfies AC-5, and covers an old app meeting a note a newer app upgraded. |
 | Unknown data | Unknown `meta` and `props` keys, body types, block types, and unknown body nodes are kept as they are. Yjs preserves unknown shared types without the app knowing them. | Satisfies AC-5. |
-| Default location | `~/notables/` with `.notes/` inside (lowercase). Any path may be chosen. | Lowercase so it behaves the same on every filesystem. |
+| Default location | Desktop: `<Documents>/notables/`, where `<Documents>` is the OS's own Documents folder (decided 2026-12-05), with `.notes/` inside. iOS: the app's own Documents folder. Android: the app's private storage, since public Documents needs a user granted folder. The path is per device app config, never in the notebook, and a path that has gone missing locks the app with `NotebookMissing`, never a new notebook. Any path may be chosen. | Lowercase so it behaves the same on every filesystem. Documents is where people look for their files, and the OS resolves its localized name and any cloud redirect. The sealed `.notes/` is safe in a synced Documents; the readable mirror is not, so the mirror stays off by default until it is built (open). |
 
 ### Rust core interface (module `core/notebook`, no `tauri` import)
 

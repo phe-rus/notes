@@ -1,8 +1,30 @@
+use std::path::PathBuf;
 use std::sync::Mutex;
 
 use crate::core::artifacts::Artifacts;
+use crate::core::startup::{LockReason, Status};
 
-#[derive(Default)]
+/// Where this device keeps its config and, on a first run, makes its notebook.
+pub struct Places {
+    pub config_dir: PathBuf,
+    pub default_root: PathBuf,
+}
+
 pub struct AppState {
     pub artifacts: Mutex<Artifacts>,
+    /// Whether the notebook is open. Nothing is read or written while it is not.
+    pub status: Mutex<Status>,
+    pub places: Mutex<Option<Places>>,
+}
+
+impl Default for AppState {
+    fn default() -> Self {
+        Self {
+            artifacts: Mutex::default(),
+            status: Mutex::new(Status::Locked {
+                reason: LockReason::NotebookMissing,
+            }),
+            places: Mutex::new(None),
+        }
+    }
 }

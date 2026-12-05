@@ -1,3 +1,5 @@
+use tauri::Manager;
+
 mod commands;
 mod core;
 mod error;
@@ -10,36 +12,30 @@ fn greet(name: &str) -> String {
     format!("Hello, {}! You've been greeted from Rust!", name)
 }
 
-/// Opens the notebook so note bodies are sealed to disk. Until the keychain
-/// exists (spec 0003) only debug builds do; a release build keeps notes in memory.
-/// A notebook that will not open leaves the app in memory too, and says why.
-fn attach_notebook(app: &tauri::App) {
+/// Where this device keeps its config and makes its first notebook: the OS's own
+/// Documents folder, in a folder named `notables` (the phone builds keep it in the
+/// app's private storage until they are given a place). Debug builds can set
+/// `NOTABLES_HOME` to work in a throwaway folder, config and notebook both.
+fn places(app: &tauri::App) -> Option<state::Places> {
+    use tauri::Manager;
     #[cfg(debug_assertions)]
-    {
-        use tauri::Manager;
-        let opened = app
-            .path()
-            .app_data_dir()
-            .map_err(|error| error.to_string())
-            .and_then(|dir| {
-                core::notebook::open_dev_notebook(&dir).map_err(|error| error.to_string())
-            });
-        let opened = match opened {
-            Ok(notebook) => app
-                .state::<state::AppState>()
-                .artifacts
-                .lock()
-                .unwrap()
-                .attach(notebook)
-                .map_err(|error| error.to_string()),
-            Err(message) => Err(message),
-        };
-        if let Err(message) = opened {
-            eprintln!("notebook not opened, notes stay in memory: {message}");
-        }
+    if let Ok(home) = std::env::var("NOTABLES_HOME") {
+        let home = std::path::PathBuf::from(home);
+        return Some(state::Places {
+            config_dir: home.join("config"),
+            default_root: home.join("notebook"),
+        });
     }
-    #[cfg(not(debug_assertions))]
-    let _ = app;
+    let paths = app.path();
+    #[cfg(not(any(target_os = "android", target_os = "ios")))]
+    let base = paths.document_dir().or_else(|_| paths.app_data_dir());
+    #[cfg(any(target_os = "android", target_os = "ios"))]
+    let base = paths.app_data_dir();
+
+    Some(state::Places {
+        config_dir: paths.app_config_dir().ok()?,
+        default_root: base.ok()?.join("notables"),
+    })
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -50,11 +46,18 @@ pub fn run() {
         .manage(state::AppState::default())
         .setup(|app| {
             window::fit_first_window(app);
-            attach_notebook(app);
+            let state = app.state::<state::AppState>();
+            *state.places.lock().unwrap() = places(app);
+            let status = commands::crypto::try_open(&state);
+            if let core::startup::Status::Locked { reason } = status {
+                eprintln!("notebook is locked: {reason:?}");
+            }
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
             greet,
+            commands::crypto::crypto_status,
+            commands::crypto::retry_keychain,
             commands::artifact::list_artifacts,
             commands::artifact::create_artifact,
             commands::artifact::rename_artifact,

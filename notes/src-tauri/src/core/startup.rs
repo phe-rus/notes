@@ -1,0 +1,115 @@
+//! Deciding what the app opens at launch (spec 0003, AC-1 and AC-6): the first
+//! run makes a notebook with no prompt, a later run opens it with the key from
+//! the keychain, and a missing key is never answered by making a new one.
+
+use std::fs;
+use std::path::{Path, PathBuf};
+
+use serde::{Deserialize, Serialize};
+
+use crate::core::crypto::keystore::{KeyStore, KeyStoreError};
+use crate::core::crypto::{random_hex_id, MasterKey};
+use crate::core::notebook::{
+    create_notebook_with_id, has_notebook, notebook_id_at, open_notebook, Notebook,
+};
+use crate::error::Error;
+
+const CONFIG_FILE: &str = "config.json";
+
+/// Why the notebook stays shut. Each has a way out in the UI; none of them
+/// writes anything.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum LockReason {
+    /// The keychain could not be reached: retry.
+    KeychainUnavailable,
+    /// The notebook is there and the keychain holds no key for it.
+    NoKey,
+    /// The key in the keychain is not this notebook's.
+    WrongKey,
+    /// This device had a notebook here and the folder is gone.
+    NotebookMissing,
+    /// `notebook.json` is there but cannot be read.
+    HeaderDamaged,
+    /// The notebook opened but its folder could not be read or written.
+    Unreadable,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(tag = "state", rename_all = "snake_case")]
+pub enum Status {
+    Unlocked,
+    Locked {
+        #[serde(rename = "lockReason")]
+        reason: LockReason,
+    },
+}
+
+/// Per device settings, kept outside the notebook. Never holds a secret.
+#[derive(Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct Config {
+    notebook_path: Option<PathBuf>,
+}
+
+fn read_config(dir: &Path) -> Config {
+    fs::read(dir.join(CONFIG_FILE))
+        .ok()
+        .and_then(|bytes| serde_json::from_slice(&bytes).ok())
+        .unwrap_or_default()
+}
+
+fn write_config(dir: &Path, config: &Config) -> Result<(), Error> {
+    fs::create_dir_all(dir)?;
+    let json = serde_json::to_vec_pretty(config).map_err(|error| Error::Io(error.to_string()))?;
+    fs::write(dir.join(CONFIG_FILE), json)?;
+
+    Ok(())
+}
+
+fn lock_for(error: KeyStoreError) -> LockReason {
+    match error {
+        KeyStoreError::Missing => LockReason::NoKey,
+        KeyStoreError::Unavailable => LockReason::KeychainUnavailable,
+    }
+}
+
+/// Opens this device's notebook. With no notebook ever opened here, one is made
+/// in `default_root`: key into the keychain first, `notebook.json` last, so a
+/// crash midway leaves nothing that looks like a notebook.
+pub fn open(
+    config_dir: &Path,
+    default_root: &Path,
+    keys: &dyn KeyStore,
+) -> Result<Notebook, LockReason> {
+    let mut config = read_config(config_dir);
+    let first_run = config.notebook_path.is_none();
+    let root = config
+        .notebook_path
+        .clone()
+        .unwrap_or_else(|| default_root.to_path_buf());
+
+    let notebook = if has_notebook(&root) {
+        let id = notebook_id_at(&root).map_err(|_| LockReason::HeaderDamaged)?;
+        let key = keys.load(&id).map_err(lock_for)?;
+        open_notebook(&root, key).map_err(|error| match error {
+            Error::WrongKey => LockReason::WrongKey,
+            _ => LockReason::HeaderDamaged,
+        })?
+    } else if first_run {
+        let id = random_hex_id().map_err(|_| LockReason::Unreadable)?;
+        let key = MasterKey::generate().map_err(|_| LockReason::Unreadable)?;
+        keys.store(&id, &key).map_err(lock_for)?;
+        fs::create_dir_all(&root).map_err(|_| LockReason::Unreadable)?;
+        create_notebook_with_id(&root, key, id).map_err(|_| LockReason::Unreadable)?
+    } else {
+        return Err(LockReason::NotebookMissing);
+    };
+
+    if first_run {
+        config.notebook_path = Some(root);
+        write_config(config_dir, &config).map_err(|_| LockReason::Unreadable)?;
+    }
+
+    Ok(notebook)
+}

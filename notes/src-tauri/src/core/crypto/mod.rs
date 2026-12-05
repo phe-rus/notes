@@ -11,6 +11,8 @@ use zeroize::{Zeroize, ZeroizeOnDrop};
 
 use crate::error::Error;
 
+pub mod keystore;
+
 pub const SALT_LEN: usize = 16;
 pub const NONCE_LEN: usize = 12;
 pub const TAG_LEN: usize = 16;
@@ -97,7 +99,8 @@ impl MasterKey {
     /// The keyed hash that names a snapshot: 32 hex characters of the plaintext state.
     pub fn name_hash(&self, notebook_id: &str, state: &[u8]) -> String {
         let key = self.derive(Label::Name, notebook_id);
-        let mut mac = <Hmac<Sha256> as KeyInit>::new_from_slice(key.as_bytes()).expect("any key length");
+        let mut mac =
+            <Hmac<Sha256> as KeyInit>::new_from_slice(key.as_bytes()).expect("any key length");
         mac.update(state);
 
         hex(&mac.finalize().into_bytes()[..16])
@@ -106,7 +109,8 @@ impl MasterKey {
     /// Tells a wrong key from damaged files: `HMAC(verify key, notebookId, keyId)`.
     pub fn verifier(&self, notebook_id: &str, key_id: u16) -> Vec<u8> {
         let key = self.derive(Label::Verify, notebook_id);
-        let mut mac = <Hmac<Sha256> as KeyInit>::new_from_slice(key.as_bytes()).expect("any key length");
+        let mut mac =
+            <Hmac<Sha256> as KeyInit>::new_from_slice(key.as_bytes()).expect("any key length");
         mac.update(notebook_id.as_bytes());
         mac.update(&key_id.to_be_bytes());
 
@@ -120,7 +124,13 @@ impl MasterKey {
         let key = self.file_key(&salt, notebook_id);
         let cipher = Aes256Gcm::new_from_slice(key.as_bytes()).expect("32 byte key");
         let sealed = cipher
-            .encrypt(&Nonce::from(nonce), Payload { msg: plaintext, aad })
+            .encrypt(
+                &Nonce::from(nonce),
+                Payload {
+                    msg: plaintext,
+                    aad,
+                },
+            )
             .map_err(|_| Error::Seal)?;
         let mut out = Vec::with_capacity(SALT_LEN + NONCE_LEN + sealed.len());
         out.extend_from_slice(&salt);
@@ -142,7 +152,10 @@ impl MasterKey {
         let cipher = Aes256Gcm::new_from_slice(key.as_bytes()).expect("32 byte key");
 
         cipher
-            .decrypt(&Nonce::try_from(nonce).map_err(|_| Error::Damaged)?, Payload { msg: sealed, aad })
+            .decrypt(
+                &Nonce::try_from(nonce).map_err(|_| Error::Damaged)?,
+                Payload { msg: sealed, aad },
+            )
             .map_err(|_| Error::Damaged)
     }
 }

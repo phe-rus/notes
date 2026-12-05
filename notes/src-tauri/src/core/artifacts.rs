@@ -73,11 +73,17 @@ impl Artifacts {
 
     /// Keeps an attachment and returns its id. Without a notebook there is nowhere to keep it.
     pub fn save_blob(&self, bytes: &[u8]) -> Result<String, Error> {
-        self.store.as_ref().ok_or(Error::NotANotebook)?.save_blob(bytes)
+        self.store
+            .as_ref()
+            .ok_or(Error::NotANotebook)?
+            .save_blob(bytes)
     }
 
     pub fn load_blob(&self, id: &str) -> Result<Vec<u8>, Error> {
-        self.store.as_ref().ok_or(Error::NotANotebook)?.load_blob(id)
+        self.store
+            .as_ref()
+            .ok_or(Error::NotANotebook)?
+            .load_blob(id)
     }
 
     /// The live items in tree order: siblings by position, then id.

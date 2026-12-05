@@ -5,10 +5,16 @@ import { HighlighterIcon } from "@passui/icons/highlighter";
 import { PenIcon } from "@passui/icons/pen";
 import { TouchIcon } from "@passui/icons/touch";
 import { UndoIcon } from "@passui/icons/undo";
+import { Button } from "@passui/react/button";
 import { cn } from "@passui/react/cn";
+import { Separator } from "@passui/react/separator";
+import { SwatchPicker } from "@passui/react/swatch-picker";
+import { Toggle } from "@passui/react/toggle";
+import { ToggleGroup, ToggleGroupItem } from "@passui/react/toggle-group";
 import { $getNodeByKey, type NodeKey, UNDO_COMMAND } from "lexical";
 import { AnimatePresence, motion } from "motion/react";
 import { type PointerEvent, useEffect, useRef, useState } from "react";
+import { IconButton } from "@/components/icon-button";
 import {
 	INK_WIDTH,
 	type InkColor,
@@ -31,6 +37,22 @@ const tools: Array<{ id: Tool; label: string; Icon: typeof PenIcon }> = [
 	{ id: "marker", label: "Marker", Icon: HighlighterIcon },
 	{ id: "eraser", label: "Eraser", Icon: EraserIcon },
 ];
+
+/** The same colours the strokes use, as the picker wants them. */
+const swatchColors: Record<InkColor, string> = {
+	ink: "var(--color-label)",
+	blue: "#2f6fdf",
+	red: "#d6453d",
+	green: "#2f9e5b",
+	yellow: "#f2c230",
+};
+
+const swatches = inkColors.map((value) => ({
+	value,
+	label: inkColorLabels[value],
+	color: swatchColors[value],
+	ink: value === "yellow" ? "#262626" : "#ffffff",
+}));
 
 const PEN_SEEN = "notables:pen-seen";
 const GROW_MARGIN = 80;
@@ -272,86 +294,73 @@ export function InkBlock({
 					>
 						{choosingColor ? (
 							// The colours take the palette's place until one is picked.
-							inkColors.map((option) => (
-								<button
-									key={option}
-									type="button"
-									aria-label={inkColorLabels[option]}
-									title={inkColorLabels[option]}
-									aria-pressed={color === option}
-									onClick={() =>
-										pick(() => {
-											setColor(option);
-											if (tool === "eraser") setTool("pen");
-											setChoosingColor(false);
-										})
-									}
-									className="note-ink-swatch"
-								>
-									<span className={`note-ink-fill-${option}`} />
-								</button>
-							))
+							<SwatchPicker
+								label="Colour"
+								size="sm"
+								value={color}
+								options={swatches}
+								onChange={(option) =>
+									pick(() => {
+										setColor(option);
+										if (tool === "eraser") setTool("pen");
+										setChoosingColor(false);
+									})
+								}
+							/>
 						) : (
 							<>
-								{tools.map(({ id, label, Icon }) => (
-									<button
-										key={id}
-										type="button"
-										aria-label={label}
-										title={label}
-										aria-pressed={tool === id}
-										onClick={() => pick(() => setTool(id))}
-										className="note-ink-tool"
-									>
-										<Icon className="size-5" />
-									</button>
-								))}
-								<span className="note-ink-divider" />
-								<button
-									type="button"
-									aria-label={`Colour: ${inkColorLabels[color]}`}
-									title="Colour"
-									onClick={() => pick(() => setChoosingColor(true))}
-									className="note-ink-swatch is-well"
+								<ToggleGroup
+									aria-label="Tool"
+									size="sm"
+									value={[tool]}
+									onValueChange={([next]) => {
+										if (next) pick(() => setTool(next as Tool));
+									}}
 								>
-									<span className={`note-ink-fill-${color}`} />
-								</button>
-								<span className="note-ink-divider" />
-								<button
-									type="button"
-									aria-label="Undo"
-									title="Undo"
-									className="note-ink-tool"
+									{tools.map(({ id, label, Icon }) => (
+										<ToggleGroupItem key={id} value={id} aria-label={label}>
+											<Icon className="size-5" />
+										</ToggleGroupItem>
+									))}
+								</ToggleGroup>
+								<Separator orientation="vertical" className="h-5" />
+								<IconButton
+									label={`Colour: ${inkColorLabels[color]}`}
+									onClick={() => pick(() => setChoosingColor(true))}
+								>
+									<span
+										className="size-5 rounded-full"
+										style={{ background: swatchColors[color] }}
+									/>
+								</IconButton>
+								<IconButton
+									label="Undo"
 									onClick={() =>
 										editor.dispatchCommand(UNDO_COMMAND, undefined)
 									}
 								>
 									<UndoIcon className="size-5" />
-								</button>
+								</IconButton>
 								{touchDevice && (
-									<button
-										type="button"
+									<Toggle
+										size="sm"
 										aria-label="Draw with finger"
-										title="Draw with finger"
-										aria-pressed={fingerDraws}
-										onClick={() =>
-											pick(() => setFingerDraws((value) => !value))
-										}
-										className="note-ink-tool"
+										pressed={fingerDraws}
+										onPressedChange={(next) => pick(() => setFingerDraws(next))}
 									>
 										<TouchIcon className="size-5" />
-									</button>
+									</Toggle>
 								)}
-								<button
-									type="button"
-									className="note-ink-done"
+								<Button
+									variant="secondary"
+									size="sm"
 									onClick={() => {
 										setActive(false);
 										setChoosingColor(false);
 									}}
 								>
 									Done
-								</button>
+								</Button>
 							</>
 						)}
 					</motion.div>
@@ -377,9 +386,14 @@ export function InkBlock({
 				)}
 			</div>
 			{editable && active && (
-				<button type="button" className="note-ink-room" onClick={addRoom}>
+				<Button
+					variant="ghost"
+					size="sm"
+					onClick={addRoom}
+					className="self-center"
+				>
 					More room
-				</button>
+				</Button>
 			)}
 		</div>
 	);

@@ -6,7 +6,8 @@ import {
 	useBasicTypeaheadTriggerMatch,
 } from "@lexical/react/LexicalTypeaheadMenuPlugin";
 import { INSERT_TABLE_COMMAND } from "@lexical/table";
-import { cn } from "@passui/react/cn";
+import { Button } from "@passui/react/button";
+import { Card } from "@passui/react/card";
 import { Text } from "@passui/react/text";
 import type { LexicalEditor } from "lexical";
 import { useMemo, useState } from "react";
@@ -103,26 +104,23 @@ export function SlashPlugin() {
 			) =>
 				options.length > 0
 					? createPortal(
-							<div
+							<Card
 								role="listbox"
 								aria-label="Insert a block"
 								style={caretBelow()}
-								className="fixed z-30 max-h-72 w-60 overflow-y-auto rounded-2xl bg-elevated p-1.5 shadow-floating ring-[0.5px] ring-separator"
+								className="fixed z-30 max-h-72 w-60 gap-0! overflow-y-auto p-1.5! shadow-floating"
 							>
 								{options.map((option, index) => (
-									<button
+									<Button
 										key={option.key}
-										type="button"
 										role="option"
 										aria-selected={index === selectedIndex}
+										variant={index === selectedIndex ? "secondary" : "ghost"}
 										// Keep the caret in the note while clicking.
 										onMouseDown={(event) => event.preventDefault()}
 										onClick={() => selectOptionAndCleanUp(option)}
 										onMouseEnter={() => setHighlightedIndex(index)}
-										className={cn(
-											"flex w-full flex-col rounded-lg px-2.5 py-1.5 text-start",
-											index === selectedIndex && "bg-fill",
-										)}
+										className="h-auto w-full flex-col items-start gap-0 py-1.5"
 									>
 										<Text as="span" size="subheadline" weight="medium">
 											{option.label}
@@ -130,9 +128,9 @@ export function SlashPlugin() {
 										<Text as="span" size="caption" tone="secondary">
 											{option.hint}
 										</Text>
-									</button>
+									</Button>
 								))}
-							</div>,
+							</Card>,
 							document.body,
 						)
 					: null

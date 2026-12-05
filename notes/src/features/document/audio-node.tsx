@@ -1,6 +1,8 @@
 import { PauseIcon } from "@passui/icons/pause";
 import { PlayIcon } from "@passui/icons/play";
-import { cn } from "@passui/react/cn";
+import { Button } from "@passui/react/button";
+import { Card } from "@passui/react/card";
+import { Slider } from "@passui/react/slider";
 import { Text } from "@passui/react/text";
 import {
 	createCommand,
@@ -20,22 +22,6 @@ export const INSERT_AUDIO_COMMAND: LexicalCommand<AudioPayload> = createCommand(
 	"INSERT_AUDIO_COMMAND",
 );
 
-const BARS = 40;
-
-/** The same bars for the same recording on every device, so nothing is analysed or stored. */
-function waveform(seed: string) {
-	let h = 2166136261;
-	for (let i = 0; i < Math.min(seed.length, 256); i++) {
-		h = Math.imul(h ^ seed.charCodeAt(i), 16777619);
-	}
-
-	return Array.from({ length: BARS }, (_, i) => {
-		h = Math.imul(h ^ (h >>> 13), 1274126177) + i;
-
-		return 0.25 + ((h >>> 0) % 1000) / 1333;
-	});
-}
-
 function clock(seconds: number) {
 	const whole = Math.max(0, Math.round(seconds));
 
@@ -48,9 +34,6 @@ function AudioClip({ src, durationMs }: AudioPayload) {
 	const [playing, setPlaying] = useState(false);
 	const [position, setPosition] = useState(0);
 	const duration = durationMs / 1000;
-	const progress = duration ? position / duration : 0;
-	const bars = waveform(src);
-
 	useEffect(() => {
 		const el = audio.current;
 		if (!el) return;
@@ -76,54 +59,45 @@ function AudioClip({ src, durationMs }: AudioPayload) {
 		} else el.pause();
 	};
 
-	const seek = (event: React.MouseEvent<HTMLButtonElement>) => {
+	const seek = ([to = 0]: number[]) => {
 		const el = audio.current;
-		if (!el || !duration) return;
-		const box = event.currentTarget.getBoundingClientRect();
-		el.currentTime = ((event.clientX - box.left) / box.width) * duration;
+		if (el) el.currentTime = to;
+		setPosition(to);
 	};
 
 	return (
-		<div
+		<Card
 			contentEditable={false}
-			className="my-2 flex items-center font-sans gap-2.5 rounded-xl bg-fill px-2.5 py-2"
+			className="my-2 flex-row items-center gap-2.5 p-2!"
 		>
 			{/* biome-ignore lint/a11y/useMediaCaption: a recording of your own voice */}
 			<audio ref={audio} src={src} preload="metadata" />
-			<button
-				type="button"
+			<Button
+				variant="accent"
+				size="icon-sm"
 				aria-label={playing ? "Pause recording" : "Play recording"}
 				onClick={toggle}
-				className="grid size-8 shrink-0 place-items-center rounded-full bg-accent text-on-accent"
+				className="rounded-full"
 			>
 				{playing ? (
 					<PauseIcon className="size-4" />
 				) : (
 					<PlayIcon className="size-4" />
 				)}
-			</button>
-			<button
-				type="button"
-				aria-label="Seek"
-				onClick={seek}
-				className="flex h-6 min-w-0 flex-1 items-center gap-0.5"
-			>
-				{bars.map((height, index) => (
-					<span
-						// biome-ignore lint/suspicious/noArrayIndexKey: fixed bars, never reordered
-						key={index}
-						style={{ height: `${Math.round(height * 100)}%` }}
-						className={cn(
-							"w-full rounded-full",
-							index / BARS < progress ? "bg-accent" : "bg-label-tertiary/40",
-						)}
-					/>
-				))}
-			</button>
+			</Button>
+			<Slider
+				aria-label={["Seek"]}
+				min={0}
+				max={Math.max(duration, 0.1)}
+				step={0.1}
+				value={position}
+				onValueChange={seek}
+				className="min-w-0 flex-1"
+			/>
 			<Text as="span" size="caption" tone="secondary" className="tabular-nums">
 				{clock(position)} / {clock(duration)}
 			</Text>
-		</div>
+		</Card>
 	);
 }
 

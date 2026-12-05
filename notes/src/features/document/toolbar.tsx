@@ -16,7 +16,13 @@ import { MicIcon } from "@passui/icons/mic";
 import { PenIcon } from "@passui/icons/pen";
 import { StopIcon } from "@passui/icons/stop";
 import { Button } from "@passui/react/button";
-import { Input } from "@passui/react/input";
+import { ButtonGroup } from "@passui/react/button-group";
+import {
+	InputGroup,
+	InputGroupAddon,
+	InputGroupButton,
+	InputGroupInput,
+} from "@passui/react/input-group";
 import {
 	Popover,
 	PopoverClose,
@@ -24,6 +30,7 @@ import {
 	PopoverTrigger,
 } from "@passui/react/popover";
 import { Text } from "@passui/react/text";
+import { Toggle } from "@passui/react/toggle";
 import { $getSelection, $isRangeSelection, FORMAT_TEXT_COMMAND } from "lexical";
 import { type FormEvent, useRef, useState } from "react";
 import { IconButton } from "@/components/icon-button";
@@ -148,42 +155,49 @@ export function WritingTools() {
 			>
 				<Popover placement="top" offset={14}>
 					<PopoverTrigger
-						aria-label="Text style"
-						className="grid h-10 w-11 place-items-center rounded-full bg-accent-soft outline-none focus-visible:ring-2 focus-visible:ring-accent"
+						render={
+							<Button
+								variant="secondary"
+								size="icon"
+								aria-label="Text style"
+								className="h-10 w-11 rounded-full"
+							/>
+						}
 					>
-						<Text
-							as="span"
-							size="body"
-							weight="semibold"
-							className="text-accent-text"
-						>
+						<Text as="span" size="body" weight="semibold">
 							Aa
 						</Text>
 					</PopoverTrigger>
 					<PopoverContent className="w-56 p-1.5">
-						<div className="mb-1 flex gap-1 border-separator border-b pb-1.5">
+						<ButtonGroup className="mb-1 w-full">
 							{marks.map(([glyph, label, format, active, look]) => (
-								<Button
+								<Toggle
 									key={label}
-									variant={active ? "secondary" : "ghost"}
-									size="icon-sm"
+									size="sm"
 									aria-label={label}
-									aria-pressed={active}
-									onClick={() =>
+									pressed={active}
+									onPressedChange={() =>
 										editor.dispatchCommand(FORMAT_TEXT_COMMAND, format)
 									}
 									className="flex-1"
 								>
-									<span className={look}>{glyph}</span>
-								</Button>
+									<Text as="span" size="subheadline" className={look}>
+										{glyph}
+									</Text>
+								</Toggle>
 							))}
-						</div>
+						</ButtonGroup>
 						{STYLES.map(([label, type]) => (
 							<PopoverClose
 								key={label}
+								render={
+									<Button
+										variant={on.block === type ? "secondary" : "ghost"}
+										size="sm"
+										className="w-full justify-start"
+									/>
+								}
 								onClick={() => setBlockType(editor, type, on.block)}
-								data-active={on.block === type}
-								className="flex h-8 w-full items-center rounded-lg px-2.5 text-start text-subheadline hover:bg-fill data-[active=true]:text-accent"
 							>
 								{label}
 							</PopoverClose>
@@ -227,19 +241,27 @@ export function WritingTools() {
 						<LinkIcon className="size-5" />
 					</PopoverTrigger>
 					<PopoverContent className="w-72 p-2">
-						<form onSubmit={setLink} className="flex gap-2">
-							<Input
-								key={on.link ?? ""}
-								name="href"
-								defaultValue={on.link ?? ""}
-								placeholder="Paste a link"
-								aria-label="Link address"
-								autoFocus
-							/>
-							<PopoverClose
-								type="submit"
-								render={<Button variant="secondary">Set</Button>}
-							/>
+						<form onSubmit={setLink}>
+							<InputGroup>
+								<InputGroupInput
+									key={on.link ?? ""}
+									name="href"
+									defaultValue={on.link ?? ""}
+									placeholder="Paste a link"
+									aria-label="Link address"
+									autoFocus
+								/>
+								<InputGroupAddon align="end">
+									<PopoverClose
+										type="submit"
+										render={
+											<InputGroupButton variant="secondary">
+												Set
+											</InputGroupButton>
+										}
+									/>
+								</InputGroupAddon>
+							</InputGroup>
 						</form>
 					</PopoverContent>
 				</Popover>
@@ -297,23 +319,22 @@ function TableTools() {
 	];
 
 	return (
-		<div
+		<ButtonGroup
 			role="toolbar"
 			aria-label="Table tools"
-			className="flex items-center gap-0.5 rounded-full bg-elevated p-1 shadow-floating ring-[0.5px] ring-separator"
+			className="rounded-full bg-elevated p-1 shadow-floating ring-[0.5px] ring-separator"
 		>
 			{actions.map(([label, run]) => (
 				<Button
 					key={label}
 					variant="ghost"
-					size="sm"
+					size="xs"
 					onMouseDown={(event) => event.preventDefault()}
 					onClick={() => editor.update(run)}
-					className="h-7 rounded-full px-2 text-caption"
 				>
 					{label}
 				</Button>
 			))}
-		</div>
+		</ButtonGroup>
 	);
 }

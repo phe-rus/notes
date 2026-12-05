@@ -1,3 +1,4 @@
+import { buttonVariants } from "@passui/react/button";
 import { Text } from "@passui/react/text";
 import {
 	createCommand,
@@ -72,7 +73,11 @@ export class LinkCardNode extends DecoratorNode<ReactNode> {
 				href={href}
 				target="_blank"
 				rel="noopener noreferrer"
-				className="my-2 flex flex-col font-sans rounded-xl bg-fill px-3 py-2 no-underline"
+				className={buttonVariants({
+					variant: "secondary",
+					className:
+						"my-2 h-auto w-full flex-col items-start gap-0 whitespace-normal py-2",
+				})}
 			>
 				<Text as="span" size="subheadline" weight="medium">
 					{hostname.replace(/^www\./, "")}

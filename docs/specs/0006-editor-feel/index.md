@@ -76,3 +76,7 @@ Springs for controls, quick eased fades for surfaces that appear, and stillness 
 ## Follow-up
 
 Checked in the real window, not by tests: open and leave notes, insert each block type, open the slash menu near the bottom edge and after scrolling, draw with the pill hidden and back, toggle Reduce Motion, switch dark and light, emulate a coarse pointer, and type quickly while watching the sidebar name.
+
+## Status (2026-12-05, later)
+
+Beyond the original steps: the Aa menu is now a specimen sheet (styles, nine bundled fonts shown in their own faces, three spacings), paragraph rhythm follows the chosen spacing, tags are coloured pills from a name hash, numeric table cells align right, and table formulas (`=SUM(B2:B5)` and friends) show their result until focused. Owner feedback still open: table resize and a table audit, and a feel pass (transitions, motion, Apple appeal, ideas borrowed from TipTap on Lexical). See `docs/progress.md`.

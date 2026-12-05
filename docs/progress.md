@@ -1,0 +1,49 @@
+# Progress and where to resume
+
+Last updated 2026-12-05. Read this first when picking the work up cold. The specs (`docs/specs`) say what to build; this says what is built and what the owner asked for next.
+
+## Rules the owner set (keep following them)
+
+- **Feel and UI before core.** Build screens and how they feel; keep planning light; security must feel seamless. The whole app is still far from the vision, so build more and verify less.
+- **Real window only, and only one.** Verify by driving the real desktop window (`tools/live-window`: `start.sh`, `look.ts`). Never a second throwaway window with different data (the owner and Claude must see the same notebook). Never write or run tests. Never Chrome.
+- **PassUI parts only** (`@passui/react`, tokens, `glass-bar`), no invented UI. Read the canvas board in `snapshots/` and `note-editor.tsx` before changing a screen. Apple Notes is the reference: icons over words, compact, one rhythm.
+- **No Python.** Edit with the editor tools, `sed`, or small `bun` scripts.
+- **Sync "just works"**: one switch for normal people; no device lists, QR pairing or route choices.
+- Commit only when asked/at natural points; messages end with the `Co-Authored-By` line.
+
+## How to run
+
+- Frontend: `bun run dev` in `notes/` (Vite on :1420). Desktop: `cargo build` in `notes/src-tauri`, then `tools/live-window/start.sh` (the debug binary loads the Vite server, so UI edits hot-reload in the open window).
+- `NOTABLES_HOME=<dir>` (debug only) puts config and the notebook in `<dir>`. The real notebook is `~/Documents/notables` (readable mirror) with the sealed store in `.notes/`; the key is in the OS keychain.
+- Check: `bunx biome check --write src` and `bunx tsc -b` in `notes/`.
+
+## What exists
+
+**Core (Rust, `notes/src-tauri/src/core`)**: sealed notebook store, keychain key store, recovery words (spec 0003 steps 4-6), process hardening and CSP, starter notebook (`starter.rs`: book, lists, budget, birthday, logins, fuel log with a formula row), readable mirror (`mirror.rs`) now **two-way**: `markdown.rs` reads `.md` edits back on window focus and at open. Rule: apply only if the note is unchanged in the app and holds plain nodes; otherwise keep the app's version and save the file's text as `<name> (your edit).md`; every mirror write also keeps an externally edited file aside first. Fingerprints are in `mirror-seen.json` in the app config dir. Command `sync_from_files`.
+
+**Sidebar and chrome**: fixed top actions and profile, one scroll area with sticky section titles and top/bottom fades, folders show note counts, Recents (every opened note, persisted per device in localStorage), coloured Tags, page header `px-5`, transparent with only a backdrop blur, content on the same edge.
+
+**Cards (`notebook-note-card.tsx`, data parsing in `notebook.ts`)**: each kind gets its own face, chosen from the saved text: budget (left to spend, spent bar, biggest costs: `budgetOf`), countdown (days to go, date badge, checklist progress: `countdownOf`), logins (secrets always dots, dropped before drawing: `secretsOf`), sheet thumbnail (`gridOf`, formulas evaluated), checklists/bullets/headings/ledger rows otherwise.
+
+**Note page**: `note-summary.tsx` band above the page for budget, countdown and column totals (`totalsOf`); `format-panel.tsx` Aa popup is a type specimen sheet (styles, 9 bundled fonts shown in their own faces, 3 drawn spacings; `typography.ts`, saved per device in localStorage); tighter paragraph rhythm from CSS vars; numeric table cells right-align; **formulas** `=SUM|AVG|AVERAGE|MIN|MAX|COUNT(A1:B3, C2, 5)` evaluated by `lib/sheet.ts` (columns are letters, rows count from the header row), the formula stays the cell text and the page shows its result until the cell is focused (`numeric-cells.tsx` plugin + CSS `data-result`).
+
+**Tags**: colour comes from a hash of the name (`lib/tag-hue.ts`, one hue per tag everywhere, oklch tint + faint shadow). Sidebar pills, in-page pills (`TagHuePlugin`), and the All Tags page (`routes/_notes/tags.tsx`, coloured sections of note cards). Sidebar tag pills are NOT links yet.
+
+## Owner's queue (most recent first; build in this order)
+
+1. **Tags are search by tag.** Clicking a tag (sidebar pill, in-page pill, any tag) opens a tag results view: the notes carrying it, like Search but filtered by tag, and each result goes straight to the note. **All Tags** is a well-made *grid of tag tiles* (coloured, with counts, maybe a peek of notes) that leads to that view; today it is stacked sections of cards. Pills must become real links.
+2. **Tables can be resized** (drag column/row edges), and there are "a lot of things still off" in tables: audit against the board, fix spacing, header, focus, selection, tools. Consider a total row action and formula entry polish.
+3. **Refine feel everywhere**: transitions, motion, the Apple approach and appeal. It "looks nice but unrefined". Borrow ideas from **TipTap** (nicer drag handles, bubble/floating menus, slash menu polish, node views, table UX, collaboration-ready structure) while **staying on Lexical** (smaller, more composable). Do not migrate editors.
+4. Open from earlier: Recents/Tags sticky handoff (Notebook→Recents verified, Recents→Tags not seen), more note-type pages (opening a note is still the one editor; budget/countdown/sheet only add the band), sheet as a real note kind, password note locking (cards hide secrets but the note itself is plain), mirror Private switch and synced-folder detection (AC-17), Trash page (needs a board), spec 0004 remotes, books/publishing, step 1-2 of the product list (notebook copy, open from folder/zip), backup hint, Linux passcode fallback, Apple key sync, golden fixtures.
+
+## Known gaps and gotchas
+
+- Hidden headings: starter notes only seed into an empty notebook; an existing notebook keeps old text (no `##` markers) until each note is edited.
+- The CSP was only verified in a `tauri/custom-protocol` build; the debug binary uses Vite so CSP does not apply there. Editor (photo, clip, tag) under CSP not fully verified.
+- Dark-mode tag and summary colours are written but not looked at. Reduce Motion and coarse pointer cannot be checked with WebKitWebDriver.
+- Biome reports a few `noDescendingSpecificity` warnings in `globals.css` (tags and formula cells); they are warnings.
+- The app's artifact store for the sealed notebook is the truth; the mirror is derived and rebuilt.
+
+## Where things are
+
+`notes/src/features/notebooks/` sidebar, tree, cards, tags, recents, `notebook.ts` (data parsing for cards and bands) · `notes/src/features/document/` editor, toolbar, format panel, summary band, numeric cells, typography · `notes/src/lib/` `sheet.ts`, `tag-hue.ts`, `platform.ts` · `notes/src-tauri/src/core/` `mirror.rs`, `markdown.rs`, `starter.rs`, `artifacts.rs` · `snapshots/` design canvas boards (follow these) · `tools/live-window/` the one window.

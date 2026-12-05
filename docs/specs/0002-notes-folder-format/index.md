@@ -290,3 +290,7 @@ Pin `yrs` and the Yjs packages to exact versions in task 3, after checking the c
 ## Rationale
 
 Reasoning and options: see [rationale.md](rationale.md).
+
+## Build status (2026-12-05)
+
+The readable mirror is built both ways (AC-15): `core/mirror.rs` writes it and `core/markdown.rs` reads outside edits back on window focus and at open. An outside text edit is applied only when the note is unchanged in the app since the file was written and holds plain blocks (a note with an image, recording, drawing or link card is never altered by a file edit); otherwise the app keeps its version and the file's text is saved beside it as `<name> (your edit).md`. Not built yet: the Private switch, deleting a file moves the note to Recently deleted (today the app recreates it), locked items, and AC-17 synced-folder detection.

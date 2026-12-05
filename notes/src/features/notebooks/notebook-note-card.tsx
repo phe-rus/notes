@@ -29,7 +29,7 @@ export function NotebookNoteCard({ artifact, where }: Props) {
 				<span className="mb-1 block truncate font-semibold text-ink">
 					{name}
 				</span>
-				<ul className="grid gap-0.5">
+				<ul className="grid gap-0.5 [mask-image:linear-gradient(to_bottom,#000_72%,transparent)]">
 					{previewLines(text).map((line, index) => (
 						<li
 							key={index}
@@ -53,10 +53,22 @@ export function NotebookNoteCard({ artifact, where }: Props) {
 									{line.done && <CheckIcon className="size-2" />}
 								</span>
 							)}
-							{line.kind === "bullet" && (
+							{line.kind === "bullet" && !line.amount && (
 								<span className="mt-1 size-1 shrink-0 rounded-full bg-label-tertiary" />
 							)}
-							<span className="truncate">{line.text}</span>
+							<span
+								className={cn(
+									"truncate",
+									line.kind === "heading" && "font-semibold",
+								)}
+							>
+								{line.text}
+							</span>
+							{line.amount && (
+								<span className="ms-auto shrink-0 ps-2 tabular-nums text-ink">
+									{line.amount}
+								</span>
+							)}
 						</li>
 					))}
 				</ul>

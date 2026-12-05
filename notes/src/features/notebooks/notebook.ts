@@ -163,7 +163,11 @@ export function previewOf(text: string) {
 	return text
 		.split("\n")
 		.slice(1)
-		.map((line) => parseLine(line).text)
+		.map((line) => {
+			const row = parseLine(line);
+
+			return row.amount ? `${row.text} ${row.amount}` : row.text;
+		})
 		.join("\n")
 		.replace(/\s+/g, " ")
 		.trim()
@@ -188,10 +192,22 @@ export type PreviewLine = {
 	kind: "check" | "bullet" | "number" | "heading" | "text";
 	done: boolean;
 	text: string;
+	/** A line that ends in a number ("Rent 1,150") splits into its label and amount. */
+	amount?: string;
 };
+
+const AMOUNT = /^(.*\S)\s+([-+]?[$€£]?\d[\d,]*(?:\.\d+)?[%kKmM]?)$/;
 
 /** Reads the light markers the editor leaves in a note's saved text. */
 export function parseLine(line: string): PreviewLine {
+	const row = parseMarked(line);
+	const split =
+		row.kind === "text" || row.kind === "bullet" ? AMOUNT.exec(row.text) : null;
+
+	return split ? { ...row, text: split[1], amount: split[2] } : row;
+}
+
+function parseMarked(line: string): PreviewLine {
 	const check = /^- \[( |x)\] (.*)$/.exec(line);
 	if (check) return { kind: "check", done: check[1] === "x", text: check[2] };
 	const bullet = /^- (.*)$/.exec(line);

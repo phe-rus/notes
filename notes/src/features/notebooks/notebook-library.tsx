@@ -137,9 +137,10 @@ export function NotebookLibrary({ notebook, tab, onHide }: Props) {
 							tab !== "workspace" && "max-md:hidden",
 						)}
 					/>
+					{/* On a phone Recents is its own tab; beside a page it is pinned below. */}
 					<NotebookRecent
 						notebook={notebook}
-						className={cn(tab !== "recent" && "max-md:hidden")}
+						className={cn("md:hidden", tab !== "recent" && "max-md:hidden")}
 					/>
 					<NotebookTags
 						notebook={notebook}
@@ -172,7 +173,13 @@ export function NotebookLibrary({ notebook, tab, onHide }: Props) {
 					</SidebarGroup>
 				</div>
 
-				{/* Only the profile row is pinned: everything above it scrolls. */}
+				{/* Recents stays in view however long or collapsed the tree is. */}
+				<NotebookRecent
+					notebook={notebook}
+					className="max-h-40 shrink-0 overflow-y-auto border-separator/60 border-t pt-2 max-md:hidden"
+				/>
+
+				{/* Only Recents and the profile row are pinned: everything above scrolls. */}
 				<footer
 					className={cn(
 						"flex h-8 shrink-0 items-center gap-2 px-2",

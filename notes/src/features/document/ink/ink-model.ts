@@ -6,7 +6,7 @@ import { getStroke } from "perfect-freehand";
  * write further down.
  */
 export const INK_WIDTH = 1000;
-export const INK_DEFAULT_HEIGHT = 360;
+export const INK_DEFAULT_HEIGHT = 240;
 
 export type InkTool = "pen" | "marker";
 /** Named colours, so ink follows light and dark themes. */

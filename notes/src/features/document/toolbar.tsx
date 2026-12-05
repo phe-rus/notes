@@ -14,6 +14,7 @@ import { ImageIcon } from "@passui/icons/image";
 import { LinkIcon } from "@passui/icons/link";
 import { MicIcon } from "@passui/icons/mic";
 import { PenIcon } from "@passui/icons/pen";
+import { StopIcon } from "@passui/icons/stop";
 import { Button } from "@passui/react/button";
 import { Input } from "@passui/react/input";
 import {
@@ -24,8 +25,9 @@ import {
 } from "@passui/react/popover";
 import { Text } from "@passui/react/text";
 import { $getSelection, $isRangeSelection, FORMAT_TEXT_COMMAND } from "lexical";
-import { type FormEvent, useRef } from "react";
+import { type FormEvent, useRef, useState } from "react";
 import { IconButton } from "@/components/icon-button";
+import { INSERT_AUDIO_COMMAND } from "@/features/document/audio-node";
 import {
 	type BlockType,
 	sanitizeUrl,
@@ -33,6 +35,7 @@ import {
 } from "@/features/document/document";
 import { INSERT_IMAGE_COMMAND } from "@/features/document/image-node";
 import { INSERT_INK_COMMAND } from "@/features/document/ink/ink-node";
+import { INSERT_LINK_CARD_COMMAND } from "@/features/document/link-card-node";
 import { useSelectionState } from "@/features/document/selection";
 
 const IMAGE_EDGE = 1600;
@@ -76,7 +79,48 @@ export function WritingTools() {
 		event.preventDefault();
 		const value = new FormData(event.currentTarget).get("href");
 		const href = typeof value === "string" ? sanitizeUrl(value) : null;
+		// With words selected the link wraps them; with none it stands as a card.
+		const selection = editor.getEditorState().read($getSelection);
+		if (href && $isRangeSelection(selection) && selection.isCollapsed()) {
+			editor.dispatchCommand(INSERT_LINK_CARD_COMMAND, { url: href });
+			return;
+		}
 		editor.dispatchCommand(TOGGLE_LINK_COMMAND, href);
+	};
+
+	const recorder = useRef<MediaRecorder | null>(null);
+	const [recording, setRecording] = useState(false);
+
+	/** One tap starts the microphone, the next ends it and puts the clip in the note. */
+	const record = async () => {
+		if (recorder.current) {
+			recorder.current.stop();
+			return;
+		}
+		try {
+			const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+			const media = new MediaRecorder(stream);
+			const chunks: Blob[] = [];
+			const started = Date.now();
+			media.ondataavailable = (event) => chunks.push(event.data);
+			media.onstop = () => {
+				for (const track of stream.getTracks()) track.stop();
+				recorder.current = null;
+				setRecording(false);
+				const reader = new FileReader();
+				reader.onload = () =>
+					editor.dispatchCommand(INSERT_AUDIO_COMMAND, {
+						src: String(reader.result),
+						durationMs: Date.now() - started,
+					});
+				reader.readAsDataURL(new Blob(chunks, { type: media.mimeType }));
+			};
+			recorder.current = media;
+			media.start();
+			setRecording(true);
+		} catch {
+			// No microphone, or access was declined: nothing to record.
+		}
 	};
 
 	const addPhoto = async (file: File | undefined) => {
@@ -216,8 +260,17 @@ export function WritingTools() {
 						event.target.value = "";
 					}}
 				/>
-				<IconButton label="Audio" disabled className="size-10!">
-					<MicIcon className="size-5" />
+				<IconButton
+					label={recording ? "Stop recording" : "Record audio"}
+					aria-pressed={recording}
+					onClick={() => void record()}
+					className="size-10!"
+				>
+					{recording ? (
+						<StopIcon className="size-5" />
+					) : (
+						<MicIcon className="size-5" />
+					)}
 				</IconButton>
 				<IconButton
 					label="Markup"

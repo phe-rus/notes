@@ -27,6 +27,10 @@ import {
 } from "lexical";
 import { useEffect } from "react";
 import {
+	AudioNode,
+	INSERT_AUDIO_COMMAND,
+} from "@/features/document/audio-node";
+import {
 	editorNodes,
 	editorTheme,
 	initialState,
@@ -43,6 +47,10 @@ import {
 	$createInkNode,
 	INSERT_INK_COMMAND,
 } from "@/features/document/ink/ink-node";
+import {
+	INSERT_LINK_CARD_COMMAND,
+	LinkCardNode,
+} from "@/features/document/link-card-node";
 import { SavePlugin } from "@/features/document/save-plugin";
 import { SlashPlugin } from "@/features/document/slash-plugin";
 import { WritingTools } from "@/features/document/toolbar";
@@ -71,9 +79,10 @@ function $insertBlock(node: LexicalNode) {
 	else if ($isParagraphNode(top) && top.isEmpty()) top.replace(node);
 	else top.insertAfter(node);
 	if (!node.getNextSibling()) node.insertAfter($createParagraphNode());
+	node.getNextSibling()?.selectStart();
 }
 
-/** Puts a picture or a handwriting page in the text when the tools ask for one. */
+/** Puts a picture, recording, link card or handwriting page in the text when the tools ask for one. */
 function ImagePlugin() {
 	const [editor] = useLexicalComposerContext();
 	useEffect(
@@ -83,6 +92,24 @@ function ImagePlugin() {
 					INSERT_IMAGE_COMMAND,
 					({ src, alt }) => {
 						$insertBlock(new ImageNode(src, alt));
+
+						return true;
+					},
+					COMMAND_PRIORITY_EDITOR,
+				),
+				editor.registerCommand(
+					INSERT_AUDIO_COMMAND,
+					({ src, durationMs }) => {
+						$insertBlock(new AudioNode(src, durationMs));
+
+						return true;
+					},
+					COMMAND_PRIORITY_EDITOR,
+				),
+				editor.registerCommand(
+					INSERT_LINK_CARD_COMMAND,
+					({ url }) => {
+						$insertBlock(new LinkCardNode(url));
 
 						return true;
 					},

@@ -29,7 +29,7 @@ export function NotebookTags({ notebook, className }: Props) {
 				size="caption"
 				tone="secondary"
 				weight="medium"
-				className="ps-2"
+				className="sticky top-0 z-10 bg-(--window) py-1 ps-2"
 			>
 				Tags
 			</Text>

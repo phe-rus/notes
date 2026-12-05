@@ -7,6 +7,8 @@ import {
 	type Artifact,
 	type Budget,
 	budgetOf,
+	type Countdown,
+	countdownOf,
 	previewLines,
 } from "@/features/notebooks/notebook";
 import { formatWhen } from "@/lib/format-age";
@@ -58,10 +60,58 @@ function BudgetFace({ budget }: { budget: Budget }) {
 	);
 }
 
+/** A dated note: days to go, the day itself, and how much of the list is done. */
+function CountdownFace({ countdown }: { countdown: Countdown }) {
+	const { days, date, open, done } = countdown;
+	const total = open + done;
+
+	return (
+		<div className="grid gap-1.5">
+			<div>
+				<span className="block font-sans text-title3 font-semibold tabular-nums text-ink leading-none">
+					{days === 0 ? "Today" : days < 0 ? `${-days} days ago` : days}
+				</span>
+				<span className="text-caption2 text-label-tertiary">
+					{days > 0 ? (days === 1 ? "day to go" : "days to go") : ""}
+				</span>
+			</div>
+			<span className="flex items-center gap-1.5">
+				<span className="grid size-7 place-items-center rounded-lg bg-accent/12 font-sans leading-none text-accent">
+					<span className="grid text-center">
+						<span className="text-[0.5rem] font-semibold uppercase">
+							{date.toLocaleDateString("en-US", { month: "short" })}
+						</span>
+						<span className="text-caption font-bold">{date.getDate()}</span>
+					</span>
+				</span>
+				{total > 0 && (
+					<span className="text-caption2">
+						{done} of {total} done
+					</span>
+				)}
+			</span>
+			{total > 0 && (
+				<span className="flex gap-0.5">
+					{Array.from({ length: total }, (_, i) => (
+						<span
+							key={i}
+							className={cn(
+								"h-1 flex-1 rounded-full",
+								i < done ? "bg-accent" : "bg-fill",
+							)}
+						/>
+					))}
+				</span>
+			)}
+		</div>
+	);
+}
+
 /** One note in the gallery: a small page showing its start, then its name, time and folder. */
 export function NotebookNoteCard({ artifact, where }: Props) {
 	const { id, name, text, updatedAt } = artifact;
 	const budget = budgetOf(text);
+	const countdown = budget ? null : countdownOf(name, text, Date.now());
 
 	return (
 		<Link
@@ -78,6 +128,8 @@ export function NotebookNoteCard({ artifact, where }: Props) {
 				</span>
 				{budget ? (
 					<BudgetFace budget={budget} />
+				) : countdown ? (
+					<CountdownFace countdown={countdown} />
 				) : (
 					<ul className="grid gap-0.5 [mask-image:linear-gradient(to_bottom,#000_72%,transparent)]">
 						{previewLines(text).map((line, index) => (

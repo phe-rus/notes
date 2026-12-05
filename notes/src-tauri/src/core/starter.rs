@@ -205,6 +205,21 @@ pub fn seed(a: &mut Artifacts) -> Result<(), Error> {
     note(
         a,
         Some(&home),
+        "Mia's birthday",
+        &[
+            Title("Mia's birthday"),
+            Para("Party on 20 December 2026, in the park by the old bridge."),
+            Checks(&[
+                (true, "Send the invitations"),
+                (false, "Order the cake"),
+                (false, "Wrap the book"),
+                (false, "Borrow folding chairs"),
+            ]),
+        ],
+    )?;
+    note(
+        a,
+        Some(&home),
         "Shopping list",
         &[
             Title("Shopping list"),

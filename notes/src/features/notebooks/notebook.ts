@@ -283,3 +283,62 @@ export function budgetOf(text: string): Budget | null {
 			.map((row) => ({ ...row, share: row.amount / biggest })),
 	};
 }
+
+export type Countdown = {
+	/** Whole days from today: 0 is today, negative is past. */
+	days: number;
+	date: Date;
+	/** What is still to do, when the note has a checklist. */
+	open: number;
+	done: number;
+};
+
+const MONTHS = [
+	"jan",
+	"feb",
+	"mar",
+	"apr",
+	"may",
+	"jun",
+	"jul",
+	"aug",
+	"sep",
+	"oct",
+	"nov",
+	"dec",
+];
+const DATE =
+	/\b(\d{1,2})\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?(?:,?\s+(\d{4}))?/i;
+const OCCASION =
+	/birthday|wedding|trip|flight|deadline|due|party|anniversary|holiday/i;
+
+/** A note named for an occasion that mentions a date counts down to it. */
+export function countdownOf(
+	name: string,
+	text: string,
+	now: number,
+): Countdown | null {
+	if (!OCCASION.test(name)) return null;
+	const found = DATE.exec(text);
+	if (!found) return null;
+	const today = new Date(now);
+	const month = MONTHS.indexOf(found[2].toLowerCase());
+	const date = new Date(
+		found[3] ? Number(found[3]) : today.getFullYear(),
+		month,
+		Number(found[1]),
+	);
+	const midnight = new Date(
+		today.getFullYear(),
+		today.getMonth(),
+		today.getDate(),
+	);
+	const lines = text.split("\n").map(parseLine);
+
+	return {
+		days: Math.round((date.getTime() - midnight.getTime()) / 86_400_000),
+		date,
+		open: lines.filter((l) => l.kind === "check" && !l.done).length,
+		done: lines.filter((l) => l.kind === "check" && l.done).length,
+	};
+}

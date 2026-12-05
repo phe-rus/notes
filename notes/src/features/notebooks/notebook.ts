@@ -163,6 +163,7 @@ export function previewOf(text: string) {
 	return text
 		.split("\n")
 		.slice(1)
+		.map((line) => parseLine(line).text)
 		.join("\n")
 		.replace(/\s+/g, " ")
 		.trim()
@@ -180,4 +181,35 @@ export function notesIn(artifacts: Artifact[], folderId: string) {
 				(folderId === ALL_NOTES_ID || isWithin(byId, folderId, artifact.id)),
 		)
 		.sort((a, b) => b.updatedAt - a.updatedAt);
+}
+
+/** One line of a note's saved text, with the marker that says what kind of block it came from. */
+export type PreviewLine = {
+	kind: "check" | "bullet" | "number" | "heading" | "text";
+	done: boolean;
+	text: string;
+};
+
+/** Reads the light markers the editor leaves in a note's saved text. */
+export function parseLine(line: string): PreviewLine {
+	const check = /^- \[( |x)\] (.*)$/.exec(line);
+	if (check) return { kind: "check", done: check[1] === "x", text: check[2] };
+	const bullet = /^- (.*)$/.exec(line);
+	if (bullet) return { kind: "bullet", done: false, text: bullet[1] };
+	const number = /^\d+\. (.*)$/.exec(line);
+	if (number) return { kind: "number", done: false, text: number[1] };
+	const heading = /^## (.*)$/.exec(line);
+	if (heading) return { kind: "heading", done: false, text: heading[1] };
+
+	return { kind: "text", done: false, text: line };
+}
+
+/** What a card shows of a note: its lines after the title, as blocks, without blanks. */
+export function previewLines(text: string, max = 7): PreviewLine[] {
+	return text
+		.split("\n")
+		.slice(1)
+		.filter((line) => line.trim() !== "")
+		.slice(0, max)
+		.map(parseLine);
 }

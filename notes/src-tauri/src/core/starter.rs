@@ -84,7 +84,7 @@ fn document(blocks: &[Block]) -> (String, String) {
                     .map(|(i, t)| item(t, i + 1, None))
                     .collect();
                 nodes.push(list("bullet", rows));
-                lines.extend(items.iter().map(|t| (*t).to_owned()));
+                lines.extend(items.iter().map(|t| format!("- {t}")));
             }
             Block::Checks(items) => {
                 let rows = items
@@ -93,7 +93,11 @@ fn document(blocks: &[Block]) -> (String, String) {
                     .map(|(i, (done, t))| item(t, i + 1, Some(*done)))
                     .collect();
                 nodes.push(list("check", rows));
-                lines.extend(items.iter().map(|(_, t)| (*t).to_owned()));
+                lines.extend(
+                    items
+                        .iter()
+                        .map(|(done, t)| format!("- [{}] {t}", if *done { "x" } else { " " })),
+                );
             }
         }
     }

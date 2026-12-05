@@ -218,6 +218,10 @@ type Json = {
 	/** What a voice note says, so search and previews find it. */
 	transcript?: string;
 	type?: string;
+	/** A list's kind (bullet, number, check), its item's tick, a heading's size. */
+	listType?: string;
+	checked?: boolean;
+	tag?: string;
 	children?: Json[];
 	content?: Json[];
 	root?: Json;
@@ -250,11 +254,38 @@ function linesOf(body: string) {
 	}
 	const blocks = json.root?.children ?? json.content ?? [];
 
-	return blocks.map((block) => {
+	const textOfNode = (node: Json) => {
 		const out: string[] = [];
-		collect(block, out);
+		collect(node, out);
 
 		return out.join("").replace(/\n+/g, " ").trim();
+	};
+
+	// Light markers keep a list a list in the saved text: "- [ ] ", "- [x] ", "- ",
+	// "1. " and "## ". Cards and the readable file read them; the title is never marked.
+	return blocks.flatMap((block, index) => {
+		if (block.type === "list") {
+			const items = block.children ?? [];
+
+			return items.map((item, n) => {
+				const mark =
+					block.listType === "check"
+						? item.checked
+							? "- [x] "
+							: "- [ ] "
+						: block.listType === "number"
+							? `${n + 1}. `
+							: "- ";
+
+				return mark + textOfNode(item);
+			});
+		}
+		const text = textOfNode(block);
+		if (block.type === "heading" && index > 0 && block.tag !== "h1") {
+			return [`## ${text}`];
+		}
+
+		return [text];
 	});
 }
 

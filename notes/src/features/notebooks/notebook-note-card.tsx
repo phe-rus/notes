@@ -1,7 +1,9 @@
+import { CheckIcon } from "@passui/icons/check";
 import { FolderIcon } from "@passui/icons/folder";
+import { cn } from "@passui/react/cn";
 import { Text } from "@passui/react/text";
 import { Link } from "@tanstack/react-router";
-import { type Artifact, previewOf } from "@/features/notebooks/notebook";
+import { type Artifact, previewLines } from "@/features/notebooks/notebook";
 import { formatWhen } from "@/lib/format-age";
 
 type Props = {
@@ -27,7 +29,37 @@ export function NotebookNoteCard({ artifact, where }: Props) {
 				<span className="mb-1 block truncate font-semibold text-ink">
 					{name}
 				</span>
-				<span className="line-clamp-6">{previewOf(text)}</span>
+				<ul className="grid gap-0.5">
+					{previewLines(text).map((line, index) => (
+						<li
+							key={index}
+							className={cn(
+								"flex min-w-0 items-start gap-1.5",
+								line.kind === "heading" && "mt-0.5 font-semibold text-ink",
+								line.kind === "check" &&
+									line.done &&
+									"text-label-tertiary line-through",
+							)}
+						>
+							{line.kind === "check" && (
+								<span
+									className={cn(
+										"mt-px grid size-2.5 shrink-0 place-items-center rounded-full border",
+										line.done
+											? "border-accent bg-accent text-white"
+											: "border-label-tertiary",
+									)}
+								>
+									{line.done && <CheckIcon className="size-2" />}
+								</span>
+							)}
+							{line.kind === "bullet" && (
+								<span className="mt-1 size-1 shrink-0 rounded-full bg-label-tertiary" />
+							)}
+							<span className="truncate">{line.text}</span>
+						</li>
+					))}
+				</ul>
 			</div>
 			<Text
 				as="span"

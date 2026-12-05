@@ -84,9 +84,12 @@ fn place_all<'a>(
 fn contents(item: &Artifact) -> String {
     let text = item.text.trim_end();
     if text.is_empty() {
-        format!("{}\n", item.name)
-    } else {
-        format!("{text}\n")
+        return format!("# {}\n", item.name);
+    }
+    // The first line is the note's title; the rest already carries markdown markers.
+    match text.split_once('\n') {
+        Some((title, rest)) => format!("# {title}\n\n{rest}\n"),
+        None => format!("# {text}\n"),
     }
 }
 

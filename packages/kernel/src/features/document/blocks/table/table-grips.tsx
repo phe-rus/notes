@@ -5,6 +5,7 @@ import {
 	$insertTableColumnAtSelection,
 	$insertTableRowAtSelection,
 	$isTableCellNode,
+	TableCellHeaderStates,
 } from "@lexical/table";
 import { $findMatchingParent } from "@lexical/utils";
 import { ArrowDownIcon } from "@passui/icons/arrow-down";
@@ -12,6 +13,11 @@ import { ArrowLeftIcon } from "@passui/icons/arrow-left";
 import { ArrowRightIcon } from "@passui/icons/arrow-right";
 import { ArrowUpIcon } from "@passui/icons/arrow-up";
 import { EraserIcon } from "@passui/icons/eraser";
+import { HeadingIcon } from "@passui/icons/heading";
+import { PlusSignIcon } from "@passui/icons/plus-sign";
+import { TextAlignCenterIcon } from "@passui/icons/text-align-center";
+import { TextAlignLeftIcon } from "@passui/icons/text-align-left";
+import { TextAlignRightIcon } from "@passui/icons/text-align-right";
 import { TrashIcon } from "@passui/icons/trash";
 import { cn } from "@passui/react/cn";
 import {
@@ -25,7 +31,9 @@ import {
 	$createParagraphNode,
 	$getNearestNodeFromDOMNode,
 	$getSelection,
+	$isElementNode,
 	$isRangeSelection,
+	type ElementFormatType,
 } from "lexical";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -157,10 +165,10 @@ export function TableGripsPlugin() {
 	const head = cellAt(table.rows[0], column) ?? cell;
 	const headBox = head.getBoundingClientRect();
 
-	/** Puts the caret in the cell, then runs one of Lexical's table operations. */
-	const act = (run: () => void) =>
+	/** Puts the caret in a cell (the hovered one unless told), then runs one of Lexical's table operations. */
+	const act = (run: () => void, at: HTMLTableCellElement = cell) =>
 		editor.update(() => {
-			const node = $getNearestNodeFromDOMNode(cell);
+			const node = $getNearestNodeFromDOMNode(at);
 			const target = node && $findMatchingParent(node, $isTableCellNode);
 			if (!target) return;
 			target.selectEnd();
@@ -175,6 +183,32 @@ export function TableGripsPlugin() {
 				if (!target) continue;
 				target.clear();
 				target.append($createParagraphNode());
+			}
+		});
+
+	/** Sets how the text sits in each of these cells. */
+	const align = (
+		cells: Array<HTMLTableCellElement | undefined>,
+		format: ElementFormatType,
+	) =>
+		editor.update(() => {
+			for (const dom of cells) {
+				const node = dom && $getNearestNodeFromDOMNode(dom);
+				const target = node && $findMatchingParent(node, $isTableCellNode);
+				if (!target) continue;
+				for (const child of target.getChildren()) {
+					if ($isElementNode(child)) child.setFormat(format);
+				}
+			}
+		});
+
+	/** Turns the first row into a header row, or back into plain cells. */
+	const toggleHeader = () =>
+		editor.update(() => {
+			for (const dom of table.rows[0]?.cells ?? []) {
+				const node = $getNearestNodeFromDOMNode(dom);
+				const target = node && $findMatchingParent(node, $isTableCellNode);
+				target?.toggleHeaderStyle(TableCellHeaderStates.ROW);
 			}
 		});
 
@@ -219,6 +253,27 @@ export function TableGripsPlugin() {
 					Insert column right
 				</Item>
 				<DropdownMenuSeparator />
+				{(
+					[
+						["Align left", "left", <TextAlignLeftIcon key="l" />],
+						["Align center", "center", <TextAlignCenterIcon key="c" />],
+						["Align right", "right", <TextAlignRightIcon key="r" />],
+					] as const
+				).map(([label, format, icon]) => (
+					<Item
+						key={format}
+						icon={icon}
+						onSelect={() =>
+							align(
+								[...table.rows].map((r) => cellAt(r, column)),
+								format,
+							)
+						}
+					>
+						{label}
+					</Item>
+				))}
+				<DropdownMenuSeparator />
 				<Item
 					icon={<EraserIcon />}
 					onSelect={() => clear([...table.rows].map((r) => cellAt(r, column)))}
@@ -255,6 +310,9 @@ export function TableGripsPlugin() {
 					Insert row below
 				</Item>
 				<DropdownMenuSeparator />
+				<Item icon={<HeadingIcon />} onSelect={toggleHeader}>
+					Header row
+				</Item>
 				<Item icon={<EraserIcon />} onSelect={() => clear([...row.cells])}>
 					Clear row
 				</Item>
@@ -265,8 +323,64 @@ export function TableGripsPlugin() {
 					Delete row
 				</Item>
 			</Grip>
+			<AddButton
+				label="Add column"
+				style={{
+					left: Math.min(tableBox.right, pageBox.right) + 6,
+					top: tableBox.top + tableBox.height / 2 - 10,
+				}}
+				ours={ours}
+				onClick={() =>
+					act(
+						() => $insertTableColumnAtSelection(true),
+						row.cells[row.cells.length - 1],
+					)
+				}
+			/>
+			<AddButton
+				label="Add row"
+				style={{
+					left: Math.min(tableBox.right, pageBox.right) - 26,
+					top: tableBox.bottom + 6,
+				}}
+				ours={ours}
+				onClick={() =>
+					act(
+						() => $insertTableRowAtSelection(true),
+						table.rows[table.rows.length - 1]?.cells[0],
+					)
+				}
+			/>
 		</>,
 		document.body,
+	);
+}
+
+/** A small round plus on the table's right or bottom edge: one more column or row at the end. */
+function AddButton({
+	label,
+	style,
+	ours,
+	onClick,
+}: {
+	label: string;
+	style: React.CSSProperties;
+	ours: { onMouseEnter: () => void; onMouseLeave: () => void };
+	onClick: () => void;
+}) {
+	return (
+		<button
+			type="button"
+			aria-label={label}
+			title={label}
+			style={style}
+			{...ours}
+			onMouseDown={(event) => event.preventDefault()}
+			onClick={onClick}
+			className="fixed z-30 grid size-5 place-items-center rounded-full bg-fill text-label-tertiary outline-none transition-colors hover:bg-accent-soft hover:text-accent-text [&_svg]:size-3"
+		>
+			<PlusSignIcon />
+		</button>
 	);
 }
 

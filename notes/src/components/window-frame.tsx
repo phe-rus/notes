@@ -3,7 +3,8 @@ import type { PropsWithChildren } from "react";
 
 /**
  * The window: PassUI's default page background, and in the desktop app a
- * squircle with PassUI's floating shadow so it never melts into the screen.
+ * squircle with an edge of its own (a dark hairline outside, a light one inside)
+ * and PassUI's floating shadow, so it reads over any background, even its own colour.
  * The shadow needs a little transparent room around the frame; maximized, the
  * room, the shadow and the corners all go. Every top level layout sits in one.
  */
@@ -13,8 +14,8 @@ export function WindowFrame({ children }: PropsWithChildren) {
 			<div
 				className={cn(
 					"relative flex h-full overflow-hidden bg-background text-label",
-					"in-data-[desktop]:squircle in-data-[desktop]:[--squircle-radius:0.75rem] in-data-[desktop]:shadow-floating in-data-[desktop]:ring-[0.5px] in-data-[desktop]:ring-separator",
-					"in-data-[maximized]:[--squircle-radius:0px] in-data-[maximized]:shadow-none in-data-[maximized]:ring-0",
+					"in-data-[desktop]:squircle in-data-[desktop]:[--squircle-radius:0.75rem] window-edge",
+					"in-data-[maximized]:[--squircle-radius:0px] in-data-[maximized]:shadow-none",
 				)}
 			>
 				{children}

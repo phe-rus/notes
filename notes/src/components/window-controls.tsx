@@ -1,3 +1,5 @@
+import { CloseIcon, FullScreenIcon, MinusIcon } from "@passui/icons";
+import { Button } from "@passui/react/button";
 import { cn } from "@passui/react/cn";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { isDesktopApp } from "@/lib/platform";
@@ -20,26 +22,50 @@ export function WindowControls({ className }: Props) {
 	return (
 		<fieldset
 			aria-label="Window controls"
-			className={cn("flex items-center gap-2 ps-1.5 pe-2.5", className)}
+			className={cn("flex items-center gap-1 ps-1.5 pe-2.5", className)}
 		>
-			<button
+			<Button
 				type="button"
 				aria-label="Close"
+				size="icon-xs"
+				variant="accent"
 				onClick={() => window.close()}
-				className={cn(dot, "bg-danger")}
-			/>
-			<button
-				type="button"
-				aria-label="Minimize"
-				onClick={() => window.minimize()}
-				className={cn(dot, "bg-warning")}
-			/>
-			<button
+				className={cn(
+					"size-4! [&_svg]:size-2! bg-destructive!",
+					"border-destructive! shadow-destructive!",
+					"text-destructive-foreground! ring-destructive",
+				)}
+			>
+				<CloseIcon />
+			</Button>
+			<Button
 				type="button"
 				aria-label="Maximize"
+				variant="accent"
+				size="icon-xs"
 				onClick={() => window.toggleMaximize()}
-				className={cn(dot, "bg-success")}
-			/>
+				className={cn(
+					"size-4! [&_svg]:size-2! bg-primary!",
+					"border-primary! shadow-primary!",
+					"text-primary-foreground! ring-primary",
+				)}
+			>
+				<FullScreenIcon />
+			</Button>
+			<Button
+				type="button"
+				aria-label="Minimize"
+				variant="accent"
+				size="icon-xs"
+				onClick={() => window.minimize()}
+				className={cn(
+					"size-4! [&_svg]:size-2! bg-accent/85!",
+					"border-accent/85! shadow-accent/85!",
+					"text-accent-foreground! ring-accent",
+				)}
+			>
+				<MinusIcon />
+			</Button>
 		</fieldset>
 	);
 }

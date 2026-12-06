@@ -18,10 +18,12 @@ export function getRouter() {
 		defaultPreload: "intent",
 		defaultPreloadStaleTime: 0,
 		defaultStaleTime: 60_000,
-		defaultStaleReloadMode: "background",
 		defaultPendingMs: 1000,
 		defaultPendingMinMs: 0,
 		scrollRestoration: true,
+		defaultStaleReloadMode: "background",
+		scrollRestorationBehavior: "instant",
+		getScrollRestorationKey: (location) => location.pathname,
 		defaultErrorComponent: DefaultBoundary,
 		defaultNotFoundComponent: () => <NotFound />,
 		Wrap: ({ children }) => (

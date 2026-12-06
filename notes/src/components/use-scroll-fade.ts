@@ -46,5 +46,9 @@ export function useScrollFade(size = 20) {
 			"linear-gradient(to bottom, #000 0, #000 var(--fade-head, 0px), transparent var(--fade-head, 0px), #000 calc(var(--fade-head, 0px) + var(--fade-top, 0px)), #000 calc(100% - var(--fade-bottom, 0px)), transparent 100%)",
 	} satisfies CSSProperties;
 
-	return { ref, style, onScroll: update };
+	return {
+		ref: ref,
+		style: style,
+		onScroll: update,
+	};
 }

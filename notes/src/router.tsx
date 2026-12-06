@@ -23,6 +23,7 @@ export function getRouter() {
 		scrollRestoration: true,
 		defaultStaleReloadMode: "background",
 		scrollRestorationBehavior: "instant",
+		rewrite: {}, // local rewrite
 		getScrollRestorationKey: (location) => location.pathname,
 		defaultErrorComponent: DefaultBoundary,
 		defaultNotFoundComponent: () => <NotFound />,
@@ -33,7 +34,9 @@ export function getRouter() {
 
 	router.subscribe("onBeforeNavigate", () => {
 		router.update({
-			context: { queryClient },
+			context: {
+				queryClient: queryClient,
+			},
 			// Only the page rectangle moves (it carries `view-transition-name:
 			// app-content`); the window, sidebar and its root snapshot stay still, so
 			// nothing flashes in the transparent desktop window.

@@ -60,10 +60,10 @@ function RouteComponent() {
 		);
 
 	return (
-		<section className="mx-auto grid w-full max-w-5xl gap-5 px-8 pt-4 pb-10">
+		<section className="mx-auto grid w-full max-w-5xl gap-4 px-6 pt-3 pb-8">
 			<div className="flex items-end justify-between gap-4">
 				<div className="flex items-baseline gap-3">
-					<h1 className="m-0 font-serif text-4xl font-medium">Library</h1>
+					<h1 className="m-0 font-serif text-2xl font-medium">Library</h1>
 					{tag && (
 						<Link
 							to="/books/library"
@@ -128,7 +128,7 @@ function RouteComponent() {
 					</EmptyHeader>
 				</Empty>
 			) : (
-				<div className="grid grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] gap-x-5 gap-y-8">
+				<div className="grid grid-cols-[repeat(auto-fill,minmax(7.5rem,1fr))] gap-x-3 gap-y-5">
 					{shown.map((item) => (
 						<BookCard key={item.contents.book.id} item={item} />
 					))}

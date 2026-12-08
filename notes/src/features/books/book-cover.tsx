@@ -10,11 +10,14 @@ export function BookCover({
 	author,
 	className,
 	small,
+	compact,
 }: {
 	title: string;
 	author?: string;
 	className?: string;
 	small?: boolean;
+	/** Smaller type, for a cover shown narrow. */
+	compact?: boolean;
 }) {
 	const hue = tagHue(title);
 	return (
@@ -26,20 +29,24 @@ export function BookCover({
 			}}
 			className={cn(
 				"relative flex aspect-[2/3] shrink-0 flex-col justify-between overflow-hidden rounded-lg text-center shadow-md",
-				small ? "p-1" : "p-4",
+				small ? "p-1" : "p-3",
 				className,
 			)}
 		>
 			<span
 				className={cn(
 					"line-clamp-4 font-serif leading-tight text-[oklch(0.28_0.06_30)]",
-					small ? "text-[0.4rem]" : "text-xl",
+					small
+						? "text-[0.4rem]"
+						: compact
+							? "text-[0.5rem] leading-tight"
+							: "text-sm",
 				)}
 			>
 				{small ? "" : title}
 			</span>
-			{!small && author && (
-				<span className="text-[0.625rem] font-semibold uppercase tracking-widest text-[oklch(0.3_0.05_30)]/80">
+			{!small && !compact && author && (
+				<span className="text-[0.5rem] font-semibold uppercase tracking-widest text-[oklch(0.3_0.05_30)]/80">
 					{author}
 				</span>
 			)}

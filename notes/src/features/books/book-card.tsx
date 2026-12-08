@@ -16,11 +16,11 @@ export function BookCard({ item }: { item: ShelfBook }) {
 		>
 			<BookCover title={title} author={author} />
 			<div className="grid gap-0.5">
-				<Text weight="semibold" truncate>
+				<Text size="subheadline" weight="semibold" truncate>
 					{title}
 				</Text>
 				{author && (
-					<Text size="subheadline" tone="secondary" truncate>
+					<Text size="footnote" tone="secondary" truncate>
 						{author}
 					</Text>
 				)}

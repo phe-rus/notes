@@ -97,3 +97,19 @@ export function recommend(all: ShelfBook[], limit = 2): Recommendation[] {
 		.slice(0, limit)
 		.map(({ item, reason }) => ({ item, reason }));
 }
+
+/**
+ * Always up to `limit` picks while the library has that many books: the
+ * recommendations first, then the rest of the library, books you are least
+ * far into before those you are nearly through, so both cards are books to open.
+ */
+export function recommendPair(all: ShelfBook[], limit = 2): Recommendation[] {
+	const picks = recommend(all, limit);
+	if (picks.length >= limit) return picks;
+	const used = new Set(picks.map((p) => p.item.contents.book.id));
+	const rest = all
+		.filter((b) => !used.has(b.contents.book.id) && !b.finished)
+		.sort((a, b) => a.percent - b.percent || b.at - a.at)
+		.map((item) => ({ item, reason: "From your library" }));
+	return [...picks, ...rest].slice(0, limit);
+}

@@ -1,6 +1,5 @@
 import { tagHue } from "@notables/kernel/utils/tag-hue";
 import { PlayIcon } from "@passui/icons/play";
-import { StoreIcon } from "@passui/icons/store";
 import {
 	Empty,
 	EmptyDescription,
@@ -16,7 +15,7 @@ import { BOOKS_PAGE } from "@/features/books/books-page";
 import {
 	onShelf,
 	type Recommendation,
-	recommend,
+	recommendPair,
 	type ShelfBook,
 	useReadingAll,
 } from "@/features/books/reading-all";
@@ -43,7 +42,7 @@ function RouteComponent() {
 	const reading = onShelf("reading", all)
 		.slice()
 		.sort((a, b) => b.at - a.at);
-	const picks = recommend(all);
+	const picks = recommendPair(all);
 
 	if (all.length === 0)
 		return (
@@ -63,13 +62,13 @@ function RouteComponent() {
 		<section className={`${BOOKS_PAGE} gap-7`}>
 			<div
 				className={
-					picks.length > 0
+					picks.length > 1
 						? "grid gap-3 lg:grid-cols-[1.9fr_1fr]"
 						: "grid gap-3"
 				}
 			>
-				{picks[0] ? <Featured pick={picks[0]} /> : <StoreCard />}
-				{picks[0] && (picks[1] ? <NextUp pick={picks[1]} /> : <StoreCard />)}
+				{picks[0] && <Featured pick={picks[0]} />}
+				{picks[1] && <NextUp pick={picks[1]} />}
 			</div>
 
 			{reading.length > 0 && (
@@ -235,38 +234,6 @@ function NextUp({ pick: { item, reason } }: { pick: Recommendation }) {
 				{book.book?.penName && (
 					<span className="text-footnote opacity-70">{book.book.penName}</span>
 				)}
-			</div>
-		</Link>
-	);
-}
-
-/** Discovery, until there are store picks to show: a way into the Store. */
-function StoreCard() {
-	return (
-		<Link
-			to="/books/store"
-			className="flex min-h-64 flex-col items-start justify-between gap-6 overflow-hidden rounded-2xl p-5 text-[oklch(0.95_0.02_30)] no-underline"
-			style={{
-				backgroundImage:
-					"linear-gradient(160deg, oklch(0.36 0.09 270), oklch(0.26 0.07 295))",
-			}}
-		>
-			<span className="mx-auto mt-6 grid size-20 place-items-center rounded-2xl bg-white/10">
-				<StoreIcon className="size-9" />
-			</span>
-			<div className="grid gap-1">
-				<Text
-					as="span"
-					size="caption"
-					weight="semibold"
-					className="uppercase tracking-widest opacity-70"
-				>
-					New in the Store
-				</Text>
-				<span className="font-serif text-xl leading-tight">
-					Find your next book
-				</span>
-				<span className="text-footnote opacity-70">New and trending</span>
 			</div>
 		</Link>
 	);

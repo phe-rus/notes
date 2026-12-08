@@ -25,6 +25,7 @@ import { Route as NotesFolderIdRouteImport } from './routes/_notes/folder.$id'
 import { Route as NotesNoteIdRouteImport } from './routes/_notes/note.$id'
 import { Route as NotesSettingsSectionRouteImport } from './routes/_notes/settings.$section'
 import { Route as NotesTagTagRouteImport } from './routes/_notes/tag.$tag'
+import { Route as NotesBooksAuthorNameRouteImport } from './routes/_notes/books/author.$name'
 import { Route as NotesBooksBookIdRouteImport } from './routes/_notes/books/book.$id'
 import { Route as NotesBooksReadIdRouteImport } from './routes/_notes/books/read.$id'
 
@@ -107,6 +108,11 @@ const NotesTagTagRoute = NotesTagTagRouteImport.update({
   path: '/tag/$tag',
   getParentRoute: () => NotesRouteRoute,
 } as any)
+const NotesBooksAuthorNameRoute = NotesBooksAuthorNameRouteImport.update({
+  id: '/books/author/$name',
+  path: '/books/author/$name',
+  getParentRoute: () => NotesRouteRoute,
+} as any)
 const NotesBooksBookIdRoute = NotesBooksBookIdRouteImport.update({
   id: '/books/book/$id',
   path: '/books/book/$id',
@@ -134,6 +140,7 @@ export interface FileRoutesByFullPath {
   '/settings/$section': typeof NotesSettingsSectionRoute
   '/tag/$tag': typeof NotesTagTagRoute
   '/books/': typeof NotesBooksIndexRoute
+  '/books/author/$name': typeof NotesBooksAuthorNameRoute
   '/books/book/$id': typeof NotesBooksBookIdRoute
   '/books/read/$id': typeof NotesBooksReadIdRoute
 }
@@ -153,6 +160,7 @@ export interface FileRoutesByTo {
   '/settings/$section': typeof NotesSettingsSectionRoute
   '/tag/$tag': typeof NotesTagTagRoute
   '/books': typeof NotesBooksIndexRoute
+  '/books/author/$name': typeof NotesBooksAuthorNameRoute
   '/books/book/$id': typeof NotesBooksBookIdRoute
   '/books/read/$id': typeof NotesBooksReadIdRoute
 }
@@ -174,6 +182,7 @@ export interface FileRoutesById {
   '/_notes/settings/$section': typeof NotesSettingsSectionRoute
   '/_notes/tag/$tag': typeof NotesTagTagRoute
   '/_notes/books/': typeof NotesBooksIndexRoute
+  '/_notes/books/author/$name': typeof NotesBooksAuthorNameRoute
   '/_notes/books/book/$id': typeof NotesBooksBookIdRoute
   '/_notes/books/read/$id': typeof NotesBooksReadIdRoute
 }
@@ -195,6 +204,7 @@ export interface FileRouteTypes {
     | '/settings/$section'
     | '/tag/$tag'
     | '/books/'
+    | '/books/author/$name'
     | '/books/book/$id'
     | '/books/read/$id'
   fileRoutesByTo: FileRoutesByTo
@@ -214,6 +224,7 @@ export interface FileRouteTypes {
     | '/settings/$section'
     | '/tag/$tag'
     | '/books'
+    | '/books/author/$name'
     | '/books/book/$id'
     | '/books/read/$id'
   id:
@@ -234,6 +245,7 @@ export interface FileRouteTypes {
     | '/_notes/settings/$section'
     | '/_notes/tag/$tag'
     | '/_notes/books/'
+    | '/_notes/books/author/$name'
     | '/_notes/books/book/$id'
     | '/_notes/books/read/$id'
   fileRoutesById: FileRoutesById
@@ -358,6 +370,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof NotesTagTagRouteImport
       parentRoute: typeof NotesRouteRoute
     }
+    '/_notes/books/author/$name': {
+      id: '/_notes/books/author/$name'
+      path: '/books/author/$name'
+      fullPath: '/books/author/$name'
+      preLoaderRoute: typeof NotesBooksAuthorNameRouteImport
+      parentRoute: typeof NotesRouteRoute
+    }
     '/_notes/books/book/$id': {
       id: '/_notes/books/book/$id'
       path: '/books/book/$id'
@@ -389,6 +408,7 @@ interface NotesRouteRouteChildren {
   NotesSettingsSectionRoute: typeof NotesSettingsSectionRoute
   NotesTagTagRoute: typeof NotesTagTagRoute
   NotesBooksIndexRoute: typeof NotesBooksIndexRoute
+  NotesBooksAuthorNameRoute: typeof NotesBooksAuthorNameRoute
   NotesBooksBookIdRoute: typeof NotesBooksBookIdRoute
   NotesBooksReadIdRoute: typeof NotesBooksReadIdRoute
 }
@@ -407,6 +427,7 @@ const NotesRouteRouteChildren: NotesRouteRouteChildren = {
   NotesSettingsSectionRoute: NotesSettingsSectionRoute,
   NotesTagTagRoute: NotesTagTagRoute,
   NotesBooksIndexRoute: NotesBooksIndexRoute,
+  NotesBooksAuthorNameRoute: NotesBooksAuthorNameRoute,
   NotesBooksBookIdRoute: NotesBooksBookIdRoute,
   NotesBooksReadIdRoute: NotesBooksReadIdRoute,
 }

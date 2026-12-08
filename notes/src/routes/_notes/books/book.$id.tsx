@@ -12,7 +12,8 @@ import {
 import { Text } from "@passui/react/text";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
-import { BOOK_KINDS, useBook } from "@/features/books/book";
+import { booksBy } from "@/features/books/author";
+import { BOOK_KINDS, useBook, useBooks } from "@/features/books/book";
 import { BookActions } from "@/features/books/book-actions";
 import { BookChapters } from "@/features/books/book-chapters";
 import { BookCover } from "@/features/books/book-cover";
@@ -44,6 +45,7 @@ function RouteComponent() {
 	const [more, setMore] = useState(false);
 	const [editing, setEditing] = useState(false);
 	const [item] = useReadingAll(data ? [data] : []);
+	const { data: library = [] } = useBooks();
 
 	if (!data || !item)
 		return (
@@ -64,6 +66,9 @@ function RouteComponent() {
 	const title = config?.title || book.name;
 	const kind = BOOK_KINDS.find((k) => k.value === config?.kind)?.label;
 	const started = item.at > 0 && !item.finished;
+	const others = config?.penName
+		? booksBy(library, config.penName).filter((b) => b.book.id !== id)
+		: [];
 	const volumes = new Set(
 		chapters.flatMap((c) => (c.volume ? [c.volume.id] : [])),
 	).size;
@@ -93,13 +98,13 @@ function RouteComponent() {
 						{title}
 					</h1>
 					{config?.penName && (
-						<Text
-							size="subheadline"
-							weight="medium"
-							className="text-accent-text"
+						<Link
+							to="/books/author/$name"
+							params={{ name: config.penName }}
+							className="w-fit text-subheadline font-medium text-accent-text no-underline"
 						>
 							{config.penName}
-						</Text>
+						</Link>
 					)}
 					<div className="flex flex-wrap items-center gap-2 pt-1.5">
 						<Link
@@ -182,6 +187,41 @@ function RouteComponent() {
 				</div>
 				<BookChapters bookId={id} chapters={chapters} />
 			</section>
+
+			{others.length > 0 && config?.penName && (
+				<section className="grid gap-3">
+					<div className="flex items-baseline justify-between gap-3">
+						<h2 className="m-0 font-serif text-lg font-medium">
+							More by {config.penName}
+						</h2>
+						<Link
+							to="/books/author/$name"
+							params={{ name: config.penName }}
+							className="text-footnote font-semibold text-accent-text no-underline"
+						>
+							See all
+						</Link>
+					</div>
+					<div className="grid grid-cols-[repeat(auto-fill,minmax(6.5rem,1fr))] gap-4">
+						{others.slice(0, 6).map((other) => (
+							<Link
+								key={other.book.id}
+								to="/books/book/$id"
+								params={{ id: other.book.id }}
+								className="grid content-start gap-1.5 no-underline"
+							>
+								<BookCover
+									title={other.book.book?.title || other.book.name}
+									author={other.book.book?.penName}
+								/>
+								<Text size="footnote" weight="semibold" truncate>
+									{other.book.book?.title || other.book.name}
+								</Text>
+							</Link>
+						))}
+					</div>
+				</section>
+			)}
 
 			<section className="grid gap-2">
 				<h2 className="m-0 font-serif text-lg font-medium">

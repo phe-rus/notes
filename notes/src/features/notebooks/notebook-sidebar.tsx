@@ -114,6 +114,10 @@ export function NotebookSidebar({ children }: PropsWithChildren) {
 	) as string | undefined;
 	const bookItem = bookId ? byId.get(bookId) : undefined;
 	const bookTitle = bookItem?.book?.title || bookItem?.name;
+	const authorName =
+		leafMatch?.routeId === "/_notes/books/author/$name"
+			? decodeURIComponent((leafMatch.params as { name: string }).name)
+			: undefined;
 
 	const note = byId.get(selectedId ?? "");
 	const folder = byId.get(note?.parentId ?? folderId ?? "");
@@ -123,7 +127,7 @@ export function NotebookSidebar({ children }: PropsWithChildren) {
 		? ((folderId ? byId.get(folderId)?.name : pageTitle) ??
 			byId.get(listFolderId)?.name ??
 			"Notes")
-		: (bookTitle ?? note?.name ?? folder?.name ?? pageTitle);
+		: (bookTitle ?? authorName ?? note?.name ?? folder?.name ?? pageTitle);
 
 	return (
 		<WindowFrame>
@@ -178,7 +182,7 @@ export function NotebookSidebar({ children }: PropsWithChildren) {
 						}
 						folderName={note ? folder?.name : undefined}
 						trail={
-							bookItem
+							bookItem || authorName
 								? [{ id: LIBRARY_CRUMB, name: "Library" }]
 								: note
 									? trailOf(byId, note.parentId)

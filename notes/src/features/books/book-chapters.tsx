@@ -6,8 +6,6 @@ import { useMemo, useState } from "react";
 import type { Chapter } from "./book";
 import { useReadingValue } from "./reading-state";
 
-/** The first chapters are open to everyone; the rest need an account. */
-const FREE_CHAPTERS = 3;
 /** A first look, then more on request: a long book is never drawn whole. */
 const FIRST = 10;
 const MORE = 50;
@@ -201,11 +199,6 @@ function Rows({
 									)}
 									{read.has(note.id) && (
 										<CheckmarkCircleIcon className="size-4 text-accent-text" />
-									)}
-									{number <= FREE_CHAPTERS && (
-										<span className="rounded-full bg-success/15 px-2 py-0.5 text-caption font-semibold text-success">
-											Free
-										</span>
 									)}
 								</span>
 							</Link>

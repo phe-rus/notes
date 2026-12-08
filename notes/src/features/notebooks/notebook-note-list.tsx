@@ -206,7 +206,7 @@ export function NotebookNoteList({ artifacts, folderId }: Props) {
 									where={undefined}
 								/>
 							) : (
-								<NotebookNoteCard artifact={item} where={undefined} compact />
+								<NotebookNoteCard artifact={item} where={undefined} />
 							)}
 						</div>
 					))}

@@ -25,7 +25,6 @@ type Props = {
 	where: string | undefined;
 	/** Show the note's tags under it (the All Tags page). */
 	showTags?: boolean;
-	compact?: boolean;
 };
 
 /** A budget note on its card: what is left, how much of the income is spent, where it goes. */
@@ -253,12 +252,7 @@ export function NotebookFolderCard({
 }
 
 /** One note in the gallery: a small page showing its start, then its name, time and folder. */
-export function NotebookNoteCard({
-	artifact,
-	where,
-	showTags,
-	compact,
-}: Props) {
+export function NotebookNoteCard({ artifact, where, showTags }: Props) {
 	const { id, name, updatedAt } = artifact;
 
 	return (
@@ -269,15 +263,12 @@ export function NotebookNoteCard({
 			aria-label={name}
 			className="group grid grid-cols-1 min-w-0 content-start justify-items-center gap-1 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
 		>
-			{compact ? (
-				<div className="relative h-[87px] min-w-0 w-full">
-					<div className="absolute bottom-0 w-50 origin-bottom-left scale-[0.66]">
-						<NotePreview artifact={artifact} />
-					</div>
+			{/* One preview size everywhere a note shows as a card, so the same note never looks bigger on another page. */}
+			<div className="relative mx-auto h-[87px] w-33 min-w-0">
+				<div className="absolute bottom-0 left-0 w-50 origin-bottom-left scale-[0.66]">
+					<NotePreview artifact={artifact} />
 				</div>
-			) : (
-				<NotePreview artifact={artifact} />
-			)}
+			</div>
 
 			<Text
 				as="span"

@@ -61,6 +61,8 @@ export function ConnectionsGraph() {
 	const sim = useRef<Sim | null>(null);
 	const nodeEls = useRef(new Map<string, HTMLElement>());
 	const dotEls = useRef(new Map<string, HTMLElement>());
+	const labelEls = useRef(new Map<string, HTMLElement>());
+	const spotRef = useRef<string | null>(null);
 	const pathEls = useRef(new Map<string, SVGPathElement>());
 	const world = useRef<HTMLDivElement>(null);
 	const pan = useRef<{ x: number; y: number; moved: boolean } | null>(null);
@@ -153,6 +155,7 @@ export function ConnectionsGraph() {
 		c.fit = false;
 		c.target.z = Math.max(0.3, Math.min(3, c.target.z + by));
 	};
+	spotRef.current = spotlight;
 	const chosen = swarm?.nodes.find((note) => note.id === selected);
 
 	// The graph builds itself: every dot starts at the seed and the forces push the hive open.
@@ -203,7 +206,46 @@ export function ConnectionsGraph() {
 		sim.current = state;
 		const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+		const priority = swarm.nodes
+			.map((node) => ({
+				id: node.id,
+				rank:
+					(node.kind === "folder" ? 1000 : 0) +
+					(swarm.children.get(node.id) ?? 0) +
+					(swarm.degree.get(node.id) ?? 0),
+			}))
+			.sort((a, b) => b.rank - a.rank)
+			.map((entry) => entry.id);
+		// A name that would sit on a more important one stays hidden, so labels never pile up.
+		const declutter = () => {
+			const placed: [number, number, number, number][] = [];
+			const order = spotRef.current
+				? [spotRef.current, ...priority.filter((id) => id !== spotRef.current)]
+				: priority;
+			for (const id of order) {
+				const el = labelEls.current.get(id);
+				const i = index.get(id);
+				if (!el || i === undefined) continue;
+				const w = el.offsetWidth + 6;
+				const box: [number, number, number, number] = [
+					x[i] - w / 2,
+					y[i] + 4,
+					x[i] + w / 2,
+					y[i] + 24,
+				];
+				const clash =
+					id !== spotRef.current &&
+					placed.some(
+						([l, t, r, b]) =>
+							box[0] < r && box[2] > l && box[1] < b && box[3] > t,
+					);
+				el.style.visibility = clash ? "hidden" : "visible";
+				if (!clash) placed.push(box);
+			}
+		};
+
 		const draw = () => {
+			if (count % 8 === 0) declutter();
 			ids.forEach((id, i) => {
 				const el = nodeEls.current.get(id);
 				if (el) el.style.transform = `translate(${x[i]}px, ${y[i]}px)`;
@@ -548,6 +590,10 @@ export function ConnectionsGraph() {
 											/>
 											{named && (
 												<span
+													ref={(el) => {
+														if (el) labelEls.current.set(note.id, el);
+														else labelEls.current.delete(note.id);
+													}}
 													className={cn(
 														"pointer-events-none absolute top-full left-1/2 -mt-0.5 block max-w-36 -translate-x-1/2 truncate text-center font-sans text-caption2 text-label-secondary",
 														(isFolder || note.id === spotlight) &&

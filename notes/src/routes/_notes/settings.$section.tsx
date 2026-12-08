@@ -10,6 +10,7 @@ import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { Appearance } from "@/features/settings/appearance";
 import { General } from "@/features/settings/general";
 import { Language } from "@/features/settings/language";
+import { Reading } from "@/features/settings/reading";
 import { Security } from "@/features/settings/security";
 import {
 	isSettingsSection,
@@ -19,7 +20,7 @@ import {
 /** The sections under the old list's group headings. */
 const GROUPS = [
 	{ title: "Devices & Sharing", ids: ["sync"] },
-	{ title: "Personalization", ids: ["appearance", "language"] },
+	{ title: "Personalization", ids: ["appearance", "language", "reading"] },
 	{ title: "App & Privacy", ids: ["general", "security"] },
 ] as const;
 
@@ -116,10 +117,12 @@ function RouteComponent() {
 					<h2 className="px-1 text-title3 font-semibold">{current?.label}</h2>
 					{section === "appearance" && <Appearance />}
 					{section === "language" && <Language />}
+					{section === "reading" && <Reading />}
 					{section === "security" && <Security />}
 					{section === "general" && <General />}
 					{section !== "appearance" &&
 						section !== "language" &&
+						section !== "reading" &&
 						section !== "general" &&
 						section !== "security" && (
 							<Empty>

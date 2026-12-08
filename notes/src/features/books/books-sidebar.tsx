@@ -18,6 +18,7 @@ import { INDENT } from "@/features/notebooks/notebook-styles";
 import { formatAge } from "@/lib/format-age";
 import { useBooks } from "./book";
 import { BookCover } from "./book-cover";
+import { BooksTags } from "./books-tags";
 import { onShelf, type Shelf, useReadingAll } from "./reading-all";
 
 type Icon = ComponentType<{ className?: string }>;
@@ -189,6 +190,8 @@ export function BooksSidebar() {
 					})}
 				</SidebarMenu>
 			</SidebarGroup>
+
+			<BooksTags books={books} />
 
 			{recents.length > 0 && (
 				<SidebarGroup>

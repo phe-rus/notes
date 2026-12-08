@@ -77,6 +77,50 @@ pub struct VersionSummary {
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
+pub struct StorageUsage {
+    pub notes: u64,
+    pub history: u64,
+    pub attachments: u64,
+    pub readable: u64,
+}
+
+/// Bytes under a folder, counting only (or leaving out) the `.history` files.
+fn dir_bytes(path: &std::path::Path, only_history: Option<bool>) -> u64 {
+    let Ok(entries) = fs::read_dir(path) else {
+        return 0;
+    };
+    entries
+        .flatten()
+        .map(|entry| {
+            let p = entry.path();
+            let Ok(meta) = entry.metadata() else { return 0 };
+            if meta.is_dir() {
+                return dir_bytes(&p, only_history);
+            }
+            let is_history = p.extension().and_then(|v| v.to_str()) == Some("history");
+            match only_history {
+                Some(want) if want != is_history => 0,
+                _ => meta.len(),
+            }
+        })
+        .sum()
+}
+
+impl Notebook {
+    /// What the notebook takes on this device, split the way a person thinks of it.
+    pub fn storage_usage(&self) -> StorageUsage {
+        let sealed = self.root.join(".notes");
+        StorageUsage {
+            notes: dir_bytes(&sealed.join("docs"), Some(false)),
+            history: dir_bytes(&sealed.join("docs"), Some(true)),
+            attachments: dir_bytes(&sealed.join("blobs"), None),
+            readable: dir_bytes(&self.root, None).saturating_sub(dir_bytes(&sealed, None)),
+        }
+    }
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct HistoryUsage {
     pub bytes: u64,
     pub versions: usize,

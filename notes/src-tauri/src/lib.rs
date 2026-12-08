@@ -105,6 +105,7 @@ pub fn run() {
             commands::history::history_policy,
             commands::history::set_history_policy,
             commands::history::history_usage,
+            commands::history::storage_usage,
             commands::history::clean_history,
             commands::notebook::search_notes,
             commands::notebook::note_connections,

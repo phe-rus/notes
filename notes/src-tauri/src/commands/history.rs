@@ -90,3 +90,13 @@ pub fn clean_history(state: State<AppState>) -> Result<usize, Error> {
         .ok_or(Error::NotANotebook)?
         .clean_history(&items.history_policy())
 }
+
+#[tauri::command]
+pub fn storage_usage(
+    state: State<AppState>,
+) -> Result<crate::core::notebook::history::StorageUsage, Error> {
+    Ok(unlocked(&state)?
+        .notebook()
+        .ok_or(Error::NotANotebook)?
+        .storage_usage())
+}

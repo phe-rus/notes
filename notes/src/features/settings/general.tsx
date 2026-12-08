@@ -10,7 +10,12 @@ import {
 import { Select } from "@passui/react/select";
 import { Switch } from "@passui/react/switch";
 import { Text } from "@passui/react/text";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+	queryOptions,
+	useMutation,
+	useQuery,
+	useQueryClient,
+} from "@tanstack/react-query";
 import { useSelector } from "@tanstack/react-store";
 import { useState } from "react";
 import {
@@ -24,12 +29,58 @@ import { messageOf } from "@/features/security/status";
 import { invokeCommand } from "@/lib/platform";
 import { preferences, setPreference } from "./preferences";
 
+type StorageUsage = {
+	notes: number;
+	history: number;
+	attachments: number;
+	readable: number;
+};
+
+const storageUsageQuery = queryOptions({
+	staleTime: 0,
+	queryKey: ["storage-usage"],
+	queryFn: () => invokeCommand<StorageUsage>("storage_usage"),
+});
+
+function size(bytes: number) {
+	if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+	return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+}
+
 export function General() {
+	const storage = useQuery(storageUsageQuery);
 	const policy = useQuery(historyPolicyQuery);
 	const usage = useQuery(historyUsageQuery);
 	return (
 		<>
 			<NotebookDefaults />
+			<ItemGroup
+				size="sm"
+				title="Storage"
+				footer="What this notebook takes on this device. Readable copies are the plain files kept beside the sealed notebook."
+			>
+				{(
+					[
+						["Notes", storage.data?.notes],
+						["Version history", storage.data?.history],
+						["Attachments", storage.data?.attachments],
+						["Readable copies", storage.data?.readable],
+					] as const
+				).map(([label, bytes]) => (
+					<Item key={label}>
+						<ItemContent>
+							<ItemTitle>{label}</ItemTitle>
+							<ItemDescription>
+								{bytes !== undefined
+									? size(bytes)
+									: storage.isError
+										? "Couldn't read storage usage"
+										: "Measuring…"}
+							</ItemDescription>
+						</ItemContent>
+					</Item>
+				))}
+			</ItemGroup>
 			<ItemGroup
 				size="sm"
 				title="Version history"

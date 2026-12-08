@@ -92,7 +92,7 @@ export function FolderPage({
 			{!enabled ? (
 				<NotebookNoteList artifacts={artifacts} folderId={folder.id} />
 			) : (
-				<div className="px-5 pt-14 pb-10">
+				<div className="px-5 pt-4 pb-10">
 					{config.view === "table" ? (
 						<div className="overflow-x-auto">
 							<Table size="sm">

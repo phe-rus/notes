@@ -4,7 +4,6 @@ import {
 	EmptyHeader,
 	EmptyTitle,
 } from "@passui/react/empty";
-import { Layout } from "@passui/react/layout";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { artifactsQueryOptions } from "@/features/notebooks/notebook";
@@ -27,10 +26,7 @@ function RouteComponent() {
 		.sort((a, b) => b.updatedAt - a.updatedAt);
 
 	return (
-		<Layout
-			heading={<Layout.Heading title="Inbox" size="compact" />}
-			className="mx-auto w-full max-w-2xl px-4 py-2"
-		>
+		<div className="mx-auto w-full max-w-2xl px-4 pt-4 pb-10">
 			{loose.length === 0 ? (
 				<Empty>
 					<EmptyHeader>
@@ -51,6 +47,6 @@ function RouteComponent() {
 					))}
 				</section>
 			)}
-		</Layout>
+		</div>
 	);
 }

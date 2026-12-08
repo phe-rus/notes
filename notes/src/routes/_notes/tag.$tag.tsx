@@ -40,7 +40,7 @@ function RouteComponent() {
 	}
 
 	return (
-		<div className="grid grid-cols-[repeat(auto-fill,minmax(9rem,1fr))] gap-x-5 gap-y-6 px-5 pt-2 pb-10">
+		<div className="grid grid-cols-[repeat(auto-fill,minmax(9rem,1fr))] gap-x-5 gap-y-6 px-5 pt-4 pb-10">
 			{notes.map((note) => (
 				<NotebookNoteCard
 					key={note.id}

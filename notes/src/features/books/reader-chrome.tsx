@@ -14,7 +14,6 @@ import {
 } from "@passui/react/breadcrumb";
 import { cn } from "@passui/react/cn";
 import { Popover, PopoverContent, PopoverTrigger } from "@passui/react/popover";
-import { SegmentedControl } from "@passui/react/segmented-control";
 import { Stepper } from "@passui/react/stepper";
 import { Tabs, TabsList, TabsTrigger } from "@passui/react/tabs";
 import { Text } from "@passui/react/text";
@@ -174,6 +173,31 @@ const THEME_NAMES = [
 	["night", "Night"],
 ] as const;
 
+/** Two or three quiet choices in a flat track, the selection a plain raised chip. */
+function Choice({
+	label,
+	value,
+	options,
+	onChange,
+}: {
+	label: string;
+	value: string;
+	options: { value: string; label: React.ReactNode }[];
+	onChange: (value: string) => void;
+}) {
+	return (
+		<Tabs variant="solid" tone="neutral" value={value} onValueChange={onChange}>
+			<TabsList aria-label={label} className="w-full">
+				{options.map((o) => (
+					<TabsTrigger key={o.value} value={o.value} className="flex-1">
+						{o.label}
+					</TabsTrigger>
+				))}
+			</TabsList>
+		</Tabs>
+	);
+}
+
 /** Page turning, text size, font and page colour behind one Aa button. */
 function TextOptions({ look }: { look: ReaderLook }) {
 	const TINT = tint(THEMES[look.theme].ink);
@@ -226,13 +250,10 @@ function TextOptions({ look }: { look: ReaderLook }) {
 						</button>
 					))}
 				</div>
-				<SegmentedControl
-					className="w-full [&>*]:flex-1 [&>*]:justify-center"
-					aria-label="Font"
+				<Choice
+					label="Font"
 					value={look.font}
-					onValueChange={(font) =>
-						setReaderLook({ font: font as ReaderLook["font"] })
-					}
+					onChange={(v) => setReaderLook({ font: v as ReaderLook["font"] })}
 					options={[
 						{
 							value: "serif",
@@ -241,13 +262,10 @@ function TextOptions({ look }: { look: ReaderLook }) {
 						{ value: "sans", label: <span className="font-sans">Sans</span> },
 					]}
 				/>
-				<SegmentedControl
-					className="w-full [&>*]:flex-1 [&>*]:justify-center"
-					aria-label="Page turning"
+				<Choice
+					label="Page turning"
 					value={look.mode}
-					onValueChange={(mode) =>
-						setReaderLook({ mode: mode as ReaderLook["mode"] })
-					}
+					onChange={(v) => setReaderLook({ mode: v as ReaderLook["mode"] })}
 					options={[
 						{ value: "flip", label: "Flip" },
 						{ value: "scroll", label: "Scroll" },

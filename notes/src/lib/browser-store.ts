@@ -18,6 +18,11 @@ let items: Item[] = [
 		updatedAt: Date.now(),
 		text: "",
 		body: "",
+		database: null,
+		props: {},
+		isTemplate: false,
+		sensitive: false,
+		links: [],
 	},
 	{
 		id: "basics",
@@ -27,6 +32,11 @@ let items: Item[] = [
 		updatedAt: Date.now(),
 		text: "",
 		body: "",
+		database: null,
+		props: {},
+		isTemplate: false,
+		sensitive: false,
+		links: [],
 	},
 ];
 let next = 1;
@@ -60,6 +70,23 @@ const descendants = (id: string) => {
 };
 
 export const browserCommands: Record<string, (args: Args) => unknown> = {
+	set_word_goal({ id, words }) {
+		guard(id);
+		const artifact = find(id);
+		if (artifact.kind !== "file") throw new Error("Only notes have word goals");
+		if (words == null || words === 0)
+			delete artifact.props["notables:word-goal"];
+		else {
+			if (
+				!Number.isInteger(words) ||
+				Number(words) < 1 ||
+				Number(words) > 4294967295
+			)
+				throw new Error("Enter a positive whole number");
+			artifact.props["notables:word-goal"] = Number(words);
+		}
+		return artifact;
+	},
 	list_artifacts: () => items.map(({ body, ...rest }) => rest),
 	get_artifact_body: ({ id }) => find(id).body,
 	create_artifact({ name, kind, parentId }) {
@@ -72,6 +99,11 @@ export const browserCommands: Record<string, (args: Args) => unknown> = {
 			updatedAt: Date.now(),
 			text: "",
 			body: "",
+			database: null,
+			props: {},
+			isTemplate: false,
+			sensitive: false,
+			links: [],
 		};
 		items = [...items, artifact];
 		return artifact;

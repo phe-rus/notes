@@ -7,19 +7,22 @@
     "packages/*"
   ],
   "scripts": {
-    "dev": "bun run --cwd packages/kernel build && bun run --cwd notes tauri dev",
-    "build": "bun run --cwd packages/kernel build && bun run --cwd notes tauri build",
-    "dev:kernel": "bun run --cwd packages/kernel dev",
-    "typecheck": "bun run --cwd packages/kernel build && bun run --cwd notes typecheck && bun run --cwd packages/kernel typecheck",
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "typecheck": "turbo run typecheck",
     "lint": "biome check"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.9"
+    "@biomejs/biome": "2.6.9",
+    "turbo": "2.11.14"
   },
   "devEngines": {
     "packageManager": {
       "name": "bun",
       "version": "1.4.4"
     }
+  },
+  "patchedDependencies": {
+    "@tanstack/redact@0.3.1": "patches/@tanstack%2Fredact@0.3.1.patch"
   }
 }

@@ -9,7 +9,7 @@ import { useEffect } from "react";
 /** How close to a cell's edge (px) the pointer grabs it, and the smallest a column or row may get. */
 const GRAB = 6;
 const MIN_COL = 76;
-const MIN_ROW = 36;
+const MIN_ROW = 30;
 
 type Edge =
 	| { kind: "col"; cell: HTMLTableCellElement; index: number; x: number }

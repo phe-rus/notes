@@ -42,7 +42,7 @@ export function NotebookTags({ notebook, className }: Props) {
 				<li>
 					<Link
 						to="/tags"
-						className="rounded-full outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
+						className="flex rounded-full outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
 					>
 						<Badge
 							variant="secondary"
@@ -57,7 +57,7 @@ export function NotebookTags({ notebook, className }: Props) {
 						<Link
 							to="/tag/$tag"
 							params={{ tag: tag.slice(1) }}
-							className="rounded-full outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
+							className="flex rounded-full outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
 						>
 							<Badge
 								variant="secondary"

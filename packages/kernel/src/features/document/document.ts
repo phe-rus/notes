@@ -36,9 +36,11 @@ import {
 	type LexicalNode,
 } from "lexical";
 import { AudioNode } from "./blocks/audio-node";
+import { ImageGridNode } from "./blocks/image-grid-node";
 import { ImageNode } from "./blocks/image-node";
 import { InkNode } from "./blocks/ink/ink-node";
 import { LinkCardNode } from "./blocks/link-card-node";
+import { NoteReferenceNode } from "./blocks/note-reference";
 
 /**
  * A note's `body` is a string in storage. A block note keeps its Lexical state
@@ -65,9 +67,11 @@ export const editorNodes: Array<Klass<LexicalNode>> = [
 	TableRowNode,
 	TableCellNode,
 	ImageNode,
+	ImageGridNode,
 	InkNode,
 	AudioNode,
 	LinkCardNode,
+	NoteReferenceNode,
 ];
 
 /** `==text==` highlights, with the markdown shortcuts typed inline. */
@@ -86,23 +90,7 @@ export const markdownTransformers: Transformer[] = [
 	...TRANSFORMERS.filter((transformer) => transformer !== HEADING),
 ];
 
-const SAFE_PROTOCOLS = new Set(["http:", "https:", "mailto:", "tel:"]);
-
-/** Adds https:// to a bare domain and refuses anything but http(s), mailto and tel. */
-export function sanitizeUrl(input: string): string | null {
-	const value = input.trim();
-	if (!value) return null;
-	const withScheme = /^[a-z][a-z\d+.-]*:/i.test(value)
-		? value
-		: `https://${value}`;
-	try {
-		const url = new URL(withScheme);
-
-		return SAFE_PROTOCOLS.has(url.protocol) ? url.href : null;
-	} catch {
-		return null;
-	}
-}
+export { sanitizeUrl } from "./safe-url";
 
 export type BlockType =
 	| "title"
@@ -158,13 +146,43 @@ export function setBlockType(
 }
 
 /** What a body opens as: its Lexical JSON, or a seed built from older text. */
-export function initialState(body: string): string | (() => void) {
-	if (body.startsWith('{"root"')) return body;
+export function initialState(
+	body: string,
+	name?: string,
+): string | (() => void) {
+	if (body.startsWith('{"root"')) {
+		// A sidebar rename may arrive before an inactive body cache refreshes.
+		// Metadata owns the title; never let reopening an older cache rename it back.
+		if (name && name !== UNTITLED && nameOf(body) !== name) {
+			try {
+				const json = JSON.parse(body);
+				const first = json.root.children[0];
+				if (first?.type === "heading" && first.tag === "h1") {
+					first.children = [
+						{
+							type: "text",
+							text: name,
+							detail: 0,
+							format: 0,
+							mode: "normal",
+							style: "",
+							version: 1,
+						},
+					];
+					return JSON.stringify(json);
+				}
+			} catch {
+				/* Parsing errors remain the editor boundary's responsibility. */
+			}
+		}
+		return body;
+	}
 
 	// A new note, or older text: the first line becomes the Title.
 	const lines = body.startsWith('{"type":"doc"')
 		? textOf(body).split("\n")
 		: body.split("\n");
+	if (name && name !== UNTITLED) lines[0] = name;
 
 	return () => {
 		const root = $getRoot();
@@ -182,6 +200,8 @@ type Json = {
 	text?: string;
 	/** What a voice note says, so search and previews find it. */
 	transcript?: string;
+	caption?: string;
+	images?: Json[];
 	type?: string;
 	/** A list's kind (bullet, number, check), its item's tick, a heading's size. */
 	listType?: string;
@@ -196,6 +216,8 @@ const BREAKS = new Set(["text", "hashtag", "linebreak", "root", "doc", "tab"]);
 
 function collect(node: Json, out: string[]) {
 	if (node.text) out.push(node.text);
+	if (node.caption) out.push(node.caption);
+	for (const image of node.images ?? []) collect(image, out);
 	if (node.type === "audio" && node.transcript) out.push(node.transcript);
 	for (const child of node.root
 		? [node.root]

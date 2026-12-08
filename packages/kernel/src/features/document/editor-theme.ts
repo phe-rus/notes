@@ -28,15 +28,15 @@ const CHECKED = [
 
 /** A table cell: hairline rules, a formula showing its result until the caret is in it, numbers on the right. */
 const CELL = [
-	"relative border-separator border-b-[0.5px] border-e-[0.5px] px-3 py-2 text-start align-middle last:border-e-0",
+	"relative border-separator border-b-[0.5px] border-e-[0.5px] px-2 py-[0.375rem] text-start align-middle last:border-e-0",
 	"data-focus:shadow-[inset_0_0_0_1.5px_var(--color-accent)]",
 	"data-num:text-end data-num:tabular-nums",
-	"data-result:not-focus-within:text-transparent data-result:not-focus-within:[&_p]:text-transparent!",
-	"data-result:not-focus-within:overflow-hidden data-result:not-focus-within:whitespace-nowrap",
-	"data-result:not-focus-within:after:pointer-events-none data-result:not-focus-within:after:absolute data-result:not-focus-within:after:inset-0",
-	"data-result:not-focus-within:after:flex data-result:not-focus-within:after:items-center data-result:not-focus-within:after:justify-end",
-	"data-result:not-focus-within:after:p-[inherit] data-result:not-focus-within:after:font-semibold data-result:not-focus-within:after:text-label",
-	"data-result:not-focus-within:after:tabular-nums data-result:not-focus-within:after:content-[attr(data-result)]",
+	"data-result:not-data-editing:text-transparent data-result:not-data-editing:[&_p]:text-transparent!",
+	"data-result:not-data-editing:overflow-hidden data-result:not-data-editing:whitespace-nowrap",
+	"data-result:not-data-editing:after:pointer-events-none data-result:not-data-editing:after:absolute data-result:not-data-editing:after:inset-0",
+	"data-result:not-data-editing:after:flex data-result:not-data-editing:after:items-center data-result:not-data-editing:after:justify-end",
+	"data-result:not-data-editing:after:p-[inherit] data-result:not-data-editing:after:font-semibold data-result:not-data-editing:after:text-label",
+	"data-result:not-data-editing:after:tabular-nums data-result:not-data-editing:after:content-[attr(data-result)]",
 ].join(" ");
 
 export const editorTheme: EditorThemeClasses = {
@@ -46,7 +46,13 @@ export const editorTheme: EditorThemeClasses = {
 		"[--typeset-font-heading:var(--note-serif)] [--typeset-leading:var(--note-leading,1.75)] [font-optical-sizing:auto]",
 	].join(" "),
 	// typeset gives a paragraph "normal" leading; the Spacing choice lives in the leading.
-	paragraph: "leading-(--typeset-leading)",
+	paragraph: [
+		"leading-(--typeset-leading)",
+		"[div:is(:has(>.note-table),[data-note-block])+&]:min-h-10 [div:is(:has(>.note-table),[data-note-block])+&]:cursor-text",
+		"[div:is(:has(>.note-table),[data-note-block])+&:has(>br:only-child)]:before:pointer-events-none",
+		"[div:is(:has(>.note-table),[data-note-block])+&:has(>br:only-child)]:before:float-left [div:is(:has(>.note-table),[data-note-block])+&:has(>br:only-child)]:before:h-0",
+		`[div:is(:has(>.note-table),[data-note-block])+&:has(>br:only-child)]:before:text-label-tertiary [div:is(:has(>.note-table),[data-note-block])+&:has(>br:only-child)]:before:content-["Write._type_'/'_for_commands..."]`,
+	].join(" "),
 	// The first line is the note's name; empty, it reads "Untitled".
 	heading: {
 		h1: "not-first:mt-(--gap) first:has-[>br:only-child]:before:pointer-events-none first:has-[>br:only-child]:before:float-left first:has-[>br:only-child]:before:h-0 first:has-[>br:only-child]:before:text-label-tertiary first:has-[>br:only-child]:before:content-['Untitled']",
@@ -59,7 +65,7 @@ export const editorTheme: EditorThemeClasses = {
 	hr: "my-4",
 	hrSelected: "border-t-accent!",
 	table:
-		"note-table w-full table-fixed border-separate border-spacing-0 font-sans",
+		"note-table w-full table-fixed border-separate border-spacing-0 border-b-0 font-sans [--typeset-size:0.9375rem] [--typeset-leading:1.4] text-[length:var(--typeset-size)]",
 	tableScrollableWrapper:
 		"my-1 overflow-x-auto overscroll-x-contain [&::-webkit-scrollbar]:hidden [scrollbar-width:none]",
 	tableCell: CELL,

@@ -31,6 +31,9 @@ pub struct Artifacts {
     store: Option<Notebook>,
     /// Where the mirror remembers what it wrote (in the app config folder).
     mirror: Option<std::path::PathBuf>,
+    history_last: std::collections::HashMap<String, u64>,
+    history_policy: crate::core::notebook::history::HistoryPolicy,
+    search: crate::core::search::SearchIndex,
 }
 
 impl Default for Artifacts {
@@ -40,6 +43,9 @@ impl Default for Artifacts {
             next: 1,
             store: None,
             mirror: None,
+            history_last: Default::default(),
+            history_policy: Default::default(),
+            search: Default::default(),
         }
     }
 }
@@ -54,7 +60,9 @@ impl Artifacts {
     /// the sealed notes are the truth and the mirror is rebuilt on the next change.
     pub fn sync_mirror(&self) {
         if let (Some(store), Some(manifest)) = (&self.store, &self.mirror) {
-            if let Err(error) = crate::core::mirror::sync(store.root(), &self.list(), manifest) {
+            if let Err(error) =
+                crate::core::mirror::sync(store.root(), &self.list(), manifest, store)
+            {
                 eprintln!("mirror not updated: {error}");
             }
         }
@@ -95,6 +103,8 @@ impl Artifacts {
     /// Takes the notebook and reads the tree from it. A new notebook gets its
     /// first folder. A document that will not open is skipped and logged by id.
     pub fn attach(&mut self, notebook: Notebook) -> Result<(), Error> {
+        self.history_policy = notebook.history_policy()?;
+        self.history_last.clear();
         let ids = notebook.note_ids()?;
         let mut items = Vec::new();
         for id in &ids {
@@ -109,6 +119,10 @@ impl Artifacts {
         }
         self.items = vec![Artifact::root(ALL_NOTES, "All notes", "G")];
         self.items.extend(items);
+        self.search = Default::default();
+        for item in &self.items {
+            self.search.upsert(item);
+        }
         self.store = Some(notebook);
         if ids.is_empty() {
             crate::core::starter::seed(self)?;
@@ -165,8 +179,9 @@ impl Artifacts {
     /// Keeps `artifact`: seals it to disk and reads it back when there is a
     /// store, then puts what came back in the list, so a save that did not
     /// land shows at once instead of later.
-    fn commit(&mut self, artifact: Artifact) -> Result<Artifact, Error> {
-        let kept = match &self.store {
+    fn commit(&mut self, mut artifact: Artifact) -> Result<Artifact, Error> {
+        self.checkpoint_before(&mut artifact)?;
+        let mut kept = match &self.store {
             Some(store) => {
                 let json = serde_json::to_vec(&artifact.to_doc()).map_err(|_| Error::Seal)?;
                 store.save_snapshot(&artifact.id, &json)?;
@@ -174,12 +189,349 @@ impl Artifacts {
             }
             None => artifact,
         };
+        kept.links = crate::core::model::references(&kept.body);
+        self.search.upsert(&kept);
         match self.items.iter_mut().find(|item| item.id == kept.id) {
             Some(slot) => *slot = kept.clone(),
             None => self.items.push(kept.clone()),
         }
 
         Ok(kept)
+    }
+
+    fn checkpoint_before(&mut self, next: &mut Artifact) -> Result<(), Error> {
+        let Some(store) = &self.store else {
+            return Ok(());
+        };
+        let Some(previous) = self
+            .items
+            .iter()
+            .find(|a| a.id == next.id && a.kind == Kind::File)
+        else {
+            return Ok(());
+        };
+        if (previous.body == next.body && previous.name == next.name)
+            || (previous.body.is_empty() && previous.text.is_empty())
+            || previous.history != next.history
+        {
+            return Ok(());
+        }
+        let last = match self.history_last.get(&next.id) {
+            Some(at) => *at,
+            None => store
+                .list_versions(&next.id)?
+                .first()
+                .map_or(0, |v| v.captured_at),
+        };
+        self.history_last.insert(next.id.clone(), last);
+        if now().saturating_sub(last) < self.history_policy.interval_minutes * 60_000 {
+            return Ok(());
+        }
+        let unchanged = store.list_versions(&next.id)?.first().is_some_and(|v| {
+            store
+                .read_version(&next.id, &v.id)
+                .is_ok_and(|saved| saved.body == previous.body && saved.name == previous.name)
+        });
+        if !unchanged {
+            let version = store.capture_version(
+                &next.id,
+                &previous.name,
+                &previous.body,
+                &previous.text,
+                "",
+                false,
+                &previous.history,
+            )?;
+            next.history = version.history.unwrap_or_default();
+            next.history.parent_id = Some(version.id);
+        }
+        self.history_last.insert(next.id.clone(), now());
+        store.clean_history(&self.history_policy)?;
+        Ok(())
+    }
+
+    pub fn versions(
+        &self,
+        id: &str,
+    ) -> Result<Vec<crate::core::notebook::history::VersionSummary>, Error> {
+        self.get(id)?;
+        self.store
+            .as_ref()
+            .ok_or(Error::NotANotebook)?
+            .list_versions(id)
+    }
+
+    pub fn version(
+        &self,
+        id: &str,
+        version_id: &str,
+    ) -> Result<crate::core::notebook::history::Version, Error> {
+        self.get(id)?;
+        self.store
+            .as_ref()
+            .ok_or(Error::NotANotebook)?
+            .read_version(id, version_id)
+    }
+
+    pub fn keep_version(&mut self, id: &str, label: &str) -> Result<(), Error> {
+        let mut item = self.get(id)?.clone();
+        let version = self
+            .store
+            .as_ref()
+            .ok_or(Error::NotANotebook)?
+            .capture_version(
+                id,
+                &item.name,
+                &item.body,
+                &item.text,
+                label,
+                true,
+                &item.history,
+            )?;
+        item.history = version.history.unwrap_or_default();
+        item.history.parent_id = Some(version.id);
+        self.commit(item)?;
+        self.history_last.insert(id.into(), now());
+        Ok(())
+    }
+
+    pub fn history_cursor(&self, id: &str) -> Result<crate::core::model::HistoryCursor, Error> {
+        Ok(self.get(id)?.history.clone())
+    }
+
+    pub fn branch_version(
+        &mut self,
+        id: &str,
+        version_id: &str,
+        name: &str,
+    ) -> Result<Artifact, Error> {
+        let name = clean(name)?;
+        if name.chars().count() > 60 {
+            return Err(Error::Io(
+                "Use a branch name of 60 characters or fewer.".into(),
+            ));
+        }
+        let version = self.version(id, version_id)?;
+        self.keep_version(id, "Before branching")?;
+        self.set_version_kept(id, version_id, true)?;
+        let mut item = self.get(id)?.clone();
+        item.history = crate::core::model::HistoryCursor {
+            parent_id: Some(version.id),
+            branch_id: random_hex_id()?,
+            branch_name: name.clone(),
+        };
+        item.name = version.name;
+        item.body = version.body;
+        item.text = version.text;
+        item.updated_at = now();
+        let branch = self
+            .store
+            .as_ref()
+            .ok_or(Error::NotANotebook)?
+            .capture_version(
+                id,
+                &item.name,
+                &item.body,
+                &item.text,
+                &name,
+                true,
+                &item.history,
+            )?;
+        item.history.parent_id = Some(branch.id);
+        self.commit(item)
+    }
+
+    pub fn set_version_kept(&self, id: &str, version_id: &str, kept: bool) -> Result<(), Error> {
+        let mut version = self.version(id, version_id)?;
+        version.kept = kept;
+        self.store
+            .as_ref()
+            .ok_or(Error::NotANotebook)?
+            .write_version(id, &version)
+    }
+
+    pub fn restore_version(&mut self, id: &str, version_id: &str) -> Result<Artifact, Error> {
+        let version = self.version(id, version_id)?;
+        self.keep_version(id, "Before restore")?;
+        let mut item = self.get(id)?.clone();
+        item.name = version.name;
+        item.body = version.body;
+        item.text = version.text;
+        item.updated_at = now();
+        self.commit(item)
+    }
+
+    pub fn history_policy(&self) -> crate::core::notebook::history::HistoryPolicy {
+        self.history_policy.clone()
+    }
+
+    pub fn search(
+        &self,
+        query: &str,
+        filter: &crate::core::search::SearchFilter,
+    ) -> crate::core::search::SearchResults {
+        self.search.query(query, filter, &self.items)
+    }
+
+    pub fn configure_database(
+        &mut self,
+        id: &str,
+        config: crate::core::model::DatabaseConfig,
+    ) -> Result<Artifact, Error> {
+        ensure_editable(id)?;
+        let mut folder = self.get(id)?.clone();
+        if folder.kind != Kind::Folder
+            || !matches!(config.view.as_str(), "table" | "list" | "gallery")
+            || config.properties.len() > 100
+        {
+            return Err(Error::Io(
+                "Choose a folder and a supported database view.".into(),
+            ));
+        }
+        let mut ids = std::collections::HashSet::new();
+        for prop in &config.properties {
+            if prop.id == "name"
+                || prop.id.is_empty()
+                || prop.id.len() > 64
+                || prop.name.trim().is_empty()
+                || prop.name.chars().count() > 120
+                || !ids.insert(&prop.id)
+            {
+                return Err(Error::Io(
+                    "Each property needs a unique ID and a name.".into(),
+                ));
+            }
+            for row in self
+                .items
+                .iter()
+                .filter(|a| a.parent_id.as_deref() == Some(id) && a.trashed_at.is_none())
+            {
+                if let Some(value) = row.props.get(&prop.id) {
+                    validate_property(&prop.kind, value)?;
+                }
+            }
+        }
+        if config
+            .sort_by
+            .as_ref()
+            .is_some_and(|key| key != "name" && !ids.contains(key))
+        {
+            return Err(Error::Io("Choose an existing sort property.".into()));
+        }
+        folder.database = Some(config);
+        folder.updated_at = now();
+        self.commit(folder)
+    }
+
+    pub fn set_word_goal(&mut self, id: &str, words: Option<u32>) -> Result<Artifact, Error> {
+        let mut row = self.get(id)?.clone();
+        if row.kind != Kind::File {
+            return Err(Error::Protected);
+        }
+        let key = "notables:word-goal";
+        match words {
+            Some(words) if words > 0 => {
+                row.props.insert(key.into(), serde_json::json!(words));
+            }
+            _ => {
+                row.props.remove(key);
+            }
+        }
+        self.commit(row)
+    }
+
+    pub fn set_property(
+        &mut self,
+        id: &str,
+        key: &str,
+        value: serde_json::Value,
+    ) -> Result<Artifact, Error> {
+        let mut row = self.get(id)?.clone();
+        let schema = row
+            .parent_id
+            .as_ref()
+            .and_then(|id| self.get(id).ok())
+            .and_then(|p| p.database.as_ref())
+            .ok_or(Error::NotFound)?;
+        let prop = schema
+            .properties
+            .iter()
+            .find(|p| p.id == key)
+            .ok_or(Error::NotFound)?;
+        validate_property(&prop.kind, &value)?;
+        if value.is_null() {
+            row.props.remove(key);
+        } else {
+            row.props.insert(key.into(), value);
+        }
+        row.updated_at = now();
+        self.commit(row)
+    }
+
+    pub fn set_template(&mut self, id: &str, template: bool) -> Result<Artifact, Error> {
+        let mut item = self.get(id)?.clone();
+        if item.kind != Kind::File {
+            return Err(Error::Protected);
+        }
+        item.is_template = template;
+        item.updated_at = now();
+        self.commit(item)
+    }
+
+    pub fn from_template(
+        &mut self,
+        template_id: &str,
+        parent_id: Option<String>,
+    ) -> Result<Artifact, Error> {
+        if let Some(parent) = &parent_id {
+            self.ensure_exists(parent)?;
+        }
+        let (name, body, text, props) = if let Some(kind) = template_id.strip_prefix("builtin:") {
+            let (name, body, text) = crate::core::starter::template(kind)?;
+            (name, body, text, Default::default())
+        } else {
+            let source = self.get(template_id)?;
+            if !source.is_template || source.sensitive {
+                return Err(Error::Protected);
+            }
+            (
+                source.name.clone(),
+                source.body.clone(),
+                source.text.clone(),
+                source.props.clone(),
+            )
+        };
+        let item = Artifact {
+            id: self.new_id()?,
+            name,
+            kind: Kind::File,
+            position: self.position_in(parent_id.as_deref(), None, "")?,
+            parent_id,
+            updated_at: now(),
+            body,
+            text,
+            database: None,
+            props,
+            is_template: false,
+            sensitive: false,
+            links: Vec::new(),
+            history: Default::default(),
+            trashed_at: None,
+            trash_batch_id: None,
+        };
+        self.commit(item)
+    }
+
+    pub fn set_history_policy(
+        &mut self,
+        policy: crate::core::notebook::history::HistoryPolicy,
+    ) -> Result<(), Error> {
+        self.store
+            .as_ref()
+            .ok_or(Error::NotANotebook)?
+            .set_history_policy(&policy)?;
+        self.history_policy = policy;
+        Ok(())
     }
 
     fn get(&self, id: &str) -> Result<&Artifact, Error> {
@@ -242,6 +594,12 @@ impl Artifacts {
             position,
             trashed_at: None,
             trash_batch_id: None,
+            database: None,
+            props: Default::default(),
+            is_template: false,
+            sensitive: false,
+            links: Vec::new(),
+            history: Default::default(),
         };
 
         self.commit(artifact)
@@ -251,6 +609,19 @@ impl Artifacts {
         ensure_editable(id)?;
         let name = clean(name)?;
         let mut artifact = self.get(id)?.clone();
+        if artifact.kind == Kind::File && artifact.name != name {
+            artifact.body = renamed_body(&artifact.body, &name);
+            let rest = artifact
+                .text
+                .split_once('\n')
+                .map(|(_, rest)| rest)
+                .unwrap_or("");
+            artifact.text = if rest.is_empty() {
+                name.clone()
+            } else {
+                format!("{name}\n{rest}")
+            };
+        }
         artifact.name = name;
         artifact.updated_at = now();
 
@@ -263,6 +634,14 @@ impl Artifacts {
         let mut artifact = self.get(id)?.clone();
         artifact.body = body.to_owned();
         artifact.text = text.to_owned();
+        // Body and derived title commit together, including when the app exits
+        // before the frontend's separate rename acknowledgement can finish.
+        artifact.name = text
+            .lines()
+            .map(str::trim)
+            .find(|line| !line.is_empty())
+            .map(|line| line.chars().take(120).collect())
+            .unwrap_or_else(|| "Untitled".into());
         artifact.updated_at = now();
 
         self.commit(artifact)
@@ -453,6 +832,88 @@ fn clean(name: &str) -> Result<String, Error> {
     }
 
     Ok(name.to_owned())
+}
+
+fn renamed_body(body: &str, name: &str) -> String {
+    if body.is_empty() {
+        return name.into();
+    }
+    if let Ok(mut json) = serde_json::from_str::<serde_json::Value>(body) {
+        if let Some(children) = json
+            .pointer_mut("/root/children")
+            .and_then(|v| v.as_array_mut())
+        {
+            if let Some(title) = children
+                .first_mut()
+                .filter(|v| v.get("type").and_then(|v| v.as_str()) == Some("heading"))
+            {
+                title["children"] = serde_json::json!([crate::core::starter::text_node(name)]);
+                return serde_json::to_string(&json).unwrap_or_else(|_| body.into());
+            }
+        }
+        return body.into();
+    }
+    let rest = body.split_once('\n').map(|(_, rest)| rest).unwrap_or("");
+    if rest.is_empty() {
+        name.into()
+    } else {
+        format!("{name}\n{rest}")
+    }
+}
+
+fn validate_property(
+    kind: &crate::core::model::PropertyType,
+    value: &serde_json::Value,
+) -> Result<(), Error> {
+    use crate::core::model::PropertyType;
+    if value.is_null() {
+        return Ok(());
+    }
+    let valid = match kind {
+        PropertyType::Text => value.as_str().is_some_and(|v| v.len() <= 10000),
+        PropertyType::Number => value.as_f64().is_some_and(f64::is_finite),
+        PropertyType::Checkbox => value.is_boolean(),
+        PropertyType::Date => value.as_str().is_some_and(|date| {
+            let bytes = date.as_bytes();
+            if bytes.len() != 10
+                || bytes[4] != b'-'
+                || bytes[7] != b'-'
+                || !bytes
+                    .iter()
+                    .enumerate()
+                    .all(|(i, b)| i == 4 || i == 7 || b.is_ascii_digit())
+            {
+                return false;
+            }
+            let year = date[..4].parse::<u32>().unwrap_or(0);
+            let month = date[5..7].parse::<usize>().unwrap_or(0);
+            let day = date[8..].parse::<u32>().unwrap_or(0);
+            let leap = year % 4 == 0 && (year % 100 != 0 || year % 400 == 0);
+            let days = [
+                0,
+                31,
+                if leap { 29 } else { 28 },
+                31,
+                30,
+                31,
+                30,
+                31,
+                31,
+                30,
+                31,
+                30,
+                31,
+            ];
+            year > 0 && month <= 12 && day > 0 && day <= days[month]
+        }),
+    };
+    if valid {
+        Ok(())
+    } else {
+        Err(Error::Io(
+            "This value doesn't match the property's type.".into(),
+        ))
+    }
 }
 
 fn ensure_editable(id: &str) -> Result<(), Error> {

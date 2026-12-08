@@ -3,6 +3,7 @@ import { createRouter, RouterProvider } from "@tanstack/react-router";
 import { StrictMode } from "react";
 import ReactDOM from "react-dom/client";
 import { QueryProvider } from "@/components/query-provider";
+import { watchPageOrigin } from "@/lib/page-transition";
 import { getContext } from "@/lib/query-client";
 import { watchWindow } from "@/lib/window";
 import { routeTree } from "./routeTree.gen";
@@ -85,6 +86,7 @@ const rootElement = document?.getElementById("root");
 if (rootElement && !rootElement?.innerHTML) {
 	const root = ReactDOM.createRoot(rootElement);
 	void watchWindow();
+	watchPageOrigin();
 
 	root.render(
 		<StrictMode>

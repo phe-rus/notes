@@ -11,13 +11,17 @@ import { plainText, UNTITLED } from "./document";
 /** What the page tells its host: the host decides where a note is kept. */
 export type NoteSaving = {
 	/** The document as saved JSON, with its plain text for search. */
-	onSave: (body: string, text: string) => void;
+	onSave: (body: string, text: string) => unknown;
 	/** The first line became the note's name; write it down. */
-	onRename: (name: string) => void;
+	onRename: (name: string) => unknown;
 	/** The name as typed, shown elsewhere ahead of the write. */
 	onShowName: (name: string) => void;
 	/** The note was left with no words. */
 	onDiscard: () => void;
+	/** Lets the host wait for pending writes before a history operation. */
+	onFlushReady?: (flush: (() => Promise<unknown>) | null) => void;
+	/** History has flushed the editor and owns replacement until its modal closes. */
+	suspended?: boolean;
 };
 
 const SAVE_DELAY = 400;
@@ -28,7 +32,14 @@ function $isBlank() {
 	if ($getRoot().getTextContent().trim() || blocks.length > 2) return false;
 
 	return blocks.every(
-		(block) => block.getType() === "paragraph" || block.getType() === "heading",
+		(block) =>
+			$isElementNode(block) &&
+			(block.getType() === "paragraph" || block.getType() === "heading") &&
+			block
+				.getChildren()
+				.every((child) =>
+					["text", "linebreak", "tab"].includes(child.getType()),
+				),
 	);
 }
 
@@ -66,22 +77,35 @@ export function SavePlugin({
 	useEffect(() => {
 		let timer: ReturnType<typeof setTimeout> | undefined;
 		let dirty = false;
+		let pending: Promise<unknown> = Promise.resolve();
 
 		const flush = (state: EditorState) => {
 			clearTimeout(timer);
-			if (!dirty) return;
+			if (latest.current.suspended) {
+				dirty = false;
+				return pending;
+			}
+			if (!dirty) return pending;
 			dirty = false;
 			const body = JSON.stringify(state.toJSON());
-			latest.current.onSave(body, plainText(body));
 			const next = liveName(state);
-			if (next !== savedName.current) {
+			const rename = next !== savedName.current;
+			if (rename) {
 				savedName.current = next;
-				latest.current.onRename(next);
 			}
+			pending = pending
+				.catch(() => {})
+				.then(async () => {
+					await latest.current.onSave(body, plainText(body));
+					if (rename) await latest.current.onRename(next);
+				});
+			return pending;
 		};
+		latest.current.onFlushReady?.(() => flush(editor.getEditorState()));
 
 		const stop = editor.registerUpdateListener(
 			({ dirtyElements, dirtyLeaves, tags }) => {
+				if (latest.current.suspended) return;
 				if (dirtyElements.size === 0 && dirtyLeaves.size === 0) return;
 				if (tags.has("external-name")) return;
 				dirty = true;
@@ -92,17 +116,23 @@ export function SavePlugin({
 					latest.current.onShowName(next);
 				}
 				clearTimeout(timer);
-				timer = setTimeout(() => flush(editor.getEditorState()), SAVE_DELAY);
+				timer = setTimeout(
+					() => void flush(editor.getEditorState()).catch(console.error),
+					SAVE_DELAY,
+				);
 			},
 		);
 		const root = editor.getRootElement();
-		const onBlur = () => flush(editor.getEditorState());
+		const onBlur = () =>
+			void flush(editor.getEditorState()).catch(console.error);
 		root?.addEventListener("blur", onBlur);
 
 		return () => {
 			stop();
 			root?.removeEventListener("blur", onBlur);
-			flush(editor.getEditorState());
+			latest.current.onFlushReady?.(null);
+			void flush(editor.getEditorState()).catch(console.error);
+			if (latest.current.suspended) return;
 			// You can start a note and walk away: with no words it is gone. The
 			// pause lets a development remount cancel the drop.
 			setTimeout(() => {

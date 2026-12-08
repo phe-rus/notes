@@ -21,8 +21,7 @@ export interface Scale {
 }
 
 const small = "[&_svg:not([class*='size-'])]:size-4 [&_svg]:stroke-2" as const;
-const medium =
-	"[&_svg:not([class*='size-'])]:size-4.5 [&_svg]:stroke-2" as const;
+const medium = "[&_svg:not([class*='size-'])]:size-4 [&_svg]:stroke-2" as const;
 const large = "[&_svg:not([class*='size-'])]:size-5 [&_svg]:stroke-2" as const;
 
 const tool = {

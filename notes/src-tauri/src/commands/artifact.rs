@@ -11,7 +11,7 @@ use crate::state::AppState;
 
 /// The notebook, or `Locked` while it is not open: nothing is read or kept in memory
 /// behind a locked notebook's back.
-fn unlocked<'a>(state: &'a State<AppState>) -> Result<MutexGuard<'a, Artifacts>, Error> {
+pub(super) fn unlocked<'a>(state: &'a State<AppState>) -> Result<MutexGuard<'a, Artifacts>, Error> {
     if *state.status.lock().unwrap() != Status::Unlocked {
         return Err(Error::Locked);
     }
@@ -134,4 +134,79 @@ pub fn load_blob(state: State<AppState>, id: String) -> Result<tauri::ipc::Respo
 #[tauri::command]
 pub fn sync_from_files(state: State<AppState>) -> Result<usize, Error> {
     Ok(unlocked(&state)?.pull_mirror())
+}
+
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PickedImage {
+    src: String,
+    blob_id: String,
+    mime: String,
+    alt: String,
+}
+
+#[tauri::command]
+pub async fn pick_images(app: tauri::AppHandle, multiple: bool) -> Result<Vec<PickedImage>, Error> {
+    use tauri::Manager;
+    use tauri_plugin_dialog::DialogExt;
+
+    tauri::async_runtime::spawn_blocking(move || {
+        // Do not hold the notebook lock while the user chooses a file.
+        let mut dialog = app
+            .dialog()
+            .file()
+            .set_title(if multiple { "Add images" } else { "Add image" })
+            .add_filter(
+                "Images",
+                &["png", "jpg", "jpeg", "webp", "gif", "avif", "bmp"],
+            );
+        #[cfg(not(any(target_os = "android", target_os = "ios")))]
+        if let Some(window) = app.get_webview_window("main") {
+            dialog = dialog.set_parent(&window);
+        }
+        let paths = if multiple {
+            dialog.blocking_pick_files().unwrap_or_default()
+        } else {
+            dialog.blocking_pick_file().into_iter().collect()
+        };
+        let state = app.state::<AppState>();
+        let mut images = Vec::new();
+        for selected in paths {
+            let path = selected
+                .into_path()
+                .map_err(|error| Error::Io(error.to_string()))?;
+            let extension = path
+                .extension()
+                .and_then(|value| value.to_str())
+                .unwrap_or_default()
+                .to_ascii_lowercase();
+            let mime = match extension.as_str() {
+                "jpg" | "jpeg" => "image/jpeg",
+                "png" => "image/png",
+                "webp" => "image/webp",
+                "gif" => "image/gif",
+                "avif" => "image/avif",
+                "bmp" => "image/bmp",
+                _ => return Err(Error::Io("Choose an image file.".into())),
+            };
+            if std::fs::metadata(&path)?.len() > 64 * 1024 * 1024 {
+                return Err(Error::TooLarge);
+            }
+            let bytes = std::fs::read(&path)?;
+            let (bytes, mime) = crate::core::images::compress(bytes, mime)?;
+            let blob_id = unlocked(&state)?.save_blob(&bytes)?;
+            images.push(PickedImage {
+                src: String::new(),
+                blob_id,
+                mime: mime.into(),
+                alt: path
+                    .file_name()
+                    .map(|value| value.to_string_lossy().into_owned())
+                    .unwrap_or_default(),
+            });
+        }
+        Ok(images)
+    })
+    .await
+    .map_err(|error| Error::Io(error.to_string()))?
 }

@@ -29,13 +29,26 @@ fn places(app: &tauri::App) -> Option<state::Places> {
     }
     let paths = app.path();
     #[cfg(not(any(target_os = "android", target_os = "ios")))]
-    let base = paths.document_dir().or_else(|_| paths.app_data_dir());
+    let base = paths
+        .document_dir()
+        .or_else(|_| paths.home_dir().map(|home| home.join("Documents")));
     #[cfg(any(target_os = "android", target_os = "ios"))]
     let base = paths.app_data_dir();
 
+    let config_dir = paths.app_config_dir().ok()?;
+    let default_root = base.ok()?.join("notables");
+    #[cfg(not(any(target_os = "android", target_os = "ios")))]
+    if let Ok(legacy) = paths.app_data_dir() {
+        if let Err(error) =
+            core::startup::move_legacy_default(&config_dir, &legacy.join("notables"), &default_root)
+        {
+            eprintln!("notebook remains in its previous folder: {error}");
+        }
+    }
+
     Some(state::Places {
-        config_dir: paths.app_config_dir().ok()?,
-        default_root: base.ok()?.join("notables"),
+        config_dir,
+        default_root,
     })
 }
 
@@ -44,6 +57,7 @@ pub fn run() {
     hardening::lock_down();
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_window_state::Builder::default().build())
         .manage(state::AppState::default())
         .setup(|app| {
@@ -73,8 +87,28 @@ pub fn run() {
             commands::artifact::list_trashed_artifacts,
             commands::artifact::restore_artifact,
             commands::artifact::save_blob,
+            commands::artifact::pick_images,
             commands::artifact::load_blob,
-            commands::artifact::sync_from_files
+            commands::artifact::sync_from_files,
+            commands::history::list_versions,
+            commands::history::read_version,
+            commands::history::keep_version,
+            commands::history::set_version_kept,
+            commands::history::restore_version,
+            commands::history::history_cursor,
+            commands::history::branch_version,
+            commands::history::history_policy,
+            commands::history::set_history_policy,
+            commands::history::history_usage,
+            commands::history::clean_history,
+            commands::notebook::search_notes,
+            commands::notebook::note_connections,
+            commands::notebook::note_graph,
+            commands::notebook::configure_database,
+            commands::notebook::set_property,
+            commands::notebook::set_word_goal,
+            commands::notebook::set_template,
+            commands::notebook::create_from_template
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

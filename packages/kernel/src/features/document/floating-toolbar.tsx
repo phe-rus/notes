@@ -124,8 +124,7 @@ export function FloatingToolbar() {
 									editor.dispatchCommand(FORMAT_TEXT_COMMAND, format)
 								}
 								className={cn(
-									on[format as keyof typeof on] === true &&
-										"bg-accent-soft text-accent-text",
+									on[format as keyof typeof on] === true && "text-accent-text!",
 								)}
 							>
 								{icon}

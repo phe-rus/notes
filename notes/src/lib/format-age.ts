@@ -32,8 +32,11 @@ export function formatWhen(at: number, now: number) {
 			minute: "2-digit",
 		});
 	}
-	if (group === "week")
-		return when.toLocaleDateString(undefined, { weekday: "long" });
+	if (group === "week") {
+		return when.toLocaleDateString(undefined, {
+			weekday: "long",
+		});
+	}
 	return when.toLocaleDateString(undefined, {
 		year: "2-digit",
 		month: "2-digit",

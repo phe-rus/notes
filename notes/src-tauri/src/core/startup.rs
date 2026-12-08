@@ -64,7 +64,38 @@ fn read_config(dir: &Path) -> Config {
 fn write_config(dir: &Path, config: &Config) -> Result<(), Error> {
     fs::create_dir_all(dir)?;
     let json = serde_json::to_vec_pretty(config).map_err(|error| Error::Io(error.to_string()))?;
-    fs::write(dir.join(CONFIG_FILE), json)?;
+    let pending = dir.join("config.json.pending");
+    fs::write(&pending, json)?;
+    fs::rename(pending, dir.join(CONFIG_FILE))?;
+
+    Ok(())
+}
+
+pub fn move_legacy_default(
+    config_dir: &Path,
+    legacy: &Path,
+    destination: &Path,
+) -> Result<(), Error> {
+    let mut config = read_config(config_dir);
+    if legacy == destination || destination.exists() || !has_notebook(legacy) {
+        return Ok(());
+    }
+    if config.notebook_path.as_deref() != Some(legacy)
+        && config.notebook_path.as_deref() != Some(destination)
+    {
+        return Ok(());
+    }
+    if let Some(parent) = destination.parent() {
+        fs::create_dir_all(parent)?;
+    }
+    // Persist first so an interrupted move resumes on the next launch.
+    config.notebook_path = Some(destination.to_path_buf());
+    write_config(config_dir, &config)?;
+    if let Err(error) = fs::rename(legacy, destination) {
+        config.notebook_path = Some(legacy.to_path_buf());
+        write_config(config_dir, &config)?;
+        return Err(error.into());
+    }
 
     Ok(())
 }

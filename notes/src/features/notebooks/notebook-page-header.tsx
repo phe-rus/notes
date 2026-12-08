@@ -1,8 +1,8 @@
 import { IconButton } from "@notables/kernel/components/icon-button";
+import { ChevronDownIcon, GitPullRequestIcon } from "@passui/icons";
 import { ChevronLeftIcon } from "@passui/icons/chevron-left";
 import { EditIcon } from "@passui/icons/edit";
 import { GlobeIcon } from "@passui/icons/globe";
-import { HistoryIcon } from "@passui/icons/history";
 import { SearchIcon } from "@passui/icons/search";
 import { SidebarIcon } from "@passui/icons/sidebar";
 import {
@@ -17,7 +17,7 @@ import { Button, buttonVariants } from "@passui/react/button";
 import { cn } from "@passui/react/cn";
 import { Text } from "@passui/react/text";
 import { Link } from "@tanstack/react-router";
-import { Fragment } from "react";
+import { Fragment, type ReactNode } from "react";
 import { WindowControls } from "@/components/window-controls";
 
 type Props = {
@@ -28,14 +28,13 @@ type Props = {
 	/** The folders above a note, outermost first, each a step back up to its list. */
 	trail?: { id: string; name: string }[];
 	onOpenFolder?: (id: string) => void;
-	/** The Library is hidden, so the window controls and the way back to it move here. */
-	libraryHidden: boolean;
 	/** Show the way back to the gallery on desktop too, not only on a phone. */
 	backOnDesktop?: boolean;
 	/** Makes a note here; shows the round New note button. */
 	onCreate?: () => void;
 	onBack: () => void;
 	onShowLibrary: () => void;
+	history?: ReactNode;
 };
 
 /** The bar above the page: says what is open, or the app name when nothing is. */
@@ -44,11 +43,11 @@ export function NotebookPageHeader({
 	folderName,
 	trail = [],
 	onOpenFolder,
-	libraryHidden,
 	backOnDesktop = false,
 	onCreate,
 	onBack,
 	onShowLibrary,
+	history,
 }: Props) {
 	return (
 		<header
@@ -69,8 +68,8 @@ export function NotebookPageHeader({
 					<ChevronLeftIcon />
 				</IconButton>
 			)}
-			<WindowControls className={libraryHidden ? undefined : "md:hidden"} />
-			{libraryHidden && (
+			<WindowControls className="md:hidden md:in-data-library-hidden:flex!" />
+			<span className="hidden md:in-data-library-hidden:contents">
 				<IconButton
 					label="Show library"
 					onClick={onShowLibrary}
@@ -78,7 +77,7 @@ export function NotebookPageHeader({
 				>
 					<SidebarIcon />
 				</IconButton>
-			)}
+			</span>
 			{trail.length > 0 && (
 				<Breadcrumb className="min-w-0" data-tauri-drag-region>
 					<BreadcrumbList className="flex-nowrap gap-1.5 px-0 text-subheadline">
@@ -127,24 +126,28 @@ export function NotebookPageHeader({
 			)}
 			{folderName && (
 				<span className="ms-auto flex items-center gap-1">
+					<Button variant="default" size="xs" className="rounded-full!">
+						<GitPullRequestIcon />
+						{folderName}/f12gk3r657u
+						<ChevronDownIcon />
+					</Button>
 					<IconButton
 						label="Who can read it"
-						className="size-8! rounded-full bg-fill!"
+						className="size-7! rounded-full bg-fill!"
 					>
-						<GlobeIcon className="size-4.5" />
+						<GlobeIcon />
 					</IconButton>
-					<IconButton label="History" className="size-8! rounded-full bg-fill!">
-						<HistoryIcon className="size-4.5" />
-					</IconButton>
+					{history}
 					<Button
 						variant="secondary"
-						size="sm"
-						className="ms-2 h-7.5 rounded-full bg-accent-soft! px-3.5 text-accent-text!"
+						size="xs"
+						className="rounded-full bg-accent-soft! px-3.5 text-accent-text!"
 					>
 						Share
 					</Button>
 				</span>
 			)}
+			{history && !folderName && <span className="ms-auto">{history}</span>}
 			{onCreate && (
 				<span className="ms-auto flex items-center gap-1">
 					<Link

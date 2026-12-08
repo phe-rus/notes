@@ -1,4 +1,5 @@
 import { useTheme } from "@passui/react/appearance";
+import { cn } from "@passui/react/cn";
 import {
 	Item,
 	ItemActions,
@@ -29,16 +30,17 @@ export function Appearance() {
 		<div className="flex flex-col gap-5">
 			<ItemGroup
 				size="sm"
-				className="[&>div]:divide-separator/50 [&>div]:border-separator/50 [&>div]:bg-paper [&>div]:[--squircle-radius:0.875rem]"
+				className="[&>div]:divide-separator/20 [&>div]:border-separator/0 [&>div]:bg-paper [&>div]:[--squircle-radius:0.875rem]"
 			>
-				<Item className="p-0! [&>div]:h-auto! [&>div]:min-h-11! [&>div]:px-3! [&>div]:py-1.5!">
+				<Item>
 					<ItemContent>
-						<ItemTitle className="font-normal!">Theme</ItemTitle>
+						<ItemTitle>Theme</ItemTitle>
 					</ItemContent>
 					<ItemActions>
 						<SegmentedControl
-							className="bg-separator/50! ring-1 ring-separator ring-inset p-1! [&_button]:h-6! [&_button]:px-3.5! [&_button]:py-0! [&_button]:text-footnote!"
+							className={cn("bg-separator/50! rounded-2xl!")}
 							aria-label="Theme"
+							defaultValue="system"
 							value={theme ?? "system"}
 							onValueChange={setTheme}
 							options={[
@@ -49,14 +51,14 @@ export function Appearance() {
 						/>
 					</ItemActions>
 				</Item>
-				<Item className="p-0! [&>div]:h-auto! [&>div]:min-h-11! [&>div]:px-3! [&>div]:py-1.5!">
+				<Item>
 					<ItemContent>
-						<ItemTitle className="font-normal!">Text size</ItemTitle>
+						<ItemTitle>Text size</ItemTitle>
 						<ItemDescription>Scales the whole interface</ItemDescription>
 					</ItemContent>
 					<ItemActions>
 						<SegmentedControl
-							className="bg-separator/50! ring-1 ring-separator ring-inset p-1! [&_button]:h-6! [&_button]:px-3.5! [&_button]:py-0! [&_button]:text-footnote!"
+							className={cn("bg-separator/50! rounded-2xl!")}
 							aria-label="Text size"
 							value={size}
 							onValueChange={(next) => {
@@ -70,13 +72,13 @@ export function Appearance() {
 			</ItemGroup>
 
 			<ItemGroup
-				className="[&>div]:divide-separator/50 [&>div]:border-separator/50 [&>div]:bg-paper [&>div]:[--squircle-radius:0.875rem]"
+				className="[&>div]:divide-separator/20 [&>div]:border-separator/0 [&>div]:bg-paper [&>div]:[--squircle-radius:0.875rem]"
 				size="sm"
 				title="Accent"
 				footer="Buttons, switches, links, selection and the page tint all follow it."
 			>
 				<div className="p-3">
-					<AccentPicker label="Accent colour" />
+					<AccentPicker size="lg" label="Accent colour" />
 				</div>
 			</ItemGroup>
 		</div>

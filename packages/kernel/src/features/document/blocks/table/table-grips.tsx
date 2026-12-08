@@ -2,6 +2,7 @@ import { useLexicalComposerContext } from "@lexical/react/LexicalComposerContext
 import {
 	$deleteTableColumnAtSelection,
 	$deleteTableRowAtSelection,
+	$getTableNodeFromLexicalNodeOrThrow,
 	$insertTableColumnAtSelection,
 	$insertTableRowAtSelection,
 	$isTableCellNode,
@@ -37,6 +38,7 @@ import {
 } from "lexical";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { $orderTable, type TableOrder } from "./table-order";
 
 type Hover = { cell: HTMLTableCellElement; table: HTMLTableElement };
 
@@ -154,7 +156,7 @@ export function TableGripsPlugin() {
 		};
 	}, [editor]);
 
-	if (!(hover && hover.cell.isConnected)) return null;
+	if (!hover?.cell.isConnected) return null;
 	const { cell, table } = hover;
 	const row = cell.parentElement as HTMLTableRowElement;
 	const tableBox = table.getBoundingClientRect();
@@ -162,6 +164,30 @@ export function TableGripsPlugin() {
 	const pageBox = (table.parentElement ?? table).getBoundingClientRect();
 	const rowBox = row.getBoundingClientRect();
 	const column = startColumn(cell);
+	const rows = [...table.rows];
+	const simple = rows.every(
+		(row) =>
+			row.cells.length === rows[0].cells.length &&
+			[...row.cells].every((cell) => cell.colSpan === 1 && cell.rowSpan === 1),
+	);
+	const fixed = rows.map(
+		(row) =>
+			[...row.cells].every((cell) => cell.tagName === "TH") ||
+			[...row.cells].some((cell) =>
+				/^total\b/i.test(cell.textContent?.trim() ?? ""),
+			),
+	);
+	const canMoveRow = (direction: -1 | 1) => {
+		const to = row.rowIndex + direction;
+		return (
+			simple &&
+			to >= 0 &&
+			to < rows.length &&
+			!fixed[row.rowIndex] &&
+			!fixed[to]
+		);
+	};
+	const canSort = simple && fixed.filter((value) => !value).length > 1;
 	const head = cellAt(table.rows[0], column) ?? cell;
 	const headBox = head.getBoundingClientRect();
 
@@ -184,6 +210,13 @@ export function TableGripsPlugin() {
 				target.clear();
 				target.append($createParagraphNode());
 			}
+		});
+
+	const order = (action: TableOrder) =>
+		act(() => {
+			const node = $getNearestNodeFromDOMNode(cell);
+			const target = node && $findMatchingParent(node, $isTableCellNode);
+			if (target) $orderTable(target, action);
 		});
 
 	/** Sets how the text sits in each of these cells. */
@@ -253,6 +286,36 @@ export function TableGripsPlugin() {
 					Insert column right
 				</Item>
 				<DropdownMenuSeparator />
+				<Item
+					icon={<ArrowLeftIcon />}
+					disabled={!simple || column === 0}
+					onSelect={() => order({ type: "column", direction: -1 })}
+				>
+					Move column left
+				</Item>
+				<Item
+					icon={<ArrowRightIcon />}
+					disabled={!simple || column === rows[0].cells.length - 1}
+					onSelect={() => order({ type: "column", direction: 1 })}
+				>
+					Move column right
+				</Item>
+				<DropdownMenuSeparator />
+				<Item
+					icon={<ArrowUpIcon />}
+					disabled={!canSort}
+					onSelect={() => order({ type: "sort", direction: 1 })}
+				>
+					Sort ascending
+				</Item>
+				<Item
+					icon={<ArrowDownIcon />}
+					disabled={!canSort}
+					onSelect={() => order({ type: "sort", direction: -1 })}
+				>
+					Sort descending
+				</Item>
+				<DropdownMenuSeparator />
 				{(
 					[
 						["Align left", "left", <TextAlignLeftIcon key="l" />],
@@ -310,6 +373,21 @@ export function TableGripsPlugin() {
 					Insert row below
 				</Item>
 				<DropdownMenuSeparator />
+				<Item
+					icon={<ArrowUpIcon />}
+					disabled={!canMoveRow(-1)}
+					onSelect={() => order({ type: "row", direction: -1 })}
+				>
+					Move row up
+				</Item>
+				<Item
+					icon={<ArrowDownIcon />}
+					disabled={!canMoveRow(1)}
+					onSelect={() => order({ type: "row", direction: 1 })}
+				>
+					Move row down
+				</Item>
+				<DropdownMenuSeparator />
 				<Item icon={<HeadingIcon />} onSelect={toggleHeader}>
 					Header row
 				</Item>
@@ -321,6 +399,18 @@ export function TableGripsPlugin() {
 					onSelect={() => act(() => $deleteTableRowAtSelection())}
 				>
 					Delete row
+				</Item>
+				<DropdownMenuSeparator />
+				<Item
+					icon={<TrashIcon />}
+					onSelect={() =>
+						act(() => {
+							const node = $getNearestNodeFromDOMNode(cell);
+							if (node) $getTableNodeFromLexicalNodeOrThrow(node).remove();
+						})
+					}
+				>
+					Delete table
 				</Item>
 			</Grip>
 			<AddButton
@@ -386,16 +476,19 @@ function AddButton({
 
 function Item({
 	icon,
+	disabled,
 	onSelect,
 	children,
 }: {
 	icon: ReactNode;
+	disabled?: boolean;
 	onSelect: () => void;
 	children: ReactNode;
 }) {
 	return (
 		<DropdownMenuItem
 			value={String(children)}
+			disabled={disabled}
 			className="gap-2 text-footnote! [&_svg]:size-4"
 			onSelect={onSelect}
 		>

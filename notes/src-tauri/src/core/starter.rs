@@ -19,6 +19,36 @@ enum Block {
     Table(&'static [&'static [&'static str]]),
 }
 
+pub(crate) fn template(kind: &str) -> Result<(String, String, String), Error> {
+    let (name, blocks) = match kind {
+        "checklist" => (
+            "Checklist",
+            vec![
+                Block::Title("Checklist"),
+                Block::Checks(&[(false, "First task")]),
+                Block::Para(""),
+            ],
+        ),
+        "meeting" => (
+            "Meeting notes",
+            vec![
+                Block::Title("Meeting notes"),
+                Block::Heading("Agenda"),
+                Block::Para(""),
+                Block::Heading("Notes"),
+                Block::Para(""),
+                Block::Heading("Next steps"),
+                Block::Checks(&[(false, "Follow up")]),
+                Block::Para(""),
+            ],
+        ),
+        "blank" => ("Untitled", vec![Block::Title(""), Block::Para("")]),
+        _ => return Err(Error::NotFound),
+    };
+    let (body, text) = document(&blocks);
+    Ok((name.into(), body, text))
+}
+
 pub(crate) fn text_node(text: &str) -> Value {
     json!({"type":"text","text":text,"detail":0,"format":0,"mode":"normal","style":"","version":1})
 }

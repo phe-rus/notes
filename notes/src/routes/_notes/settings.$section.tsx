@@ -8,6 +8,7 @@ import {
 } from "@passui/react/empty";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { Appearance } from "@/features/settings/appearance";
+import { General } from "@/features/settings/general";
 import { Language } from "@/features/settings/language";
 import { Security } from "@/features/settings/security";
 import {
@@ -116,8 +117,10 @@ function RouteComponent() {
 					{section === "appearance" && <Appearance />}
 					{section === "language" && <Language />}
 					{section === "security" && <Security />}
+					{section === "general" && <General />}
 					{section !== "appearance" &&
 						section !== "language" &&
+						section !== "general" &&
 						section !== "security" && (
 							<Empty>
 								<EmptyHeader>

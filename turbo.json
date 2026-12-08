@@ -1,0 +1,19 @@
+{
+    "$schema": "https://turborepo.dev/schema.json",
+    "ui": "tui",
+    "tasks": {
+        "build": {
+            "dependsOn": ["^build"],
+            "outputs": ["dist/**", ".tanstack/**", ".tauri/**", "src-tauri/.output/**"]
+        },
+        "^typecheck": {
+            "dependsOn": [
+                "^typecheck"
+            ]
+        },
+        "dev": {
+            "persistent": true,
+            "cache": false
+        }
+    }
+}

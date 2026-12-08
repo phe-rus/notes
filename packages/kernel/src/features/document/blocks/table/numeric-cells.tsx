@@ -1,6 +1,15 @@
 import { HashtagNode } from "@lexical/hashtag";
 import { useLexicalComposerContext } from "@lexical/react/LexicalComposerContext";
 import { TableCellNode } from "@lexical/table";
+import { $getNearestNodeOfType, mergeRegister } from "@lexical/utils";
+import {
+	$getSelection,
+	$isRangeSelection,
+	BLUR_COMMAND,
+	COMMAND_PRIORITY_LOW,
+	FOCUS_COMMAND,
+	SELECTION_CHANGE_COMMAND,
+} from "lexical";
 import { useEffect } from "react";
 import { computeSheet } from "../../../../utils/sheet";
 import { tagHue } from "../../../../utils/tag-hue";
@@ -15,6 +24,53 @@ const NUMBER = /^[-+]?[$€£]?\d[\d,]*(\.\d+)?%?$/;
  */
 export function NumericCellsPlugin() {
 	const [editor] = useLexicalComposerContext();
+
+	useEffect(() => {
+		let editing: HTMLElement | null = null;
+		const mark = (next: HTMLElement | null) => {
+			if (editing === next) return;
+			if (editing) delete editing.dataset.editing;
+			editing = next;
+			if (editing) editing.dataset.editing = "";
+		};
+		const read = () => {
+			const root = editor.getRootElement();
+			const selection = $getSelection();
+			const cell = $isRangeSelection(selection)
+				? $getNearestNodeOfType(selection.anchor.getNode(), TableCellNode)
+				: null;
+			// Lexical focuses the whole page, so a cell never has CSS focus-within.
+			mark(
+				cell && root?.contains(root.ownerDocument.activeElement)
+					? editor.getElementByKey(cell.getKey())
+					: null,
+			);
+			return false;
+		};
+		const stop = mergeRegister(
+			editor.registerUpdateListener(({ editorState }) =>
+				editorState.read(read),
+			),
+			editor.registerCommand(
+				SELECTION_CHANGE_COMMAND,
+				read,
+				COMMAND_PRIORITY_LOW,
+			),
+			editor.registerCommand(FOCUS_COMMAND, read, COMMAND_PRIORITY_LOW),
+			editor.registerCommand(
+				BLUR_COMMAND,
+				() => {
+					mark(null);
+					return false;
+				},
+				COMMAND_PRIORITY_LOW,
+			),
+		);
+		return () => {
+			stop();
+			mark(null);
+		};
+	}, [editor]);
 
 	useEffect(() => {
 		// A formula depends on other cells, so the whole table is read again, once a frame at most.

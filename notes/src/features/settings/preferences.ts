@@ -1,0 +1,56 @@
+import { createAtom } from "@tanstack/react-store";
+
+type Preferences = {
+	backlinks: boolean;
+	searchFolder: string;
+	searchRecent: boolean;
+	defaultTemplate: string;
+};
+const defaults: Preferences = {
+	backlinks: true,
+	searchFolder: "all",
+	searchRecent: false,
+	defaultTemplate: "builtin:blank",
+};
+function read(): Preferences {
+	try {
+		const saved = JSON.parse(
+			localStorage.getItem("notables:preferences") ?? "{}",
+		);
+		return {
+			backlinks:
+				typeof saved.backlinks === "boolean"
+					? saved.backlinks
+					: defaults.backlinks,
+			searchFolder:
+				typeof saved.searchFolder === "string"
+					? saved.searchFolder
+					: defaults.searchFolder,
+			searchRecent:
+				typeof saved.searchRecent === "boolean"
+					? saved.searchRecent
+					: defaults.searchRecent,
+			defaultTemplate:
+				typeof saved.defaultTemplate === "string"
+					? saved.defaultTemplate
+					: defaults.defaultTemplate,
+		};
+	} catch {
+		return defaults;
+	}
+}
+export const preferences = createAtom<Preferences>(read());
+export function setPreference<K extends keyof Preferences>(
+	key: K,
+	value: Preferences[K],
+) {
+	preferences.set((current) => {
+		const next = { ...current, [key]: value };
+		try {
+			localStorage.setItem("notables:preferences", JSON.stringify(next));
+		} catch {
+			/* The setting lasts until the window closes when storage is unavailable. */
+		}
+		return next;
+	});
+}

@@ -66,3 +66,17 @@ export function useBlobUrl(blobId: string, mime: string, inline: string) {
 
 	return blobId ? url : inline;
 }
+
+export type PickedImage = {
+	src: string;
+	blobId: string;
+	mime: string;
+	alt: string;
+};
+
+/** The desktop uses its native chooser; browser hosts use their file input. */
+export async function pickImages(
+	multiple = false,
+): Promise<PickedImage[] | null> {
+	return isTauri() ? invoke<PickedImage[]>("pick_images", { multiple }) : null;
+}

@@ -1,0 +1,263 @@
+import { Button } from "@passui/react/button";
+import { Input } from "@passui/react/input";
+import {
+	Item,
+	ItemContent,
+	ItemDescription,
+	ItemGroup,
+	ItemTitle,
+} from "@passui/react/item";
+import { Select } from "@passui/react/select";
+import { Switch } from "@passui/react/switch";
+import { Text } from "@passui/react/text";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useSelector } from "@tanstack/react-store";
+import { useState } from "react";
+import {
+	type HistoryPolicy,
+	historyPolicyQuery,
+	historyUsageQuery,
+} from "@/features/notebooks/history";
+import { useArtifacts } from "@/features/notebooks/notebook";
+import { BUILTIN_TEMPLATES } from "@/features/notebooks/template-picker";
+import { messageOf } from "@/features/security/status";
+import { invokeCommand } from "@/lib/platform";
+import { preferences, setPreference } from "./preferences";
+
+export function General() {
+	const policy = useQuery(historyPolicyQuery);
+	const usage = useQuery(historyUsageQuery);
+	return (
+		<>
+			<NotebookDefaults />
+			<ItemGroup
+				size="sm"
+				title="Version history"
+				footer="Automatic versions use compressed, encrypted storage on this device. Versions you keep forever are never removed by cleanup."
+			>
+				<Item>
+					<ItemContent>
+						<ItemTitle>History storage</ItemTitle>
+						<ItemDescription>
+							{usage.data
+								? `${(usage.data.bytes / 1024 / 1024).toFixed(2)} MB · ${usage.data.versions} versions · ${usage.data.kept} kept forever`
+								: usage.isError
+									? "Couldn't read storage usage"
+									: "Measuring…"}
+						</ItemDescription>
+					</ItemContent>
+				</Item>
+			</ItemGroup>
+			{policy.data ? (
+				<HistoryForm key={JSON.stringify(policy.data)} initial={policy.data} />
+			) : (
+				<Text tone={policy.isError ? "danger" : "secondary"}>
+					{policy.isError
+						? messageOf(policy.error)
+						: "Loading history settings…"}
+				</Text>
+			)}
+		</>
+	);
+}
+
+function NotebookDefaults() {
+	const value = useSelector(preferences);
+	const { artifacts } = useArtifacts();
+	return (
+		<ItemGroup
+			size="sm"
+			title="Notebook defaults"
+			footer="These choices are saved on this device. Search filters can be changed for each search."
+		>
+			<Item>
+				<ItemContent>
+					<ItemTitle>New notes start with</ItemTitle>
+					<Select
+						aria-label="Default template"
+						value={value.defaultTemplate}
+						onValueChange={(v) =>
+							setPreference("defaultTemplate", v ?? "builtin:blank")
+						}
+						items={[
+							...BUILTIN_TEMPLATES,
+							...artifacts
+								.filter((a) => a.isTemplate && !a.sensitive)
+								.map((a) => ({ value: a.id, label: a.name })),
+						]}
+					/>
+				</ItemContent>
+			</Item>
+			<Item>
+				<ItemContent>
+					<ItemTitle>Default search folder</ItemTitle>
+					<Select
+						aria-label="Default search folder"
+						value={value.searchFolder}
+						onValueChange={(v) => setPreference("searchFolder", v ?? "all")}
+						items={[
+							{ value: "all", label: "All folders" },
+							...artifacts
+								.filter((a) => a.kind === "folder" && a.id !== "all")
+								.map((a) => ({ value: a.id, label: a.name })),
+						]}
+					/>
+				</ItemContent>
+			</Item>
+			<Item>
+				<ItemContent>
+					<Switch
+						checked={value.searchRecent}
+						onCheckedChange={(v) => setPreference("searchRecent", v)}
+					>
+						Show recently edited search results first
+					</Switch>
+				</ItemContent>
+			</Item>
+			<Item>
+				<ItemContent>
+					<Switch
+						checked={value.backlinks}
+						onCheckedChange={(v) => setPreference("backlinks", v)}
+					>
+						Show connected notes below the editor
+					</Switch>
+				</ItemContent>
+			</Item>
+		</ItemGroup>
+	);
+}
+
+function HistoryForm({ initial }: { initial: HistoryPolicy }) {
+	const client = useQueryClient();
+	const [value, setValue] = useState(initial);
+	const refresh = () =>
+		Promise.all([
+			client.invalidateQueries(historyPolicyQuery),
+			client.invalidateQueries(historyUsageQuery),
+		]);
+	const save = useMutation({
+		mutationFn: () =>
+			invokeCommand("set_history_policy", { args: { policy: value } }),
+		onSuccess: refresh,
+	});
+	const cleanup = useMutation({
+		mutationFn: () => invokeCommand<number>("clean_history"),
+		onSuccess: refresh,
+	});
+	const fields = [
+		{
+			key: "intervalMinutes",
+			label: "Checkpoint interval (minutes)",
+			min: 1,
+			max: 60,
+		},
+		{
+			key: "retentionDays",
+			label: "Keep automatic versions (days)",
+			min: 1,
+			max: 3650,
+		},
+		{
+			key: "maxVersions",
+			label: "Automatic versions per note",
+			min: 1,
+			max: 10000,
+		},
+		{
+			key: "budgetMb",
+			label: "Automatic history limit (MB)",
+			min: 1,
+			max: 10240,
+		},
+	] as const;
+	return (
+		<form
+			className="flex flex-col gap-4"
+			onSubmit={(e) => {
+				e.preventDefault();
+				save.mutate();
+			}}
+		>
+			{fields.map(({ key, label, min, max }) => (
+				<label
+					key={key}
+					htmlFor={`history-${key}`}
+					className="flex items-center justify-between gap-4 text-footnote"
+				>
+					<span>{label}</span>
+					<Input
+						id={`history-${key}`}
+						className="w-24!"
+						type="number"
+						min={min}
+						max={max}
+						required
+						value={value[key]}
+						onChange={(e) =>
+							setValue({ ...value, [key]: e.target.valueAsNumber })
+						}
+					/>
+				</label>
+			))}
+			<Text size="footnote" tone="secondary">
+				Cleanup removes the oldest automatic versions beyond these limits. Your
+				current notes and kept versions stay.
+			</Text>
+			<div className="flex flex-wrap gap-2">
+				<Button
+					size="sm"
+					variant="accent"
+					type="submit"
+					disabled={save.isPending || cleanup.isPending}
+				>
+					Save limits
+				</Button>
+				<Button
+					size="sm"
+					variant="ghost"
+					type="button"
+					disabled={save.isPending || cleanup.isPending}
+					onClick={() =>
+						setValue({
+							intervalMinutes: 5,
+							retentionDays: 30,
+							maxVersions: 100,
+							budgetMb: 100,
+						})
+					}
+				>
+					Use recommended
+				</Button>
+				<Button
+					size="sm"
+					variant="ghost"
+					type="button"
+					disabled={
+						save.isPending ||
+						cleanup.isPending ||
+						JSON.stringify(initial) !== JSON.stringify(value)
+					}
+					onClick={() => cleanup.mutate()}
+				>
+					Clean up now
+				</Button>
+			</div>
+			{save.isSuccess && (
+				<Text size="footnote" tone="secondary" role="status">
+					History limits saved.
+				</Text>
+			)}
+			{cleanup.isSuccess && (
+				<Text size="footnote" tone="secondary" role="status">
+					Removed {cleanup.data} automatic versions.
+				</Text>
+			)}
+			{(save.isError || cleanup.isError) && (
+				<Text role="alert" tone="danger">
+					{messageOf(save.error ?? cleanup.error)}
+				</Text>
+			)}
+		</form>
+	);
+}

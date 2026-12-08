@@ -1,0 +1,13 @@
+diff --git a/dist/core/devtools.js b/dist/core/devtools.js
+index d73f31992fde50ba2c1c2378f4d2b5ae28746fc9..90b9b2cf1b283d691b9b09a054a325327daff290 100644
+--- a/dist/core/devtools.js
++++ b/dist/core/devtools.js
+@@ -16,7 +16,7 @@ function rememberDevToolsElement(element, source, original) {
+     owner: devToolsMetadata.owner,
+     // React also caps owner stack capture at 10,000 elements per second.
+     // Keep owner relationships, but don't invent a source once the budget ends.
+-    stack: devToolsMetadata.stackBudget-- > 0 ? new Error("react-stack-top-frame") : null,
++    stack: devToolsMetadata.enabled && devToolsMetadata.stackBudget-- > 0 ? new Error("react-stack-top-frame") : null,
+     source: source || null
+   });
+   return element;

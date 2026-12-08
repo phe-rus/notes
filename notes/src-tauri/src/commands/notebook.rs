@@ -1,0 +1,129 @@
+use super::artifact::unlocked;
+use crate::core::{
+    model::{Artifact, DatabaseConfig},
+    search::{SearchFilter, SearchResults},
+};
+use crate::{error::Error, state::AppState};
+use tauri::State;
+
+#[tauri::command]
+pub fn search_notes(
+    state: State<AppState>,
+    query: String,
+    filter: SearchFilter,
+) -> Result<SearchResults, Error> {
+    Ok(unlocked(&state)?.search(&query, &filter))
+}
+
+#[derive(serde::Serialize)]
+pub struct Connections {
+    outgoing: Vec<Artifact>,
+    incoming: Vec<Artifact>,
+}
+#[tauri::command]
+pub fn note_connections(state: State<AppState>, id: String) -> Result<Connections, Error> {
+    let items = unlocked(&state)?.list();
+    let item = items
+        .iter()
+        .find(|a| a.id == id && !a.sensitive)
+        .ok_or(Error::NotFound)?;
+    let outgoing = items
+        .iter()
+        .filter(|a| !a.sensitive && item.links.contains(&a.id))
+        .cloned()
+        .collect();
+    let incoming = items
+        .iter()
+        .filter(|a| !a.sensitive && a.links.contains(&id))
+        .cloned()
+        .collect();
+    Ok(Connections { outgoing, incoming })
+}
+
+#[derive(serde::Serialize)]
+pub struct Graph {
+    nodes: Vec<Artifact>,
+    edges: Vec<(String, String)>,
+}
+#[tauri::command]
+pub fn note_graph(state: State<AppState>) -> Result<Graph, Error> {
+    let items = unlocked(&state)?.list();
+    let live: std::collections::HashSet<_> = items
+        .iter()
+        .filter(|a| !a.sensitive)
+        .map(|a| a.id.as_str())
+        .collect();
+    let edges: Vec<_> = items
+        .iter()
+        .filter(|a| !a.sensitive)
+        .flat_map(|a| {
+            a.links
+                .iter()
+                .filter(|id| live.contains(id.as_str()))
+                .map(|id| (a.id.clone(), id.clone()))
+        })
+        .collect();
+    let nodes = items
+        .iter()
+        .filter(|a| edges.iter().any(|(from, to)| from == &a.id || to == &a.id))
+        .cloned()
+        .collect();
+    Ok(Graph { nodes, edges })
+}
+
+#[tauri::command]
+pub fn configure_database(
+    state: State<AppState>,
+    id: String,
+    config: DatabaseConfig,
+) -> Result<Artifact, Error> {
+    let mut items = unlocked(&state)?;
+    let item = items.configure_database(&id, config)?;
+    items.sync_mirror();
+    Ok(item)
+}
+
+#[tauri::command]
+pub fn set_word_goal(
+    state: State<AppState>,
+    id: String,
+    words: Option<u32>,
+) -> Result<Artifact, Error> {
+    let mut items = unlocked(&state)?;
+    let item = items.set_word_goal(&id, words)?;
+    items.sync_mirror();
+    Ok(item)
+}
+
+#[tauri::command]
+pub fn set_property(
+    state: State<AppState>,
+    id: String,
+    key: String,
+    value: serde_json::Value,
+) -> Result<Artifact, Error> {
+    let mut items = unlocked(&state)?;
+    let item = items.set_property(&id, &key, value)?;
+    items.sync_mirror();
+    Ok(item)
+}
+
+#[tauri::command]
+pub fn set_template(state: State<AppState>, id: String, template: bool) -> Result<Artifact, Error> {
+    let mut items = unlocked(&state)?;
+    let item = items.set_template(&id, template)?;
+    items.sync_mirror();
+    Ok(item)
+}
+
+#[tauri::command]
+pub fn create_from_template(
+    state: State<AppState>,
+    template_id: String,
+    parent_id: Option<String>,
+) -> Result<Artifact, Error> {
+    let mut items = unlocked(&state)?;
+    let item = items.from_template(&template_id, parent_id)?;
+    items.sync_mirror();
+    Ok(item)
+}

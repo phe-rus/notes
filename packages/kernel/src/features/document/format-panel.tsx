@@ -11,8 +11,9 @@ import { TextBoldIcon } from "@passui/icons/text-bold";
 import { TextItalicIcon } from "@passui/icons/text-italic";
 import { TextStrikethroughIcon } from "@passui/icons/text-strikethrough";
 import { TextUnderlineIcon } from "@passui/icons/text-underline";
+import { Button } from "@passui/react/button";
 import { cn } from "@passui/react/cn";
-import { motion } from "motion/react";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@passui/react/tabs";
 import type { ReactNode } from "react";
 import type { BlockType } from "./document";
 import type { SelectionState } from "./selection";
@@ -39,8 +40,8 @@ type Props = {
 /** A caption over a section, quiet, in the small caps of a specimen sheet. */
 function Section({ title, children }: { title: string; children: ReactNode }) {
 	return (
-		<section className="grid gap-1.5">
-			<h3 className="px-1 text-caption2 font-medium tracking-wide text-label-tertiary uppercase">
+		<section className="grid gap-1">
+			<h3 className="px-1 text-caption2 font-medium text-label-secondary">
 				{title}
 			</h3>
 			{children}
@@ -48,31 +49,28 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 	);
 }
 
-/**
- * A row of icon choices on one capsule. Pressed ones sit on the accent tint;
- * for a single-choice row the tint glides to the new choice.
- */
+/** A compact group of native buttons for marks or alignment. */
 function Capsule<Value extends string>({
 	label,
-	id,
 	options,
 	isOn,
 	onPick,
 }: {
 	label: string;
-	id: string;
 	options: Array<{ value: Value; label: string; glyph: ReactNode }>;
 	isOn: (value: Value) => boolean;
 	onPick: (value: Value) => void;
 }) {
 	return (
-		<fieldset className="m-0 flex min-w-0 rounded-full border-0 bg-fill p-0.5 shadow-[inset_0_0_0_1px_var(--color-separator)]">
+		<fieldset className="m-0 flex min-w-0 gap-0.5 border-0 p-0">
 			<legend className="sr-only">{label}</legend>
 			{options.map((option) => {
 				const pressed = isOn(option.value);
 
 				return (
-					<button
+					<Button
+						variant="ghost"
+						size="sm"
 						key={option.value}
 						type="button"
 						aria-label={option.label}
@@ -81,22 +79,14 @@ function Capsule<Value extends string>({
 						onMouseDown={(event) => event.preventDefault()}
 						onClick={() => onPick(option.value)}
 						className={cn(
-							"relative grid h-8 min-w-0 flex-1 place-items-center rounded-full text-base outline-none transition-colors focus-visible:ring-2 focus-visible:ring-accent/70 [&_svg]:size-4.5",
-							pressed ? "text-accent-text" : "text-label hover:bg-surface/60",
+							"h-7! min-w-0 flex-1 bg-transparent! px-0! hover:bg-transparent! [&_svg]:size-4",
+							pressed
+								? "text-accent-text!"
+								: "text-label-secondary hover:text-label!",
 						)}
 					>
-						{pressed && (
-							<motion.span
-								layoutId={id}
-								aria-hidden
-								className="absolute inset-0 rounded-full bg-accent-soft shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--color-accent)_22%,transparent)]"
-								transition={{ type: "spring", stiffness: 520, damping: 38 }}
-							/>
-						)}
-						<span className="relative grid place-items-center">
-							{option.glyph}
-						</span>
-					</button>
+						<span className="grid place-items-center">{option.glyph}</span>
+					</Button>
 				);
 			})}
 		</fieldset>
@@ -149,32 +139,32 @@ const ALIGNMENTS: Array<{ value: Alignment; label: string; glyph: ReactNode }> =
 		},
 	];
 
-/** Every block a line can become, each named in its own look, as the first Notables listed them. */
+/** The text hierarchy reads as type; other block kinds sit in their own glyph row. */
 const STYLES: Array<{
 	value: BlockType;
 	label: string;
 	look: string;
-	icon?: ReactNode;
 }> = [
-	{ value: "title", label: "Title", look: "text-xl font-bold" },
-	{ value: "heading", label: "Heading", look: "text-[1.0625rem] font-bold" },
-	{ value: "subheading", label: "Subheading", look: "font-semibold" },
-	{ value: "body", label: "Body", look: "" },
-	{ value: "quote", label: "Quote", look: "italic", icon: <QuoteIcon /> },
+	{ value: "title", label: "Title", look: "text-[1.5rem] font-semibold" },
+	{ value: "heading", label: "Heading", look: "text-[1.125rem] font-semibold" },
 	{
-		value: "code",
-		label: "Monospaced",
-		look: "font-mono text-sm",
-		icon: <CodeIcon />,
+		value: "subheading",
+		label: "Subheading",
+		look: "text-[0.875rem] font-medium",
 	},
-	{ value: "bullet", label: "Bulleted list", look: "", icon: <ListIcon /> },
+	{ value: "body", label: "Body", look: "text-[0.9375rem] font-normal" },
+];
+
+const BLOCKS: Array<{ value: BlockType; label: string; glyph: ReactNode }> = [
+	{ value: "quote", label: "Quote", glyph: <QuoteIcon /> },
+	{ value: "code", label: "Monospaced", glyph: <CodeIcon /> },
+	{ value: "bullet", label: "Bulleted list", glyph: <ListIcon /> },
 	{
 		value: "number",
 		label: "Numbered list",
-		look: "",
-		icon: <span className="text-sm font-semibold">1.</span>,
+		glyph: <span className="text-footnote font-medium">1.</span>,
 	},
-	{ value: "check", label: "Checklist", look: "", icon: <CheckListIcon /> },
+	{ value: "check", label: "Checklist", glyph: <CheckListIcon /> },
 ];
 
 /** A paragraph shown as bars: more air between them, taller lines. */
@@ -191,8 +181,8 @@ function SpacingGlyph({ gap, lines }: { gap: number; lines: number }) {
 
 	return (
 		<svg
-			width="30"
-			height="26"
+			width="20"
+			height="17"
 			viewBox="0 0 30 26"
 			aria-hidden
 			className="overflow-visible"
@@ -212,16 +202,14 @@ function SpacingGlyph({ gap, lines }: { gap: number; lines: number }) {
 	);
 }
 
-/** A face or spacing to choose; the accent pill glides to the chosen one. */
+/** Font and spacing previews use the same ghost and accent states as other tools. */
 function Tile({
-	id,
 	chosen,
 	label,
 	onClick,
 	className,
 	children,
 }: {
-	id: string;
 	chosen: boolean;
 	label: string;
 	onClick: () => void;
@@ -229,153 +217,170 @@ function Tile({
 	children: ReactNode;
 }) {
 	return (
-		<button
+		<Button
+			variant="ghost"
+			size="sm"
 			type="button"
 			aria-label={label}
 			aria-pressed={chosen}
 			onMouseDown={(event) => event.preventDefault()}
 			onClick={onClick}
 			className={cn(
-				"relative grid shrink-0 place-items-center rounded-2xl outline-none transition-colors focus-visible:ring-2 focus-visible:ring-accent/70",
-				chosen ? "text-white" : "text-label hover:bg-fill/70",
+				"gap-1 bg-transparent! px-2! font-normal! hover:bg-transparent!",
+				chosen ? "text-accent-text!" : "text-label-secondary hover:text-label!",
 				className,
 			)}
 		>
-			{chosen && (
-				<motion.span
-					layoutId={id}
-					aria-hidden
-					className="absolute inset-0 rounded-2xl bg-accent shadow-[0_6px_16px_-6px_var(--color-accent)]"
-					transition={{ type: "spring", stiffness: 520, damping: 38 }}
-				/>
-			)}
-			<span className="relative grid place-items-center gap-0.5">
+			<span className="grid min-w-0 max-w-full place-items-center gap-0.5">
 				{children}
 			</span>
-		</button>
+		</Button>
 	);
 }
 
-/**
- * The Text style panel. The concept is the first Notables' menu (marks, then
- * every block, then alignment) drawn as PassUI sheets: marks and alignment as
- * icon capsules, each block named in its own look with the accent pill gliding
- * between them, and this app's own choices of face and spacing underneath.
- */
+/** Native PassUI controls for text, block style, alignment, font and spacing. */
 export function FormatPanel({ on, onBlock, onMark, onAlign }: Props) {
 	const typography = useTypography();
 
 	return (
-		<div className="grid max-h-[min(80dvh,38rem)] gap-3 overflow-y-auto p-1">
-			<Section title="Text">
+		<Tabs defaultValue="text" variant="line" tone="accent" className="gap-2!">
+			<TabsList aria-label="Text style options" className="w-full gap-0!">
+				<TabsTrigger value="text" className="h-8! flex-1 px-2! text-caption!">
+					Text
+				</TabsTrigger>
+				<TabsTrigger value="page" className="h-8! flex-1 px-2! text-caption!">
+					Font & spacing
+				</TabsTrigger>
+			</TabsList>
+			<TabsContent
+				value="text"
+				className="max-h-[60dvh] space-y-2 overflow-y-auto"
+			>
 				<Capsule
 					label="Text formatting"
-					id="format-marks"
 					options={MARKS}
 					isOn={(mark) => on[mark]}
 					onPick={onMark}
 				/>
-			</Section>
 
-			<Section title="Style">
-				<div className="grid grid-cols-2 gap-x-0.5 gap-y-px">
-					{STYLES.map((style) => {
-						const chosen = on.block === style.value;
+				<div className="border-y border-separator/40 py-1">
+					<div className="grid grid-cols-2 gap-x-2 gap-y-0.5">
+						{STYLES.map((style) => {
+							const chosen = on.block === style.value;
 
-						return (
-							<button
-								key={style.value}
-								type="button"
-								aria-pressed={chosen}
-								onMouseDown={(event) => event.preventDefault()}
-								onClick={() => onBlock(style.value)}
-								className={cn(
-									"relative flex h-8 min-w-0 items-center gap-1.5 rounded-xl px-2 text-start text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-accent/70",
-									chosen ? "text-accent-text" : "text-label hover:bg-fill/70",
-								)}
-							>
-								{chosen && (
-									<motion.span
-										layoutId="format-style"
-										aria-hidden
-										className="absolute inset-0 rounded-xl bg-accent-soft"
-										transition={{ type: "spring", stiffness: 520, damping: 38 }}
-									/>
-								)}
-								{style.icon && (
-									<span className="relative grid size-4.5 shrink-0 place-items-center text-label-secondary [&_svg]:size-4">
-										{style.icon}
-									</span>
-								)}
-								<span
+							return (
+								<Button
+									variant="ghost"
+									size="sm"
+									key={style.value}
+									type="button"
+									aria-label={style.label}
+									aria-pressed={chosen}
+									onMouseDown={(event) => event.preventDefault()}
+									onClick={() => onBlock(style.value)}
 									className={cn(
-										"note-serif relative min-w-0 truncate leading-none",
-										!style.icon && "ps-0.5",
-										style.look,
+										"h-10! min-w-0 justify-start! rounded-md! bg-transparent! px-2! text-start font-normal! hover:bg-transparent!",
+										chosen
+											? "text-accent-text!"
+											: "text-label-secondary hover:text-label!",
 									)}
 								>
-									{style.label}
-								</span>
-							</button>
-						);
-					})}
+									<span
+										style={{
+											fontFamily: FONTS.find(
+												(font) => font.id === typography.font,
+											)?.stack,
+										}}
+										className={cn("relative min-w-0 leading-none", style.look)}
+									>
+										{style.label}
+									</span>
+								</Button>
+							);
+						})}
+					</div>
 				</div>
-			</Section>
 
-			<Section title="Align">
-				<Capsule
-					label="Alignment"
-					id="format-align"
-					options={ALIGNMENTS}
-					isOn={(align) => on.align === align}
-					onPick={onAlign}
-				/>
-			</Section>
-
-			<Section title="Font">
-				<div className="no-scrollbar -mx-1 flex gap-1 overflow-x-auto px-1 pb-0.5">
-					{FONTS.map((font) => (
-						<Tile
-							key={font.id}
-							id="format-font"
-							chosen={typography.font === font.id}
-							label={font.label}
-							onClick={() => setTypography({ font: font.id })}
-							className="h-14 w-16"
+				<fieldset className="m-0 grid grid-cols-2 gap-x-2 gap-y-0.5 border-0 p-0">
+					<legend className="sr-only">Lists and blocks</legend>
+					{BLOCKS.map((block) => (
+						<Button
+							key={block.value}
+							variant="ghost"
+							size="sm"
+							aria-label={block.label}
+							aria-pressed={on.block === block.value}
+							onMouseDown={(event) => event.preventDefault()}
+							onClick={() => onBlock(block.value)}
+							className={cn(
+								"h-7! min-w-0 justify-start! gap-1.5! bg-transparent! px-2! text-caption! font-normal! hover:bg-transparent!",
+								on.block === block.value
+									? "text-accent-text!"
+									: "text-label-secondary hover:text-label!",
+							)}
 						>
-							<span
-								className="text-xl leading-none"
-								style={{ fontFamily: font.stack }}
+							<span className="grid size-4 shrink-0 place-items-center [&_svg]:size-3.5">
+								{block.glyph}
+							</span>
+							<span>{block.label}</span>
+						</Button>
+					))}
+				</fieldset>
+
+				<div className="border-t border-separator/40 pt-1.5">
+					<Capsule
+						label="Alignment"
+						options={ALIGNMENTS}
+						isOn={(align) => on.align === align}
+						onPick={onAlign}
+					/>
+				</div>
+			</TabsContent>
+			<TabsContent
+				value="page"
+				className="max-h-[60dvh] space-y-2 overflow-y-auto"
+			>
+				<Section title="Font">
+					<div className="grid grid-cols-2 gap-0.5">
+						{FONTS.map((font) => (
+							<Tile
+								key={font.id}
+								chosen={typography.font === font.id}
+								label={font.label}
+								onClick={() => setTypography({ font: font.id })}
+								className="h-8! min-w-0 items-start! px-1! [&>span]:w-full [&>span]:grid-cols-[1.75rem_1fr] [&>span]:text-start [&>span]:justify-items-start"
 							>
-								{font.sample}
-							</span>
-							<span className="text-[0.625rem] leading-none opacity-80">
-								{font.label}
-							</span>
-						</Tile>
-					))}
-				</div>
-			</Section>
+								<span
+									className="text-[1.25rem] leading-none"
+									style={{ fontFamily: font.stack }}
+								>
+									{font.sample}
+								</span>
+								<span className="text-caption2 leading-none">{font.label}</span>
+							</Tile>
+						))}
+					</div>
+				</Section>
 
-			<Section title="Spacing">
-				<div className="grid grid-cols-3 gap-1">
-					{SPACINGS.map((air) => (
-						<Tile
-							key={air.id}
-							id="format-spacing"
-							chosen={typography.spacing === air.id}
-							label={air.label}
-							onClick={() => setTypography({ spacing: air.id })}
-							className="h-12"
-						>
-							<SpacingGlyph gap={Math.round(air.gap * 5)} lines={2} />
-							<span className="text-[0.625rem] leading-none opacity-80">
-								{air.label}
-							</span>
-						</Tile>
-					))}
-				</div>
-			</Section>
-		</div>
+				<Section title="Spacing">
+					<div className="grid grid-cols-3 gap-1">
+						{SPACINGS.map((air) => (
+							<Tile
+								key={air.id}
+								chosen={typography.spacing === air.id}
+								label={air.label}
+								onClick={() => setTypography({ spacing: air.id })}
+								className="h-10!"
+							>
+								<SpacingGlyph gap={Math.round(air.gap * 5)} lines={2} />
+								<span className="text-[0.625rem] leading-none opacity-80">
+									{air.label}
+								</span>
+							</Tile>
+						))}
+					</div>
+				</Section>
+			</TabsContent>
+		</Tabs>
 	);
 }

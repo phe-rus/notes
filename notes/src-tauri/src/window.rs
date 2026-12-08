@@ -9,6 +9,11 @@ const ASPECT: f64 = 16.0 / 9.0;
 /// screen: 16:9, about 70% of the screen's width, never taller than 80% of it,
 /// and centered. After that the window-state plugin remembers size and place.
 pub fn fit_first_window(app: &tauri::App) {
+    #[cfg(target_os = "linux")]
+    if let Some(window) = app.get_webview_window("main") {
+        remove_decoration_shadow(&window);
+    }
+
     let saved = app
         .path()
         .app_config_dir()
@@ -19,6 +24,25 @@ pub fn fit_first_window(app: &tauri::App) {
     }
     if let Some(window) = app.get_webview_window("main") {
         fit_to_screen(&window);
+    }
+}
+
+#[cfg(target_os = "linux")]
+fn remove_decoration_shadow(window: &WebviewWindow) {
+    use gtk::prelude::*;
+
+    let Ok(window) = window.gtk_window() else {
+        return;
+    };
+    let provider = gtk::CssProvider::new();
+    // The rounded web frame owns the shadow; GTK's rectangular decoration must not add one.
+    if provider
+        .load_from_data(b"decoration { box-shadow: none; border: none; }")
+        .is_ok()
+    {
+        window
+            .style_context()
+            .add_provider(&provider, gtk::STYLE_PROVIDER_PRIORITY_APPLICATION);
     }
 }
 

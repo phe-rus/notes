@@ -1,4 +1,39 @@
 use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
+
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub enum PropertyType {
+    Text,
+    Number,
+    Date,
+    Checkbox,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct PropertyDefinition {
+    pub id: String,
+    pub name: String,
+    pub kind: PropertyType,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DatabaseConfig {
+    pub properties: Vec<PropertyDefinition>,
+    pub view: String,
+    #[serde(default)]
+    pub sort_by: Option<String>,
+    #[serde(default)]
+    pub descending: bool,
+    #[serde(default)]
+    pub filter: String,
+    #[serde(default = "enabled")]
+    pub enabled: bool,
+}
+fn enabled() -> bool {
+    true
+}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -32,6 +67,23 @@ pub struct Artifact {
     /// Everything deleted in one action shares this id, and restore acts on it.
     #[serde(rename = "trashBatchId", skip_serializing_if = "Option::is_none")]
     pub trash_batch_id: Option<String>,
+    pub database: Option<DatabaseConfig>,
+    pub props: BTreeMap<String, serde_json::Value>,
+    #[serde(rename = "isTemplate")]
+    pub is_template: bool,
+    pub sensitive: bool,
+    /// Derived from reference nodes rather than stored twice.
+    pub links: Vec<String>,
+    #[serde(skip)]
+    pub history: HistoryCursor,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct HistoryCursor {
+    pub parent_id: Option<String>,
+    pub branch_id: String,
+    pub branch_name: String,
 }
 
 /// What a document holds, as sealed in its snapshot. Interim: JSON, until the
@@ -56,6 +108,16 @@ pub struct Meta {
     pub trashed_at: Option<u64>,
     #[serde(default)]
     pub trash_batch_id: Option<String>,
+    #[serde(default)]
+    pub database: Option<DatabaseConfig>,
+    #[serde(default)]
+    pub props: BTreeMap<String, serde_json::Value>,
+    #[serde(default)]
+    pub is_template: bool,
+    #[serde(default)]
+    pub sensitive: bool,
+    #[serde(default)]
+    pub history: HistoryCursor,
 }
 
 impl Artifact {
@@ -70,12 +132,18 @@ impl Artifact {
                 text: self.text.clone(),
                 trashed_at: self.trashed_at,
                 trash_batch_id: self.trash_batch_id.clone(),
+                database: self.database.clone(),
+                props: self.props.clone(),
+                is_template: self.is_template,
+                sensitive: self.sensitive,
+                history: self.history.clone(),
             },
             body: self.body.clone(),
         }
     }
 
     pub fn from_doc(id: &str, doc: Doc) -> Artifact {
+        let links = references(&doc.body);
         Artifact {
             id: id.to_owned(),
             name: doc.meta.name,
@@ -87,6 +155,12 @@ impl Artifact {
             position: doc.meta.position,
             trashed_at: doc.meta.trashed_at,
             trash_batch_id: doc.meta.trash_batch_id,
+            database: doc.meta.database,
+            props: doc.meta.props,
+            is_template: doc.meta.is_template,
+            sensitive: doc.meta.sensitive,
+            links,
+            history: doc.meta.history,
         }
     }
 
@@ -111,8 +185,39 @@ impl Artifact {
             position: position.into(),
             trashed_at: None,
             trash_batch_id: None,
+            database: None,
+            props: Default::default(),
+            is_template: false,
+            sensitive: false,
+            links: Vec::new(),
+            history: Default::default(),
         }
     }
+}
+
+pub fn references(body: &str) -> Vec<String> {
+    fn visit(node: &serde_json::Value, out: &mut Vec<String>) {
+        if node.get("type").and_then(|v| v.as_str()) == Some("note-reference") {
+            if let Some(id) = node.get("targetId").and_then(|v| v.as_str()) {
+                if crate::core::notebook::valid_id(id) && !out.iter().any(|v| v == id) {
+                    out.push(id.into());
+                }
+            }
+        }
+        if let Some(root) = node.get("root") {
+            visit(root, out);
+        }
+        if let Some(children) = node.get("children").and_then(|v| v.as_array()) {
+            for child in children {
+                visit(child, out);
+            }
+        }
+    }
+    let mut out = Vec::new();
+    if let Ok(node) = serde_json::from_str(body) {
+        visit(&node, &mut out);
+    }
+    out
 }
 
 /// The current time in milliseconds since the Unix epoch.

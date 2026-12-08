@@ -8,6 +8,7 @@ import {
 	SidebarMenuItem,
 } from "@passui/react/sidebar";
 import { Text } from "@passui/react/text";
+import { type Atom, useSelector } from "@tanstack/react-store";
 import type { ReactNode } from "react";
 import {
 	ALL_NOTES_ID,
@@ -24,7 +25,7 @@ type Props = {
 	notebook: Notebook;
 	artifact: Artifact;
 	depth: number;
-	isOpen: boolean;
+	open: Atom<ReadonlySet<string>>;
 	drag: ReturnType<ReturnType<typeof useTreeDrag>>;
 	onToggle: (id: string, to?: boolean) => void;
 	/** The rows inside a folder, shown while it is open. */
@@ -36,12 +37,13 @@ export function NotebookRow({
 	notebook,
 	artifact,
 	depth,
-	isOpen,
+	open,
 	drag,
 	onToggle,
 	children,
 }: Props) {
 	const { id, name, kind } = artifact;
+	const isOpen = useSelector(open, (ids) => ids.has(id));
 	const fixed = id === ALL_NOTES_ID;
 	const isFolder = kind === "folder";
 	const isCurrent = isFolder
@@ -110,8 +112,6 @@ export function NotebookRow({
 											onToggle(id);
 											return;
 										}
-										// An open folder that is already showing closes; otherwise it opens.
-										if (isFolder) onToggle(id, !(isOpen && isCurrent));
 										if (isFolder) notebook.openFolder(id);
 										else notebook.select(id);
 									}}

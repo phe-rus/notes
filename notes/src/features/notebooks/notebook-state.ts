@@ -9,6 +9,7 @@ import {
 	useArtifacts,
 } from "@/features/notebooks/notebook";
 import { recentAtom } from "@/features/notebooks/recent";
+import { preferences } from "@/features/settings/preferences";
 
 export type Notebook = ReturnType<typeof useNotebook>;
 
@@ -19,7 +20,15 @@ export type Notebook = ReturnType<typeof useNotebook>;
  */
 export function useNotebook() {
 	const navigate = useNavigate();
-	const { artifacts, create, rename, remove, move } = useArtifacts();
+	const {
+		artifacts,
+		create,
+		createFromTemplate,
+		setTemplate,
+		rename,
+		remove,
+		move,
+	} = useArtifacts();
 	const open = useMatch({ from: "/_notes/note/$id", shouldThrow: false });
 	const visits = useSelector(recentAtom);
 	const atFront = useRouterState({
@@ -80,6 +89,18 @@ export function useNotebook() {
 		},
 		/** Creates a note, then drops it straight into rename. */
 		async create(parentId: string | null) {
+			const templateId = preferences.get().defaultTemplate;
+			if (
+				templateId !== "builtin:blank" &&
+				(templateId.startsWith("builtin:") ||
+					artifacts.some((a) => a.id === templateId && a.isTemplate))
+			) {
+				const item = await attempt(() =>
+					createFromTemplate.mutateAsync({ templateId, parentId }),
+				);
+				if (item) void navigate({ to: "/note/$id", params: { id: item.id } });
+				return;
+			}
 			const created = await attempt(() =>
 				create.mutateAsync({ name: "Untitled", kind: "file", parentId }),
 			);
@@ -99,6 +120,15 @@ export function useNotebook() {
 		},
 		move: (id: string, parentId: string | null, beforeId: string | null) =>
 			attempt(() => move.mutateAsync({ id, parentId, beforeId })),
+		templatePending: setTemplate.isPending || createFromTemplate.isPending,
+		setTemplate: (id: string, template: boolean) =>
+			attempt(() => setTemplate.mutateAsync({ id, template })),
+		async useTemplate(id: string, parentId: string | null) {
+			const item = await attempt(() =>
+				createFromTemplate.mutateAsync({ templateId: id, parentId }),
+			);
+			if (item) void navigate({ to: "/note/$id", params: { id: item.id } });
+		},
 
 		askDelete: setDeleting,
 		cancelDelete: () => setDeleting(null),

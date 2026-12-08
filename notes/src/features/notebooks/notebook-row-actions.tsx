@@ -11,8 +11,10 @@ import {
 	DropdownMenuItem,
 	DropdownMenuTrigger,
 } from "@passui/react/dropdown-menu";
+import { useState } from "react";
 import { ALL_NOTES_ID, type Artifact } from "@/features/notebooks/notebook";
 import type { Notebook } from "@/features/notebooks/notebook-state";
+import { DatabaseSettings } from "./database";
 
 type Props = {
 	notebook: Notebook;
@@ -23,6 +25,7 @@ type Props = {
 
 /** The options menu and the add button that appear at the end of a row. */
 export function NotebookRowActions({ notebook, artifact, onAdd }: Props) {
+	const [databaseOpen, setDatabaseOpen] = useState(false);
 	const { id, name } = artifact;
 	const fixed = id === ALL_NOTES_ID;
 
@@ -42,6 +45,38 @@ export function NotebookRowActions({ notebook, artifact, onAdd }: Props) {
 						<MoreIcon />
 					</DropdownMenuTrigger>
 					<DropdownMenuContent>
+						{artifact.kind === "folder" && (
+							<DropdownMenuItem
+								value="database"
+								onSelect={() => setDatabaseOpen(true)}
+							>
+								{artifact.database ? "Database settings" : "Set up database…"}
+							</DropdownMenuItem>
+						)}
+						{artifact.kind === "file" && (
+							<DropdownMenuItem
+								value="template"
+								disabled={notebook.templatePending}
+								onSelect={() => {
+									void notebook.setTemplate(id, !artifact.isTemplate);
+								}}
+							>
+								{artifact.isTemplate
+									? "Stop using as template"
+									: "Use as template"}
+							</DropdownMenuItem>
+						)}
+						{artifact.isTemplate && (
+							<DropdownMenuItem
+								value="from-template"
+								disabled={notebook.templatePending}
+								onSelect={() => {
+									void notebook.useTemplate(id, artifact.parentId);
+								}}
+							>
+								New from this template
+							</DropdownMenuItem>
+						)}
 						<DropdownMenuItem
 							value="rename"
 							onSelect={() => notebook.startEditing(id)}
@@ -90,6 +125,12 @@ export function NotebookRowActions({ notebook, artifact, onAdd }: Props) {
 					</DropdownMenuItem>
 				</DropdownMenuContent>
 			</DropdownMenu>
+			{databaseOpen && (
+				<DatabaseSettings
+					folder={artifact}
+					onClose={() => setDatabaseOpen(false)}
+				/>
+			)}
 		</div>
 	);
 }

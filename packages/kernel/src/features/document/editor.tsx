@@ -13,6 +13,7 @@ import { MarkdownShortcutPlugin } from "@lexical/react/LexicalMarkdownShortcutPl
 import { RichTextPlugin } from "@lexical/react/LexicalRichTextPlugin";
 import { TabIndentationPlugin } from "@lexical/react/LexicalTabIndentationPlugin";
 import { TablePlugin } from "@lexical/react/LexicalTablePlugin";
+import { $createHeadingNode } from "@lexical/rich-text";
 import { TableNode } from "@lexical/table";
 import { $findMatchingParent, mergeRegister } from "@lexical/utils";
 import {
@@ -29,6 +30,11 @@ import {
 } from "lexical";
 import { type ReactNode, useEffect, useState } from "react";
 import { AudioNode, INSERT_AUDIO_COMMAND } from "./blocks/audio-node";
+import { BlockContinuationPlugin } from "./blocks/block-continuation";
+import {
+	ImageGridNode,
+	INSERT_IMAGE_GRID_COMMAND,
+} from "./blocks/image-grid-node";
 import { ImageNode, INSERT_IMAGE_COMMAND } from "./blocks/image-node";
 import { markInkInserted } from "./blocks/ink/ink-block";
 import { $createInkNode, INSERT_INK_COMMAND } from "./blocks/ink/ink-node";
@@ -36,6 +42,12 @@ import {
 	INSERT_LINK_CARD_COMMAND,
 	LinkCardNode,
 } from "./blocks/link-card-node";
+import {
+	NoteReferencePlugin,
+	NoteReferencesContext,
+	type ReferenceTarget,
+} from "./blocks/note-reference";
+import { FormulaAssist } from "./blocks/table/formula-assist";
 import { NumericCellsPlugin, TagHuePlugin } from "./blocks/table/numeric-cells";
 import { TableGripsPlugin } from "./blocks/table/table-grips";
 import { TableResizePlugin } from "./blocks/table/table-resize";
@@ -66,7 +78,27 @@ type Props = NoteSaving & {
 	reloadKey?: number;
 	/** A #tag was clicked. */
 	onOpenTag?: (tag: string) => void;
+	referenceTargets?: ReferenceTarget[];
+	onOpenNote?: (id: string) => void;
+	footer?: ReactNode;
+	onAddHeadingReady?: (add: (() => void) | null) => void;
 };
+
+function OutlinePlugin({ onReady }: { onReady: Props["onAddHeadingReady"] }) {
+	const [editor] = useLexicalComposerContext();
+	useEffect(() => {
+		onReady?.(() => {
+			editor.update(() => {
+				const heading = $createHeadingNode("h2");
+				$getRoot().append(heading);
+				heading.selectStart();
+			});
+			editor.focus();
+		});
+		return () => onReady?.(null);
+	}, [editor, onReady]);
+	return null;
+}
 
 /**
  * Puts a block of its own after the one the caret is in, never inside it (a
@@ -115,6 +147,14 @@ function ImagePlugin() {
 						}
 					},
 					{ skipInitialization: true },
+				),
+				editor.registerCommand(
+					INSERT_IMAGE_GRID_COMMAND,
+					(images) => {
+						arrive(editor, $insertBlock(new ImageGridNode(images)));
+						return true;
+					},
+					COMMAND_PRIORITY_EDITOR,
 				),
 				editor.registerCommand(
 					INSERT_IMAGE_COMMAND,
@@ -175,6 +215,10 @@ export function NoteEditor({
 	header,
 	reloadKey = 0,
 	onOpenTag,
+	referenceTargets = [],
+	onOpenNote,
+	footer,
+	onAddHeadingReady,
 	...saving
 }: Props) {
 	const typography = useTypography();
@@ -185,58 +229,75 @@ export function NoteEditor({
 		<article
 			key={id}
 			style={typographyStyle(typography)}
-			className="note-open mx-auto flex min-h-full w-full max-w-150 flex-col gap-3 px-6 pt-12 pb-5"
+			className="relative flex h-full min-h-0 w-full flex-col overflow-hidden"
 		>
-			{header}
 			{/* A new note gets a fresh editor, so nothing carries over. */}
-			<LexicalComposer
-				key={`${id}:${reloadKey}`}
-				initialConfig={{
-					namespace: `notables:${id}`,
-					theme: editorTheme,
-					nodes: editorNodes,
-					editorState: initialState(body),
-					onError: (error) => console.error(error),
-				}}
+			<NoteReferencesContext.Provider
+				value={{ notes: referenceTargets, currentId: id, onOpen: onOpenNote }}
 			>
-				<HistoryPlugin />
-				<HashtagPlugin />
-				<NumericCellsPlugin />
-				<TagHuePlugin onOpenTag={onOpenTag} />
-				<ListPlugin />
-				<CheckListPlugin />
-				<LinkPlugin validateUrl={(url) => sanitizeUrl(url) !== null} />
-				<ClickableLinkPlugin newTab />
-				<HorizontalRulePlugin />
-				<TabIndentationPlugin />
-				<TablePlugin
-					hasCellMerge
-					hasCellBackgroundColor={false}
-					hasHorizontalScroll
-				/>
-				<TableResizePlugin />
-				<TableGripsPlugin />
-				<MarkdownShortcutPlugin transformers={markdownTransformers} />
-				<ImagePlugin />
-				<div ref={setPage} className="relative -mx-8 mb-20 px-8">
-					<RichTextPlugin
-						contentEditable={
-							<ContentEditable
-								aria-label="Note text"
-								className="outline-none"
-								aria-placeholder={UNTITLED}
-								placeholder={() => null}
-							/>
-						}
-						ErrorBoundary={LexicalErrorBoundary}
+				<LexicalComposer
+					key={`${id}:${reloadKey}`}
+					initialConfig={{
+						namespace: `notables:${id}`,
+						theme: editorTheme,
+						nodes: editorNodes,
+						editorState: initialState(body, name),
+						onError: (error) => console.error(error),
+					}}
+				>
+					<HistoryPlugin />
+					<HashtagPlugin />
+					<NumericCellsPlugin />
+					<FormulaAssist />
+					<TagHuePlugin onOpenTag={onOpenTag} />
+					<ListPlugin />
+					<CheckListPlugin />
+					<LinkPlugin validateUrl={(url) => sanitizeUrl(url) !== null} />
+					<ClickableLinkPlugin newTab />
+					<HorizontalRulePlugin />
+					<TabIndentationPlugin />
+					<TablePlugin
+						hasCellMerge
+						hasCellBackgroundColor={false}
+						hasHorizontalScroll
 					/>
-				</div>
-				<SlashPlugin />
-				<SavePlugin id={id} name={name} {...saving} />
-				{page && <DragHandlePlugin anchor={page} />}
-				<FloatingToolbar />
-				<WritingTools />
-			</LexicalComposer>
+					<TableResizePlugin />
+					<BlockContinuationPlugin />
+					<TableGripsPlugin />
+					<MarkdownShortcutPlugin transformers={markdownTransformers} />
+					<ImagePlugin />
+					<OutlinePlugin onReady={onAddHeadingReady} />
+					<NoteReferencePlugin />
+					{/* The page scrolls above the tools, so an open context row never covers a cell. */}
+					<div
+						data-note-scroll
+						className="min-h-0 flex-1 overflow-y-auto scroll-pt-16 scroll-pb-32"
+					>
+						<div className="mx-auto flex w-full max-w-150 flex-col gap-3 px-6 pt-24 pb-40">
+							{header}
+							<div ref={setPage} className="relative -mx-8 px-8">
+								<RichTextPlugin
+									contentEditable={
+										<ContentEditable
+											aria-label="Note text"
+											className="outline-none"
+											aria-placeholder={UNTITLED}
+											placeholder={() => null}
+										/>
+									}
+									ErrorBoundary={LexicalErrorBoundary}
+								/>
+							</div>
+							{footer}
+						</div>
+					</div>
+					<SlashPlugin />
+					<SavePlugin id={id} name={name} {...saving} />
+					{page && <DragHandlePlugin anchor={page} />}
+					<FloatingToolbar />
+					<WritingTools />
+				</LexicalComposer>
+			</NoteReferencesContext.Provider>
 		</article>
 	);
 }

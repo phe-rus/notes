@@ -10,13 +10,15 @@ import { CheckListIcon } from "@passui/icons/check-list";
 import { CodeIcon } from "@passui/icons/code";
 import { GridIcon } from "@passui/icons/grid";
 import { HeadingIcon } from "@passui/icons/heading";
+import { ImageIcon } from "@passui/icons/image";
+import { LinkIcon } from "@passui/icons/link";
 import { ListIcon } from "@passui/icons/list";
 import { MinusSignIcon } from "@passui/icons/minus-sign";
 import { ParagraphIcon } from "@passui/icons/paragraph";
 import { QuoteIcon } from "@passui/icons/quote";
 import { TextFontIcon } from "@passui/icons/text-font";
 import { Button } from "@passui/react/button";
-import { Card } from "@passui/react/card";
+import { cn } from "@passui/react/cn";
 import { Text } from "@passui/react/text";
 import type { LexicalEditor } from "lexical";
 import { motion } from "motion/react";
@@ -24,11 +26,16 @@ import {
 	type CSSProperties,
 	Fragment,
 	type ReactNode,
+	useLayoutEffect,
 	useMemo,
+	useRef,
 	useState,
 } from "react";
 import { createPortal } from "react-dom";
 import { surfaceMotion } from "../../utils/motion";
+import { INSERT_IMAGE_GRID_COMMAND } from "./blocks/image-grid-node";
+import { OPEN_NOTE_REFERENCE_COMMAND } from "./blocks/note-reference";
+
 import { type BlockType, setBlockType } from "./document";
 
 class SlashOption extends MenuOption {
@@ -49,6 +56,26 @@ const block = (type: BlockType) => (editor: LexicalEditor) =>
 
 /** What the "/" menu offers, in groups. Each replaces the typed "/…" with a block. */
 const COMMANDS = [
+	new SlashOption(
+		"Note link",
+		"Connect another note",
+		"reference mention backlink",
+		"Insert",
+		<LinkIcon />,
+		(editor) => {
+			editor.dispatchCommand(OPEN_NOTE_REFERENCE_COMMAND, "link");
+		},
+	),
+	new SlashOption(
+		"Note embed",
+		"Live note preview",
+		"reference embed transclusion",
+		"Insert",
+		<LinkIcon />,
+		(editor) => {
+			editor.dispatchCommand(OPEN_NOTE_REFERENCE_COMMAND, "embed");
+		},
+	),
 	new SlashOption(
 		"Text",
 		"Plain paragraph",
@@ -106,6 +133,22 @@ const COMMANDS = [
 		block("number"),
 	),
 	new SlashOption(
+		"Image",
+		"One or more pictures",
+		"photo picture upload gallery collage quilt justified masonry",
+		"Blocks",
+		<ImageIcon />,
+		(e) => e.dispatchCommand(INSERT_IMAGE_GRID_COMMAND, []),
+	),
+	new SlashOption(
+		"Gallery",
+		"Arrange one or more images",
+		"photos collage quilt justified masonry",
+		"Blocks",
+		<GridIcon />,
+		(e) => e.dispatchCommand(INSERT_IMAGE_GRID_COMMAND, []),
+	),
+	new SlashOption(
 		"Table",
 		"Rows and columns",
 		"grid sheet",
@@ -144,8 +187,8 @@ const COMMANDS = [
 	),
 ];
 
-const MENU_WIDTH = 288;
-const MENU_MAX = 256;
+const MENU_WIDTH = 240;
+const MENU_MAX = 320;
 const GAP = 8;
 
 /**
@@ -164,9 +207,9 @@ function placeBesideCaret(): CSSProperties {
 		)?.getBoundingClientRect();
 	const top = box?.top ?? 0;
 	const bottom = box?.bottom ?? 0;
-	const left = Math.min(
-		Math.max(GAP, box?.left ?? 0),
-		window.innerWidth - MENU_WIDTH - GAP,
+	const left = Math.max(
+		GAP,
+		Math.min(box?.left ?? 0, window.innerWidth - MENU_WIDTH - GAP),
 	);
 	const below = window.innerHeight - bottom - GAP * 2;
 	const above = top - GAP * 2;
@@ -186,72 +229,114 @@ function SlashMenu({
 	selectedIndex,
 	onPick,
 	onHover,
+	query,
 }: {
 	options: SlashOption[];
 	selectedIndex: number | null;
 	onPick: (option: SlashOption) => void;
 	onHover: (index: number) => void;
+	query: string;
 }) {
 	// Placed once as it opens, so it does not hop while you type.
 	const [place] = useState(placeBesideCaret);
 	const from = "bottom" in place ? "above" : "below";
+	const list = useRef<HTMLDivElement>(null);
+	useLayoutEffect(() => {
+		const scroller = list.current;
+		const row = scroller?.querySelector<HTMLElement>('[aria-selected="true"]');
+		if (!scroller || !row) return;
+		// Scroll only the menu. scrollIntoView also moves the note behind it.
+		const top = row.offsetTop;
+		const bottom = top + row.offsetHeight;
+		if (top < scroller.scrollTop) scroller.scrollTop = top;
+		else if (bottom > scroller.scrollTop + scroller.clientHeight) {
+			scroller.scrollTop = bottom - scroller.clientHeight;
+		}
+	}, [selectedIndex, options]);
 
 	return (
 		<motion.div
 			{...surfaceMotion(from)}
 			exit={undefined}
 			style={place}
-			className="fixed z-50 w-72"
+			className="fixed z-50 w-60 max-w-[calc(100vw-1rem)] overflow-hidden rounded-xl border border-separator bg-elevated shadow-floating"
 		>
-			<Card
-				role="listbox"
-				aria-label="Insert a block"
+			<div
 				style={{ maxHeight: place.maxHeight }}
-				className="gap-0! overflow-y-auto p-1.5! shadow-floating"
+				className="flex flex-col overflow-hidden"
 			>
-				{options.map((option, index) => (
-					<Fragment key={option.key}>
-						{options[index - 1]?.group !== option.group && (
-							<Text
-								as="span"
-								size="caption"
-								tone="secondary"
-								className="px-2.5 pt-2 pb-1 first:pt-0.5"
-							>
-								{option.group}
+				<div
+					ref={list}
+					role="listbox"
+					aria-label="Insert a block"
+					className="relative min-h-0 overflow-y-auto overscroll-contain p-1.5"
+				>
+					{options.length === 0 && (
+						<div className="grid gap-1 px-2 py-5">
+							<Text as="span" size="footnote">
+								No matching blocks
 							</Text>
-						)}
-						<Button
-							ref={(element: HTMLButtonElement | null) => {
-								if (index === selectedIndex) {
-									element?.scrollIntoView({ block: "nearest" });
+							<Text as="span" size="caption" tone="secondary">
+								Try “table”, “heading” or “list”.
+							</Text>
+						</div>
+					)}
+					{options.map((option, index) => (
+						<Fragment key={option.key}>
+							{options[index - 1]?.group !== option.group && (
+								<Text
+									as="span"
+									size="caption"
+									tone="secondary"
+									className="block px-2 pt-2 pb-1"
+								>
+									{option.group}
+								</Text>
+							)}
+							<Button
+								ref={(element: HTMLButtonElement | null) =>
+									option.setRefElement(element)
 								}
-							}}
-							role="option"
-							aria-selected={index === selectedIndex}
-							variant={index === selectedIndex ? "secondary" : "ghost"}
-							// Keep the caret in the note while clicking.
-							onMouseDown={(event) => event.preventDefault()}
-							onClick={() => onPick(option)}
-							onMouseEnter={() => onHover(index)}
-							size="sm"
-							className="h-auto w-full justify-start gap-2.5 py-1 text-start font-normal"
-						>
-							<span className="grid size-7 shrink-0 place-items-center rounded-lg bg-fill text-label [&_svg]:size-4">
-								{option.glyph}
-							</span>
-							<span className="grid min-w-0">
-								<Text as="span" size="footnote" weight="medium">
+								id={`typeahead-item-${index}`}
+								tabIndex={-1}
+								role="option"
+								title={option.hint}
+								aria-selected={index === selectedIndex}
+								variant="ghost"
+								// Keep the caret in the note while clicking.
+								onMouseDown={(event) => event.preventDefault()}
+								onClick={() => onPick(option)}
+								onPointerMove={() => onHover(index)}
+								size="xs"
+								className={cn(
+									"h-8 w-full justify-start gap-2 rounded-md px-2 text-start font-normal active:scale-100",
+									index === selectedIndex && "bg-fill",
+								)}
+							>
+								<span
+									aria-hidden
+									className="grid size-4 shrink-0 place-items-center text-label-secondary [&_svg]:size-3.5"
+								>
+									{option.glyph}
+								</span>
+								<Text as="span" size="footnote">
 									{option.label}
 								</Text>
-								<Text as="span" size="caption" tone="secondary" truncate>
-									{option.hint}
-								</Text>
-							</span>
-						</Button>
-					</Fragment>
-				))}
-			</Card>
+							</Button>
+						</Fragment>
+					))}
+				</div>
+				<div className="flex shrink-0 justify-between border-t border-separator/60 px-3 py-1.5">
+					<Text as="span" size="caption2" tone="secondary">
+						↑ ↓ navigate · ↵ insert
+					</Text>
+					{query && (
+						<Text as="span" size="caption" tone="tertiary" className="ms-auto">
+							{options.length} found
+						</Text>
+					)}
+				</div>
+			</div>
 		</motion.div>
 	);
 }
@@ -285,10 +370,11 @@ export function SlashPlugin() {
 				_anchor,
 				{ selectedIndex, selectOptionAndCleanUp, setHighlightedIndex },
 			) =>
-				options.length > 0
+				_anchor.current
 					? createPortal(
 							<SlashMenu
 								options={options}
+								query={query}
 								selectedIndex={selectedIndex}
 								onPick={selectOptionAndCleanUp}
 								onHover={setHighlightedIndex}

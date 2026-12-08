@@ -4,11 +4,6 @@ import { cn } from "@passui/react/cn";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { isDesktopApp } from "@/lib/platform";
 
-const dot = cn(
-	"size-3 rounded-full border-[0.5px] border-separator outline-none",
-	"focus-visible:ring-2 focus-visible:ring-accent/70",
-);
-
 /**
  * Close, minimize and maximize as the three dots at the start of the header,
  * as in the design, because the native title bar is off. Desktop app only, at every window size.

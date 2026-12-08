@@ -42,6 +42,10 @@ export function IconButton({
 								scale.glyph,
 								variant === "ghost" && tier !== "inline" && "text-label",
 							],
+							variant === "ghost" &&
+								(tier === "tool"
+									? "text-label-secondary! hover:bg-accent/10! hover:text-accent-text! aria-pressed:text-accent-text! data-[state=open]:bg-accent/10! data-[state=open]:text-accent-text! data-[popup-open]:bg-accent/10! data-[popup-open]:text-accent-text!"
+									: "hover:bg-accent-soft! hover:text-accent-text! aria-pressed:bg-accent-soft aria-pressed:text-accent-text data-[state=open]:bg-accent-soft data-[state=open]:text-accent-text data-[popup-open]:bg-accent-soft data-[popup-open]:text-accent-text"),
 							className,
 						)}
 						{...props}
@@ -53,6 +57,6 @@ export function IconButton({
 	);
 }
 
-/** What a tool in a glass bar looks like while it is on: the accent droplet PassUI draws for the current choice. */
+/** Ghost tools use the same accent tint when hovered, pressed, or open. */
 export const LENS =
-	"rounded-full aria-pressed:glass-lens aria-pressed:text-accent-text data-[state=open]:glass-lens data-[state=open]:text-accent-text";
+	"rounded-full text-label-secondary! hover:bg-accent/10! hover:text-accent-text! aria-pressed:text-accent-text! data-[state=open]:bg-accent/10! data-[state=open]:text-accent-text! data-[popup-open]:bg-accent/10! data-[popup-open]:text-accent-text!";

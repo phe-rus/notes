@@ -8,6 +8,7 @@ import {
 } from "@tanstack/react-query";
 import { z } from "zod";
 import { invokeCommand } from "@/lib/platform";
+import { noteFlushers } from "./note-lifecycle";
 
 /**
  * The built-in "All notes" folder. It shows every note and takes new ones, but
@@ -16,6 +17,22 @@ import { invokeCommand } from "@/lib/platform";
 export const ALL_NOTES_ID = "all";
 
 export const artifactKindSchema = z.enum(["folder", "file"]);
+
+export const propertySchema = z.object({
+	id: z.string(),
+	name: z.string(),
+	kind: z.enum(["text", "number", "date", "checkbox"]),
+});
+export const databaseSchema = z.object({
+	properties: z.array(propertySchema),
+	view: z.enum(["table", "list", "gallery"]),
+	sortBy: z.string().nullable().default(null),
+	descending: z.boolean().default(false),
+	filter: z.string().default(""),
+	enabled: z.boolean().default(true),
+});
+export type PropertyDefinition = z.infer<typeof propertySchema>;
+export type DatabaseConfig = z.infer<typeof databaseSchema>;
 
 export const artifactSchema = z.object({
 	id: z.string(),
@@ -26,6 +43,16 @@ export const artifactSchema = z.object({
 	updatedAt: z.number(),
 	/** What the note says as plain lines, for previews, search and #tags. */
 	text: z.string(),
+	database: databaseSchema.nullable().default(null),
+	props: z
+		.record(
+			z.string(),
+			z.union([z.string(), z.number(), z.boolean(), z.null()]),
+		)
+		.default({}),
+	isTemplate: z.boolean().default(false),
+	sensitive: z.boolean().default(false),
+	links: z.array(z.string()).default([]),
 });
 
 export const artifactsSchema = z.array(artifactSchema);
@@ -53,6 +80,15 @@ export const artifactsQueryOptions = queryOptions({
 		artifactsSchema.parse(await invokeCommand("list_artifacts")),
 });
 
+/** Stable query keys keep typing from creating a new cache entry for every save. */
+export async function refreshNotebook(client: QueryClient) {
+	await Promise.all(
+		["artifacts", "connections", "note-graph", "search"].map((key) =>
+			client.invalidateQueries({ queryKey: [key] }),
+		),
+	);
+}
+
 /** Puts a name in the local list now, ahead of the write, and drops any refresh still on its way that would bring back an older one. */
 async function showName(queryClient: QueryClient, id: string, name: string) {
 	await queryClient.cancelQueries({ queryKey: artifactsQueryOptions.queryKey });
@@ -77,8 +113,7 @@ export function useArtifacts() {
 	const queryClient = useQueryClient();
 	const { data: artifacts } = useSuspenseQuery(artifactsQueryOptions);
 
-	const onSuccess = () =>
-		queryClient.invalidateQueries({ queryKey: artifactsQueryOptions.queryKey });
+	const onSuccess = () => refreshNotebook(queryClient);
 
 	const create = useMutation({
 		mutationFn: async (newArtifact: NewArtifact) =>
@@ -87,25 +122,56 @@ export function useArtifacts() {
 			),
 		onSuccess,
 	});
+	const createFromTemplate = useMutation({
+		mutationFn: async (args: {
+			templateId: string;
+			parentId: string | null;
+		}) => {
+			await noteFlushers.get(args.templateId)?.();
+			return artifactSchema.parse(
+				await invokeCommand("create_from_template", { args }),
+			);
+		},
+		onSuccess,
+	});
+	const setTemplate = useMutation({
+		mutationFn: (args: { id: string; template: boolean }) =>
+			invokeCommand("set_template", { args }),
+		onSuccess,
+	});
 
 	// The new name shows at once, from the local list; the write follows. What
-	// comes back adds only the time, so a newer name typed meanwhile is not undone.
+	// comes back refreshes its text and time without undoing a newer typed name.
 	const rename = useMutation({
 		mutationFn: async ({ id, name }: Artifact) =>
 			artifactSchema.parse(
 				await invokeCommand("rename_artifact", { args: { id, name } }),
 			),
 		onMutate: ({ id, name }) => showName(queryClient, id, name),
-		onSuccess: (saved) =>
+		onSuccess: async (saved) => {
 			queryClient.setQueryData(
 				artifactsQueryOptions.queryKey,
 				(list?: Artifact[]) =>
 					list?.map((artifact) =>
 						artifact.id === saved.id
-							? { ...artifact, updatedAt: saved.updatedAt }
+							? {
+									...artifact,
+									updatedAt: saved.updatedAt,
+									text:
+										artifact.name === saved.name ? saved.text : artifact.text,
+								}
 							: artifact,
 					),
-			),
+			);
+			const bodyQuery = artifactBodyQueryOptions(saved.id);
+			await queryClient.cancelQueries({ queryKey: bodyQuery.queryKey });
+			await queryClient.fetchQuery({ ...bodyQuery, staleTime: 0 });
+			await Promise.all(
+				["connections", "note-graph", "search"].map((key) =>
+					queryClient.invalidateQueries({ queryKey: [key] }),
+				),
+			);
+		},
 		onError: onSuccess,
 	});
 
@@ -137,6 +203,8 @@ export function useArtifacts() {
 	return {
 		artifacts,
 		create,
+		createFromTemplate,
+		setTemplate,
 		rename,
 		remove,
 		move,
@@ -419,10 +487,13 @@ export function totalsOf(rows: string[][]): ColumnTotal[] {
 		const cells = body.map((row) => row[column]?.replace(/[,$€£]/g, "") ?? "");
 		if (!cells.every((cell) => /^-?\d+(\.\d+)?$/.test(cell))) return [];
 		const values = cells.map(Number);
-		const sum = values.reduce((total, n) => total + n, 0);
 		const decimals = Math.max(
 			...cells.map((cell) => cell.split(".")[1]?.length ?? 0),
 		);
+		// Sum in the written units, so sorting decimal amounts cannot change a rounded average.
+		const scale = 10 ** decimals;
+		const sum =
+			values.reduce((total, n) => total + Math.round(n * scale), 0) / scale;
 
 		return [{ label, sum, average: sum / values.length, decimals }];
 	});

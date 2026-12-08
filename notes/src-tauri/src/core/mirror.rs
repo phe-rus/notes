@@ -226,8 +226,14 @@ fn write_manifest(path: &Path, files: &[PathBuf]) -> io::Result<()> {
 /// Brings the mirror in `root` up to date with `items` (live items, tree order).
 /// Writes only what changed, removes what it wrote before that is gone, and
 /// removes folders it made once they are empty. Never touches any other file.
-pub fn sync(root: &Path, items: &[Artifact], manifest: &Path) -> io::Result<()> {
+pub fn sync(
+    root: &Path,
+    items: &[Artifact],
+    manifest: &Path,
+    store: &crate::core::notebook::Notebook,
+) -> io::Result<()> {
     let wanted = layout(items);
+    let owned = read_manifest(manifest);
     let mut written: Vec<PathBuf> = Vec::new();
     let mut seen: BTreeMap<String, u64> = BTreeMap::new();
     let before = read_seen(manifest).unwrap_or_default();
@@ -240,7 +246,17 @@ pub fn sync(root: &Path, items: &[Artifact], manifest: &Path) -> io::Result<()> 
                 if let Some(parent) = full.parent() {
                     fs::create_dir_all(parent)?;
                 }
-                let body = contents(item);
+                let mut body = contents(item);
+                body.push_str(&image_copies(
+                    root,
+                    path,
+                    item,
+                    store,
+                    &owned,
+                    &before,
+                    &mut written,
+                    &mut seen,
+                )?);
                 let key = path.to_string_lossy().into_owned();
                 match fs::read_to_string(&full) {
                     Ok(existing) if existing == body => {}
@@ -271,6 +287,13 @@ pub fn sync(root: &Path, items: &[Artifact], manifest: &Path) -> io::Result<()> 
         if full.is_dir() {
             let _ = fs::remove_dir(&full);
         } else {
+            if path.extension().and_then(|ext| ext.to_str()) != Some("md")
+                && fs::read(&full).ok().is_some_and(|data| {
+                    before.get(path.to_string_lossy().as_ref()) != Some(&fingerprint_bytes(&data))
+                })
+            {
+                continue;
+            }
             let _ = fs::remove_file(&full);
         }
     }
@@ -278,4 +301,113 @@ pub fn sync(root: &Path, items: &[Artifact], manifest: &Path) -> io::Result<()> 
     write_seen(manifest, &seen)?;
 
     write_manifest(manifest, &written)
+}
+
+fn image_refs(value: &serde_json::Value, out: &mut Vec<(String, String, String)>) {
+    if let (Some(id), Some(mime)) = (
+        value.get("blobId").and_then(|v| v.as_str()),
+        value.get("mime").and_then(|v| v.as_str()),
+    ) {
+        if mime.starts_with("image/") && !out.iter().any(|entry| entry.0 == id) {
+            let label = value
+                .get("caption")
+                .and_then(|v| v.as_str())
+                .filter(|text| !text.is_empty())
+                .or_else(|| value.get("alt").and_then(|v| v.as_str()))
+                .unwrap_or("Image");
+            out.push((id.into(), mime.into(), label.into()));
+        }
+    }
+    if let Some(root) = value.get("root") {
+        image_refs(root, out);
+    }
+    for key in ["children", "images"] {
+        if let Some(children) = value.get(key).and_then(|v| v.as_array()) {
+            for child in children {
+                image_refs(child, out);
+            }
+        }
+    }
+}
+
+fn image_copies(
+    root: &Path,
+    note_path: &Path,
+    item: &Artifact,
+    store: &crate::core::notebook::Notebook,
+    owned: &[PathBuf],
+    previous: &BTreeMap<String, u64>,
+    written: &mut Vec<PathBuf>,
+    seen: &mut BTreeMap<String, u64>,
+) -> io::Result<String> {
+    let Ok(value) = serde_json::from_str::<serde_json::Value>(&item.body) else {
+        return Ok(String::new());
+    };
+    let mut refs = Vec::new();
+    image_refs(&value, &mut refs);
+    let mut links = String::new();
+    for (id, mime, label) in refs {
+        let extension = match mime.as_str() {
+            "image/jpeg" => "jpg",
+            "image/png" => "png",
+            "image/webp" => "webp",
+            "image/gif" => "gif",
+            "image/avif" => "avif",
+            "image/bmp" => "bmp",
+            _ => continue,
+        };
+        let bytes = store.load_blob(&id).map_err(io::Error::other)?;
+        let parent = note_path.parent().unwrap_or_else(|| Path::new(""));
+        let base = format!(
+            "{} - {}",
+            clean_name(&item.name),
+            id.get(..8).unwrap_or(&id)
+        );
+        let mut n = 1;
+        let path = loop {
+            let suffix = if n == 1 {
+                String::new()
+            } else {
+                format!(" {n}")
+            };
+            let path = parent.join(format!("{base}{suffix}.{extension}"));
+            let target = root.join(&path);
+            if !target.exists()
+                || (owned.contains(&path)
+                    && fs::read(&target).ok().is_some_and(|data| {
+                        previous.get(path.to_string_lossy().as_ref())
+                            == Some(&fingerprint_bytes(&data))
+                    }))
+                || fs::read(&target).ok().as_deref() == Some(&bytes)
+            {
+                break path;
+            }
+            n += 1;
+        };
+        let target = root.join(&path);
+        if fs::read(&target).ok().as_deref() != Some(&bytes) {
+            fs::write(&target, &bytes)?;
+        }
+        seen.insert(
+            path.to_string_lossy().into_owned(),
+            fingerprint_bytes(&bytes),
+        );
+        let file = path.file_name().unwrap().to_string_lossy();
+        links.push_str(&format!(
+            "\n![{}](<{}>)\n",
+            label
+                .replace('\\', "\\\\")
+                .replace('[', "\\[")
+                .replace(']', "\\]"),
+            file
+        ));
+        written.push(path);
+    }
+    Ok(links)
+}
+
+fn fingerprint_bytes(bytes: &[u8]) -> u64 {
+    bytes.iter().fold(0xcbf2_9ce4_8422_2325, |hash, byte| {
+        (hash ^ u64::from(*byte)).wrapping_mul(0x0100_0000_01b3)
+    })
 }

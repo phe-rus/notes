@@ -35,6 +35,7 @@ function RouteComponent() {
 	return (
 		note && (
 			<NotePage
+				key={note.id}
 				note={note}
 				body={body}
 				folderName={artifacts.find((a) => a.id === note.parentId)?.name}

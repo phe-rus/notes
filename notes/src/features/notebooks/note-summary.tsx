@@ -1,4 +1,6 @@
+import { Card } from "@passui/react/card";
 import { cn } from "@passui/react/cn";
+import { Text } from "@passui/react/text";
 import {
 	type Artifact,
 	budgetOf,
@@ -123,24 +125,47 @@ export function NoteSummary({ note }: { note: Artifact }) {
 			});
 
 		return (
-			<section
+			<Card
 				aria-label="Column totals"
-				className="mb-3 grid grid-cols-[repeat(auto-fit,minmax(7rem,1fr))] gap-px overflow-hidden rounded-3xl bg-separator/60 shadow-[inset_0_0_0_0.5px_var(--color-glass-rim)]"
+				className="mb-2 gap-0! overflow-hidden rounded-2xl border-0 bg-fill/25 p-0! shadow-none"
 			>
-				{totals.map((column) => (
-					<div key={column.label} className="grid gap-0.5 bg-surface p-4">
-						<span className="text-caption text-label-secondary">
-							{column.label}
-						</span>
-						<span className="font-sans text-title3 font-semibold tabular-nums leading-tight text-ink">
-							{show(column.sum, column.decimals)}
-						</span>
-						<span className="text-caption2 tabular-nums text-label-tertiary">
-							avg {show(column.average, Math.max(column.decimals, 1))}
-						</span>
-					</div>
-				))}
-			</section>
+				<div className="flex items-center justify-between px-4 pt-3 pb-1">
+					<Text as="span" size="caption" tone="secondary" weight="medium">
+						At a glance
+					</Text>
+					<Text as="span" size="caption2" tone="tertiary">
+						Column totals
+					</Text>
+				</div>
+				<div className="grid grid-cols-[repeat(auto-fit,minmax(7rem,1fr))] gap-y-3 px-1 py-3">
+					{totals.map((column) => (
+						<div
+							key={column.label}
+							className="grid min-w-0 gap-1 border-s border-separator/60 px-3 first:border-s-0"
+						>
+							<Text as="span" size="caption" tone="secondary" truncate>
+								{column.label}
+							</Text>
+							<Text
+								as="span"
+								size="title2"
+								weight="medium"
+								className="truncate tabular-nums tracking-tight"
+							>
+								{show(column.sum, column.decimals)}
+							</Text>
+							<Text
+								as="span"
+								size="caption2"
+								tone="tertiary"
+								className="tabular-nums"
+							>
+								{show(column.average, Math.max(column.decimals, 1))} average
+							</Text>
+						</div>
+					))}
+				</div>
+			</Card>
 		);
 	}
 

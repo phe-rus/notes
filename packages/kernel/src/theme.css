@@ -41,6 +41,34 @@
 	scroll-margin-bottom: 112px;
 }
 
+/* A section heading belongs to the title directly above it. */
+[data-note-scroll] [contenteditable] > :is(h1, h2, h3) + :is(h2, h3) {
+	margin-top: calc(0.25rem - var(--gap));
+}
+
+/* Lists, like images and tables, leave a visible place to carry on writing. */
+[data-note-scroll] [contenteditable] > :is(ul, ol) + p:has(> br:only-child) {
+	min-height: 2.5rem;
+	cursor: text;
+}
+
+[data-formula-pick] :is(td, th):hover {
+	outline: 1px solid var(--color-accent);
+	outline-offset: -1px;
+}
+
+[data-formula-pick] :is(td, th):hover::before {
+	content: attr(data-cell-address);
+	position: absolute;
+	top: -0.75rem;
+	left: 0;
+	padding: 0.125rem 0.25rem;
+	background: var(--color-accent);
+	color: var(--color-on-accent);
+	font: 0.625rem / 1 sans-serif;
+	z-index: 1;
+}
+
 @media (prefers-reduced-motion: reduce) {
 	.note-open,
 	.note-arrive {

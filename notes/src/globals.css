@@ -25,70 +25,67 @@ html[data-theme="dark"] {
 	}
 }
 
-/* Page transitions, as the first Notables did them: one content rectangle moves
-   while the window chrome and sidebar stay put, so the change is a glide, not a blink. */
+/* The old page stays painted while the new sheet opens from its source. */
 [data-navigation-surface] {
 	view-transition-name: app-content;
 }
 ::view-transition-group(app-content) {
-	animation-duration: var(--duration-normal, 250ms);
-	animation-timing-function: var(--ease-standard, cubic-bezier(0.2, 0, 0, 1));
+	animation-duration: var(--spring-smooth-duration, 480ms);
+	animation-timing-function: var(
+		--spring-smooth,
+		cubic-bezier(0.2, 0.9, 0.25, 1.08)
+	);
 }
 ::view-transition-old(root),
 ::view-transition-new(root) {
 	animation: none;
 }
 ::view-transition-old(app-content) {
-	animation: content-leave var(--duration-fast, 150ms)
-		var(--ease-standard, ease) both;
+	animation: none;
+	mix-blend-mode: normal;
 }
 ::view-transition-new(app-content) {
-	animation: content-enter var(--duration-normal, 250ms)
-		var(--ease-standard, ease) both;
+	transform-origin: top left;
+	animation: page-reveal var(--spring-smooth-duration, 480ms)
+		var(--spring-smooth, cubic-bezier(0.2, 0.9, 0.25, 1.08)) both;
+	mix-blend-mode: normal;
 }
-@keyframes content-enter {
+@keyframes page-reveal {
 	from {
-		opacity: 0;
-		transform: translateY(6px);
+		transform: translate(var(--page-x, 12px), var(--page-y, 12px))
+			scale(var(--page-scale-x, 0.96), var(--page-scale-y, 0.96));
+		border-radius: var(--page-radius, 18px);
 	}
 	to {
-		opacity: 1;
 		transform: none;
+		border-radius: 10px;
 	}
 }
-@keyframes content-leave {
-	to {
-		opacity: 0;
-		transform: translateY(-3px);
-	}
-}
-@keyframes page-forward-enter {
+@keyframes page-return {
 	from {
-		opacity: 0;
-		transform: scale(0.995);
+		transform: none;
+		border-radius: 10px;
+		opacity: 1;
+	}
+	85% {
+		opacity: 1;
 	}
 	to {
-		opacity: 1;
-		transform: none;
-	}
-}
-@keyframes page-back-enter {
-	from {
+		transform: translate(var(--page-x, 12px), var(--page-y, 12px))
+			scale(var(--page-scale-x, 0.96), var(--page-scale-y, 0.96));
+		border-radius: var(--page-radius, 18px);
 		opacity: 0;
-		transform: scale(1.005);
-	}
-	to {
-		opacity: 1;
-		transform: none;
 	}
 }
-:root:active-view-transition-type(page-forward)::view-transition-new(
-	app-content
-) {
-	animation-name: page-forward-enter;
+:root:active-view-transition-type(page-back)::view-transition-old(app-content) {
+	z-index: 2;
+	transform-origin: top left;
+	animation: page-return var(--spring-smooth-duration, 480ms)
+		var(--spring-smooth, cubic-bezier(0.2, 0.9, 0.25, 1.08)) both;
 }
 :root:active-view-transition-type(page-back)::view-transition-new(app-content) {
-	animation-name: page-back-enter;
+	z-index: 1;
+	animation: none;
 }
 @media (prefers-reduced-motion: reduce) {
 	::view-transition-group(*),

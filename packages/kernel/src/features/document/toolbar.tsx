@@ -1,45 +1,46 @@
 import { TOGGLE_LINK_COMMAND } from "@lexical/link";
 import { useLexicalComposerContext } from "@lexical/react/LexicalComposerContext";
-import {
-	$deleteTableColumnAtSelection,
-	$deleteTableRowAtSelection,
-	$getTableNodeFromLexicalNodeOrThrow,
-	$insertTableColumnAtSelection,
-	$insertTableRowAtSelection,
-	INSERT_TABLE_COMMAND,
-} from "@lexical/table";
+import { INSERT_HORIZONTAL_RULE_COMMAND } from "@lexical/react/LexicalHorizontalRuleNode";
+import { INSERT_TABLE_COMMAND } from "@lexical/table";
 import { ArrowLeftIcon } from "@passui/icons/arrow-left";
 import { ArrowRightIcon } from "@passui/icons/arrow-right";
 import { CheckListIcon } from "@passui/icons/check-list";
+import { CodeIcon } from "@passui/icons/code";
 import { CopyIcon } from "@passui/icons/copy";
 import { ExternalLinkIcon } from "@passui/icons/external-link";
 import { GridIcon } from "@passui/icons/grid";
+import { HeadingIcon } from "@passui/icons/heading";
 import { ImageIcon } from "@passui/icons/image";
 import { LinkIcon } from "@passui/icons/link";
 import { ListIcon } from "@passui/icons/list";
 import { MicIcon } from "@passui/icons/mic";
 import { MinusSignIcon } from "@passui/icons/minus-sign";
+import { ParagraphIcon } from "@passui/icons/paragraph";
 import { PenIcon } from "@passui/icons/pen";
 import { PlusSignIcon } from "@passui/icons/plus-sign";
+import { QuoteIcon } from "@passui/icons/quote";
 import { RedoIcon } from "@passui/icons/redo";
 import { StopIcon } from "@passui/icons/stop";
 import { UndoIcon } from "@passui/icons/undo";
 import { UnlinkIcon } from "@passui/icons/unlink";
-import { ViewColumnsIcon } from "@passui/icons/view-columns";
 import { Button } from "@passui/react/button";
-import { cn } from "@passui/react/cn";
+import {
+	DropdownMenu,
+	DropdownMenuContent,
+	DropdownMenuItem,
+	DropdownMenuLabel,
+	DropdownMenuRadioGroup,
+	DropdownMenuRadioItem,
+	DropdownMenuSeparator,
+	DropdownMenuTrigger,
+} from "@passui/react/dropdown-menu";
 import {
 	InputGroup,
 	InputGroupAddon,
 	InputGroupButton,
 	InputGroupInput,
 } from "@passui/react/input-group";
-import {
-	Popover,
-	PopoverClose,
-	PopoverContent,
-	PopoverTrigger,
-} from "@passui/react/popover";
+import { Popover, PopoverContent, PopoverTrigger } from "@passui/react/popover";
 import { Separator } from "@passui/react/separator";
 import { Text } from "@passui/react/text";
 import {
@@ -60,14 +61,15 @@ import { type FormEvent, useEffect, useRef, useState } from "react";
 import { FloatingSurface } from "../../components/floating-surface";
 import { IconButton, LENS } from "../../components/icon-button";
 import { useScale } from "../../hooks/use-scale";
-import { keepBlob, toDataUrl } from "../../utils/blobs";
+import { keepBlob, pickImages, toDataUrl } from "../../utils/blobs";
 import { rowMotion } from "../../utils/motion";
 import { INSERT_AUDIO_COMMAND } from "./blocks/audio-node";
-import { INSERT_IMAGE_COMMAND } from "./blocks/image-node";
+import { INSERT_IMAGE_GRID_COMMAND } from "./blocks/image-grid-node";
+import type { ImagePayload } from "./blocks/image-node";
 import { useInkOpen } from "./blocks/ink/ink-activity";
 import { INSERT_INK_COMMAND } from "./blocks/ink/ink-node";
 import { INSERT_LINK_CARD_COMMAND } from "./blocks/link-card-node";
-import { sanitizeUrl, setBlockType } from "./document";
+import { type BlockType, sanitizeUrl, setBlockType } from "./document";
 import { FormatPanel } from "./format-panel";
 import { useSelectionState } from "./selection";
 
@@ -97,17 +99,37 @@ export function WritingTools() {
 	const scale = useScale("tool");
 	const drawing = useInkOpen();
 	const on = useSelectionState();
-	// Tooltips clear the table row when it is open above the tools.
-	const context = on.inTable
-		? "table"
-		: on.link
-			? "link"
-			: on.block === "bullet" || on.block === "number" || on.block === "check"
-				? "list"
-				: null;
+	// Tooltips clear the context row when it is open above the tools.
+	const context = on.link
+		? "link"
+		: on.block === "bullet" || on.block === "number" || on.block === "check"
+			? "list"
+			: null;
 	const tip = context ? 46 : undefined;
+	const [toolError, setToolError] = useState("");
+	const [linkOpen, setLinkOpen] = useState(false);
 	const files = useRef<HTMLInputElement>(null);
+	const tools = useRef<HTMLDivElement>(null);
 	const [history, setHistory] = useState({ undo: false, redo: false });
+	// Context rows change the writing area's height; keep the cell being edited above them.
+	useEffect(() => {
+		const root = editor.getRootElement();
+		const bar = tools.current;
+		if (!root || !bar) return;
+		const keepCellVisible = () => {
+			if (!root.contains(root.ownerDocument.activeElement)) return;
+			const focus = root.ownerDocument.getSelection()?.focusNode;
+			const element = focus instanceof Element ? focus : focus?.parentElement;
+			const cell = element?.closest("td, th");
+			if (cell && root.contains(cell))
+				cell.scrollIntoView({ block: "nearest", inline: "nearest" });
+		};
+		const observer = new ResizeObserver(keepCellVisible);
+		observer.observe(bar);
+		observer.observe(root);
+		return () => observer.disconnect();
+	}, [editor]);
+
 	useEffect(() => {
 		const watch = (key: "undo" | "redo") => (can: boolean) => {
 			setHistory((now) => ({ ...now, [key]: can }));
@@ -135,11 +157,19 @@ export function WritingTools() {
 		const href = typeof value === "string" ? sanitizeUrl(value) : null;
 		// With words selected the link wraps them; with none it stands as a card.
 		const selection = editor.getEditorState().read($getSelection);
-		if (href && $isRangeSelection(selection) && selection.isCollapsed()) {
+		if (!href) {
+			setToolError("Enter a valid link.");
+			return;
+		}
+		setToolError("");
+		setLinkOpen(false);
+		if ($isRangeSelection(selection) && selection.isCollapsed()) {
 			editor.dispatchCommand(INSERT_LINK_CARD_COMMAND, { url: href });
+			requestAnimationFrame(() => editor.focus());
 			return;
 		}
 		editor.dispatchCommand(TOGGLE_LINK_COMMAND, href);
+		requestAnimationFrame(() => editor.focus());
 	};
 
 	const recorder = useRef<MediaRecorder | null>(null);
@@ -151,6 +181,7 @@ export function WritingTools() {
 			recorder.current.stop();
 			return;
 		}
+		setToolError("");
 		try {
 			const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
 			const media = new MediaRecorder(stream);
@@ -176,31 +207,52 @@ export function WritingTools() {
 			media.start();
 			setRecording(true);
 		} catch {
-			// No microphone, or access was declined: nothing to record.
+			setToolError(
+				"Microphone access is unavailable. Allow it to record audio.",
+			);
 		}
 	};
 
-	const addPhoto = async (file: File | undefined) => {
-		if (!file) return;
-		const photo = await shrink(file);
-		const blobId = await keepBlob(photo);
-		editor.dispatchCommand(
-			INSERT_IMAGE_COMMAND,
-			blobId
-				? { src: "", alt: file.name, blobId, mime: photo.type }
-				: { src: await toDataUrl(photo), alt: file.name },
-		);
+	const addPhoto = async (selected: FileList | null) => {
+		if (!selected?.length) return;
+		const images: ImagePayload[] = [];
+		for (const file of Array.from(selected)) {
+			const photo = await shrink(file);
+			const blobId = await keepBlob(photo);
+			images.push(
+				blobId
+					? { src: "", alt: file.name, blobId, mime: photo.type }
+					: { src: await toDataUrl(photo), alt: file.name },
+			);
+		}
+		editor.dispatchCommand(INSERT_IMAGE_GRID_COMMAND, images);
 	};
 
-	const removeTable = () =>
-		editor.update(() => {
-			const selection = $getSelection();
-			if (!$isRangeSelection(selection)) return;
-			$getTableNodeFromLexicalNodeOrThrow(selection.anchor.getNode()).remove();
-		});
+	const choosePhoto = async () => {
+		try {
+			setToolError("");
+			const selected = await pickImages();
+			if (selected === null) files.current?.click();
+			else if (selected.length)
+				editor.dispatchCommand(INSERT_IMAGE_GRID_COMMAND, selected);
+		} catch {
+			setToolError("Could not open or read this image. Try again.");
+		}
+	};
 
 	return (
-		<div className="sticky bottom-5 z-40 mx-auto mt-auto w-fit">
+		<div
+			ref={tools}
+			className="absolute bottom-5 left-1/2 z-40 w-fit -translate-x-1/2"
+		>
+			{toolError && (
+				<p
+					role="alert"
+					className="mb-2 max-w-80 rounded-lg bg-paper px-3 py-2 text-caption text-label-secondary"
+				>
+					{toolError}
+				</p>
+			)}
 			{/* While a handwriting page is open its own tools take over. */}
 			<AnimatePresence>
 				{!drawing && (
@@ -217,7 +269,6 @@ export function WritingTools() {
 									{...rowMotion()}
 									className="flex w-full flex-col items-center overflow-hidden"
 								>
-									{context === "table" && <TableTools tip={tip} />}
 									{context === "link" && on.link && (
 										<LinkTools url={on.link} tip={tip} />
 									)}
@@ -257,21 +308,26 @@ export function WritingTools() {
 								<PopoverTrigger
 									render={
 										<Button
-											variant="secondary"
+											variant="ghost"
 											size={scale.icon}
 											aria-label="Text style"
-											className={cn(
-												"rounded-full",
-												"data-[popup-open]:glass-lens",
-											)}
+											className={LENS}
 										/>
 									}
 								>
-									<Text as="span" size="subheadline" weight="semibold">
+									<Text
+										as="span"
+										size="subheadline"
+										weight="medium"
+										className="text-inherit"
+									>
 										Aa
 									</Text>
 								</PopoverTrigger>
-								<PopoverContent className="w-[22rem] max-w-[92vw] rounded-[1.75rem] bg-(--window) p-2.5">
+								<PopoverContent
+									data-editor-panel
+									className="w-68! max-w-[calc(100vw-2rem)] p-2.5! [--squircle-radius:1rem]!"
+								>
 									<FormatPanel
 										on={on}
 										onBlock={(type) => setBlockType(editor, type, on.block)}
@@ -284,46 +340,25 @@ export function WritingTools() {
 									/>
 								</PopoverContent>
 							</Popover>
-							<IconButton
-								tipOffset={tip}
-								tier="tool"
-								label="Bulleted list"
-								aria-pressed={on.block === "bullet"}
-								onMouseDown={(event) => event.preventDefault()}
-								onClick={() => setBlockType(editor, "bullet", on.block)}
-								className={LENS}
-							>
-								<ListIcon />
-							</IconButton>
+							<ListChoices block={on.block} tip={tip} />
 							<IconButton
 								tipOffset={tip}
 								tier="tool"
 								label="Checklist"
 								aria-pressed={on.block === "check"}
+								onMouseDown={(event) => event.preventDefault()}
 								onClick={() => setBlockType(editor, "check", on.block)}
 								className={LENS}
 							>
 								<CheckListIcon />
 							</IconButton>
-							<IconButton
-								tipOffset={tip}
-								tier="tool"
-								label={on.inTable ? "Remove table" : "Table"}
-								aria-pressed={on.inTable}
-								onClick={() =>
-									on.inTable
-										? removeTable()
-										: editor.dispatchCommand(INSERT_TABLE_COMMAND, {
-												rows: "3",
-												columns: "3",
-												includeHeaders: { rows: true, columns: false },
-											})
-								}
-								className={LENS}
+							<InsertTools inTable={on.inTable} tip={tip} />
+							<Popover
+								placement="top"
+								offset={14}
+								open={linkOpen}
+								onOpenChange={({ open }) => setLinkOpen(open)}
 							>
-								<GridIcon />
-							</IconButton>
-							<Popover placement="top" offset={14}>
 								<PopoverTrigger
 									render={
 										<IconButton
@@ -337,7 +372,7 @@ export function WritingTools() {
 								>
 									<LinkIcon />
 								</PopoverTrigger>
-								<PopoverContent className="w-72 p-2">
+								<PopoverContent data-editor-panel className="w-72 p-2">
 									<form onSubmit={setLink}>
 										<InputGroup>
 											<InputGroupInput
@@ -349,14 +384,9 @@ export function WritingTools() {
 												autoFocus
 											/>
 											<InputGroupAddon align="end">
-												<PopoverClose
-													type="submit"
-													render={
-														<InputGroupButton variant="secondary">
-															Set
-														</InputGroupButton>
-													}
-												/>
+												<InputGroupButton variant="secondary" type="submit">
+													Set
+												</InputGroupButton>
 											</InputGroupAddon>
 										</InputGroup>
 									</form>
@@ -367,7 +397,7 @@ export function WritingTools() {
 								tipOffset={tip}
 								tier="tool"
 								label="Photo"
-								onClick={() => files.current?.click()}
+								onClick={() => void choosePhoto()}
 							>
 								<ImageIcon />
 							</IconButton>
@@ -377,7 +407,7 @@ export function WritingTools() {
 								accept="image/*"
 								hidden
 								onChange={(event) => {
-									void addPhoto(event.target.files?.[0]);
+									void addPhoto(event.target.files);
 									event.target.value = "";
 								}}
 							/>
@@ -401,8 +431,7 @@ export function WritingTools() {
 								tipOffset={tip}
 								tier="tool"
 								label="Markup"
-								variant="accent"
-								className="rounded-full"
+								className={LENS}
 								onClick={() =>
 									editor.dispatchCommand(INSERT_INK_COMMAND, undefined)
 								}
@@ -417,47 +446,143 @@ export function WritingTools() {
 	);
 }
 
-/** A row or a column with what happens to it: PassUI's columns glyph, turned for rows, badged. */
-function LineGlyph({ rows, remove }: { rows: boolean; remove: boolean }) {
-	const Badge = remove ? MinusSignIcon : PlusSignIcon;
+/** Less frequent blocks stay one tap away without widening the writing bar. */
+function InsertTools({ inTable, tip }: { inTable: boolean; tip?: number }) {
+	const [editor] = useLexicalComposerContext();
 
 	return (
-		<span className="relative grid place-items-center">
-			<ViewColumnsIcon className={cn("size-4.5", rows && "rotate-90")} />
-			<Badge className="-end-1 -bottom-1 absolute size-2.5 rounded-full bg-elevated stroke-[3]" />
-		</span>
+		<DropdownMenu placement="top">
+			<DropdownMenuTrigger
+				render={
+					<IconButton
+						tier="tool"
+						label="Insert"
+						tipOffset={tip}
+						onMouseDown={(event) => event.preventDefault()}
+						className={LENS}
+					/>
+				}
+			>
+				<PlusSignIcon />
+			</DropdownMenuTrigger>
+			<DropdownMenuContent
+				data-editor-panel
+				className="[&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:stroke-2"
+			>
+				<DropdownMenuLabel>Insert</DropdownMenuLabel>
+				<DropdownMenuItem
+					disabled={inTable}
+					onSelect={() =>
+						editor.dispatchCommand(INSERT_TABLE_COMMAND, {
+							rows: "3",
+							columns: "3",
+							includeHeaders: { rows: true, columns: false },
+						})
+					}
+				>
+					<GridIcon /> Table
+				</DropdownMenuItem>
+				<DropdownMenuItem
+					onSelect={() =>
+						editor.dispatchCommand(INSERT_HORIZONTAL_RULE_COMMAND, undefined)
+					}
+				>
+					<MinusSignIcon /> Divider
+				</DropdownMenuItem>
+				<DropdownMenuSeparator />
+				<DropdownMenuLabel>Text style</DropdownMenuLabel>
+				<DropdownMenuItem onSelect={() => setBlockType(editor, "heading")}>
+					<HeadingIcon /> Heading
+				</DropdownMenuItem>
+				<DropdownMenuItem onSelect={() => setBlockType(editor, "subheading")}>
+					<HeadingIcon /> Subheading
+				</DropdownMenuItem>
+				<DropdownMenuItem onSelect={() => setBlockType(editor, "quote")}>
+					<QuoteIcon /> Quote
+				</DropdownMenuItem>
+				<DropdownMenuItem onSelect={() => setBlockType(editor, "code")}>
+					<CodeIcon /> Code
+				</DropdownMenuItem>
+				<DropdownMenuItem onSelect={() => setBlockType(editor, "body")}>
+					<ParagraphIcon /> Plain text
+				</DropdownMenuItem>
+			</DropdownMenuContent>
+		</DropdownMenu>
 	);
 }
 
-/** The row that opens above the tools while the caret is in a table: icons, named in tooltips. */
-function TableTools({ tip }: { tip?: number }) {
+/** All list styles and indentation are available without opening the style panel. */
+function ListChoices({ block, tip }: { block: BlockType; tip?: number }) {
 	const [editor] = useLexicalComposerContext();
-	const actions: Array<[string, boolean, boolean, () => void]> = [
-		["Add row", true, false, () => $insertTableRowAtSelection(true)],
-		["Add column", false, false, () => $insertTableColumnAtSelection(true)],
-		["Delete row", true, true, () => $deleteTableRowAtSelection()],
-		["Delete column", false, true, () => $deleteTableColumnAtSelection()],
-	];
-
+	const inList = block === "bullet" || block === "number" || block === "check";
 	return (
-		<div
-			role="toolbar"
-			aria-label="Table tools"
-			className="flex items-center gap-0.5"
-		>
-			{actions.map(([label, rows, remove, run]) => (
-				<IconButton
-					key={label}
-					tier="tool"
-					label={label}
-					tipOffset={tip}
-					onMouseDown={(event) => event.preventDefault()}
-					onClick={() => editor.update(run)}
+		<DropdownMenu placement="top">
+			<DropdownMenuTrigger
+				render={
+					<IconButton
+						tier="tool"
+						label="Lists"
+						tipOffset={tip}
+						aria-pressed={inList}
+						onMouseDown={(event) => event.preventDefault()}
+						className={LENS}
+					/>
+				}
+			>
+				<ListIcon />
+			</DropdownMenuTrigger>
+			<DropdownMenuContent
+				data-editor-panel
+				className="[&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:stroke-2"
+			>
+				<DropdownMenuLabel>Lists</DropdownMenuLabel>
+				<DropdownMenuRadioGroup
+					value={block}
+					onValueChange={(value) => {
+						if (
+							value === "bullet" ||
+							value === "number" ||
+							value === "check" ||
+							value === "body"
+						)
+							setBlockType(editor, value);
+					}}
 				>
-					<LineGlyph rows={rows} remove={remove} />
-				</IconButton>
-			))}
-		</div>
+					<DropdownMenuRadioItem value="bullet">
+						<ListIcon /> Bulleted list
+					</DropdownMenuRadioItem>
+					<DropdownMenuRadioItem value="number">
+						<span aria-hidden className="text-caption">
+							1.
+						</span>{" "}
+						Numbered list
+					</DropdownMenuRadioItem>
+					<DropdownMenuRadioItem value="check">
+						<CheckListIcon /> Checklist
+					</DropdownMenuRadioItem>
+					<DropdownMenuRadioItem value="body">
+						<ParagraphIcon /> Plain text
+					</DropdownMenuRadioItem>
+				</DropdownMenuRadioGroup>
+				<DropdownMenuSeparator />
+				<DropdownMenuItem
+					disabled={!inList}
+					onSelect={() =>
+						editor.dispatchCommand(INDENT_CONTENT_COMMAND, undefined)
+					}
+				>
+					<ArrowRightIcon /> Indent
+				</DropdownMenuItem>
+				<DropdownMenuItem
+					disabled={!inList}
+					onSelect={() =>
+						editor.dispatchCommand(OUTDENT_CONTENT_COMMAND, undefined)
+					}
+				>
+					<ArrowLeftIcon /> Outdent
+				</DropdownMenuItem>
+			</DropdownMenuContent>
+		</DropdownMenu>
 	);
 }
 

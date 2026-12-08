@@ -47,14 +47,16 @@ function $selectAll(node: LexicalNode) {
 
 /**
  * A grip beside the block under the pointer: drag it to move the block (Lexical
- * draws the drop line), or click it for "Turn into" and delete. The dragging
- * is Lexical's own plugin; the menu is PassUI's.
+ * draws the hover grip), or click it for "Turn into" and delete. Pointer events
+ * move the block; PassUI owns the menu.
  */
 export function DragHandlePlugin({ anchor }: { anchor: HTMLElement }) {
 	const [editor] = useLexicalComposerContext();
 	const menuRef = useRef<HTMLDivElement>(null);
 	const lineRef = useRef<HTMLDivElement>(null);
 	const [block, setBlock] = useState<HTMLElement | null>(null);
+	const [menuOpen, setMenuOpen] = useState(false);
+	const menuBlock = useRef<HTMLElement | null>(null);
 
 	// Dragging is done with the pointer, not the browser's drag-and-drop, which
 	// the desktop webview does not start from a grip.
@@ -86,7 +88,11 @@ export function DragHandlePlugin({ anchor }: { anchor: HTMLElement }) {
 			moving: false,
 			target: null,
 		};
-		event.currentTarget.setPointerCapture(event.pointerId);
+		// Capture on the trigger itself: capturing on the wrapper retargets the
+		// following click to that div, so PassUI never receives its menu click.
+		(event.target as Element)
+			.closest("button")
+			?.setPointerCapture(event.pointerId);
 	};
 
 	const onPointerMove = (event: PointerEvent<HTMLDivElement>) => {
@@ -128,8 +134,9 @@ export function DragHandlePlugin({ anchor }: { anchor: HTMLElement }) {
 		const state = drag.current;
 		drag.current = null;
 		hideLine();
-		if (event.currentTarget.hasPointerCapture(event.pointerId))
-			event.currentTarget.releasePointerCapture(event.pointerId);
+		const trigger = event.currentTarget.querySelector("button");
+		if (trigger?.hasPointerCapture(event.pointerId))
+			trigger.releasePointerCapture(event.pointerId);
 		window.setTimeout(() => {
 			justDragged.current = false;
 		}, 0);
@@ -148,10 +155,11 @@ export function DragHandlePlugin({ anchor }: { anchor: HTMLElement }) {
 
 	/** Runs an edit on the block the grip is beside, with the caret placed across it. */
 	const onBlock = (run: (node: LexicalNode) => void, select = true) => {
-		if (!block) return;
+		const target = menuBlock.current ?? block;
+		if (!target) return;
 		editor.update(
 			() => {
-				const node = $getNearestNodeFromDOMNode(block);
+				const node = $getNearestNodeFromDOMNode(target);
 				if (!node) return;
 				if (select) $selectAll(node);
 				run(node);
@@ -166,13 +174,16 @@ export function DragHandlePlugin({ anchor }: { anchor: HTMLElement }) {
 			menuRef={menuRef}
 			targetLineRef={lineRef}
 			onElementChanged={setBlock}
-			isOnMenu={(element) => !!element.closest("[data-drag-handle]")}
+			isOnMenu={(element) =>
+				menuOpen || !!element.closest("[data-drag-handle]")
+			}
 			menuComponent={
 				// biome-ignore lint/a11y/noStaticElementInteractions: the grip is dragged with the pointer; its button inside carries the keyboard menu
 				<div
 					ref={menuRef}
 					data-drag-handle
-					className="absolute top-0 left-0 cursor-grab touch-none opacity-0 will-change-transform select-none active:cursor-grabbing"
+					data-menu-open={menuOpen || undefined}
+					className="absolute top-0 left-0 cursor-grab touch-none opacity-0 will-change-transform select-none active:cursor-grabbing data-menu-open:flex!"
 					onMouseDown={(event) => event.preventDefault()}
 					onPointerDown={onPointerDown}
 					onPointerMove={onPointerMove}
@@ -184,7 +195,15 @@ export function DragHandlePlugin({ anchor }: { anchor: HTMLElement }) {
 						event.stopPropagation();
 					}}
 				>
-					<DropdownMenu placement="bottom-start">
+					<DropdownMenu
+						placement="bottom-start"
+						onOpenChange={({ open }) => {
+							// The menu is portalled outside Lexical's hover area. Keep its
+							// trigger visible and its block fixed until the menu closes.
+							if (open) menuBlock.current = block;
+							setMenuOpen(open);
+						}}
+					>
 						<DropdownMenuTrigger
 							render={
 								<button

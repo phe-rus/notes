@@ -27,6 +27,7 @@ import type { Notebook } from "@/features/notebooks/notebook-state";
 import type { TabId } from "@/features/notebooks/notebook-tabs";
 import { NotebookTags } from "@/features/notebooks/notebook-tags";
 import { NotebookTree } from "@/features/notebooks/notebook-tree";
+import { TemplatePicker } from "./template-picker";
 
 type Props = {
 	notebook: Notebook;
@@ -125,6 +126,9 @@ export function NotebookLibrary({ notebook, tab, onHide }: Props) {
 								Search
 							</SidebarMenuButton>
 						</SidebarMenuItem>
+						<SidebarMenuItem>
+							<TemplatePicker />
+						</SidebarMenuItem>
 					</SidebarMenu>
 				</SidebarGroup>
 				<div
@@ -216,7 +220,7 @@ function Shortcut({ keys }: { keys: string[] }) {
 					key={key}
 					// Bare keys, no cap: the modifier in the accent colour, the letter in warning.
 					className={cn(
-						"h-4! min-w-0! bg-transparent! px-0! shadow-none!",
+						"h-4! min-w-0! bg-transparent! px-0! shadow-none! border-0! ring-0! outline-none! before:hidden! after:hidden!",
 						index === 0 ? "text-accent-text!" : "text-warning!",
 					)}
 				>

@@ -4,8 +4,8 @@ import { z } from "zod";
 /** How the reader looks on this device. One setting for every book; it is not synced (spec 0009, AC-4). */
 export const readerLookSchema = z.object({
 	font: z.enum(["serif", "sans"]).default("serif"),
-	size: z.number().min(14).max(30).default(19),
-	spacing: z.number().min(1.3).max(2.2).default(1.65),
+	size: z.number().min(14).max(30).default(22),
+	spacing: z.number().min(1.3).max(2.2).default(1.6),
 	theme: z.enum(["paper", "white", "night"]).default("paper"),
 	mode: z.enum(["flip", "scroll"]).default("flip"),
 });

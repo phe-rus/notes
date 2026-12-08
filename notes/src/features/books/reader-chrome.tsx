@@ -37,7 +37,7 @@ export function useImmersive() {
 }
 
 /** A round button that sits on the page, tinted to whatever page colour is chosen. */
-const ROUND = "size-9! rounded-full";
+const ROUND = "size-10! rounded-full";
 const tint = (ink: string) => ({
 	backgroundColor: "rgba(128,128,128,0.16)",
 	color: ink,
@@ -61,7 +61,7 @@ export function ReaderTop({
 	return (
 		<header
 			data-tauri-drag-region
-			className="absolute inset-x-0 top-0 z-10 flex h-14 items-center gap-2 px-3 select-none"
+			className="absolute inset-x-0 top-0 z-10 flex h-16 items-center gap-3 px-6 select-none"
 			style={{ color: ink }}
 		>
 			<WindowControls />
@@ -216,14 +216,14 @@ export function ReaderProgress({
 				: `${Math.floor(minutesLeft / 60)} h ${minutesLeft % 60} min left`;
 	return (
 		<div
-			className="pointer-events-none absolute inset-x-0 bottom-0 z-10 flex items-center gap-4 px-5 pb-3 text-caption"
+			className="pointer-events-none absolute inset-x-0 bottom-0 z-10 flex items-center gap-4 px-6 pb-6 text-[13px]"
 			style={{ color: theme.head }}
 		>
 			<span className="shrink-0">
 				Chapter {chapter} of {chapters}
 			</span>
 			<span
-				className="h-0.5 flex-1 overflow-hidden rounded-full"
+				className="h-[3px] flex-1 overflow-hidden rounded-full"
 				style={{ backgroundColor: theme.spine }}
 			>
 				<span
@@ -272,7 +272,7 @@ export function ContentsPanel({
 			{/* biome-ignore lint/a11y/useKeyWithClickEvents: links inside already handle the keyboard */}
 			<aside
 				aria-label="Contents"
-				className="absolute inset-y-0 right-0 z-30 flex w-88 max-w-full flex-col gap-4 overflow-y-auto bg-background p-4 shadow-xl"
+				className="absolute inset-y-0 right-0 z-30 flex w-[26rem] max-w-[85%] flex-col gap-4 overflow-y-auto bg-background p-4 shadow-xl"
 				onClick={(event) => {
 					if ((event.target as HTMLElement).closest("a")) onClose();
 				}}

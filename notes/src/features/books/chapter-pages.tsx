@@ -44,7 +44,7 @@ export function BlockView({
 					{...common}
 					className={cn(
 						base,
-						"mt-[0.4em] mb-[0.9em] text-[1.7em] font-medium leading-[1.2]",
+						"mt-[0.4em] mb-[0.9em] text-[1.64em] font-medium leading-[1.17]",
 					)}
 				>
 					<Runs block={block} />
@@ -90,7 +90,7 @@ export function BlockView({
 			);
 		default:
 			return (
-				<div {...common} className={cn(base, "mb-[0.7em]")}>
+				<div {...common} className={cn(base, "mb-[0.9em]")}>
 					<Runs block={block} />
 				</div>
 			);

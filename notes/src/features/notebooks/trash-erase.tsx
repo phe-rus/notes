@@ -1,9 +1,12 @@
+import { TrashIcon } from "@passui/icons/trash";
 import { Button } from "@passui/react/button";
 import { useEffect, useState } from "react";
 
 type Props = {
 	label: string;
 	name?: string;
+	/** Shows the label as text (the header's Empty) instead of the icon. */
+	text?: boolean;
 	isPending: boolean;
 	isDisabled: boolean;
 	onErase: () => Promise<unknown>;
@@ -13,6 +16,7 @@ type Props = {
 export function TrashErase({
 	label,
 	name,
+	text,
 	isPending,
 	isDisabled,
 	onErase,
@@ -27,9 +31,9 @@ export function TrashErase({
 	return (
 		<Button
 			type="button"
-			size="sm"
-			variant="secondary"
-			className="shrink-0 text-danger! max-md:min-h-11"
+			size={armed || text ? "xs" : "icon-sm"}
+			variant={armed ? "destructive" : "ghost"}
+			className="shrink-0 rounded-full text-danger! max-md:min-h-11 [&_svg:not([class*='size-'])]:size-4.5"
 			aria-label={
 				armed
 					? `Confirm: ${label} ${name ?? ""}`.trim()
@@ -43,7 +47,7 @@ export function TrashErase({
 				void onErase().catch(() => {});
 			}}
 		>
-			{armed ? "Sure?" : label}
+			{armed ? "Sure?" : text ? label : <TrashIcon />}
 		</Button>
 	);
 }

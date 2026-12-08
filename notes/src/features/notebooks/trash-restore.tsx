@@ -1,3 +1,4 @@
+import { UndoIcon } from "@passui/icons/undo";
 import { Button } from "@passui/react/button";
 import type { MouseEvent } from "react";
 
@@ -36,15 +37,15 @@ export function TrashRestore({
 	return (
 		<Button
 			type="button"
-			size="sm"
-			variant="secondary"
-			className="shrink-0 max-md:min-h-11"
+			size="icon-sm"
+			variant="ghost"
+			className="shrink-0 rounded-full max-md:min-h-11 [&_svg:not([class*='size-'])]:size-4.5"
 			aria-label={`Restore ${name}`}
 			disabled={isDisabled}
 			isPending={isPending}
 			onClick={onClick}
 		>
-			Restore
+			<UndoIcon />
 		</Button>
 	);
 }

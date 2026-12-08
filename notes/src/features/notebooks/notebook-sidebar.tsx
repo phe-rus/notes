@@ -24,6 +24,7 @@ import { NotebookPageHeader } from "@/features/notebooks/notebook-page-header";
 import { useNotebook } from "@/features/notebooks/notebook-state";
 import { NotebookTabs, type TabId } from "@/features/notebooks/notebook-tabs";
 import { sideAtom } from "@/features/notebooks/side";
+import { TrashHeaderTools } from "@/features/notebooks/trash-header-tools";
 import { usePageMotion } from "@/lib/page-transition";
 import { invokeCommand } from "@/lib/platform";
 import { GalleryArrangement } from "./gallery-arrangement";
@@ -170,6 +171,8 @@ export function NotebookSidebar({ children }: PropsWithChildren) {
 						actions={
 							leaf?.title === "Graph" ? (
 								<GraphHeaderTools />
+							) : leaf?.title === "Recently deleted" ? (
+								<TrashHeaderTools />
 							) : showList && folder?.database?.enabled && !note ? (
 								<DatabaseHeaderTools folder={folder} />
 							) : showList &&

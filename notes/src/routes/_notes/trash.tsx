@@ -22,29 +22,17 @@ export const Route = createFileRoute("/_notes/trash")({
 });
 
 function RouteComponent() {
-	const { trash, entries, restore, erase, emptyAll } = useTrash();
+	const { trash, entries, restore, erase } = useTrash();
 
 	return (
 		<section
 			aria-label="Recently deleted"
 			tabIndex={-1}
-			className="mx-auto flex w-full max-w-3xl flex-col gap-4 px-5 py-4 focus-visible:outline-2 focus-visible:outline-accent"
+			className="mx-auto flex w-full max-w-2xl flex-col gap-3 px-4 pt-4 pb-10 focus-visible:outline-2 focus-visible:outline-accent"
 		>
-			<div className="flex items-start justify-between gap-4">
-				<Text size="footnote" tone="secondary">
-					Restore notes and folders to their previous place. If a folder is no
-					longer available, its notes return to All notes. Anything left here
-					for 30 days is erased.
-				</Text>
-				{entries.length > 0 && (
-					<TrashErase
-						label="Empty"
-						isDisabled={emptyAll.isPending}
-						isPending={emptyAll.isPending}
-						onErase={() => emptyAll.mutateAsync()}
-					/>
-				)}
-			</div>
+			<Text size="footnote" tone="secondary" className="px-1">
+				Erased for good after 30 days.
+			</Text>
 			{trash.isPending ? (
 				<Text role="status" size="footnote" tone="secondary">
 					Loading deleted items…
@@ -73,28 +61,24 @@ function RouteComponent() {
 					</EmptyHeader>
 				</Empty>
 			) : (
-				<ul className="grid gap-1" aria-label="Deleted items">
+				<ul className="grid gap-2" aria-label="Deleted items">
 					{entries.map(({ artifact, count }) => (
 						<li
 							key={artifact.id}
-							className="flex min-w-0 items-center gap-3 rounded-lg px-3 py-3 hover:bg-fill/30"
+							className="flex min-w-0 items-center gap-3 squircle rounded-xl bg-fill/40 py-2.5 ps-3 pe-2 [--squircle-radius:0.75rem]"
 						>
-							{artifact.kind === "folder" ? (
-								<FolderIcon
-									className="size-4 shrink-0 text-label-secondary"
-									aria-hidden
-								/>
-							) : (
-								<NoteIcon
-									className="size-4 shrink-0 text-label-secondary"
-									aria-hidden
-								/>
-							)}
-							<div className="flex min-w-0 grow flex-col gap-0.5">
+							<span className="grid size-9 shrink-0 place-items-center rounded-lg bg-accent/12 text-accent">
+								{artifact.kind === "folder" ? (
+									<FolderIcon className="size-4.5" aria-hidden />
+								) : (
+									<NoteIcon className="size-4.5" aria-hidden />
+								)}
+							</span>
+							<div className="flex min-w-0 grow flex-col">
 								<Text
 									as="span"
 									size="subheadline"
-									weight="semibold"
+									weight="medium"
 									truncate
 									dir="auto"
 									title={artifact.name}
@@ -110,15 +94,6 @@ function RouteComponent() {
 										` · ${count - 1} ${count === 2 ? "item" : "items"} inside`}
 								</Text>
 							</div>
-							<TrashErase
-								label="Delete"
-								name={artifact.name}
-								isDisabled={erase.isPending}
-								isPending={
-									erase.isPending && erase.variables.id === artifact.id
-								}
-								onErase={() => erase.mutateAsync({ id: artifact.id })}
-							/>
 							<TrashRestore
 								name={artifact.name}
 								isDisabled={restore.isPending}
@@ -128,6 +103,15 @@ function RouteComponent() {
 								onRestore={() =>
 									restore.mutateAsync({ id: artifact.id, name: artifact.name })
 								}
+							/>
+							<TrashErase
+								label="Delete"
+								name={artifact.name}
+								isDisabled={erase.isPending}
+								isPending={
+									erase.isPending && erase.variables.id === artifact.id
+								}
+								onErase={() => erase.mutateAsync({ id: artifact.id })}
 							/>
 						</li>
 					))}

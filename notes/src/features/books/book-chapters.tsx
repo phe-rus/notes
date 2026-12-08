@@ -19,9 +19,13 @@ const day = new Intl.DateTimeFormat(undefined, {
 });
 
 /** Chapters grouped by volume, numbered through the whole book. */
-function groupsOf(chapters: Chapter[]): Group[] {
+function groupsOf(
+	chapters: Chapter[],
+	show?: (id: string) => boolean,
+): Group[] {
 	const groups: Group[] = [];
 	chapters.forEach((chapter, index) => {
+		if (show && !show(chapter.note.id)) return;
 		const id = chapter.volume?.id ?? "";
 		let group = groups.at(-1);
 		if (!group || group.id !== id) {
@@ -43,13 +47,16 @@ export function BookChapters({
 	bookId,
 	chapters,
 	from,
+	show,
 }: {
 	bookId: string;
 	chapters: Chapter[];
 	from?: string;
+	/** Which chapters to list; numbers stay those of the whole book. */
+	show?: (id: string) => boolean;
 }) {
 	const state = useReadingValue(bookId);
-	const groups = useMemo(() => groupsOf(chapters), [chapters]);
+	const groups = useMemo(() => groupsOf(chapters, show), [chapters, show]);
 	const read = useMemo(() => new Set(state?.finished ?? []), [state]);
 	const current = state?.position?.chapterId ?? null;
 	const volumes = groups.length > 1 || groups[0]?.name != null;

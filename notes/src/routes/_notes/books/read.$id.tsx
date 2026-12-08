@@ -129,7 +129,8 @@ function RouteComponent() {
 			<ReaderTop
 				bookId={id}
 				from={from}
-				label={`${title} · ${chapter.note.name}`}
+				title={title}
+				chapter={chapter.note.name}
 				look={look}
 				onContents={() => setPanel(true)}
 			/>

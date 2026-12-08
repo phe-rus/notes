@@ -67,6 +67,7 @@ export function ReaderTop({
 	from,
 	title,
 	chapter,
+	volume,
 	look,
 	onContents,
 }: {
@@ -74,6 +75,7 @@ export function ReaderTop({
 	from?: string;
 	title: string;
 	chapter: string;
+	volume?: string;
 	look: ReaderLook;
 	onContents: () => void;
 }) {
@@ -81,15 +83,6 @@ export function ReaderTop({
 	const TINT = tint(ink);
 	const trail: { key: string; name: string; link: React.ReactElement }[] = [
 		{ key: "library", name: "Library", link: <Link to="/books/library" /> },
-		...(from
-			? [
-					{
-						key: "author",
-						name: from,
-						link: <Link to="/books/author/$name" params={{ name: from }} />,
-					},
-				]
-			: []),
 		{
 			key: "book",
 			name: title,
@@ -128,6 +121,14 @@ export function ReaderTop({
 							<BreadcrumbSeparator />
 						</Fragment>
 					))}
+					{volume && (
+						<>
+							<BreadcrumbItem className="px-0 opacity-60">
+								{volume}
+							</BreadcrumbItem>
+							<BreadcrumbSeparator />
+						</>
+					)}
 					<BreadcrumbItem className="min-w-0 px-0">
 						<BreadcrumbPage className="truncate font-semibold">
 							{chapter}

@@ -131,6 +131,7 @@ function RouteComponent() {
 				from={from}
 				title={title}
 				chapter={chapter.note.name}
+				volume={chapter.volume?.name}
 				look={look}
 				onContents={() => setPanel(true)}
 			/>

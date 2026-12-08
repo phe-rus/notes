@@ -1,6 +1,7 @@
 import { BookIcon } from "@passui/icons/book";
 import { CheckmarkCircleIcon } from "@passui/icons/checkmark-circle";
 import { HeadphonesIcon } from "@passui/icons/headphones";
+import { StarIcon } from "@passui/icons/star";
 import { Button } from "@passui/react/button";
 import {
 	Empty,
@@ -116,7 +117,7 @@ function RouteComponent() {
 						</Button>
 						<BookActions id={id} title={title} large />
 					</div>
-					{config?.synopsis && (
+					{config?.synopsis ? (
 						<div className="max-w-xl pt-1 font-serif text-body leading-relaxed">
 							<p className={more ? "m-0" : "m-0 line-clamp-3"}>
 								{config.synopsis}
@@ -131,6 +132,10 @@ function RouteComponent() {
 								</button>
 							)}
 						</div>
+					) : (
+						<Text size="footnote" tone="secondary" className="pt-1">
+							No description yet
+						</Text>
 					)}
 					<div className="flex flex-wrap gap-2 pt-1">
 						{config?.originality?.basis === "own" && (
@@ -147,33 +152,15 @@ function RouteComponent() {
 				<h2 className="m-0 font-serif text-xl font-medium">
 					Ratings &amp; reviews
 				</h2>
-				<div className="grid gap-4 rounded-2xl bg-fill/50 p-5 sm:grid-cols-[auto_1fr] sm:items-center">
-					<div className="grid gap-0.5 text-center">
-						<span className="font-serif text-5xl leading-none text-label-tertiary">
-							—
-						</span>
-						<Text
-							size="caption"
-							tone="secondary"
-							className="uppercase tracking-widest"
-						>
-							Out of 5
-						</Text>
-					</div>
-					<div className="grid gap-1.5">
-						{[5, 4, 3, 2, 1].map((n) => (
-							<div key={n} className="flex items-center gap-2">
-								<Text size="caption" tone="secondary" className="w-3 text-end">
-									{n}
-								</Text>
-								<span className="h-1 flex-1 rounded-full bg-separator" />
-							</div>
+				<div className="flex items-center gap-4">
+					<span className="flex gap-1 text-accent-text" aria-hidden="true">
+						{[1, 2, 3, 4, 5].map((n) => (
+							<StarIcon key={n} className="size-4 opacity-40" />
 						))}
-						<Text size="footnote" tone="secondary" className="text-end">
-							No ratings yet. Readers rate a book once it is published to the
-							Store.
-						</Text>
-					</div>
+					</span>
+					<Text size="footnote" tone="secondary">
+						No ratings yet
+					</Text>
 				</div>
 			</section>
 
@@ -181,7 +168,7 @@ function RouteComponent() {
 				<div className="flex items-baseline gap-3">
 					<h2 className="m-0 font-serif text-xl font-medium">Chapters</h2>
 					<Text size="footnote" tone="secondary">
-						{FREE_CHAPTERS} open to everyone · the rest free with an account
+						{FREE_CHAPTERS} free to read
 					</Text>
 				</div>
 				<ol className="m-0 grid list-none p-0">
@@ -271,12 +258,7 @@ function RouteComponent() {
 							<Text size="caption" tone="secondary">
 								{label}
 							</Text>
-							<dd
-								className="m-0 ms-0! text-subheadline"
-								style={{ marginInlineStart: 0 }}
-							>
-								{value}
-							</dd>
+							<span className="text-subheadline">{value}</span>
 						</div>
 					))}
 				</div>

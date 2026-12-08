@@ -19,7 +19,6 @@ import { Route as NotesTrashRouteImport } from './routes/_notes/trash'
 import { Route as ProtectedUnlockRouteImport } from './routes/_protected/unlock'
 import { Route as ProtectedWelcomeRouteImport } from './routes/_protected/welcome'
 import { Route as NotesBooksIndexRouteImport } from './routes/_notes/books/index'
-import { Route as NotesBooksAudiobooksRouteImport } from './routes/_notes/books/audiobooks'
 import { Route as NotesBooksLibraryRouteImport } from './routes/_notes/books/library'
 import { Route as NotesBooksStoreRouteImport } from './routes/_notes/books/store'
 import { Route as NotesFolderIdRouteImport } from './routes/_notes/folder.$id'
@@ -78,11 +77,6 @@ const NotesBooksIndexRoute = NotesBooksIndexRouteImport.update({
   path: '/books/',
   getParentRoute: () => NotesRouteRoute,
 } as any)
-const NotesBooksAudiobooksRoute = NotesBooksAudiobooksRouteImport.update({
-  id: '/books/audiobooks',
-  path: '/books/audiobooks',
-  getParentRoute: () => NotesRouteRoute,
-} as any)
 const NotesBooksLibraryRoute = NotesBooksLibraryRouteImport.update({
   id: '/books/library',
   path: '/books/library',
@@ -133,7 +127,6 @@ export interface FileRoutesByFullPath {
   '/trash': typeof NotesTrashRoute
   '/unlock': typeof ProtectedUnlockRoute
   '/welcome': typeof ProtectedWelcomeRoute
-  '/books/audiobooks': typeof NotesBooksAudiobooksRoute
   '/books/library': typeof NotesBooksLibraryRoute
   '/books/store': typeof NotesBooksStoreRoute
   '/folder/$id': typeof NotesFolderIdRoute
@@ -153,7 +146,6 @@ export interface FileRoutesByTo {
   '/unlock': typeof ProtectedUnlockRoute
   '/welcome': typeof ProtectedWelcomeRoute
   '/': typeof NotesIndexRoute
-  '/books/audiobooks': typeof NotesBooksAudiobooksRoute
   '/books/library': typeof NotesBooksLibraryRoute
   '/books/store': typeof NotesBooksStoreRoute
   '/folder/$id': typeof NotesFolderIdRoute
@@ -175,7 +167,6 @@ export interface FileRoutesById {
   '/_protected/unlock': typeof ProtectedUnlockRoute
   '/_protected/welcome': typeof ProtectedWelcomeRoute
   '/_notes/': typeof NotesIndexRoute
-  '/_notes/books/audiobooks': typeof NotesBooksAudiobooksRoute
   '/_notes/books/library': typeof NotesBooksLibraryRoute
   '/_notes/books/store': typeof NotesBooksStoreRoute
   '/_notes/folder/$id': typeof NotesFolderIdRoute
@@ -197,7 +188,6 @@ export interface FileRouteTypes {
     | '/trash'
     | '/unlock'
     | '/welcome'
-    | '/books/audiobooks'
     | '/books/library'
     | '/books/store'
     | '/folder/$id'
@@ -217,7 +207,6 @@ export interface FileRouteTypes {
     | '/unlock'
     | '/welcome'
     | '/'
-    | '/books/audiobooks'
     | '/books/library'
     | '/books/store'
     | '/folder/$id'
@@ -238,7 +227,6 @@ export interface FileRouteTypes {
     | '/_protected/unlock'
     | '/_protected/welcome'
     | '/_notes/'
-    | '/_notes/books/audiobooks'
     | '/_notes/books/library'
     | '/_notes/books/store'
     | '/_notes/folder/$id'
@@ -328,13 +316,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof NotesBooksIndexRouteImport
       parentRoute: typeof NotesRouteRoute
     }
-    '/_notes/books/audiobooks': {
-      id: '/_notes/books/audiobooks'
-      path: '/books/audiobooks'
-      fullPath: '/books/audiobooks'
-      preLoaderRoute: typeof NotesBooksAudiobooksRouteImport
-      parentRoute: typeof NotesRouteRoute
-    }
     '/_notes/books/library': {
       id: '/_notes/books/library'
       path: '/books/library'
@@ -401,7 +382,6 @@ interface NotesRouteRouteChildren {
   NotesTagsRoute: typeof NotesTagsRoute
   NotesTrashRoute: typeof NotesTrashRoute
   NotesIndexRoute: typeof NotesIndexRoute
-  NotesBooksAudiobooksRoute: typeof NotesBooksAudiobooksRoute
   NotesBooksLibraryRoute: typeof NotesBooksLibraryRoute
   NotesBooksStoreRoute: typeof NotesBooksStoreRoute
   NotesFolderIdRoute: typeof NotesFolderIdRoute
@@ -420,7 +400,6 @@ const NotesRouteRouteChildren: NotesRouteRouteChildren = {
   NotesTagsRoute: NotesTagsRoute,
   NotesTrashRoute: NotesTrashRoute,
   NotesIndexRoute: NotesIndexRoute,
-  NotesBooksAudiobooksRoute: NotesBooksAudiobooksRoute,
   NotesBooksLibraryRoute: NotesBooksLibraryRoute,
   NotesBooksStoreRoute: NotesBooksStoreRoute,
   NotesFolderIdRoute: NotesFolderIdRoute,

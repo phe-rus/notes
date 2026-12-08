@@ -1,5 +1,4 @@
 import { ChevronRightIcon } from "@passui/icons/chevron-right";
-import { HeadphonesIcon } from "@passui/icons/headphones";
 import { HomeIcon } from "@passui/icons/home";
 import { LibraryIcon } from "@passui/icons/library";
 import { NoteIcon } from "@passui/icons/note";
@@ -27,12 +26,6 @@ const MAIN: { to: string; label: string; icon: Icon; keys: string }[] = [
 	{ to: "/books", label: "Home", icon: HomeIcon, keys: "⌘1" },
 	{ to: "/books/library", label: "Library", icon: LibraryIcon, keys: "⌘2" },
 	{ to: "/books/store", label: "Store", icon: StoreIcon, keys: "⌘3" },
-	{
-		to: "/books/audiobooks",
-		label: "Audiobooks",
-		icon: HeadphonesIcon,
-		keys: "⌘4",
-	},
 ];
 
 const SHELVES: { id: Shelf; label: string }[] = [

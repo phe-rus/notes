@@ -26,12 +26,11 @@ import { invokeCommand } from "@/lib/platform";
 import { GalleryArrangement } from "./gallery-arrangement";
 import { NoteHistory } from "./note-history";
 
-/** On the Books side, Mod+1 to Mod+4 open Home, Library, Store and Audiobooks. */
+/** On the Books side, Mod+1 to Mod+3 open Home, Library and Store. */
 const BOOKS_KEYS: Record<string, string> = {
 	"1": "/books",
 	"2": "/books/library",
 	"3": "/books/store",
-	"4": "/books/audiobooks",
 };
 
 /**

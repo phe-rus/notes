@@ -20,12 +20,7 @@ import {
 	SidebarMenuItem,
 } from "@passui/react/sidebar";
 import { Text } from "@passui/react/text";
-import {
-	Link,
-	useCanGoBack,
-	useNavigate,
-	useRouter,
-} from "@tanstack/react-router";
+import { Link, useCanGoBack, useRouter } from "@tanstack/react-router";
 import { useScrollFade } from "@/components/use-scroll-fade";
 import { WindowControls } from "@/components/window-controls";
 import { NotebookRecent } from "@/features/notebooks/notebook-recent";
@@ -50,7 +45,6 @@ export function NotebookLibrary({ notebook, tab, onHide }: Props) {
 	const fade = useScrollFade();
 	const router = useRouter();
 	const canGoBack = useCanGoBack();
-	const navigate = useNavigate();
 
 	return (
 		<div className="flex h-full w-full flex-col px-2 pb-2 md:w-64">
@@ -80,13 +74,6 @@ export function NotebookLibrary({ notebook, tab, onHide }: Props) {
 					className="max-md:hidden"
 				>
 					<ChevronRightIcon />
-				</IconButton>
-				<IconButton
-					label="Books"
-					onClick={() => void navigate({ to: "/books" })}
-					className="ms-auto max-md:hidden"
-				>
-					<BookIcon />
 				</IconButton>
 				<Text
 					as="p"
@@ -138,6 +125,15 @@ export function NotebookLibrary({ notebook, tab, onHide }: Props) {
 								render={<Link to="/search" />}
 							>
 								Search
+							</SidebarMenuButton>
+						</SidebarMenuItem>
+						<SidebarMenuItem>
+							<SidebarMenuButton
+								size="sm"
+								icon={<BookIcon className="size-4" />}
+								render={<Link to="/books/home" />}
+							>
+								Library
 							</SidebarMenuButton>
 						</SidebarMenuItem>
 						<SidebarMenuItem>

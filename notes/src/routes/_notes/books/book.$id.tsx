@@ -17,6 +17,7 @@ import { BookActions } from "@/features/books/book-actions";
 import { BookChapters } from "@/features/books/book-chapters";
 import { BookCover } from "@/features/books/book-cover";
 import { BookSetup } from "@/features/books/book-setup";
+import { BOOKS_PAGE } from "@/features/books/books-page";
 import { useReadingAll } from "@/features/books/reading-all";
 
 export const Route = createFileRoute("/_notes/books/book/$id")({
@@ -79,7 +80,7 @@ function RouteComponent() {
 	].filter((f): f is [string, string] => Boolean(f[1]));
 
 	return (
-		<article className="mx-auto grid w-full max-w-3xl gap-9 px-6 pt-3 pb-12">
+		<article className={`${BOOKS_PAGE} gap-9`}>
 			<div className="grid items-start gap-6 md:grid-cols-[9rem_1fr]">
 				<BookCover
 					title={title}

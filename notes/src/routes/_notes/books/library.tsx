@@ -11,6 +11,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { useBooks } from "@/features/books/book";
 import { BookCard } from "@/features/books/book-card";
+import { BOOKS_PAGE } from "@/features/books/books-page";
 import { NewBook } from "@/features/books/new-book";
 import {
 	onShelf,
@@ -60,7 +61,7 @@ function RouteComponent() {
 		);
 
 	return (
-		<section className="mx-auto grid w-full max-w-5xl gap-4 px-6 pt-3 pb-8">
+		<section className={`${BOOKS_PAGE} gap-4`}>
 			<div className="flex items-end justify-between gap-4">
 				<div className="flex items-baseline gap-3">
 					<h1 className="m-0 font-serif text-2xl font-medium">Library</h1>

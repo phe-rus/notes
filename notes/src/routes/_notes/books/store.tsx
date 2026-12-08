@@ -5,6 +5,7 @@ import {
 	EmptyTitle,
 } from "@passui/react/empty";
 import { createFileRoute } from "@tanstack/react-router";
+import { BOOKS_PAGE } from "@/features/books/books-page";
 
 export const Route = createFileRoute("/_notes/books/store")({
 	staticData: { title: "Store" },
@@ -13,7 +14,7 @@ export const Route = createFileRoute("/_notes/books/store")({
 
 function RouteComponent() {
 	return (
-		<section className="grid p-4">
+		<section className={`${BOOKS_PAGE} gap-4`}>
 			<Empty>
 				<EmptyHeader>
 					<EmptyTitle>Store</EmptyTitle>

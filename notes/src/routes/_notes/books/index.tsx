@@ -12,6 +12,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useBooks } from "@/features/books/book";
 import { BookCard } from "@/features/books/book-card";
 import { BookCover } from "@/features/books/book-cover";
+import { BOOKS_PAGE } from "@/features/books/books-page";
 import {
 	onShelf,
 	type Recommendation,
@@ -59,7 +60,7 @@ function RouteComponent() {
 		);
 
 	return (
-		<section className="mx-auto grid w-full max-w-5xl gap-7 px-6 pt-3 pb-8">
+		<section className={`${BOOKS_PAGE} gap-7`}>
 			<div
 				className={
 					picks.length > 0
@@ -265,9 +266,7 @@ function StoreCard() {
 				<span className="font-serif text-xl leading-tight">
 					Find your next book
 				</span>
-				<span className="text-footnote opacity-70">
-					New and trending, picked for you
-				</span>
+				<span className="text-footnote opacity-70">New and trending</span>
 			</div>
 		</Link>
 	);

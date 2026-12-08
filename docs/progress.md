@@ -26,7 +26,7 @@ Last updated 2026-12-08. Read this first. Specs in `docs/specs` say what to buil
 
 ## Open
 
-- **Lag**: cold note open stalls 300-500ms and frame gaps of 150-230ms remain. Focus-refresh scoping was just narrowed but not re-measured. Do not switch runtimes or redesign animations without evidence.
+- **Lag (measured 2026-12-08, live window, rAF frame gaps, 3 runs each)**: idle max 17ms; focus refresh adds no stall. Note open/back with the view transition on: single gaps 160-640ms and about 1.5-2.2s of slow frames per navigation. With `document.startViewTransition` disabled: gaps 110-195ms and about 0.35-0.45s of slow frames, so the snapshot transition (spring/waterdrop) is the main sustained cost on WebKitGTK; the remaining ~150ms gap is the render itself. DOM is small (983 nodes Home, 767 note). Owner wants the transition, so this is a trade-off decision, not a bug to silently remove. Do not switch runtimes.
 - **Sensitive notes**: titles still listed; live cleanup of an already-mirrored note unverified in the window; extra locks, synced-folder detection open.
 - **Not started**: publishing/hosting, spec 0004 remotes and sync, audio recording repair, ChromeOS capture, optional AI, ordinary-text calculations, mobile and narrow-window motion qualification, large-graph layout.
 - **Unreproduced**: Lexical "active editor state" error.

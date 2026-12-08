@@ -19,6 +19,9 @@ import { Route as NotesTrashRouteImport } from './routes/_notes/trash'
 import { Route as ProtectedUnlockRouteImport } from './routes/_protected/unlock'
 import { Route as ProtectedWelcomeRouteImport } from './routes/_protected/welcome'
 import { Route as NotesBooksIndexRouteImport } from './routes/_notes/books/index'
+import { Route as NotesBooksAudiobooksRouteImport } from './routes/_notes/books/audiobooks'
+import { Route as NotesBooksLibraryRouteImport } from './routes/_notes/books/library'
+import { Route as NotesBooksStoreRouteImport } from './routes/_notes/books/store'
 import { Route as NotesFolderIdRouteImport } from './routes/_notes/folder.$id'
 import { Route as NotesNoteIdRouteImport } from './routes/_notes/note.$id'
 import { Route as NotesSettingsSectionRouteImport } from './routes/_notes/settings.$section'
@@ -75,6 +78,21 @@ const NotesBooksIndexRoute = NotesBooksIndexRouteImport.update({
   path: '/books/',
   getParentRoute: () => NotesRouteRoute,
 } as any)
+const NotesBooksAudiobooksRoute = NotesBooksAudiobooksRouteImport.update({
+  id: '/books/audiobooks',
+  path: '/books/audiobooks',
+  getParentRoute: () => NotesRouteRoute,
+} as any)
+const NotesBooksLibraryRoute = NotesBooksLibraryRouteImport.update({
+  id: '/books/library',
+  path: '/books/library',
+  getParentRoute: () => NotesRouteRoute,
+} as any)
+const NotesBooksStoreRoute = NotesBooksStoreRouteImport.update({
+  id: '/books/store',
+  path: '/books/store',
+  getParentRoute: () => NotesRouteRoute,
+} as any)
 const NotesFolderIdRoute = NotesFolderIdRouteImport.update({
   id: '/folder/$id',
   path: '/folder/$id',
@@ -115,6 +133,9 @@ export interface FileRoutesByFullPath {
   '/trash': typeof NotesTrashRoute
   '/unlock': typeof ProtectedUnlockRoute
   '/welcome': typeof ProtectedWelcomeRoute
+  '/books/audiobooks': typeof NotesBooksAudiobooksRoute
+  '/books/library': typeof NotesBooksLibraryRoute
+  '/books/store': typeof NotesBooksStoreRoute
   '/folder/$id': typeof NotesFolderIdRoute
   '/note/$id': typeof NotesNoteIdRoute
   '/settings/$section': typeof NotesSettingsSectionRoute
@@ -132,6 +153,9 @@ export interface FileRoutesByTo {
   '/unlock': typeof ProtectedUnlockRoute
   '/welcome': typeof ProtectedWelcomeRoute
   '/': typeof NotesIndexRoute
+  '/books/audiobooks': typeof NotesBooksAudiobooksRoute
+  '/books/library': typeof NotesBooksLibraryRoute
+  '/books/store': typeof NotesBooksStoreRoute
   '/folder/$id': typeof NotesFolderIdRoute
   '/note/$id': typeof NotesNoteIdRoute
   '/settings/$section': typeof NotesSettingsSectionRoute
@@ -151,6 +175,9 @@ export interface FileRoutesById {
   '/_protected/unlock': typeof ProtectedUnlockRoute
   '/_protected/welcome': typeof ProtectedWelcomeRoute
   '/_notes/': typeof NotesIndexRoute
+  '/_notes/books/audiobooks': typeof NotesBooksAudiobooksRoute
+  '/_notes/books/library': typeof NotesBooksLibraryRoute
+  '/_notes/books/store': typeof NotesBooksStoreRoute
   '/_notes/folder/$id': typeof NotesFolderIdRoute
   '/_notes/note/$id': typeof NotesNoteIdRoute
   '/_notes/settings/$section': typeof NotesSettingsSectionRoute
@@ -170,6 +197,9 @@ export interface FileRouteTypes {
     | '/trash'
     | '/unlock'
     | '/welcome'
+    | '/books/audiobooks'
+    | '/books/library'
+    | '/books/store'
     | '/folder/$id'
     | '/note/$id'
     | '/settings/$section'
@@ -187,6 +217,9 @@ export interface FileRouteTypes {
     | '/unlock'
     | '/welcome'
     | '/'
+    | '/books/audiobooks'
+    | '/books/library'
+    | '/books/store'
     | '/folder/$id'
     | '/note/$id'
     | '/settings/$section'
@@ -205,6 +238,9 @@ export interface FileRouteTypes {
     | '/_protected/unlock'
     | '/_protected/welcome'
     | '/_notes/'
+    | '/_notes/books/audiobooks'
+    | '/_notes/books/library'
+    | '/_notes/books/store'
     | '/_notes/folder/$id'
     | '/_notes/note/$id'
     | '/_notes/settings/$section'
@@ -292,6 +328,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof NotesBooksIndexRouteImport
       parentRoute: typeof NotesRouteRoute
     }
+    '/_notes/books/audiobooks': {
+      id: '/_notes/books/audiobooks'
+      path: '/books/audiobooks'
+      fullPath: '/books/audiobooks'
+      preLoaderRoute: typeof NotesBooksAudiobooksRouteImport
+      parentRoute: typeof NotesRouteRoute
+    }
+    '/_notes/books/library': {
+      id: '/_notes/books/library'
+      path: '/books/library'
+      fullPath: '/books/library'
+      preLoaderRoute: typeof NotesBooksLibraryRouteImport
+      parentRoute: typeof NotesRouteRoute
+    }
+    '/_notes/books/store': {
+      id: '/_notes/books/store'
+      path: '/books/store'
+      fullPath: '/books/store'
+      preLoaderRoute: typeof NotesBooksStoreRouteImport
+      parentRoute: typeof NotesRouteRoute
+    }
     '/_notes/folder/$id': {
       id: '/_notes/folder/$id'
       path: '/folder/$id'
@@ -344,6 +401,9 @@ interface NotesRouteRouteChildren {
   NotesTagsRoute: typeof NotesTagsRoute
   NotesTrashRoute: typeof NotesTrashRoute
   NotesIndexRoute: typeof NotesIndexRoute
+  NotesBooksAudiobooksRoute: typeof NotesBooksAudiobooksRoute
+  NotesBooksLibraryRoute: typeof NotesBooksLibraryRoute
+  NotesBooksStoreRoute: typeof NotesBooksStoreRoute
   NotesFolderIdRoute: typeof NotesFolderIdRoute
   NotesNoteIdRoute: typeof NotesNoteIdRoute
   NotesSettingsSectionRoute: typeof NotesSettingsSectionRoute
@@ -360,6 +420,9 @@ const NotesRouteRouteChildren: NotesRouteRouteChildren = {
   NotesTagsRoute: NotesTagsRoute,
   NotesTrashRoute: NotesTrashRoute,
   NotesIndexRoute: NotesIndexRoute,
+  NotesBooksAudiobooksRoute: NotesBooksAudiobooksRoute,
+  NotesBooksLibraryRoute: NotesBooksLibraryRoute,
+  NotesBooksStoreRoute: NotesBooksStoreRoute,
   NotesFolderIdRoute: NotesFolderIdRoute,
   NotesNoteIdRoute: NotesNoteIdRoute,
   NotesSettingsSectionRoute: NotesSettingsSectionRoute,

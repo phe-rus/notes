@@ -20,10 +20,19 @@ import { NotebookLibrary } from "@/features/notebooks/notebook-library";
 import { NotebookPageHeader } from "@/features/notebooks/notebook-page-header";
 import { useNotebook } from "@/features/notebooks/notebook-state";
 import { NotebookTabs, type TabId } from "@/features/notebooks/notebook-tabs";
+import { sideAtom } from "@/features/notebooks/side";
 import { usePageMotion } from "@/lib/page-transition";
 import { invokeCommand } from "@/lib/platform";
 import { GalleryArrangement } from "./gallery-arrangement";
 import { NoteHistory } from "./note-history";
+
+/** On the Books side, Mod+1 to Mod+4 open Home, Library, Store and Audiobooks. */
+const BOOKS_KEYS: Record<string, string> = {
+	"1": "/books",
+	"2": "/books/library",
+	"3": "/books/store",
+	"4": "/books/audiobooks",
+};
 
 /**
  * The notebook window: the Library on the sidebar surface and the page on a
@@ -82,6 +91,8 @@ export function NotebookSidebar({ children }: PropsWithChildren) {
 				);
 			else if (key === "n") void notebook.create(null);
 			else if (key === "k") void navigate({ to: "/search" });
+			else if (sideAtom.get() === "books" && BOOKS_KEYS[key])
+				void navigate({ to: BOOKS_KEYS[key] });
 			else return;
 			event.preventDefault();
 		};

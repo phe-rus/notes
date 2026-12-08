@@ -23,11 +23,13 @@ import { Text } from "@passui/react/text";
 import { Link, useCanGoBack, useRouter } from "@tanstack/react-router";
 import { useScrollFade } from "@/components/use-scroll-fade";
 import { WindowControls } from "@/components/window-controls";
+import { BooksSidebar } from "@/features/books/books-sidebar";
 import { NotebookRecent } from "@/features/notebooks/notebook-recent";
 import type { Notebook } from "@/features/notebooks/notebook-state";
 import type { TabId } from "@/features/notebooks/notebook-tabs";
 import { NotebookTags } from "@/features/notebooks/notebook-tags";
 import { NotebookTree } from "@/features/notebooks/notebook-tree";
+import { useSide } from "./side";
 import { TemplatePicker } from "./template-picker";
 
 type Props = {
@@ -45,6 +47,7 @@ export function NotebookLibrary({ notebook, tab, onHide }: Props) {
 	const fade = useScrollFade();
 	const router = useRouter();
 	const canGoBack = useCanGoBack();
+	const side = useSide();
 
 	return (
 		<div className="flex h-full w-full flex-col px-2 pb-2 md:w-64">
@@ -87,104 +90,119 @@ export function NotebookLibrary({ notebook, tab, onHide }: Props) {
 			</div>
 
 			<Sidebar aria-label="Library" className="min-h-0 flex-1 gap-2">
-				<SidebarGroup className={cn(tab !== "workspace" && "max-md:hidden")}>
-					<SidebarMenu>
-						<SidebarMenuItem>
-							<SidebarMenuButton
-								className="text-start"
-								size="sm"
-								icon={<EditIcon className="size-4" />}
-								badge={<Shortcut keys={["Mod", "N"]} />}
-								render={
-									<button type="button" onClick={() => notebook.create(null)} />
-								}
-							>
-								New note
-							</SidebarMenuButton>
-						</SidebarMenuItem>
-						<SidebarMenuItem>
-							<SidebarMenuButton
-								className="text-start"
-								size="sm"
-								icon={<FolderAddIcon className="size-4" />}
-								render={
-									<button
-										type="button"
-										onClick={() => notebook.createFolder(null)}
-									/>
-								}
-							>
-								New folder
-							</SidebarMenuButton>
-						</SidebarMenuItem>
-						<SidebarMenuItem>
-							<SidebarMenuButton
-								size="sm"
-								icon={<SearchIcon className="size-4" />}
-								badge={<Shortcut keys={["Mod", "K"]} />}
-								render={<Link to="/search" />}
-							>
-								Search
-							</SidebarMenuButton>
-						</SidebarMenuItem>
-						<SidebarMenuItem>
-							<SidebarMenuButton
-								size="sm"
-								icon={<BookIcon className="size-4" />}
-								render={<Link to="/books" />}
-							>
-								Library
-							</SidebarMenuButton>
-						</SidebarMenuItem>
-						<SidebarMenuItem>
-							<TemplatePicker />
-						</SidebarMenuItem>
-					</SidebarMenu>
-				</SidebarGroup>
-				<div
-					ref={fade.ref}
-					style={fade.style}
-					onScroll={fade.onScroll}
-					className="flex min-h-0 grow flex-col gap-4 overflow-y-auto"
-				>
-					<NotebookTree
-						notebook={notebook}
-						className={cn(tab !== "workspace" && "max-md:hidden")}
-					/>
-					<NotebookRecent
-						notebook={notebook}
-						className={cn(tab !== "recent" && "max-md:hidden")}
-					/>
-					<NotebookTags
-						notebook={notebook}
-						className={cn(tab !== "workspace" && "max-md:hidden")}
-					/>
+				{side === "books" ? (
+					<div className="flex min-h-0 grow flex-col gap-4 overflow-y-auto">
+						<BooksSidebar />
+					</div>
+				) : (
+					<>
+						<SidebarGroup
+							className={cn(tab !== "workspace" && "max-md:hidden")}
+						>
+							<SidebarMenu>
+								<SidebarMenuItem>
+									<SidebarMenuButton
+										className="text-start"
+										size="sm"
+										icon={<EditIcon className="size-4" />}
+										badge={<Shortcut keys={["Mod", "N"]} />}
+										render={
+											<button
+												type="button"
+												onClick={() => notebook.create(null)}
+											/>
+										}
+									>
+										New note
+									</SidebarMenuButton>
+								</SidebarMenuItem>
+								<SidebarMenuItem>
+									<SidebarMenuButton
+										className="text-start"
+										size="sm"
+										icon={<FolderAddIcon className="size-4" />}
+										render={
+											<button
+												type="button"
+												onClick={() => notebook.createFolder(null)}
+											/>
+										}
+									>
+										New folder
+									</SidebarMenuButton>
+								</SidebarMenuItem>
+								<SidebarMenuItem>
+									<SidebarMenuButton
+										size="sm"
+										icon={<SearchIcon className="size-4" />}
+										badge={<Shortcut keys={["Mod", "K"]} />}
+										render={<Link to="/search" />}
+									>
+										Search
+									</SidebarMenuButton>
+								</SidebarMenuItem>
+								<SidebarMenuItem>
+									<SidebarMenuButton
+										size="sm"
+										icon={<BookIcon className="size-4" />}
+										render={<Link to="/books" />}
+									>
+										Books
+									</SidebarMenuButton>
+								</SidebarMenuItem>
+								<SidebarMenuItem>
+									<TemplatePicker />
+								</SidebarMenuItem>
+							</SidebarMenu>
+						</SidebarGroup>
+						<div
+							ref={fade.ref}
+							style={fade.style}
+							onScroll={fade.onScroll}
+							className="flex min-h-0 grow flex-col gap-4 overflow-y-auto"
+						>
+							<NotebookTree
+								notebook={notebook}
+								className={cn(tab !== "workspace" && "max-md:hidden")}
+							/>
+							<NotebookRecent
+								notebook={notebook}
+								className={cn(tab !== "recent" && "max-md:hidden")}
+							/>
+							<NotebookTags
+								notebook={notebook}
+								className={cn(tab !== "workspace" && "max-md:hidden")}
+							/>
 
-					<SidebarGroup className={cn(tab !== "workspace" && "max-md:hidden")}>
-						<SidebarMenu>
-							<SidebarMenuItem>
-								<SidebarMenuButton
-									size="sm"
-									className="text-danger! hover:text-danger!"
-									icon={<TrashIcon className="size-4" />}
-									badge={
-										<Text
-											as="span"
-											size="caption2"
-											tone="secondary"
-											className="shrink-0 whitespace-nowrap"
+							<SidebarGroup
+								className={cn(tab !== "workspace" && "max-md:hidden")}
+							>
+								<SidebarMenu>
+									<SidebarMenuItem>
+										<SidebarMenuButton
+											size="sm"
+											className="text-danger! hover:text-danger!"
+											icon={<TrashIcon className="size-4" />}
+											badge={
+												<Text
+													as="span"
+													size="caption2"
+													tone="secondary"
+													className="shrink-0 whitespace-nowrap"
+												>
+													30d
+												</Text>
+											}
+											render={<Link to="/trash" />}
 										>
-											30d
-										</Text>
-									}
-									render={<Link to="/trash" />}
-								>
-									Recently deleted
-								</SidebarMenuButton>
-							</SidebarMenuItem>
-						</SidebarMenu>
-					</SidebarGroup>
-				</div>
+											Recently deleted
+										</SidebarMenuButton>
+									</SidebarMenuItem>
+								</SidebarMenu>
+							</SidebarGroup>
+						</div>
+					</>
+				)}
 
 				{/* Only the profile row is pinned here, and the actions above: the rest scrolls. */}
 				<footer

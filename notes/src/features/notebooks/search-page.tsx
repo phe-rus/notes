@@ -12,6 +12,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useSelector } from "@tanstack/react-store";
 import { useEffect, useState } from "react";
+import { useBooks } from "@/features/books/book";
 import { messageOf } from "@/features/security/status";
 import { preferences } from "@/features/settings/preferences";
 import { invokeCommand } from "@/lib/platform";
@@ -63,12 +64,20 @@ export function SearchPage({
 			};
 		},
 	});
+	// Books are found by their title, here beside the notes.
+	const { data: books = [] } = useBooks();
+	const needle = debounced.trim().toLowerCase();
+	const bookHits = needle
+		? books.filter(({ book }) =>
+				`${book.name} ${book.book?.title ?? ""}`.toLowerCase().includes(needle),
+			)
+		: [];
 	const byId = new Map(artifacts.map((a) => [a.id, a]));
 	return (
 		<div className="mx-auto flex w-full max-w-3xl flex-col gap-4 px-5 py-4">
 			<SearchField
-				aria-label="Search notes"
-				placeholder="Search titles and note text"
+				aria-label="Search notes and books"
+				placeholder="Search notes and books"
 				value={query}
 				autoFocus
 				onChange={(e) => onQuery(e.target.value)}
@@ -147,7 +156,7 @@ export function SearchPage({
 						</EmptyDescription>
 					</EmptyHeader>
 				</Empty>
-			) : results.data?.total === 0 ? (
+			) : results.data?.total === 0 && bookHits.length === 0 ? (
 				<Empty>
 					<EmptyHeader>
 						<EmptyTitle>No matches</EmptyTitle>
@@ -158,6 +167,36 @@ export function SearchPage({
 				</Empty>
 			) : (
 				<section aria-label="Search results" className="grid gap-1">
+					{bookHits.length > 0 && (
+						<>
+							<Text size="footnote" tone="secondary" weight="medium">
+								Books
+							</Text>
+							{bookHits.map(({ book, chapters }) => (
+								<Link
+									key={book.id}
+									to="/books/book/$id"
+									params={{ id: book.id }}
+									className="grid gap-1 rounded-lg px-3 py-3 no-underline hover:bg-fill/50"
+								>
+									<Text weight="semibold">{book.book?.title || book.name}</Text>
+									<Text size="caption" tone="secondary">
+										Book · {chapters.length} chapters
+									</Text>
+								</Link>
+							))}
+							{(results.data?.total ?? 0) > 0 && (
+								<Text
+									size="footnote"
+									tone="secondary"
+									weight="medium"
+									className="mt-2"
+								>
+									Notes
+								</Text>
+							)}
+						</>
+					)}
 					<Text size="footnote" tone="secondary" role="status">
 						{results.data
 							? `${results.data.total} matches${results.data.total > 100 ? " · showing the first 100" : ""}`

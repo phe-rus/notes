@@ -1,4 +1,5 @@
 import { IconButton } from "@notables/kernel/components/icon-button";
+import { BubbleIcon } from "@passui/icons/bubble";
 import { ChevronRightIcon } from "@passui/icons/chevron-right";
 import { ListIcon } from "@passui/icons/list";
 import { SidebarIcon } from "@passui/icons/sidebar";
@@ -23,6 +24,7 @@ import { WindowControls } from "@/components/window-controls";
 import type { Chapter } from "./book";
 import { BookChapters } from "./book-chapters";
 import { BookCover } from "./book-cover";
+import { ChapterComments } from "./chapter-comments";
 import { type ReaderLook, setReaderLook } from "./reader-look";
 import { THEMES } from "./reader-theme";
 import { useReadingValue } from "./reading-state";
@@ -70,6 +72,7 @@ export function ReaderTop({
 	volume,
 	look,
 	onContents,
+	onComments,
 }: {
 	bookId: string;
 	from?: string;
@@ -78,6 +81,7 @@ export function ReaderTop({
 	volume?: string;
 	look: ReaderLook;
 	onContents: () => void;
+	onComments: () => void;
 }) {
 	const ink = THEMES[look.theme].ink;
 	const TINT = tint(ink);
@@ -136,6 +140,14 @@ export function ReaderTop({
 					</BreadcrumbItem>
 				</BreadcrumbList>
 			</Breadcrumb>
+			<IconButton
+				label="Comments"
+				className={ROUND}
+				style={TINT}
+				onClick={onComments}
+			>
+				<BubbleIcon />
+			</IconButton>
 			<IconButton
 				label="Contents"
 				className={ROUND}
@@ -289,8 +301,14 @@ export function ContentsPanel({
 	title,
 	author,
 	chapters,
+	chapterId,
+	chapterName,
+	start,
 	onClose,
 }: {
+	chapterId: string;
+	chapterName: string;
+	start: "contents" | "comments";
 	bookId: string;
 	from?: string;
 	title: string;
@@ -299,6 +317,7 @@ export function ContentsPanel({
 	onClose: () => void;
 }) {
 	const state = useReadingValue(bookId);
+	const [view, setView] = useState<"contents" | "comments">(start);
 	const [tab, setTab] = useState<"all" | "unread">("all");
 	const read = useMemo(() => new Set(state?.finished ?? []), [state]);
 	const unread = chapters.filter((c) => !read.has(c.note.id)).length;
@@ -326,9 +345,17 @@ export function ContentsPanel({
 				}}
 			>
 				<div className="flex items-center justify-between px-4 pt-3">
-					<Text size="subheadline" weight="semibold">
-						Contents
-					</Text>
+					<SegmentedControl
+						aria-label="Panel"
+						value={view}
+						onValueChange={(v) =>
+							setView(v === "comments" ? "comments" : "contents")
+						}
+						options={[
+							{ value: "contents", label: "Contents" },
+							{ value: "comments", label: "Comments" },
+						]}
+					/>
 					<IconButton
 						label="Close contents"
 						className="size-7! rounded-full bg-fill!"
@@ -337,48 +364,58 @@ export function ContentsPanel({
 						<ChevronRightIcon />
 					</IconButton>
 				</div>
-				<div className="flex items-center gap-3 px-4 pt-3 pb-3">
-					<div className="w-10 shrink-0">
-						<BookCover title={title} author={author} small />
-					</div>
-					<div className="grid min-w-0 gap-0.5">
-						<span className="truncate font-serif text-base leading-tight">
-							{title}
-						</span>
-						<Text size="caption" tone="secondary">
-							{chapters.length.toLocaleString()} chapters ·{" "}
-							{(chapters.length - unread).toLocaleString()} read
-						</Text>
-					</div>
-				</div>
-				<Tabs
-					variant="line"
-					tone="accent"
-					value={tab}
-					onValueChange={(value) =>
-						setTab(value === "unread" ? "unread" : "all")
-					}
-					className="px-4"
-				>
-					<TabsList>
-						<TabsTrigger value="all">All</TabsTrigger>
-						<TabsTrigger value="unread">Unread</TabsTrigger>
-					</TabsList>
-				</Tabs>
-				<div className="min-h-0 grow overflow-y-auto px-4 pt-1 pb-4">
-					{tab === "unread" && unread === 0 ? (
-						<Text size="footnote" tone="secondary" className="pt-3">
-							You have read every chapter.
-						</Text>
-					) : (
-						<BookChapters
-							bookId={bookId}
-							chapters={chapters}
-							from={from}
-							show={tab === "unread" ? (id) => !read.has(id) : undefined}
-						/>
-					)}
-				</div>
+				{view === "comments" ? (
+					<ChapterComments
+						bookId={bookId}
+						chapterId={chapterId}
+						chapterName={chapterName}
+					/>
+				) : (
+					<>
+						<div className="flex items-center gap-3 px-4 pt-3 pb-3">
+							<div className="w-10 shrink-0">
+								<BookCover title={title} author={author} small />
+							</div>
+							<div className="grid min-w-0 gap-0.5">
+								<span className="truncate font-serif text-base leading-tight">
+									{title}
+								</span>
+								<Text size="caption" tone="secondary">
+									{chapters.length.toLocaleString()} chapters ·{" "}
+									{(chapters.length - unread).toLocaleString()} read
+								</Text>
+							</div>
+						</div>
+						<Tabs
+							variant="line"
+							tone="accent"
+							value={tab}
+							onValueChange={(value) =>
+								setTab(value === "unread" ? "unread" : "all")
+							}
+							className="px-4"
+						>
+							<TabsList>
+								<TabsTrigger value="all">All</TabsTrigger>
+								<TabsTrigger value="unread">Unread</TabsTrigger>
+							</TabsList>
+						</Tabs>
+						<div className="min-h-0 grow overflow-y-auto px-4 pt-1 pb-4">
+							{tab === "unread" && unread === 0 ? (
+								<Text size="footnote" tone="secondary" className="pt-3">
+									You have read every chapter.
+								</Text>
+							) : (
+								<BookChapters
+									bookId={bookId}
+									chapters={chapters}
+									from={from}
+									show={tab === "unread" ? (id) => !read.has(id) : undefined}
+								/>
+							)}
+						</div>
+					</>
+				)}
 			</aside>
 		</>
 	);

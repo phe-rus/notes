@@ -35,7 +35,7 @@ function RouteComponent() {
 	const { state, save } = useReadingState(id);
 	const look = useReaderLook();
 	useImmersive();
-	const [panel, setPanel] = useState(false);
+	const [panel, setPanel] = useState<"contents" | "comments" | null>(null);
 	// Where you are inside the chapter, 0 to 1, for the progress line.
 	const [ratio, setRatio] = useState(0);
 
@@ -133,7 +133,8 @@ function RouteComponent() {
 				chapter={chapter.note.name}
 				volume={chapter.volume?.name}
 				look={look}
-				onContents={() => setPanel(true)}
+				onContents={() => setPanel("contents")}
+				onComments={() => setPanel("comments")}
 			/>
 			{look.mode === "flip" ? (
 				<BookSpread
@@ -170,7 +171,10 @@ function RouteComponent() {
 					title={title}
 					author={contents.book.book?.penName}
 					chapters={chapters}
-					onClose={() => setPanel(false)}
+					chapterId={chapter.note.id}
+					chapterName={chapter.note.name}
+					start={panel}
+					onClose={() => setPanel(null)}
 				/>
 			)}
 		</div>

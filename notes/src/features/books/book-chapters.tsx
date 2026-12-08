@@ -197,14 +197,9 @@ function Rows({
 								</span>
 								<span className="flex items-center gap-2">
 									{isCurrent && (
-										<Text
-											as="span"
-											size="caption"
-											weight="semibold"
-											className="text-accent-text"
-										>
+										<span className="text-caption font-semibold text-accent-text">
 											Reading
-										</Text>
+										</span>
 									)}
 									{read.has(note.id) && (
 										<CheckmarkCircleIcon className="size-4 text-accent-text" />

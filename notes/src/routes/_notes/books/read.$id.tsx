@@ -1,20 +1,20 @@
-import { BookIcon } from "@passui/icons/book";
-import { ChevronLeftIcon } from "@passui/icons/chevron-left";
-import { ChevronRightIcon } from "@passui/icons/chevron-right";
-import { LayoutIcon } from "@passui/icons/layout";
-import { MoonIcon } from "@passui/icons/moon";
-import { TextFontIcon } from "@passui/icons/text-font";
-import { Button } from "@passui/react/button";
 import { Text } from "@passui/react/text";
 import { useQuery } from "@tanstack/react-query";
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useCallback, useMemo } from "react";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useCallback, useMemo, useState } from "react";
 import { z } from "zod";
 import { useBook } from "@/features/books/book";
 import { BookSpread } from "@/features/books/book-spread";
 import { ChapterScroll, type Place } from "@/features/books/chapter-pages";
 import { blocksOf } from "@/features/books/reader-blocks";
-import { setReaderLook, useReaderLook } from "@/features/books/reader-look";
+import {
+	ContentsPanel,
+	ReaderProgress,
+	ReaderTop,
+	useImmersive,
+} from "@/features/books/reader-chrome";
+import { useReaderLook } from "@/features/books/reader-look";
+import { THEMES } from "@/features/books/reader-theme";
 import { useReadingState } from "@/features/books/reading-state";
 import { invokeCommand } from "@/lib/platform";
 
@@ -27,8 +27,6 @@ export const Route = createFileRoute("/_notes/books/read/$id")({
 	component: RouteComponent,
 });
 
-const THEME_ORDER = ["paper", "white", "night"] as const;
-
 function RouteComponent() {
 	const { id } = Route.useParams();
 	const { c, from } = Route.useSearch();
@@ -36,6 +34,10 @@ function RouteComponent() {
 	const { data: contents } = useBook(id);
 	const { state, save } = useReadingState(id);
 	const look = useReaderLook();
+	useImmersive();
+	const [panel, setPanel] = useState(false);
+	// Where you are inside the chapter, 0 to 1, for the progress line.
+	const [ratio, setRatio] = useState(0);
 
 	const chapters = contents?.chapters ?? [];
 	const chapterId = c ?? state?.position?.chapterId ?? chapters[0]?.note.id;
@@ -74,6 +76,7 @@ function RouteComponent() {
 	const onPlace = useCallback(
 		(place: Place, atEnd: boolean) => {
 			if (!chapter) return;
+			setRatio(place.ratio);
 			const finished = state?.finished ?? [];
 			save({
 				position: { chapterId: chapter.note.id, ...place },
@@ -106,90 +109,37 @@ function RouteComponent() {
 			</Text>
 		);
 
+	const totalWords = Math.max(
+		1,
+		chapters.reduce((sum, ch) => sum + ch.note.words, 0),
+	);
+	const before = chapters
+		.slice(0, index)
+		.reduce((sum, ch) => sum + ch.note.words, 0);
+	const read = before + ratio * chapter.note.words;
+	const percent = Math.min(100, Math.round((read / totalWords) * 100));
+	const minutesLeft = Math.round(Math.max(0, totalWords - read) / 230);
+	const title = contents.book.book?.title || contents.book.name;
+
 	return (
-		<div className="absolute inset-x-0 top-12 bottom-0 flex flex-col">
-			<div className="flex items-center gap-1 px-3 py-1.5">
-				<Link
-					to="/books/book/$id"
-					params={{ id }}
-					search={{ from }}
-					aria-label="Contents"
-					className="inline-flex size-8 items-center justify-center rounded-md hover:bg-muted"
-				>
-					<BookIcon aria-hidden className="size-5" />
-				</Link>
-				<Text
-					size="footnote"
-					className="min-w-0 grow truncate text-muted-foreground"
-				>
-					{contents.book.book?.title} · {chapter.note.name}
-				</Text>
-				<Button
-					size="icon-xs"
-					variant="ghost"
-					aria-label={
-						look.mode === "flip" ? "Switch to scrolling" : "Switch to page flip"
-					}
-					onClick={() =>
-						setReaderLook({ mode: look.mode === "flip" ? "scroll" : "flip" })
-					}
-				>
-					<LayoutIcon />
-				</Button>
-				<Button
-					size="icon-xs"
-					variant="ghost"
-					aria-label="Smaller text"
-					onClick={() => setReaderLook({ size: look.size - 1 })}
-				>
-					<TextFontIcon className="size-4" />
-				</Button>
-				<Button
-					size="icon-xs"
-					variant="ghost"
-					aria-label="Larger text"
-					onClick={() => setReaderLook({ size: look.size + 1 })}
-				>
-					<TextFontIcon className="size-6" />
-				</Button>
-				<Button
-					size="icon-xs"
-					variant="ghost"
-					aria-label="Change page color"
-					onClick={() =>
-						setReaderLook({
-							theme: THEME_ORDER[(THEME_ORDER.indexOf(look.theme) + 1) % 3],
-						})
-					}
-				>
-					<MoonIcon />
-				</Button>
-				<Button
-					size="icon-xs"
-					variant="ghost"
-					aria-label="Previous chapter"
-					disabled={index === 0}
-					onClick={() => onEdge(-1)}
-				>
-					<ChevronLeftIcon />
-				</Button>
-				<Button
-					size="icon-xs"
-					variant="ghost"
-					aria-label="Next chapter"
-					disabled={index === chapters.length - 1}
-					onClick={() => onEdge(1)}
-				>
-					<ChevronRightIcon />
-				</Button>
-			</div>
+		<div
+			className="absolute inset-0 z-30 flex flex-col"
+			style={{ backgroundColor: THEMES[look.theme].desk }}
+		>
+			<ReaderTop
+				bookId={id}
+				from={from}
+				label={`${title} · ${chapter.note.name}`}
+				look={look}
+				onContents={() => setPanel(true)}
+			/>
 			{look.mode === "flip" ? (
 				<BookSpread
 					key={chapter.note.id}
 					blocks={blocks}
 					look={look}
 					start={start}
-					bookTitle={contents.book.book?.title ?? ""}
+					bookTitle={title}
 					chapterTitle={chapter.note.name}
 					onPlace={onPlace}
 					onEdge={onEdge}
@@ -202,6 +152,23 @@ function RouteComponent() {
 					start={start}
 					onPlace={onPlace}
 					onEdge={onEdge}
+				/>
+			)}
+			<ReaderProgress
+				look={look}
+				chapter={index + 1}
+				chapters={chapters.length}
+				percent={percent}
+				minutesLeft={minutesLeft}
+			/>
+			{panel && (
+				<ContentsPanel
+					bookId={id}
+					from={from}
+					title={title}
+					author={contents.book.book?.penName}
+					chapters={chapters}
+					onClose={() => setPanel(false)}
 				/>
 			)}
 		</div>

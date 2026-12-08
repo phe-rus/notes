@@ -1,0 +1,31 @@
+import { IconButton } from "@notables/kernel/components/icon-button";
+import { HeartIcon } from "@passui/icons/heart";
+import { ShareIcon } from "@passui/icons/share";
+import { cn } from "@passui/react/cn";
+import { useReadingState } from "./reading-state";
+import { shareBook } from "./share";
+
+/** Like and Share, in the header where a note keeps its own actions. */
+export function BookActions({ id, title }: { id: string; title: string }) {
+	const { state, save } = useReadingState(id);
+	const liked = state?.liked === true;
+	return (
+		<span className="flex items-center gap-1">
+			<IconButton
+				label={liked ? "Remove from Saved" : "Like and save"}
+				aria-pressed={liked}
+				className="size-7! rounded-full bg-fill!"
+				onClick={() => save({ liked: !liked })}
+			>
+				<HeartIcon className={cn(liked && "fill-accent text-accent")} />
+			</IconButton>
+			<IconButton
+				label="Share a link"
+				className="size-7! rounded-full bg-fill!"
+				onClick={() => void shareBook(id, title)}
+			>
+				<ShareIcon />
+			</IconButton>
+		</span>
+	);
+}

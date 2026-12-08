@@ -11,6 +11,7 @@ export type ShelfBook = {
 	at: number;
 	percent: number;
 	finished: boolean;
+	liked: boolean;
 	/** The chapter you are at, when you have started. */
 	chapter: string | null;
 };
@@ -38,9 +39,12 @@ export function useReadingAll(books: BookContents[]): ShelfBook[] {
 		).length;
 		return {
 			contents,
-			at: state?.updatedAt ?? 0,
+			// Liking a book also saves its state; only a place or a finished chapter counts as reading.
+			at:
+				state?.position || state?.finished.length ? (state.updatedAt ?? 0) : 0,
 			percent: total ? Math.round((done / total) * 100) : 0,
 			finished: total > 0 && done === total,
+			liked: state?.liked === true,
 			chapter:
 				contents.chapters.find((c) => c.note.id === state?.position?.chapterId)
 					?.note.name ?? null,
@@ -48,10 +52,11 @@ export function useReadingAll(books: BookContents[]): ShelfBook[] {
 	});
 }
 
-/** Which books sit on a shelf. Saved and Following fill as those features arrive. */
+/** Which books sit on a shelf. Following fills as those features arrive. */
 export function onShelf(shelf: Shelf, all: ShelfBook[]): ShelfBook[] {
 	if (shelf === "reading") return all.filter((b) => b.at > 0 && !b.finished);
 	if (shelf === "finished") return all.filter((b) => b.finished);
+	if (shelf === "saved") return all.filter((b) => b.liked);
 	return [];
 }
 

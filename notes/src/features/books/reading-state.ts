@@ -15,6 +15,8 @@ export const readingStateSchema = z
 			.nullable()
 			.default(null),
 		finished: z.array(z.string()).default([]),
+		/** Liked books sit on the Saved shelf. */
+		liked: z.boolean().default(false),
 		updatedAt: z.number().default(0),
 	})
 	.passthrough();

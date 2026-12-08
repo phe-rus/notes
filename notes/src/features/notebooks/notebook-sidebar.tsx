@@ -9,6 +9,7 @@ import {
 	useState,
 } from "react";
 import { WindowFrame } from "@/components/window-frame";
+import { BookActions } from "@/features/books/book-actions";
 import { externalEdits } from "@/features/notebooks/external";
 import {
 	ALL_NOTES_ID,
@@ -25,6 +26,9 @@ import { usePageMotion } from "@/lib/page-transition";
 import { invokeCommand } from "@/lib/platform";
 import { GalleryArrangement } from "./gallery-arrangement";
 import { NoteHistory } from "./note-history";
+
+/** The Library step in a book page's trail; it is not a folder. */
+const LIBRARY_CRUMB = "books:library";
 
 /** On the Books side, Mod+1 to Mod+3 open Home, Library and Store. */
 const BOOKS_KEYS: Record<string, string> = {
@@ -102,6 +106,15 @@ export function NotebookSidebar({ children }: PropsWithChildren) {
 	const page = useRef<HTMLElement>(null);
 	usePageMotion(page);
 
+	// A book's page names the book and goes back to the Library, like a note goes back to its folder.
+	const bookId = (
+		leafMatch?.routeId === "/_notes/books/book/$id"
+			? (leafMatch.params as { id: string }).id
+			: undefined
+	) as string | undefined;
+	const bookItem = bookId ? byId.get(bookId) : undefined;
+	const bookTitle = bookItem?.book?.title || bookItem?.name;
+
 	const note = byId.get(selectedId ?? "");
 	const folder = byId.get(note?.parentId ?? folderId ?? "");
 	const listFolderId = folderId ?? ALL_NOTES_ID;
@@ -110,7 +123,7 @@ export function NotebookSidebar({ children }: PropsWithChildren) {
 		? ((folderId ? byId.get(folderId)?.name : pageTitle) ??
 			byId.get(listFolderId)?.name ??
 			"Notes")
-		: (note?.name ?? folder?.name ?? pageTitle);
+		: (bookTitle ?? note?.name ?? folder?.name ?? pageTitle);
 
 	return (
 		<WindowFrame>
@@ -151,7 +164,9 @@ export function NotebookSidebar({ children }: PropsWithChildren) {
 							) : undefined
 						}
 						history={
-							note ? (
+							bookItem && bookTitle ? (
+								<BookActions id={bookItem.id} title={bookTitle} />
+							) : note ? (
 								<NoteHistory
 									key={note.id}
 									note={note}
@@ -163,14 +178,18 @@ export function NotebookSidebar({ children }: PropsWithChildren) {
 						}
 						folderName={note ? folder?.name : undefined}
 						trail={
-							note
-								? trailOf(byId, note.parentId)
-								: showList && folderId && folder
-									? trailOf(byId, folder.parentId)
-									: undefined
+							bookItem
+								? [{ id: LIBRARY_CRUMB, name: "Library" }]
+								: note
+									? trailOf(byId, note.parentId)
+									: showList && folderId && folder
+										? trailOf(byId, folder.parentId)
+										: undefined
 						}
 						onOpenFolder={(id) =>
-							void navigate({ to: "/folder/$id", params: { id } })
+							id === LIBRARY_CRUMB
+								? void navigate({ to: "/books/library" })
+								: void navigate({ to: "/folder/$id", params: { id } })
 						}
 						backOnDesktop={note !== undefined}
 						onCreate={

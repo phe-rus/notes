@@ -88,6 +88,11 @@ pub struct HistoryCursor {
 
 impl Artifact {
     /// List consumers never need sensitive content to identify or open a note.
+    /// Whether this item may appear in search, the graph, connections and previews. Sensitive items never do.
+    pub fn feeds_views(&self) -> bool {
+        !self.sensitive
+    }
+
     pub fn listed(mut self) -> Self {
         if self.sensitive {
             self.text.clear();

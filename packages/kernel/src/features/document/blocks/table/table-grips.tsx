@@ -15,19 +15,11 @@ import { ArrowRightIcon } from "@passui/icons/arrow-right";
 import { ArrowUpIcon } from "@passui/icons/arrow-up";
 import { EraserIcon } from "@passui/icons/eraser";
 import { HeadingIcon } from "@passui/icons/heading";
-import { PlusSignIcon } from "@passui/icons/plus-sign";
 import { TextAlignCenterIcon } from "@passui/icons/text-align-center";
 import { TextAlignLeftIcon } from "@passui/icons/text-align-left";
 import { TextAlignRightIcon } from "@passui/icons/text-align-right";
 import { TrashIcon } from "@passui/icons/trash";
-import { cn } from "@passui/react/cn";
-import {
-	DropdownMenu,
-	DropdownMenuContent,
-	DropdownMenuItem,
-	DropdownMenuSeparator,
-	DropdownMenuTrigger,
-} from "@passui/react/dropdown-menu";
+import { DropdownMenuSeparator } from "@passui/react/dropdown-menu";
 import {
 	$createParagraphNode,
 	$getNearestNodeFromDOMNode,
@@ -36,8 +28,9 @@ import {
 	$isRangeSelection,
 	type ElementFormatType,
 } from "lexical";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { AddButton, Grip, Item } from "./table-grip-parts";
 import { $orderTable, type TableOrder } from "./table-order";
 
 type Hover = { cell: HTMLTableCellElement; table: HTMLTableElement };
@@ -447,100 +440,3 @@ export function TableGripsPlugin() {
 }
 
 /** A small round plus on the table's right or bottom edge: one more column or row at the end. */
-function AddButton({
-	label,
-	style,
-	ours,
-	onClick,
-}: {
-	label: string;
-	style: React.CSSProperties;
-	ours: { onMouseEnter: () => void; onMouseLeave: () => void };
-	onClick: () => void;
-}) {
-	return (
-		<button
-			type="button"
-			aria-label={label}
-			title={label}
-			style={style}
-			{...ours}
-			onMouseDown={(event) => event.preventDefault()}
-			onClick={onClick}
-			className="fixed z-20 grid size-5 place-items-center rounded-full bg-fill text-label-tertiary outline-none transition-colors hover:bg-accent-soft hover:text-accent-text [&_svg]:size-3"
-		>
-			<PlusSignIcon />
-		</button>
-	);
-}
-
-function Item({
-	icon,
-	disabled,
-	onSelect,
-	children,
-}: {
-	icon: ReactNode;
-	disabled?: boolean;
-	onSelect: () => void;
-	children: ReactNode;
-}) {
-	return (
-		<DropdownMenuItem
-			value={String(children)}
-			disabled={disabled}
-			className="gap-2 text-footnote! [&_svg]:size-4"
-			onSelect={onSelect}
-		>
-			{icon}
-			{children}
-		</DropdownMenuItem>
-	);
-}
-
-/** A small pill of three dots on the edge of the table: the handle of a column or a row. */
-function Grip({
-	label,
-	vertical,
-	style,
-	ours,
-	onOpenChange,
-	children,
-}: {
-	label: string;
-	vertical: boolean;
-	style: React.CSSProperties;
-	ours: { onMouseEnter: () => void; onMouseLeave: () => void };
-	onOpenChange: (details: { open: boolean }) => void;
-	children: ReactNode;
-}) {
-	return (
-		<div className="fixed z-20" style={style} {...ours}>
-			<DropdownMenu placement="bottom-start" onOpenChange={onOpenChange}>
-				<DropdownMenuTrigger
-					render={
-						<button
-							type="button"
-							aria-label={`${label} options`}
-							onMouseDown={(event) => event.preventDefault()}
-							className={cn(
-								"grid place-items-center rounded-full bg-fill text-xs leading-none tracking-[0.05em] text-label-tertiary outline-none transition-colors hover:bg-accent-soft hover:text-accent-text data-[state=open]:bg-accent-soft data-[state=open]:text-accent-text",
-								vertical ? "h-8 w-[0.8125rem]" : "h-[0.8125rem] w-8",
-							)}
-						/>
-					}
-				>
-					<span
-						aria-hidden
-						className={cn(
-							vertical && "tracking-widest [writing-mode:vertical-rl]",
-						)}
-					>
-						···
-					</span>
-				</DropdownMenuTrigger>
-				<DropdownMenuContent>{children}</DropdownMenuContent>
-			</DropdownMenu>
-		</div>
-	);
-}

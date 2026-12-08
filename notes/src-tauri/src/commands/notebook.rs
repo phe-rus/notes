@@ -25,16 +25,16 @@ pub fn note_connections(state: State<AppState>, id: String) -> Result<Connection
     let items = unlocked(&state)?.list();
     let item = items
         .iter()
-        .find(|a| a.id == id && !a.sensitive)
+        .find(|a| a.id == id && a.feeds_views())
         .ok_or(Error::NotFound)?;
     let outgoing = items
         .iter()
-        .filter(|a| !a.sensitive && item.links.contains(&a.id))
+        .filter(|a| a.feeds_views() && item.links.contains(&a.id))
         .cloned()
         .collect();
     let incoming = items
         .iter()
-        .filter(|a| !a.sensitive && a.links.contains(&id))
+        .filter(|a| a.feeds_views() && a.links.contains(&id))
         .cloned()
         .collect();
     Ok(Connections { outgoing, incoming })
@@ -50,12 +50,12 @@ pub fn note_graph(state: State<AppState>) -> Result<Graph, Error> {
     let items = unlocked(&state)?.list();
     let live: std::collections::HashSet<_> = items
         .iter()
-        .filter(|a| !a.sensitive)
+        .filter(|a| a.feeds_views())
         .map(|a| a.id.as_str())
         .collect();
     let edges: Vec<_> = items
         .iter()
-        .filter(|a| !a.sensitive)
+        .filter(|a| a.feeds_views())
         .flat_map(|a| {
             a.links
                 .iter()

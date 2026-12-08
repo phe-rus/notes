@@ -31,4 +31,4 @@ Last updated 2026-12-08. Read this first. Specs in `docs/specs` say what to buil
 - **Not started**: publishing/hosting, spec 0004 remotes and sync, audio recording repair, ChromeOS capture, optional AI, ordinary-text calculations, mobile and narrow-window motion qualification, large-graph layout.
 - **Unreproduced**: Lexical "active editor state" error.
 - **Owner visual acceptance pending**: header folder/name control, Details popup, folder gallery, graph, template picker, link card, Trash.
-- **Refactor queue**: split `toolbar.tsx`, `table-grips.tsx`, `artifacts.rs` (tests out); shared Rust `visible()` filter for the repeated `!a.sensitive` checks.
+- **Refactor queue**: `NoteHistory` is still one ~450-line component; `artifacts.rs` is 986 lines (tests moved to `core/artifacts/tests.rs`); `Artifact::feeds_views()` is the one rule for sensitive items in search, graph and connections.

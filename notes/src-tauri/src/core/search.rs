@@ -49,7 +49,7 @@ impl SearchIndex {
                 }
             }
         }
-        if item.kind != Kind::File || item.trashed_at.is_some() || item.sensitive {
+        if item.kind != Kind::File || item.trashed_at.is_some() || !item.feeds_views() {
             return;
         }
         let unique: HashSet<_> = words(&format!("{} {}", item.name, item.text))
@@ -90,7 +90,7 @@ impl SearchIndex {
         let candidates = candidates.unwrap_or_default();
         let mut ranked: Vec<_> = items
             .iter()
-            .filter(|a| candidates.contains(&a.id) && a.trashed_at.is_none() && !a.sensitive)
+            .filter(|a| candidates.contains(&a.id) && a.trashed_at.is_none() && a.feeds_views())
             .filter(|a| !filter.templates_only || a.is_template)
             .filter(|a| {
                 filter

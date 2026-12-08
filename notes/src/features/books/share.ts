@@ -1,13 +1,12 @@
 import { toast } from "@passui/react/toast";
 
 /**
- * Where a shared link points. It is the web reader, which opens the app instead
- * when it is installed. Until that site exists the origin is a reserved name
- * that cannot resolve, so a link made now is a placeholder; set
- * `VITE_SHARE_ORIGIN` to the real address when hosting is ready.
+ * Where a shared link points: the web reader at notables.pherus.org, which
+ * hands the book to the installed app when there is one (the app's identifier
+ * is the same name). Override with `VITE_SHARE_ORIGIN` for a staging site.
  */
 const ORIGIN: string =
-	import.meta.env.VITE_SHARE_ORIGIN ?? "https://notables.example";
+	import.meta.env.VITE_SHARE_ORIGIN ?? "https://notables.pherus.org";
 
 export const bookLink = (bookId: string) => `${ORIGIN}/b/${bookId}`;
 

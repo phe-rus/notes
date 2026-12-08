@@ -6,7 +6,19 @@ import { useReadingState } from "./reading-state";
 import { shareBook } from "./share";
 
 /** Like and Share, in the header where a note keeps its own actions. */
-export function BookActions({ id, title }: { id: string; title: string }) {
+export function BookActions({
+	id,
+	title,
+	large = false,
+}: {
+	id: string;
+	title: string;
+	/** The round buttons beside Read and Listen, bigger than the header's. */
+	large?: boolean;
+}) {
+	const size = large
+		? "size-9! rounded-full border border-separator bg-transparent!"
+		: "size-7! rounded-full bg-fill!";
 	const { state, save } = useReadingState(id);
 	const liked = state?.liked === true;
 	return (
@@ -14,14 +26,14 @@ export function BookActions({ id, title }: { id: string; title: string }) {
 			<IconButton
 				label={liked ? "Remove from Saved" : "Like and save"}
 				aria-pressed={liked}
-				className="size-7! rounded-full bg-fill!"
+				className={size}
 				onClick={() => save({ liked: !liked })}
 			>
 				<HeartIcon className={cn(liked && "fill-accent text-accent")} />
 			</IconButton>
 			<IconButton
 				label="Share a link"
-				className="size-7! rounded-full bg-fill!"
+				className={size}
 				onClick={() => void shareBook(id, title)}
 			>
 				<ShareIcon />

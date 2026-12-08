@@ -12,6 +12,7 @@ import { Text } from "@passui/react/text";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { BOOK_KINDS, useBook, useSetChapter } from "@/features/books/book";
+import { BookActions } from "@/features/books/book-actions";
 import { BookCover } from "@/features/books/book-cover";
 import { useReadingAll } from "@/features/books/reading-all";
 
@@ -113,6 +114,7 @@ function RouteComponent() {
 							<HeadphonesIcon className="size-4" />
 							Listen
 						</Button>
+						<BookActions id={id} title={title} large />
 					</div>
 					{config?.synopsis && (
 						<div className="max-w-xl pt-1 font-serif text-body leading-relaxed">
@@ -130,16 +132,50 @@ function RouteComponent() {
 							)}
 						</div>
 					)}
-					{config?.originality?.basis === "own" && (
-						<div className="flex gap-2 pt-1">
+					<div className="flex flex-wrap gap-2 pt-1">
+						{config?.originality?.basis === "own" && (
 							<span className="inline-flex items-center gap-1 rounded-full bg-success/15 px-2.5 py-1 text-caption font-semibold text-success">
 								<CheckmarkCircleIcon className="size-3" />
 								Original
 							</span>
-						</div>
-					)}
+						)}
+					</div>
 				</div>
 			</div>
+
+			<section className="grid gap-3">
+				<h2 className="m-0 font-serif text-xl font-medium">
+					Ratings &amp; reviews
+				</h2>
+				<div className="grid gap-4 rounded-2xl bg-fill/50 p-5 sm:grid-cols-[auto_1fr] sm:items-center">
+					<div className="grid gap-0.5 text-center">
+						<span className="font-serif text-5xl leading-none text-label-tertiary">
+							—
+						</span>
+						<Text
+							size="caption"
+							tone="secondary"
+							className="uppercase tracking-widest"
+						>
+							Out of 5
+						</Text>
+					</div>
+					<div className="grid gap-1.5">
+						{[5, 4, 3, 2, 1].map((n) => (
+							<div key={n} className="flex items-center gap-2">
+								<Text size="caption" tone="secondary" className="w-3 text-end">
+									{n}
+								</Text>
+								<span className="h-1 flex-1 rounded-full bg-separator" />
+							</div>
+						))}
+						<Text size="footnote" tone="secondary" className="text-end">
+							No ratings yet. Readers rate a book once it is published to the
+							Store.
+						</Text>
+					</div>
+				</div>
+			</section>
 
 			<section className="grid gap-2">
 				<div className="flex items-baseline gap-3">
@@ -224,7 +260,7 @@ function RouteComponent() {
 
 			<section className="grid gap-3">
 				<h2 className="m-0 font-serif text-xl font-medium">Information</h2>
-				<dl className="m-0 grid grid-cols-2 gap-4 sm:grid-cols-4">
+				<div className="m-0 grid grid-cols-2 gap-4 sm:grid-cols-4">
 					{[
 						["Author", config?.penName || "—"],
 						["Kind", kind ?? "—"],
@@ -232,15 +268,18 @@ function RouteComponent() {
 						["Chapters", String(chapters.length)],
 					].map(([label, value]) => (
 						<div key={label} className="grid gap-0.5">
-							<dt>
-								<Text size="caption" tone="secondary">
-									{label}
-								</Text>
-							</dt>
-							<dd className="m-0 text-subheadline">{value}</dd>
+							<Text size="caption" tone="secondary">
+								{label}
+							</Text>
+							<dd
+								className="m-0 ms-0! text-subheadline"
+								style={{ marginInlineStart: 0 }}
+							>
+								{value}
+							</dd>
 						</div>
 					))}
-				</dl>
+				</div>
 			</section>
 		</article>
 	);

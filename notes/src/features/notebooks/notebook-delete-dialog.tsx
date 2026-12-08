@@ -12,9 +12,9 @@ import type { Notebook } from "@/features/notebooks/notebook-state";
 
 type Props = { notebook: Notebook };
 
-/** Asks before a note or folder is deleted, because that cannot be undone. */
+/** Deletion keeps a recoverable copy in Recently deleted. */
 export function NotebookDeleteDialog({ notebook }: Props) {
-	const { deleting, countOf } = notebook;
+	const { deleting } = notebook;
 
 	return (
 		<AlertDialog
@@ -25,9 +25,9 @@ export function NotebookDeleteDialog({ notebook }: Props) {
 				<AlertDialogHeader>
 					<AlertDialogTitle>Delete “{deleting?.name}”?</AlertDialogTitle>
 					<AlertDialogDescription>
-						{deleting && countOf(deleting) > 0
-							? "This also deletes everything inside it. It can't be undone."
-							: "It can't be undone."}
+						{deleting?.kind === "folder"
+							? "This moves the folder and everything inside it to Recently deleted. You can restore them there."
+							: "You can restore this note from Recently deleted."}
 					</AlertDialogDescription>
 				</AlertDialogHeader>
 				<AlertDialogFooter>

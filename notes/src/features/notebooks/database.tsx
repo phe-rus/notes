@@ -91,7 +91,7 @@ export function FolderPage({
 					{enabled && (
 						<>
 							<Select
-								className="w-auto! min-w-24"
+								className="h-7! w-auto! min-w-24 [&_button]:h-7! [&_button]:gap-1.5! [&_button]:rounded-full! [&_button]:px-2.5! [&_button]:text-caption!"
 								aria-label="Database view"
 								value={config.view}
 								disabled={configure.isPending}
@@ -106,7 +106,7 @@ export function FolderPage({
 								]}
 							/>
 							<Select
-								className="w-auto! min-w-28"
+								className="h-7! w-auto! min-w-28 [&_button]:h-7! [&_button]:gap-1.5! [&_button]:rounded-full! [&_button]:px-2.5! [&_button]:text-caption!"
 								aria-label="Sort database"
 								value={config.sortBy ?? "name"}
 								disabled={configure.isPending}
@@ -124,6 +124,7 @@ export function FolderPage({
 							<Button
 								size="sm"
 								variant="ghost"
+								className="h-7! rounded-full! px-2.5! text-caption!"
 								disabled={configure.isPending}
 								onClick={() =>
 									configure.mutate({
@@ -135,7 +136,7 @@ export function FolderPage({
 								{config.descending ? "Descending" : "Ascending"}
 							</Button>
 							<Input
-								className="w-40!"
+								className="h-7! w-40! rounded-full! text-caption!"
 								aria-label="Filter database"
 								placeholder="Filter notes…"
 								value={filter}
@@ -147,6 +148,7 @@ export function FolderPage({
 							/>
 							<Button
 								size="sm"
+								className="h-7! rounded-full! px-3! text-caption!"
 								disabled={create.isPending}
 								onClick={async () => {
 									const item = await create.mutateAsync({

@@ -19,7 +19,6 @@ import { INDENT } from "@/features/notebooks/notebook-styles";
 import { formatAge } from "@/lib/format-age";
 import { useBooks } from "./book";
 import { BookCover } from "./book-cover";
-import { NewBook } from "./new-book";
 import { onShelf, type Shelf, useReadingAll } from "./reading-all";
 
 type Icon = ComponentType<{ className?: string }>;
@@ -60,9 +59,9 @@ function Meta({ children }: { children: string | number }) {
 }
 
 /**
- * The Books side is the Notes side seen in a mirror: the same actions, then the
- * sections, then the tree of shelves and the books on them, then recents. Only
- * the uses differ, and Notebook sits where Books sits on the other side.
+ * The Books side: the sections, with Notebook and Search after them, then the
+ * tree of shelves and the books on them, then recents. It is built like the
+ * Notes side, so it feels the same; only what it holds differs.
  */
 export function BooksSidebar() {
 	const path = useRouterState({ select: (s) => s.location.pathname });
@@ -78,33 +77,6 @@ export function BooksSidebar() {
 		<>
 			<SidebarGroup>
 				<SidebarMenu>
-					<SidebarMenuItem>
-						<NewBook row />
-					</SidebarMenuItem>
-					<SidebarMenuItem>
-						<SidebarMenuButton
-							size="sm"
-							icon={<SearchIcon className="size-4" />}
-							badge={<Meta>⌘K</Meta>}
-							render={<Link to="/search" />}
-						>
-							Search
-						</SidebarMenuButton>
-					</SidebarMenuItem>
-					<SidebarMenuItem>
-						<SidebarMenuButton
-							size="sm"
-							icon={<NoteIcon className="size-4" />}
-							render={<Link to="/" />}
-						>
-							Notebook
-						</SidebarMenuButton>
-					</SidebarMenuItem>
-				</SidebarMenu>
-			</SidebarGroup>
-
-			<SidebarGroup>
-				<SidebarMenu>
 					{MAIN.map((row) => (
 						<SidebarMenuItem key={row.to}>
 							<SidebarMenuButton
@@ -118,6 +90,25 @@ export function BooksSidebar() {
 							</SidebarMenuButton>
 						</SidebarMenuItem>
 					))}
+					<SidebarMenuItem>
+						<SidebarMenuButton
+							size="sm"
+							icon={<NoteIcon className="size-4" />}
+							render={<Link to="/" />}
+						>
+							Notebook
+						</SidebarMenuButton>
+					</SidebarMenuItem>
+					<SidebarMenuItem>
+						<SidebarMenuButton
+							size="sm"
+							icon={<SearchIcon className="size-4" />}
+							badge={<Meta>⌘K</Meta>}
+							render={<Link to="/search" />}
+						>
+							Search
+						</SidebarMenuButton>
+					</SidebarMenuItem>
 				</SidebarMenu>
 			</SidebarGroup>
 

@@ -174,12 +174,16 @@ function GridFace({ rows }: { rows: string[][] }) {
 	);
 }
 
-/** Preview geometry from the Assets folder-card and peek-layout reference. */
+/**
+ * Sheets that peek out of a folder: one size and one top edge for every folder, so a note's
+ * page always starts at the same place. Only the sideways fan and the tilt differ by slot.
+ */
+const PEEK_WIDTH = 54;
 const FOLDER_PEEKS = [
-	{ left: 9.8, top: 3.4, width: 50.5, height: 63.2, tilt: -3 },
-	{ left: 35.8, top: 9, width: 45, height: 55.6, tilt: 2 },
-	{ left: 56.4, top: 11.5, width: 43.6, height: 48.7, tilt: 4 },
-	{ left: 6.9, top: 23.9, width: 45, height: 53.8, tilt: -2 },
+	{ left: 6, tilt: -3 },
+	{ left: 22, tilt: 2 },
+	{ left: 40, tilt: 4 },
+	{ left: 14, tilt: -2 },
 ];
 
 /** The Assets folder-peek composition, populated with actual notebook contents. */
@@ -197,22 +201,16 @@ export function NotebookFolderCard({
 		>
 			<div
 				aria-hidden
-				className="relative mx-auto h-31 w-full max-w-26 origin-bottom transition-transform duration-300 group-hover:-translate-y-1 motion-reduce:transform-none"
+				className="relative mx-auto h-[87px] w-full max-w-26 origin-bottom transition-transform duration-300 group-hover:-translate-y-1 motion-reduce:transform-none"
 			>
-				<span className="absolute inset-x-0 top-[38.9%] bottom-0 rounded-lg bg-accent/85 shadow" />
+				<span className="absolute inset-x-0 top-[11px] bottom-0 rounded-lg bg-accent/85 shadow" />
 				{contents
 					.filter((item) => item.kind === "file" && !item.sensitive)
 					.slice(0, 4)
 					.reverse()
 					.map((item, reverseIndex, previews) => {
 						const peek = FOLDER_PEEKS[previews.length - 1 - reverseIndex];
-						const width = peek.width * 1.12;
-						// Leave room for the sheet's rotated corners, including its hover tilt.
-						const left = Math.max(
-							7,
-							Math.min(peek.left - (width - peek.width) / 2, 93 - width),
-						);
-						const scale = ((width / 100) * 104) / 200;
+						const scale = ((PEEK_WIDTH / 100) * 104) / 200;
 						return (
 							<div
 								key={item.id}
@@ -220,9 +218,9 @@ export function NotebookFolderCard({
 								style={
 									{
 										"--peek-tilt": `${peek.tilt}deg`,
-										left: `${left}%`,
-										bottom: "45%",
-										width: `${width}%`,
+										left: `${peek.left}%`,
+										bottom: "50px",
+										width: `${PEEK_WIDTH}%`,
 										height: `${scale * 132}px`,
 										transitionDelay: `${reverseIndex * 25}ms`,
 									} as CSSProperties
@@ -239,7 +237,7 @@ export function NotebookFolderCard({
 							</div>
 						);
 					})}
-				<span className="absolute inset-x-0 top-[45.3%] bottom-0 z-10 rounded-lg bg-accent shadow" />
+				<span className="absolute inset-x-0 top-[19px] bottom-0 z-10 rounded-lg bg-accent shadow" />
 			</div>
 			<Text
 				as="span"
@@ -272,7 +270,7 @@ export function NotebookNoteCard({
 			className="group grid grid-cols-1 min-w-0 content-start justify-items-center gap-1 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
 		>
 			{compact ? (
-				<div className="relative h-31 min-w-0 w-full">
+				<div className="relative h-[87px] min-w-0 w-full">
 					<div className="absolute bottom-0 w-50 origin-bottom-left scale-[0.66]">
 						<NotePreview artifact={artifact} />
 					</div>

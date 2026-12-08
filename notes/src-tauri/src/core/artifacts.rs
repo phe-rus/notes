@@ -31,6 +31,7 @@ pub struct Artifacts {
     store: Option<Notebook>,
     /// Where the mirror remembers what it wrote (in the app config folder).
     mirror: Option<std::path::PathBuf>,
+    private: bool,
     history_last: std::collections::HashMap<String, u64>,
     history_policy: crate::core::notebook::history::HistoryPolicy,
     search: crate::core::search::SearchIndex,
@@ -43,6 +44,7 @@ impl Default for Artifacts {
             next: 1,
             store: None,
             mirror: None,
+            private: false,
             history_last: Default::default(),
             history_policy: Default::default(),
             search: Default::default(),
@@ -59,6 +61,9 @@ impl Artifacts {
     /// Rebuilds the readable copy beside `.notes/`. A failure is logged, never fatal:
     /// the sealed notes are the truth and the mirror is rebuilt on the next change.
     pub fn sync_mirror(&self) {
+        if self.private {
+            return;
+        }
         if let (Some(store), Some(manifest)) = (&self.store, &self.mirror) {
             if let Err(error) =
                 crate::core::mirror::sync(store.root(), &self.list(), manifest, store)
@@ -71,6 +76,9 @@ impl Artifacts {
     /// Reads back edits made to the readable files outside the app. Returns how many
     /// notes changed. Call it when the app starts and when its window is shown again.
     pub fn pull_mirror(&mut self) -> usize {
+        if self.private {
+            return 0;
+        }
         let (Some(store), Some(manifest)) = (&self.store, &self.mirror) else {
             return 0;
         };
@@ -103,6 +111,7 @@ impl Artifacts {
     /// Takes the notebook and reads the tree from it. A new notebook gets its
     /// first folder. A document that will not open is skipped and logged by id.
     pub fn attach(&mut self, notebook: Notebook) -> Result<(), Error> {
+        self.private = notebook.private()?;
         self.history_policy = notebook.history_policy()?;
         self.history_last.clear();
         let ids = notebook.note_ids()?;
@@ -130,6 +139,27 @@ impl Artifacts {
         self.purge_due(now(), retention_ms())?;
         self.pull_mirror();
 
+        Ok(())
+    }
+
+    pub fn private(&self) -> bool {
+        self.private
+    }
+
+    pub fn set_private(&mut self, private: bool) -> Result<(), Error> {
+        let store = self.store.as_ref().ok_or(Error::NotANotebook)?;
+        if store.read_only() {
+            return Err(Error::ReadOnly);
+        }
+        let manifest = self.mirror.as_ref().ok_or(Error::NotANotebook)?;
+        if private {
+            crate::core::mirror::remove_generated(store.root(), manifest)?;
+        }
+        store.set_private(private)?;
+        self.private = private;
+        if !private {
+            crate::core::mirror::sync(store.root(), &self.list(), manifest, store)?;
+        }
         Ok(())
     }
 
@@ -470,10 +500,38 @@ impl Artifacts {
 
     pub fn set_template(&mut self, id: &str, template: bool) -> Result<Artifact, Error> {
         let mut item = self.get(id)?.clone();
-        if item.kind != Kind::File {
+        if item.kind != Kind::File || (template && item.sensitive) {
             return Err(Error::Protected);
         }
         item.is_template = template;
+        item.updated_at = now();
+        self.commit(item)
+    }
+
+    pub fn set_sensitive(&mut self, id: &str, sensitive: bool) -> Result<Artifact, Error> {
+        let mut item = self.get(id)?.clone();
+        if item.kind != Kind::File {
+            return Err(Error::Protected);
+        }
+        if let Some(store) = &self.store {
+            if store.read_only() {
+                return Err(Error::ReadOnly);
+            }
+            if sensitive {
+                if let Some(manifest) = &self.mirror {
+                    crate::core::mirror::remove_note_generated(
+                        store.root(),
+                        manifest,
+                        &item,
+                        &self.list(),
+                    )?;
+                }
+            }
+        }
+        item.sensitive = sensitive;
+        if sensitive {
+            item.is_template = false;
+        }
         item.updated_at = now();
         self.commit(item)
     }

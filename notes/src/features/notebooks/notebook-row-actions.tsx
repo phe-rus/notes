@@ -55,6 +55,19 @@ export function NotebookRowActions({ notebook, artifact, onAdd }: Props) {
 						)}
 						{artifact.kind === "file" && (
 							<DropdownMenuItem
+								value="sensitive"
+								disabled={notebook.sensitivePending}
+								onSelect={() => {
+									void notebook.setSensitive(id, !artifact.sensitive);
+								}}
+							>
+								{artifact.sensitive
+									? "Remove sensitive marking"
+									: "Mark sensitive"}
+							</DropdownMenuItem>
+						)}
+						{artifact.kind === "file" && !artifact.sensitive && (
+							<DropdownMenuItem
 								value="template"
 								disabled={notebook.templatePending}
 								onSelect={() => {

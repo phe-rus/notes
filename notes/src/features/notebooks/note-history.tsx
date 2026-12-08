@@ -38,7 +38,8 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@passui/react/tabs";
 import { Text } from "@passui/react/text";
 import { toast } from "@passui/react/toast";
-import { useState } from "react";
+import { useSelector } from "@tanstack/react-store";
+import { useEffect, useState } from "react";
 import { messageOf } from "@/features/security/status";
 import {
 	historyChanges,
@@ -53,6 +54,7 @@ import { noteFlushers } from "./note-lifecycle";
 import { NoteOutline } from "./note-outline";
 import { NotePublishing } from "./note-publishing";
 import type { Artifact } from "./notebook";
+import { revealedSensitiveNote } from "./sensitive";
 
 type Props = {
 	note: Artifact;
@@ -61,7 +63,15 @@ type Props = {
 
 /** The canvas versions timeline, with actions on the selected checkpoint. */
 export function NoteHistory({ note, className }: Props) {
+	const revealed = useSelector(revealedSensitiveNote);
+	const concealed = note.sensitive && revealed !== note.id;
 	const [open, setOpen] = useState(false);
+	useEffect(() => {
+		if (concealed) {
+			setOpen(false);
+			historyRequested.set(null);
+		}
+	}, [concealed]);
 	const [outline, setOutline] = useState<OutlineHeading[]>([]);
 	const [graphRoot, setGraphRoot] = useState<HTMLDivElement | null>(null);
 	const onClose = () => {
@@ -72,7 +82,7 @@ export function NoteHistory({ note, className }: Props) {
 	const { versions, version, cursor, selectedId, keep, pin, restore, branch } =
 		useNoteHistory({
 			note,
-			open,
+			open: open && !concealed,
 			selected,
 			onRestore: onClose,
 		});
@@ -90,10 +100,10 @@ export function NoteHistory({ note, className }: Props) {
 
 	return (
 		<Popover
-			open={open}
+			open={open && !concealed}
 			placement="bottom-end"
 			onOpenChange={async ({ open }) => {
-				if (busy) return;
+				if (busy || concealed) return;
 				if (!open) {
 					onClose();
 					return;
@@ -114,7 +124,13 @@ export function NoteHistory({ note, className }: Props) {
 			closeOnInteractOutside={!busy}
 		>
 			<PopoverTrigger
-				render={<IconButton label="History" className={className} />}
+				render={
+					<IconButton
+						label="History"
+						className={className}
+						disabled={note.sensitive && revealed !== note.id}
+					/>
+				}
 			>
 				<HistoryIcon />
 			</PopoverTrigger>

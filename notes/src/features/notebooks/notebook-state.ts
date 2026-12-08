@@ -25,6 +25,7 @@ export function useNotebook() {
 		create,
 		createFromTemplate,
 		setTemplate,
+		setSensitive,
 		rename,
 		remove,
 		move,
@@ -121,6 +122,9 @@ export function useNotebook() {
 		move: (id: string, parentId: string | null, beforeId: string | null) =>
 			attempt(() => move.mutateAsync({ id, parentId, beforeId })),
 		templatePending: setTemplate.isPending || createFromTemplate.isPending,
+		sensitivePending: setSensitive.isPending,
+		setSensitive: (id: string, sensitive: boolean) =>
+			attempt(() => setSensitive.mutateAsync({ id, sensitive })),
 		setTemplate: (id: string, template: boolean) =>
 			attempt(() => setTemplate.mutateAsync({ id, template })),
 		async useTemplate(id: string, parentId: string | null) {

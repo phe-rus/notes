@@ -21,7 +21,11 @@ pub(super) fn unlocked<'a>(state: &'a State<AppState>) -> Result<MutexGuard<'a, 
 
 #[tauri::command]
 pub fn list_artifacts(state: State<AppState>) -> Result<Vec<Artifact>, Error> {
-    Ok(unlocked(&state)?.list())
+    Ok(unlocked(&state)?
+        .list()
+        .into_iter()
+        .map(Artifact::listed)
+        .collect())
 }
 
 #[tauri::command]

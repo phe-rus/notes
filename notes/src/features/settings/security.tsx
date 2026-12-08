@@ -7,9 +7,14 @@ import {
 	ItemGroup,
 	ItemTitle,
 } from "@passui/react/item";
+import { Switch } from "@passui/react/switch";
 import { Text } from "@passui/react/text";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
+import {
+	notebookPrivateQuery,
+	setNotebookPrivate,
+} from "@/features/security/privacy";
 import {
 	messageOf,
 	recoveryWordsQueryOptions,
@@ -22,6 +27,61 @@ type RevealProps = {
 	/** Words have been made before, so showing again replaces them. */
 	replaces?: boolean;
 };
+
+function ReadableFiles() {
+	const client = useQueryClient();
+	const privacy = useQuery(notebookPrivateQuery);
+	const [requested, setRequested] = useState<boolean | null>(null);
+	const save = useMutation({
+		mutationFn: setNotebookPrivate,
+		onSettled: async () => {
+			try {
+				await client.invalidateQueries(notebookPrivateQuery);
+			} finally {
+				setRequested(null);
+			}
+		},
+	});
+	return (
+		<Item className="[&>div]:h-auto! [&>div]:py-3">
+			<ItemContent>
+				<ItemTitle className="font-normal!">Private</ItemTitle>
+				<ItemDescription className="whitespace-normal!">
+					{privacy.isPending
+						? "Loading readable file settings…"
+						: privacy.data
+							? "Readable file copies are off for this notebook. Your notes stay in the encrypted .notes folder."
+							: "Ordinary notes and images have unencrypted readable copies beside .notes. Turn on Private to remove generated copies and stop creating them."}
+				</ItemDescription>
+				<Text size="footnote" tone="secondary" className="whitespace-normal">
+					Files you added yourself and copies in backups stay. Outside edits
+					must be saved or moved before Private can be enabled.
+				</Text>
+				{(privacy.isError || save.isError) && (
+					<Text role="alert" tone="danger" size="footnote">
+						{messageOf(save.error ?? privacy.error)}
+					</Text>
+				)}
+				{save.isPending && (
+					<Text role="status" tone="secondary" size="footnote">
+						Updating readable files…
+					</Text>
+				)}
+			</ItemContent>
+			<ItemActions>
+				<Switch
+					aria-label="Private"
+					checked={requested ?? privacy.data ?? false}
+					disabled={privacy.isPending || privacy.isError || save.isPending}
+					onCheckedChange={(value) => {
+						setRequested(value);
+						save.mutate(value);
+					}}
+				/>
+			</ItemActions>
+		</Item>
+	);
+}
 
 /**
  * The inside of an opened row: a button that asks for the words, then the words
@@ -107,12 +167,13 @@ export function Security() {
 			<Item>
 				<ItemContent>
 					<ItemTitle className="font-normal!">Key storage</ItemTitle>
-					<ItemDescription>The key never leaves this device</ItemDescription>
+					<ItemDescription>Stored in this device's keychain</ItemDescription>
 				</ItemContent>
 				<ItemActions>
 					<Text tone="secondary">Keychain</Text>
 				</ItemActions>
 			</Item>
+			<ReadableFiles />
 			<Item
 				open={open === "words"}
 				onOpenChange={toggle("words")}

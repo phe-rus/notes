@@ -59,7 +59,9 @@ fn place_all<'a>(
     out: &mut Vec<(PathBuf, &'a Artifact)>,
 ) {
     let mut used: BTreeSet<String> = BTreeSet::new();
-    for item in these {
+    // Skip the whole subtree of a sensitive folder rather than promoting its
+    // children to the root. Both writing and outside-edit detection use this walk.
+    for item in these.iter().filter(|item| !item.sensitive) {
         let ext = if item.kind == Kind::File { ".md" } else { "" };
         let base = clean_name(&item.name);
         let mut name = format!("{base}{ext}");
@@ -223,6 +225,128 @@ fn write_manifest(path: &Path, files: &[PathBuf]) -> io::Result<()> {
     fs::write(path, json)
 }
 
+/// Remove only unchanged generated files. Preflight the entire manifest before
+/// deleting anything, so outside edits prevent enabling Private without data loss.
+pub fn remove_generated(root: &Path, manifest: &Path) -> io::Result<()> {
+    remove_matching(root, manifest, |_| true)
+}
+
+/// Only the generated text and attachment copies belonging to this note.
+pub fn remove_note_generated(
+    root: &Path,
+    manifest: &Path,
+    item: &Artifact,
+    items: &[Artifact],
+) -> io::Result<()> {
+    let Some((note_path, _)) = layout(items).into_iter().find(|(_, a)| a.id == item.id) else {
+        return Ok(());
+    };
+    let mut images = Vec::new();
+    if let Ok(body) = serde_json::from_str(&item.body) {
+        image_refs(&body, &mut images);
+    }
+    let prefixes: Vec<String> = images
+        .iter()
+        .map(|(id, _, _)| format!("{} - {}", clean_name(&item.name), id.get(..8).unwrap_or(id)))
+        .collect();
+    remove_matching(root, manifest, |path| {
+        path == note_path
+            || (path.parent() == note_path.parent()
+                && path
+                    .file_stem()
+                    .and_then(|s| s.to_str())
+                    .is_some_and(|stem| {
+                        prefixes.iter().any(|prefix| {
+                            stem.strip_prefix(prefix).is_some_and(|suffix| {
+                                suffix.is_empty()
+                                    || suffix.strip_prefix(' ').is_some_and(|n| {
+                                        !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit())
+                                    })
+                            })
+                        })
+                    }))
+    })
+}
+
+fn remove_matching(
+    root: &Path,
+    manifest: &Path,
+    selected: impl Fn(&Path) -> bool,
+) -> io::Result<()> {
+    let bytes = match fs::read(manifest) {
+        Ok(bytes) => bytes,
+        Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(()),
+        Err(error) => return Err(error),
+    };
+    let mut owned: Vec<PathBuf> = serde_json::from_slice(&bytes).map_err(io::Error::other)?;
+    let kept: Vec<PathBuf> = owned
+        .iter()
+        .filter(|path| !selected(path))
+        .cloned()
+        .collect();
+    owned.retain(|path| selected(path));
+    let mut seen = read_seen(manifest).unwrap_or_default();
+    for path in &owned {
+        // A local manifest must never authorize cleanup outside the mirror or
+        // through a symlink, including a symlink in a parent directory.
+        if path.as_os_str().is_empty()
+            || path
+                .components()
+                .any(|part| !matches!(part, std::path::Component::Normal(_)))
+            || path.starts_with(".notes")
+        {
+            return Err(io::Error::other("The readable file list is invalid."));
+        }
+        let mut full = root.to_path_buf();
+        for part in path.components() {
+            full.push(part);
+            match fs::symlink_metadata(&full) {
+                Ok(meta) if meta.file_type().is_symlink() => {
+                    return Err(io::Error::other(
+                        "A readable file path is a symbolic link. Private was not enabled.",
+                    ));
+                }
+                Ok(_) => {}
+                Err(error) if error.kind() == io::ErrorKind::NotFound => break,
+                Err(error) => return Err(error),
+            }
+        }
+        match fs::metadata(&full) {
+            Ok(meta) if meta.is_file() => {
+                let bytes = fs::read(&full)?;
+                if seen.get(path.to_string_lossy().as_ref()) != Some(&fingerprint_bytes(&bytes)) {
+                    return Err(io::Error::other("A readable file has outside edits. Save or move those edits before enabling Private."));
+                }
+            }
+            Ok(meta) if meta.is_dir() => {}
+            Ok(_) => {
+                return Err(io::Error::other(
+                    "A readable file cannot be removed safely.",
+                ))
+            }
+            Err(error) if error.kind() == io::ErrorKind::NotFound => {}
+            Err(error) => return Err(error),
+        }
+    }
+    owned.sort_by_key(|path| std::cmp::Reverse(path.components().count()));
+    for path in &owned {
+        let full = root.join(path);
+        match fs::symlink_metadata(&full) {
+            Ok(meta) if meta.is_dir() => match fs::remove_dir(&full) {
+                Ok(()) => {}
+                Err(error) if error.kind() == io::ErrorKind::DirectoryNotEmpty => {}
+                Err(error) => return Err(error),
+            },
+            Ok(_) => fs::remove_file(&full)?,
+            Err(error) if error.kind() == io::ErrorKind::NotFound => {}
+            Err(error) => return Err(error),
+        }
+    }
+    seen.retain(|path, _| !selected(Path::new(path)));
+    write_seen(manifest, &seen)?;
+    write_manifest(manifest, &kept)
+}
+
 /// Brings the mirror in `root` up to date with `items` (live items, tree order).
 /// Writes only what changed, removes what it wrote before that is gone, and
 /// removes folders it made once they are empty. Never touches any other file.
@@ -243,6 +367,9 @@ pub fn sync(
         match item.kind {
             Kind::Folder => fs::create_dir_all(&full)?,
             Kind::File => {
+                if full.exists() && !owned.contains(path) {
+                    return Err(io::Error::other("A readable file would replace a file you added. Move that file before creating readable copies."));
+                }
                 if let Some(parent) = full.parent() {
                     fs::create_dir_all(parent)?;
                 }

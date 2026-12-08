@@ -86,6 +86,18 @@ pub struct HistoryCursor {
     pub branch_name: String,
 }
 
+impl Artifact {
+    /// List consumers never need sensitive content to identify or open a note.
+    pub fn listed(mut self) -> Self {
+        if self.sensitive {
+            self.text.clear();
+            self.props.clear();
+            self.links.clear();
+        }
+        self
+    }
+}
+
 /// What a document holds, as sealed in its snapshot. Interim: JSON, until the
 /// document moves to Yjs, where `meta` becomes the `meta` map and `body` the text.
 #[derive(Serialize, Deserialize)]

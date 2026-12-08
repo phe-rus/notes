@@ -9,6 +9,7 @@ import {
 import { z } from "zod";
 import { invokeCommand } from "@/lib/platform";
 import { noteFlushers } from "./note-lifecycle";
+import { revealedSensitiveNote } from "./sensitive";
 
 /**
  * The built-in "All notes" view shows every folder and note. Its sidebar row
@@ -83,7 +84,7 @@ export const artifactsQueryOptions = queryOptions({
 /** Stable query keys keep typing from creating a new cache entry for every save. */
 export async function refreshNotebook(client: QueryClient) {
 	await Promise.all(
-		["artifacts", "connections", "note-graph", "search"].map((key) =>
+		["artifacts", "connections", "note-graph", "search", "trash"].map((key) =>
 			client.invalidateQueries({ queryKey: [key] }),
 		),
 	);
@@ -138,6 +139,26 @@ export function useArtifacts() {
 		mutationFn: (args: { id: string; template: boolean }) =>
 			invokeCommand("set_template", { args }),
 		onSuccess,
+	});
+	const setSensitive = useMutation({
+		mutationFn: async (args: { id: string; sensitive: boolean }) => {
+			await noteFlushers.get(args.id)?.();
+			return artifactSchema.parse(
+				await invokeCommand("set_artifact_sensitive", { args }),
+			);
+		},
+		onSuccess: async (saved) => {
+			revealedSensitiveNote.set(null);
+			await queryClient.cancelQueries({
+				queryKey: artifactsQueryOptions.queryKey,
+			});
+			queryClient.setQueryData(
+				artifactsQueryOptions.queryKey,
+				(list?: Artifact[]) =>
+					list?.map((item) => (item.id === saved.id ? saved : item)),
+			);
+			await onSuccess();
+		},
 	});
 
 	// The new name shows at once, from the local list; the write follows. What
@@ -205,6 +226,7 @@ export function useArtifacts() {
 		create,
 		createFromTemplate,
 		setTemplate,
+		setSensitive,
 		rename,
 		remove,
 		move,

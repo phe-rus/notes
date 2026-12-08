@@ -1,6 +1,7 @@
 import { TAG_PILL, tagHue } from "@notables/kernel/utils/tag-hue";
 import { CheckIcon } from "@passui/icons/check";
 import { FolderIcon } from "@passui/icons/folder";
+import { LockIcon } from "@passui/icons/lock";
 import { cn } from "@passui/react/cn";
 import { Text } from "@passui/react/text";
 import { Link } from "@tanstack/react-router";
@@ -327,6 +328,17 @@ export function NotebookNoteCard({
 
 /** Render the same note design before scaling it into a thumbnail. */
 function NotePreview({ artifact }: { artifact: Artifact }) {
+	if (artifact.sensitive) {
+		return (
+			<div
+				aria-hidden
+				className="squircle grid h-33 w-full place-content-center justify-items-center gap-2 bg-surface text-label-secondary shadow-[inset_0_0_0_0.5px_var(--color-glass-rim)] [--squircle-radius:0.625rem]"
+			>
+				<LockIcon className="size-5" />
+				<Text size="caption">Sensitive note</Text>
+			</div>
+		);
+	}
 	const { name, text } = artifact;
 	const budget = budgetOf(text);
 	const countdown = budget ? null : countdownOf(name, text, Date.now());

@@ -109,6 +109,23 @@ pub fn chapter_set(
 }
 
 #[tauri::command]
+pub fn reading_state_get(
+    state: State<AppState>,
+    book_id: String,
+) -> Result<Option<serde_json::Value>, Error> {
+    unlocked(&state)?.reading_state(&book_id)
+}
+
+#[tauri::command]
+pub fn reading_state_put(
+    state: State<AppState>,
+    book_id: String,
+    value: serde_json::Value,
+) -> Result<(), Error> {
+    unlocked(&state)?.set_reading_state(&book_id, &value)
+}
+
+#[tauri::command]
 pub fn set_word_goal(
     state: State<AppState>,
     id: String,

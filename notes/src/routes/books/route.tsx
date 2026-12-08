@@ -57,7 +57,7 @@ function RouteComponent() {
 						</Link>
 					</nav>
 				</Header>
-				<div className="min-h-0 grow overflow-y-auto">
+				<div className="relative min-h-0 grow overflow-y-auto">
 					<Outlet />
 				</div>
 			</main>

@@ -12,6 +12,6 @@ const [name, js] = process.argv.slice(2);
 if (js) {
 	const out = (await call("POST", "/execute/sync", { script: js, args: [] })).value;
 	if (out !== null && out !== undefined) console.log(out);
-	await Bun.sleep(1800);
+	await Bun.sleep(Number(process.env.WAIT ?? 1800));
 }
 await Bun.write(`${LIVE}/${name}.png`, Buffer.from((await call("GET", "/screenshot")).value as string, "base64"));

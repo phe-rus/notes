@@ -7,6 +7,7 @@ mod envelope;
 pub mod history;
 mod note;
 mod privacy;
+mod reading;
 mod sealer;
 mod slots;
 

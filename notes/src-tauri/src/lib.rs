@@ -112,6 +112,8 @@ pub fn run() {
             commands::notebook::set_word_goal,
             commands::notebook::book_set,
             commands::notebook::chapter_set,
+            commands::notebook::reading_state_get,
+            commands::notebook::reading_state_put,
             commands::notebook::set_template,
             commands::notebook::create_from_template
         ])

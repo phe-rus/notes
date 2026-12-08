@@ -142,6 +142,21 @@ impl Artifacts {
         Ok(())
     }
 
+    pub fn reading_state(&self, book_id: &str) -> Result<Option<serde_json::Value>, Error> {
+        self.store
+            .as_ref()
+            .ok_or(Error::NotANotebook)?
+            .reading_state(book_id)
+    }
+
+    pub fn set_reading_state(&self, book_id: &str, state: &serde_json::Value) -> Result<(), Error> {
+        let store = self.store.as_ref().ok_or(Error::NotANotebook)?;
+        if store.read_only() {
+            return Err(Error::ReadOnly);
+        }
+        store.set_reading_state(book_id, state)
+    }
+
     pub fn private(&self) -> bool {
         self.private
     }

@@ -1,4 +1,4 @@
-import { Button } from "@passui/react/button";
+import { Button, buttonVariants } from "@passui/react/button";
 import {
 	Empty,
 	EmptyDescription,
@@ -6,7 +6,7 @@ import {
 	EmptyTitle,
 } from "@passui/react/empty";
 import { Text } from "@passui/react/text";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useBook, useSetChapter } from "@/features/books/book";
 
 export const Route = createFileRoute("/books/book/$id")({
@@ -46,6 +46,15 @@ function RouteComponent() {
 					<Text className="text-muted-foreground">by {config.penName}</Text>
 				)}
 				{config?.synopsis && <Text>{config.synopsis}</Text>}
+				<div>
+					<Link
+						to="/books/read/$id"
+						params={{ id }}
+						className={buttonVariants({ size: "sm" })}
+					>
+						Read
+					</Link>
+				</div>
 				<Text size="footnote" className="text-muted-foreground">
 					{chapters.length} chapters · {words.toLocaleString()} words
 				</Text>
@@ -63,7 +72,14 @@ function RouteComponent() {
 								</Text>
 							)}
 							<div className="flex items-center gap-2 rounded-lg px-2 py-1.5 hover:bg-muted/60">
-								<Text className="min-w-0 grow truncate">{note.name}</Text>
+								<Link
+									to="/books/read/$id"
+									params={{ id }}
+									search={{ c: note.id }}
+									className="min-w-0 grow truncate"
+								>
+									{note.name}
+								</Link>
 								<Text size="footnote" className="text-muted-foreground">
 									{note.words.toLocaleString()} words
 								</Text>

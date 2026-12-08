@@ -12,8 +12,9 @@ import {
 import { Text } from "@passui/react/text";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
-import { BOOK_KINDS, useBook, useSetChapter } from "@/features/books/book";
+import { BOOK_KINDS, useBook } from "@/features/books/book";
 import { BookActions } from "@/features/books/book-actions";
+import { BookChapters } from "@/features/books/book-chapters";
 import { BookCover } from "@/features/books/book-cover";
 import { BookSetup } from "@/features/books/book-setup";
 import { useReadingAll } from "@/features/books/reading-all";
@@ -23,26 +24,23 @@ export const Route = createFileRoute("/_notes/books/book/$id")({
 	component: RouteComponent,
 });
 
-/** The first chapters of a book are open to everyone; the author can open more. */
-const FREE_CHAPTERS = 3;
-const SHOWN = 5;
-
-const day = new Intl.DateTimeFormat(undefined, {
-	month: "short",
-	day: "numeric",
-});
+/** About 230 words a minute, spoken as hours and minutes. */
+function readingTime(words: number) {
+	const minutes = Math.max(1, Math.round(words / 230));
+	return minutes < 60
+		? `${minutes} min`
+		: `${Math.floor(minutes / 60)} h ${minutes % 60} min`;
+}
 
 /**
- * A book's own page, as the design draws it: the cover, the title and author,
- * Read and Listen, the story, then the chapters and the facts. Like and Share
- * live in the header, with the way back to the Library.
+ * A book's own page, for reading: the cover, the title and author, Read and
+ * Listen, the story and the facts, then the chapters. Like and Share live in
+ * the header, with the way back to the Library.
  */
 function RouteComponent() {
 	const { id } = Route.useParams();
 	const { data } = useBook(id);
-	const setChapter = useSetChapter();
 	const [more, setMore] = useState(false);
-	const [all, setAll] = useState(false);
 	const [editing, setEditing] = useState(false);
 	const [item] = useReadingAll(data ? [data] : []);
 
@@ -65,43 +63,50 @@ function RouteComponent() {
 	const title = config?.title || book.name;
 	const kind = BOOK_KINDS.find((k) => k.value === config?.kind)?.label;
 	const started = item.at > 0 && !item.finished;
-	const shown = all ? chapters : chapters.slice(0, SHOWN);
-	let lastVolume: string | null = null;
+	const volumes = new Set(
+		chapters.flatMap((c) => (c.volume ? [c.volume.id] : [])),
+	).size;
+	const facts = [
+		["Kind", kind],
+		["Length", `${words.toLocaleString()} words · ${readingTime(words)}`],
+		[
+			"Chapters",
+			volumes > 0
+				? `${chapters.length.toLocaleString()} in ${volumes} volumes`
+				: chapters.length.toLocaleString(),
+		],
+		["Language", config?.language],
+	].filter((f): f is [string, string] => Boolean(f[1]));
 
 	return (
-		<article className="mx-auto grid w-full max-w-4xl gap-10 px-6 pt-3 pb-10">
-			<div className="grid items-start gap-6 md:grid-cols-[11rem_1fr]">
+		<article className="mx-auto grid w-full max-w-3xl gap-9 px-6 pt-3 pb-12">
+			<div className="grid items-start gap-6 md:grid-cols-[9rem_1fr]">
 				<BookCover
 					title={title}
 					author={config?.penName}
 					feature
-					className="w-44"
+					className="w-36"
 				/>
-				<div className="grid min-w-0 gap-2.5">
-					<h1 className="m-0 font-serif text-3xl leading-tight font-medium">
+				<div className="grid min-w-0 gap-2">
+					<h1 className="m-0 font-serif text-2xl leading-tight font-medium">
 						{title}
 					</h1>
 					{config?.penName && (
-						<Text className="text-accent-text" weight="medium">
+						<Text
+							size="subheadline"
+							weight="medium"
+							className="text-accent-text"
+						>
 							{config.penName}
 						</Text>
 					)}
-					<Text size="footnote" tone="secondary">
-						{[
-							kind,
-							`${chapters.length} ${chapters.length === 1 ? "chapter" : "chapters"}`,
-							`${words.toLocaleString()} words`,
-						]
-							.filter(Boolean)
-							.join(" · ")}
-					</Text>
-					<div className="flex flex-wrap items-center gap-2 pt-1">
+					<div className="flex flex-wrap items-center gap-2 pt-1.5">
 						<Link
 							to="/books/read/$id"
 							params={{ id }}
-							className="inline-flex h-9 items-center gap-2 rounded-full bg-accent px-4 text-subheadline font-semibold text-on-accent no-underline shadow-sm"
+							className="inline-flex h-8 items-center gap-1.5 rounded-full bg-accent px-3.5 text-footnote font-semibold text-on-accent no-underline shadow-sm"
 						>
-							<BookIcon className="size-4" />
+							<BookIcon className="size-3.5" />
 							{started
 								? `Continue · ${item.chapter}`
 								: item.finished
@@ -112,15 +117,16 @@ function RouteComponent() {
 							variant="secondary"
 							disabled
 							title="Narration is coming"
-							className="h-9 rounded-full px-4"
+							className="h-8 rounded-full px-3.5 text-footnote"
 						>
-							<HeadphonesIcon className="size-4" />
+							<HeadphonesIcon className="size-3.5" />
 							Listen
 						</Button>
 						<BookActions id={id} title={title} large />
 					</div>
+
 					{config?.synopsis ? (
-						<div className="max-w-xl pt-1 font-serif text-body leading-relaxed text-label">
+						<div className="max-w-prose pt-1.5 font-serif text-subheadline leading-relaxed text-label">
 							<p className={more ? "m-0" : "m-0 line-clamp-3"}>
 								{config.synopsis}
 							</p>
@@ -143,132 +149,55 @@ function RouteComponent() {
 							Add a description
 						</button>
 					)}
-					<div className="flex flex-wrap gap-2 pt-1">
-						{config?.originality?.basis === "own" && (
-							<span className="inline-flex items-center gap-1 rounded-full bg-success/15 px-2.5 py-1 text-caption font-semibold text-success">
+
+					<div className="m-0 flex flex-wrap gap-x-6 gap-y-2 pt-2">
+						{facts.map(([label, value]) => (
+							<div key={label} className="grid gap-px">
+								<span className="text-caption text-label-secondary">
+									{label}
+								</span>
+								<span className="text-footnote">{value}</span>
+							</div>
+						))}
+					</div>
+
+					{config?.originality?.basis === "own" && (
+						<div className="flex pt-1">
+							<span className="inline-flex items-center gap-1 rounded-full bg-success/15 px-2 py-0.5 text-caption font-semibold text-success">
 								<CheckmarkCircleIcon className="size-3" />
 								Original
 							</span>
-						)}
-					</div>
+						</div>
+					)}
 				</div>
 			</div>
 
-			<section className="grid gap-3">
-				<h2 className="m-0 font-serif text-xl font-medium">
+			<section className="grid gap-2">
+				<div className="flex items-baseline gap-3">
+					<h2 className="m-0 font-serif text-lg font-medium">Chapters</h2>
+					<Text size="caption" tone="secondary">
+						{chapters.length.toLocaleString()}
+					</Text>
+				</div>
+				<BookChapters bookId={id} chapters={chapters} />
+			</section>
+
+			<section className="grid gap-2">
+				<h2 className="m-0 font-serif text-lg font-medium">
 					Ratings &amp; reviews
 				</h2>
-				<div className="flex items-center gap-4">
-					<span className="flex gap-1 text-accent-text" aria-hidden="true">
+				<div className="flex items-center gap-3">
+					<span className="flex gap-0.5 text-accent-text" aria-hidden="true">
 						{[1, 2, 3, 4, 5].map((n) => (
-							<StarIcon key={n} className="size-4 opacity-40" />
+							<StarIcon key={n} className="size-3.5 opacity-40" />
 						))}
 					</span>
-					<Text size="footnote" tone="secondary">
+					<Text size="caption" tone="secondary">
 						No ratings yet
 					</Text>
 				</div>
 			</section>
 
-			<section className="grid gap-2">
-				<div className="flex items-baseline gap-3">
-					<h2 className="m-0 font-serif text-xl font-medium">Chapters</h2>
-					<Text size="footnote" tone="secondary">
-						{FREE_CHAPTERS} free to read
-					</Text>
-				</div>
-				<ol className="m-0 grid list-none p-0">
-					{shown.map(({ note, ready, free, volume }, index) => {
-						const heading =
-							volume && volume.id !== lastVolume ? volume.name : null;
-						lastVolume = volume?.id ?? null;
-						const open = index < FREE_CHAPTERS || free;
-						return (
-							<li key={note.id} className="grid">
-								{heading && (
-									<Text weight="semibold" className="mt-3 mb-1">
-										{heading}
-									</Text>
-								)}
-								<div className="grid grid-cols-[1.5rem_1fr_auto] items-center gap-3 border-b border-separator py-3">
-									<Text size="footnote" tone="secondary">
-										{index + 1}
-									</Text>
-									<Link
-										to="/books/read/$id"
-										params={{ id }}
-										search={{ c: note.id }}
-										className="grid min-w-0 gap-0.5 no-underline"
-									>
-										<Text as="span" className="truncate">
-											{note.name}
-										</Text>
-										<Text size="caption" tone="secondary">
-											{day.format(note.updatedAt)} ·{" "}
-											{note.words.toLocaleString()} words
-										</Text>
-									</Link>
-									<span className="flex items-center gap-2">
-										{open && (
-											<span className="rounded-full bg-success/15 px-2.5 py-0.5 text-caption font-semibold text-success">
-												Free
-											</span>
-										)}
-										<Button
-											size="xs"
-											variant="ghost"
-											className="font-normal! text-label-secondary!"
-											disabled={setChapter.isPending}
-											aria-label={`${note.name} is ${ready ? "ready" : "a draft"}`}
-											onClick={() =>
-												setChapter.mutate({
-													id: note.id,
-													chapterState: ready ? "draft" : "ready",
-												})
-											}
-										>
-											{ready ? "Ready" : "Draft"}
-										</Button>
-									</span>
-								</div>
-							</li>
-						);
-					})}
-				</ol>
-				{chapters.length > SHOWN && !all && (
-					<button
-						type="button"
-						onClick={() => setAll(true)}
-						className="w-fit border-0 bg-transparent p-0 pt-1 text-footnote font-semibold text-accent-text"
-					>
-						Show all {chapters.length} chapters
-					</button>
-				)}
-				{chapters.length === 0 && (
-					<Text tone="secondary">
-						Add notes to the folder and they become chapters.
-					</Text>
-				)}
-			</section>
-
-			<section className="grid gap-3">
-				<h2 className="m-0 font-serif text-xl font-medium">Information</h2>
-				<div className="m-0 grid grid-cols-2 gap-4 sm:grid-cols-4">
-					{[
-						["Author", config?.penName || "—"],
-						["Kind", kind ?? "—"],
-						["Length", `${words.toLocaleString()} words`],
-						["Chapters", String(chapters.length)],
-					].map(([label, value]) => (
-						<div key={label} className="grid gap-0.5">
-							<Text size="caption" tone="secondary">
-								{label}
-							</Text>
-							<span className="text-subheadline">{value}</span>
-						</div>
-					))}
-				</div>
-			</section>
 			{editing && <BookSetup folder={book} onClose={() => setEditing(false)} />}
 		</article>
 	);

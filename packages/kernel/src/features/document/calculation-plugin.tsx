@@ -65,8 +65,8 @@ export function CalculationPlugin() {
 				live.current = found.result;
 				setOffer({
 					result: found.result,
-					left: box.right,
-					top: box.bottom + 6,
+					left: box.right + 8,
+					top: box.top + box.height / 2,
 				});
 			});
 		};
@@ -127,11 +127,11 @@ export function CalculationPlugin() {
 					key="calculation"
 					role="status"
 					className="fixed z-50"
-					style={{ left: offer.left, top: offer.top }}
+					style={{ left: offer.left, top: offer.top, translate: "0 -50%" }}
 				>
 					<FloatingSurface
 						from="above"
-						className="flex items-center gap-2 px-2.5 py-1"
+						className="flex items-center gap-1.5 px-2 py-0.5"
 					>
 						<Text
 							as="span"

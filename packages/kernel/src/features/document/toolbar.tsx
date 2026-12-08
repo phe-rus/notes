@@ -153,6 +153,18 @@ export function WritingTools() {
 
 	const recorder = useRef<MediaRecorder | null>(null);
 	const [recording, setRecording] = useState(false);
+	// Leaving the note mid-recording releases the microphone and drops the clip.
+	useEffect(
+		() => () => {
+			const media = recorder.current;
+			if (!media) return;
+			media.onstop = null;
+			media.onerror = null;
+			for (const track of media.stream.getTracks()) track.stop();
+			recorder.current = null;
+		},
+		[],
+	);
 
 	/** One tap starts the microphone, the next ends it and puts the clip in the note. */
 	const record = async () => {
@@ -161,26 +173,48 @@ export function WritingTools() {
 			return;
 		}
 		setToolError("");
+		if (typeof MediaRecorder === "undefined" || !navigator.mediaDevices) {
+			setToolError("Recording audio isn't supported here.");
+			return;
+		}
 		try {
 			const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
 			const media = new MediaRecorder(stream);
 			const chunks: Blob[] = [];
 			const started = Date.now();
-			media.ondataavailable = (event) => chunks.push(event.data);
+			media.ondataavailable = (event) => {
+				if (event.data.size > 0) chunks.push(event.data);
+			};
+			media.onerror = () => {
+				for (const track of stream.getTracks()) track.stop();
+				recorder.current = null;
+				setRecording(false);
+				setToolError("Recording stopped unexpectedly. Try again.");
+			};
 			media.onstop = () => {
 				for (const track of stream.getTracks()) track.stop();
 				recorder.current = null;
 				setRecording(false);
-				const clip = new Blob(chunks, { type: media.mimeType });
+				// A recording with no sound data is reported, never added as a clip that cannot play.
+				const type = media.mimeType || chunks.find((c) => c.type)?.type || "";
+				const clip = new Blob(chunks, { type });
+				if (clip.size === 0) {
+					setToolError(
+						"Nothing was recorded. Check the microphone and try again.",
+					);
+					return;
+				}
 				const durationMs = Date.now() - started;
-				void keepBlob(clip).then(async (blobId) =>
-					editor.dispatchCommand(
-						INSERT_AUDIO_COMMAND,
-						blobId
-							? { src: "", blobId, mime: clip.type, durationMs }
-							: { src: await toDataUrl(clip), durationMs },
-					),
-				);
+				void keepBlob(clip)
+					.then(async (blobId) =>
+						editor.dispatchCommand(
+							INSERT_AUDIO_COMMAND,
+							blobId
+								? { src: "", blobId, mime: clip.type, durationMs }
+								: { src: await toDataUrl(clip), durationMs },
+						),
+					)
+					.catch(() => setToolError("The recording couldn't be saved."));
 			};
 			recorder.current = media;
 			media.start();

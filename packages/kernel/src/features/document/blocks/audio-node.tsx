@@ -73,8 +73,14 @@ function AudioClip({
 		el.addEventListener("timeupdate", tick);
 		el.addEventListener("ended", stop);
 		el.addEventListener("pause", stop);
+		const broke = () => {
+			setPlaying(false);
+			setFailed("This recording can't be played.");
+		};
+		el.addEventListener("error", broke);
 
 		return () => {
+			el.removeEventListener("error", broke);
 			el.removeEventListener("timeupdate", tick);
 			el.removeEventListener("ended", stop);
 			el.removeEventListener("pause", stop);
@@ -85,8 +91,12 @@ function AudioClip({
 		const el = audio.current;
 		if (!el) return;
 		if (el.paused) {
-			void el.play();
+			setFailed(null);
 			setPlaying(true);
+			el.play().catch(() => {
+				setPlaying(false);
+				setFailed("This recording can't be played.");
+			});
 		} else el.pause();
 	};
 
@@ -163,6 +173,11 @@ function AudioClip({
 					<SkipForwardIcon />
 				</Button>
 			</div>
+			{failed && (
+				<Text as="span" size="caption" tone="danger" role="alert">
+					{failed}
+				</Text>
+			)}
 			{(transcript || service) && <Separator />}
 			{transcript ? (
 				<button
@@ -191,11 +206,6 @@ function AudioClip({
 							{status !== null && <Spinner className="size-3.5" />}
 							{status ?? "Transcribe on this device"}
 						</Button>
-						{failed && (
-							<Text as="span" size="caption" tone="secondary" role="alert">
-								{failed}
-							</Text>
-						)}
 					</div>
 				)
 			)}

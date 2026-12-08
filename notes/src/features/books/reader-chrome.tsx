@@ -15,11 +15,18 @@ import {
 import { cn } from "@passui/react/cn";
 import { Popover, PopoverContent, PopoverTrigger } from "@passui/react/popover";
 import { SegmentedControl } from "@passui/react/segmented-control";
-import { Slider } from "@passui/react/slider";
+import { Stepper } from "@passui/react/stepper";
 import { Tabs, TabsList, TabsTrigger } from "@passui/react/tabs";
 import { Text } from "@passui/react/text";
 import { Link } from "@tanstack/react-router";
-import { Fragment, useEffect, useMemo, useState } from "react";
+import {
+	Fragment,
+	useCallback,
+	useEffect,
+	useMemo,
+	useRef,
+	useState,
+} from "react";
 import { WindowControls } from "@/components/window-controls";
 import type { Chapter } from "./book";
 import { BookChapters } from "./book-chapters";
@@ -179,31 +186,48 @@ function TextOptions({ look }: { look: ReaderLook }) {
 					</IconButton>
 				}
 			/>
-			<PopoverContent className="grid w-64! max-w-[calc(100vw-2rem)] gap-4 rounded-xl! p-3.5! [--squircle-radius:0.75rem]!">
-				<SegmentedControl
-					aria-label="Page turning"
-					value={look.mode}
-					onValueChange={(mode) =>
-						setReaderLook({ mode: mode as ReaderLook["mode"] })
-					}
-					options={[
-						{ value: "flip", label: "Flip" },
-						{ value: "scroll", label: "Scroll" },
-					]}
+			<PopoverContent className="grid w-72! max-w-[calc(100vw-2rem)] gap-4 p-4!">
+				<Stepper
+					label="Text size"
+					size="sm"
+					value={look.size}
+					min={14}
+					max={30}
+					step={1}
+					labels={{ decrement: "Smaller text", increment: "Larger text" }}
+					formatValue={(v) => `${v} pt`}
+					onChange={(size) => setReaderLook({ size })}
 				/>
-				<div className="flex items-center gap-3" title="Text size">
-					<span className="text-caption text-label-secondary">A</span>
-					<Slider
-						min={14}
-						max={30}
-						step={1}
-						value={[look.size]}
-						onValueChange={([size]) => size && setReaderLook({ size })}
-						className="grow"
-					/>
-					<span className="text-xl leading-none text-label-secondary">A</span>
+				<div className="grid grid-cols-3 gap-2">
+					{THEME_NAMES.map(([theme, name]) => (
+						<button
+							key={theme}
+							type="button"
+							aria-label={`${name} page`}
+							aria-pressed={look.theme === theme}
+							onClick={() => setReaderLook({ theme })}
+							className="grid cursor-pointer justify-items-center gap-1.5 border-0 bg-transparent p-0"
+						>
+							<span
+								className={cn(
+									"grid h-12 w-full place-items-center rounded-xl border font-serif text-lg transition-shadow",
+									look.theme === theme
+										? "border-accent shadow-[0_0_0_1px_var(--color-accent)]"
+										: "border-separator",
+								)}
+								style={{
+									backgroundColor: THEMES[theme].page,
+									color: THEMES[theme].ink,
+								}}
+							>
+								Aa
+							</span>
+							<span className="text-caption text-label-secondary">{name}</span>
+						</button>
+					))}
 				</div>
 				<SegmentedControl
+					className="w-full [&>*]:flex-1 [&>*]:justify-center"
 					aria-label="Font"
 					value={look.font}
 					onValueChange={(font) =>
@@ -217,33 +241,18 @@ function TextOptions({ look }: { look: ReaderLook }) {
 						{ value: "sans", label: <span className="font-sans">Sans</span> },
 					]}
 				/>
-				<div className="flex justify-between gap-2">
-					{THEME_NAMES.map(([theme, name]) => (
-						<button
-							key={theme}
-							type="button"
-							aria-label={`${name} page`}
-							aria-pressed={look.theme === theme}
-							onClick={() => setReaderLook({ theme })}
-							className="grid flex-1 cursor-pointer justify-items-center gap-1 border-0 bg-transparent p-0"
-						>
-							<span
-								className={cn(
-									"grid size-9 place-items-center rounded-full border border-separator font-serif text-footnote",
-									look.theme === theme &&
-										"outline-2 outline-accent outline-offset-2",
-								)}
-								style={{
-									backgroundColor: THEMES[theme].page,
-									color: THEMES[theme].ink,
-								}}
-							>
-								Aa
-							</span>
-							<span className="text-caption text-label-secondary">{name}</span>
-						</button>
-					))}
-				</div>
+				<SegmentedControl
+					className="w-full [&>*]:flex-1 [&>*]:justify-center"
+					aria-label="Page turning"
+					value={look.mode}
+					onValueChange={(mode) =>
+						setReaderLook({ mode: mode as ReaderLook["mode"] })
+					}
+					options={[
+						{ value: "flip", label: "Flip" },
+						{ value: "scroll", label: "Scroll" },
+					]}
+				/>
 			</PopoverContent>
 		</Popover>
 	);
@@ -316,30 +325,51 @@ export function ContentsPanel({
 }) {
 	const state = useReadingValue(bookId);
 	const view = start;
+	// The panel slides in from the edge and out again, instead of appearing and vanishing.
+	const [shown, setShown] = useState(false);
+	const timer = useRef(0);
+	useEffect(() => {
+		const r = requestAnimationFrame(() => setShown(true));
+		return () => {
+			cancelAnimationFrame(r);
+			window.clearTimeout(timer.current);
+		};
+	}, []);
+	const close = useCallback(() => {
+		setShown(false);
+		window.clearTimeout(timer.current);
+		timer.current = window.setTimeout(onClose, 260);
+	}, [onClose]);
 	const [tab, setTab] = useState<"all" | "unread">("all");
 	const read = useMemo(() => new Set(state?.finished ?? []), [state]);
 	const unread = chapters.filter((c) => !read.has(c.note.id)).length;
 	useEffect(() => {
 		const onKey = (event: KeyboardEvent) => {
-			if (event.key === "Escape") onClose();
+			if (event.key === "Escape") close();
 		};
 		window.addEventListener("keydown", onKey);
 		return () => window.removeEventListener("keydown", onKey);
-	}, [onClose]);
+	}, [close]);
 	return (
 		<>
 			<button
 				type="button"
 				aria-label="Close contents"
-				className="absolute inset-0 z-20 cursor-default border-0 bg-black/25"
-				onClick={onClose}
+				className={cn(
+					"absolute inset-0 z-20 cursor-default border-0 bg-black/25 transition-opacity duration-300 motion-reduce:transition-none",
+					shown ? "opacity-100" : "opacity-0",
+				)}
+				onClick={close}
 			/>
 			{/* biome-ignore lint/a11y/useKeyWithClickEvents: links inside already handle the keyboard */}
 			<aside
 				aria-label="Contents"
-				className="absolute inset-y-0 right-0 z-30 flex w-[22rem] max-w-[85%] flex-col bg-background shadow-xl"
+				className={cn(
+					"absolute inset-y-0 right-0 z-30 flex w-[22rem] max-w-[85%] flex-col bg-background shadow-xl transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] will-change-transform motion-reduce:transition-none",
+					shown ? "translate-x-0" : "translate-x-full",
+				)}
 				onClick={(event) => {
-					if ((event.target as HTMLElement).closest("a")) onClose();
+					if ((event.target as HTMLElement).closest("a")) close();
 				}}
 			>
 				<div className="flex items-center justify-between px-4 pt-3">
@@ -349,7 +379,7 @@ export function ContentsPanel({
 					<IconButton
 						label="Close contents"
 						className="size-7! rounded-full bg-fill!"
-						onClick={onClose}
+						onClick={close}
 					>
 						<ChevronRightIcon />
 					</IconButton>

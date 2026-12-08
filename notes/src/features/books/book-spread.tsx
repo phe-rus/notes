@@ -403,18 +403,7 @@ export function BookSpread({
 	useLayoutEffect(() => {
 		if (!turn) return;
 		apply(p.current);
-		if (!turn.drag) {
-			// Let the leaf be built and painted first, so the slow frame is before the motion.
-			const first = requestAnimationFrame(() => {
-				raf.current = requestAnimationFrame(() =>
-					settle(1, 0, two ? 760 : 480),
-				);
-			});
-			return () => {
-				cancelAnimationFrame(first);
-				cancelAnimationFrame(raf.current);
-			};
-		}
+		if (!turn.drag) settle(1, 0, two ? 760 : 480);
 		return () => cancelAnimationFrame(raf.current);
 	}, [turn]);
 
@@ -694,6 +683,7 @@ export function BookSpread({
 					inset: 0,
 					perspective: 7000,
 					perspectiveOrigin: two ? "50% 50%" : "0% 50%",
+					willChange: "transform",
 				}}
 			>
 				{two ? (

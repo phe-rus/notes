@@ -15,6 +15,7 @@ import { useState } from "react";
 import { BOOK_KINDS, useBook, useSetChapter } from "@/features/books/book";
 import { BookActions } from "@/features/books/book-actions";
 import { BookCover } from "@/features/books/book-cover";
+import { BookSetup } from "@/features/books/book-setup";
 import { useReadingAll } from "@/features/books/reading-all";
 
 export const Route = createFileRoute("/_notes/books/book/$id")({
@@ -42,6 +43,7 @@ function RouteComponent() {
 	const setChapter = useSetChapter();
 	const [more, setMore] = useState(false);
 	const [all, setAll] = useState(false);
+	const [editing, setEditing] = useState(false);
 	const [item] = useReadingAll(data ? [data] : []);
 
 	if (!data || !item)
@@ -118,7 +120,7 @@ function RouteComponent() {
 						<BookActions id={id} title={title} large />
 					</div>
 					{config?.synopsis ? (
-						<div className="max-w-xl pt-1 font-serif text-body leading-relaxed">
+						<div className="max-w-xl pt-1 font-serif text-body leading-relaxed text-label">
 							<p className={more ? "m-0" : "m-0 line-clamp-3"}>
 								{config.synopsis}
 							</p>
@@ -133,9 +135,13 @@ function RouteComponent() {
 							)}
 						</div>
 					) : (
-						<Text size="footnote" tone="secondary" className="pt-1">
-							No description yet
-						</Text>
+						<button
+							type="button"
+							onClick={() => setEditing(true)}
+							className="w-fit border-0 bg-transparent p-0 pt-1 text-footnote font-semibold text-accent-text"
+						>
+							Add a description
+						</button>
 					)}
 					<div className="flex flex-wrap gap-2 pt-1">
 						{config?.originality?.basis === "own" && (
@@ -263,6 +269,7 @@ function RouteComponent() {
 					))}
 				</div>
 			</section>
+			{editing && <BookSetup folder={book} onClose={() => setEditing(false)} />}
 		</article>
 	);
 }

@@ -11,8 +11,8 @@ import { invokeCommand } from "@/lib/platform";
 import { noteFlushers } from "./note-lifecycle";
 
 /**
- * The built-in "All notes" folder. It shows every note and takes new ones, but
- * it can't be renamed, deleted or moved. The backend enforces the same rule.
+ * The built-in "All notes" view shows every folder and note. Its sidebar row
+ * has no add action and cannot be renamed, deleted, moved or dropped into.
  */
 export const ALL_NOTES_ID = "all";
 

@@ -4,6 +4,7 @@ import { FolderIcon } from "@passui/icons/folder";
 import { cn } from "@passui/react/cn";
 import { Text } from "@passui/react/text";
 import { Link } from "@tanstack/react-router";
+import type { CSSProperties } from "react";
 import {
 	type Artifact,
 	type Budget,
@@ -24,6 +25,7 @@ type Props = {
 	where: string | undefined;
 	/** Show the note's tags under it (the All Tags page). */
 	showTags?: boolean;
+	compact?: boolean;
 };
 
 /** A budget note on its card: what is left, how much of the income is spent, where it goes. */
@@ -172,87 +174,120 @@ function GridFace({ rows }: { rows: string[][] }) {
 	);
 }
 
-/** One note in the gallery: a small page showing its start, then its name, time and folder. */
-export function NotebookNoteCard({ artifact, where, showTags }: Props) {
-	const { id, name, text, updatedAt } = artifact;
-	const budget = budgetOf(text);
-	const countdown = budget ? null : countdownOf(name, text, Date.now());
-	const secrets = budget || countdown ? null : secretsOf(name, text);
-	const grid = budget || countdown || secrets ? null : gridOf(text);
+/** Preview geometry from the Assets folder-card and peek-layout reference. */
+const FOLDER_PEEKS = [
+	{ left: 9.8, top: 3.4, width: 50.5, height: 63.2, tilt: -3 },
+	{ left: 35.8, top: 9, width: 45, height: 55.6, tilt: 2 },
+	{ left: 56.4, top: 11.5, width: 43.6, height: 48.7, tilt: 4 },
+	{ left: 6.9, top: 23.9, width: 45, height: 53.8, tilt: -2 },
+];
 
+/** The Assets folder-peek composition, populated with actual notebook contents. */
+export function NotebookFolderCard({
+	artifact,
+	contents,
+}: Props & { contents: Artifact[] }) {
 	return (
 		<Link
-			to="/note/$id"
-			params={{ id }}
-			className="group grid min-w-0 content-start justify-items-center gap-1 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
+			to="/folder/$id"
+			params={{ id: artifact.id }}
+			title={artifact.name}
+			aria-label={artifact.name}
+			className="group grid grid-cols-1 min-w-0 content-start justify-items-center gap-1 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
 		>
 			<div
 				aria-hidden
-				className="squircle h-33 w-full overflow-hidden bg-surface px-3 pt-3 font-serif text-caption2 leading-snug text-label-secondary shadow-[inset_0_0_0_0.5px_var(--color-glass-rim)] transition-shadow [--squircle-radius:0.625rem] group-hover:shadow-[inset_0_0_0_1px_var(--color-accent)]"
+				className="relative mx-auto h-31 w-full max-w-26 origin-bottom transition-transform duration-300 group-hover:-translate-y-1 motion-reduce:transform-none"
 			>
-				<span className="mb-1 block truncate font-semibold text-ink">
-					{name}
-				</span>
-				{budget ? (
-					<BudgetFace budget={budget} />
-				) : countdown ? (
-					<CountdownFace countdown={countdown} />
-				) : secrets ? (
-					<SecretsFace secrets={secrets} />
-				) : grid ? (
-					<GridFace rows={grid} />
-				) : (
-					<ul className="grid gap-0.5 [mask-image:linear-gradient(to_bottom,#000_72%,transparent)]">
-						{previewLines(text).map((line, index) => (
-							<li
-								key={index}
-								className={cn(
-									"flex min-w-0 items-start gap-1.5",
-									line.kind === "heading" && "mt-0.5 font-semibold text-ink",
-									line.kind === "check" &&
-										line.done &&
-										"text-label-tertiary line-through",
-								)}
+				<span className="absolute inset-x-0 top-[38.9%] bottom-0 rounded-lg bg-accent/85 shadow" />
+				{contents
+					.filter((item) => item.kind === "file" && !item.sensitive)
+					.slice(0, 4)
+					.reverse()
+					.map((item, reverseIndex, previews) => {
+						const peek = FOLDER_PEEKS[previews.length - 1 - reverseIndex];
+						const width = peek.width * 1.12;
+						// Leave room for the sheet's rotated corners, including its hover tilt.
+						const left = Math.max(
+							7,
+							Math.min(peek.left - (width - peek.width) / 2, 93 - width),
+						);
+						const scale = ((width / 100) * 104) / 200;
+						return (
+							<div
+								key={item.id}
+								className="absolute z-5 origin-bottom overflow-hidden rounded-sm bg-surface shadow-sm rotate-[var(--peek-tilt)] transition-[rotate,translate,box-shadow] duration-300 ease-standard group-hover:-translate-y-1 group-hover:rotate-[calc(var(--peek-tilt)*1.6)] group-hover:shadow-md group-focus-visible:-translate-y-1 group-focus-visible:rotate-[calc(var(--peek-tilt)*1.6)] motion-reduce:transition-none motion-reduce:translate-none"
+								style={
+									{
+										"--peek-tilt": `${peek.tilt}deg`,
+										left: `${left}%`,
+										bottom: "45%",
+										width: `${width}%`,
+										height: `${scale * 132}px`,
+										transitionDelay: `${reverseIndex * 25}ms`,
+									} as CSSProperties
+								}
 							>
-								{line.kind === "check" && (
-									<span
-										className={cn(
-											"mt-px grid size-2.5 shrink-0 place-items-center rounded-full border",
-											line.done
-												? "border-accent bg-accent text-white"
-												: "border-label-tertiary",
-										)}
-									>
-										{line.done && <CheckIcon className="size-2" />}
-									</span>
-								)}
-								{line.kind === "bullet" && !line.amount && (
-									<span className="mt-1 size-1 shrink-0 rounded-full bg-label-tertiary" />
-								)}
-								<span
-									className={cn(
-										"truncate",
-										line.kind === "heading" && "font-semibold",
-									)}
+								<div
+									className="w-50 origin-top-left"
+									style={{
+										transform: `scale(${scale})`,
+									}}
 								>
-									{line.text}
-								</span>
-								{line.amount && (
-									<span className="ms-auto shrink-0 ps-2 tabular-nums text-ink">
-										{line.amount}
-									</span>
-								)}
-							</li>
-						))}
-					</ul>
-				)}
+									<NotePreview artifact={item} />
+								</div>
+							</div>
+						);
+					})}
+				<span className="absolute inset-x-0 top-[45.3%] bottom-0 z-10 rounded-lg bg-accent shadow" />
 			</div>
 			<Text
 				as="span"
 				size="footnote"
 				weight="medium"
+				dir="auto"
+				className="mt-1 min-w-0 max-w-full text-center line-clamp-2 [overflow-wrap:anywhere]"
+			>
+				{artifact.name}
+			</Text>
+		</Link>
+	);
+}
+
+/** One note in the gallery: a small page showing its start, then its name, time and folder. */
+export function NotebookNoteCard({
+	artifact,
+	where,
+	showTags,
+	compact,
+}: Props) {
+	const { id, name, updatedAt } = artifact;
+
+	return (
+		<Link
+			to="/note/$id"
+			params={{ id }}
+			title={name}
+			aria-label={name}
+			className="group grid grid-cols-1 min-w-0 content-start justify-items-center gap-1 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
+		>
+			{compact ? (
+				<div className="relative h-31 min-w-0 w-full">
+					<div className="absolute bottom-0 w-50 origin-bottom-left scale-[0.66]">
+						<NotePreview artifact={artifact} />
+					</div>
+				</div>
+			) : (
+				<NotePreview artifact={artifact} />
+			)}
+
+			<Text
+				as="span"
+				size="footnote"
+				weight="medium"
 				truncate
-				className="mt-1 max-w-full"
+				dir="auto"
+				className="mt-1 min-w-0 max-w-full"
 			>
 				{name}
 			</Text>
@@ -287,5 +322,75 @@ export function NotebookNoteCard({ artifact, where, showTags }: Props) {
 				</span>
 			)}
 		</Link>
+	);
+}
+
+/** Render the same note design before scaling it into a thumbnail. */
+function NotePreview({ artifact }: { artifact: Artifact }) {
+	const { name, text } = artifact;
+	const budget = budgetOf(text);
+	const countdown = budget ? null : countdownOf(name, text, Date.now());
+	const secrets = budget || countdown ? null : secretsOf(name, text);
+	const grid = budget || countdown || secrets ? null : gridOf(text);
+	return (
+		<div
+			aria-hidden
+			className="squircle h-33 w-full overflow-hidden bg-surface px-3 pt-3 font-serif text-caption2 leading-snug text-label-secondary shadow-[inset_0_0_0_0.5px_var(--color-glass-rim)] transition-shadow [--squircle-radius:0.625rem] group-hover:shadow-[inset_0_0_0_1px_var(--color-accent)]"
+		>
+			<span className="mb-1 block truncate font-semibold text-ink">{name}</span>
+			{budget ? (
+				<BudgetFace budget={budget} />
+			) : countdown ? (
+				<CountdownFace countdown={countdown} />
+			) : secrets ? (
+				<SecretsFace secrets={secrets} />
+			) : grid ? (
+				<GridFace rows={grid} />
+			) : (
+				<ul className="grid gap-0.5 [mask-image:linear-gradient(to_bottom,#000_72%,transparent)]">
+					{previewLines(text).map((line, index) => (
+						<li
+							key={index}
+							className={cn(
+								"flex min-w-0 items-start gap-1.5",
+								line.kind === "heading" && "mt-0.5 font-semibold text-ink",
+								line.kind === "check" &&
+									line.done &&
+									"text-label-tertiary line-through",
+							)}
+						>
+							{line.kind === "check" && (
+								<span
+									className={cn(
+										"mt-px grid size-2.5 shrink-0 place-items-center rounded-full border",
+										line.done
+											? "border-accent bg-accent text-white"
+											: "border-label-tertiary",
+									)}
+								>
+									{line.done && <CheckIcon className="size-2" />}
+								</span>
+							)}
+							{line.kind === "bullet" && !line.amount && (
+								<span className="mt-1 size-1 shrink-0 rounded-full bg-label-tertiary" />
+							)}
+							<span
+								className={cn(
+									"truncate",
+									line.kind === "heading" && "font-semibold",
+								)}
+							>
+								{line.text}
+							</span>
+							{line.amount && (
+								<span className="ms-auto shrink-0 ps-2 tabular-nums text-ink">
+									{line.amount}
+								</span>
+							)}
+						</li>
+					))}
+				</ul>
+			)}
+		</div>
 	);
 }

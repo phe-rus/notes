@@ -7,8 +7,8 @@ export function watchPageOrigin() {
 			if (!(target instanceof Element)) return;
 			const source = target.closest("a, button");
 			if (
-				!source?.matches('[data-slot="sidebar-menu-button"]') &&
-				!source?.getAttribute("href")?.startsWith("/")
+				!source?.hasAttribute("data-note-target") &&
+				!source?.getAttribute("href")?.startsWith("/note/")
 			)
 				return;
 			const page = document.querySelector<HTMLElement>(

@@ -56,7 +56,7 @@ export function useTreeDrag(
 					delete event.currentTarget.dataset.zone;
 					const from = dragging.current;
 					dragging.current = null;
-					if (!from || from === id || isWithin(byId, from, id)) return;
+					if (fixed || !from || from === id || isWithin(byId, from, id)) return;
 
 					if (zone === "inside") {
 						onOpenFolder(id);

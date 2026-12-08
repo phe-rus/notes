@@ -18,7 +18,13 @@ export function NoteConnections({ note }: { note: Artifact }) {
 				{ args: { id: note.id } },
 			),
 	});
-	if (!prefs.backlinks || note.sensitive) return null;
+	if (
+		!prefs.backlinks ||
+		note.sensitive ||
+		!result.data ||
+		(result.data.outgoing.length === 0 && result.data.incoming.length === 0)
+	)
+		return null;
 	return (
 		<section
 			aria-label="Connected notes"
@@ -39,11 +45,6 @@ export function NoteConnections({ note }: { note: Artifact }) {
 				<p role="alert" className="text-footnote text-danger">
 					{messageOf(result.error)}
 				</p>
-			)}
-			{result.isPending && (
-				<Text size="caption2" tone="secondary">
-					Finding connections…
-				</Text>
 			)}
 			{result.data && (
 				<div className="grid grid-cols-2 gap-x-4 gap-y-1">

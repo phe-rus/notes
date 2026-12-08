@@ -40,6 +40,9 @@ html[data-theme="dark"] {
 ::view-transition-new(root) {
 	animation: none;
 }
+::view-transition-group(root) {
+	animation: none;
+}
 ::view-transition-old(app-content) {
 	animation: none;
 	mix-blend-mode: normal;
@@ -86,6 +89,44 @@ html[data-theme="dark"] {
 :root:active-view-transition-type(page-back)::view-transition-new(app-content) {
 	z-index: 1;
 	animation: none;
+}
+/* Section navigation is a short handoff; the note reveal above stays spatial. */
+:root:active-view-transition-type(page-swap)::view-transition-group(
+	app-content
+) {
+	animation-duration: 180ms;
+}
+:root:active-view-transition-type(page-swap)::view-transition-new(app-content) {
+	transform-origin: center;
+	animation: navigation-arrive 180ms ease-out both;
+}
+:root:active-view-transition-type(settings-nav)::view-transition-group(
+	app-content
+) {
+	animation-duration: 150ms;
+}
+:root:active-view-transition-type(settings-nav)::view-transition-new(
+	app-content
+) {
+	animation: settings-arrive 150ms ease-out both;
+}
+@keyframes navigation-arrive {
+	from {
+		opacity: 0;
+		transform: translateY(5px);
+	}
+	to {
+		opacity: 1;
+		transform: none;
+	}
+}
+@keyframes settings-arrive {
+	from {
+		opacity: 0;
+	}
+	to {
+		opacity: 1;
+	}
 }
 @media (prefers-reduced-motion: reduce) {
 	::view-transition-group(*),

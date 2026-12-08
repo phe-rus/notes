@@ -1,5 +1,4 @@
 import { IconButton } from "@notables/kernel/components/icon-button";
-import { ChevronDownIcon, GitPullRequestIcon } from "@passui/icons";
 import { ChevronLeftIcon } from "@passui/icons/chevron-left";
 import { EditIcon } from "@passui/icons/edit";
 import { GlobeIcon } from "@passui/icons/globe";
@@ -35,6 +34,7 @@ type Props = {
 	onBack: () => void;
 	onShowLibrary: () => void;
 	history?: ReactNode;
+	actions?: ReactNode;
 };
 
 /** The bar above the page: says what is open, or the app name when nothing is. */
@@ -48,6 +48,7 @@ export function NotebookPageHeader({
 	onBack,
 	onShowLibrary,
 	history,
+	actions,
 }: Props) {
 	return (
 		<header
@@ -126,11 +127,6 @@ export function NotebookPageHeader({
 			)}
 			{folderName && (
 				<span className="ms-auto flex items-center gap-1">
-					<Button variant="default" size="xs" className="rounded-full!">
-						<GitPullRequestIcon />
-						{folderName}/f12gk3r657u
-						<ChevronDownIcon />
-					</Button>
 					<IconButton
 						label="Who can read it"
 						className="size-7! rounded-full bg-fill!"
@@ -150,6 +146,7 @@ export function NotebookPageHeader({
 			{history && !folderName && <span className="ms-auto">{history}</span>}
 			{onCreate && (
 				<span className="ms-auto flex items-center gap-1">
+					{actions}
 					<Link
 						to="/search"
 						aria-label="Search"

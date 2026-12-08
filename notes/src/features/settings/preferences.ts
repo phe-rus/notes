@@ -5,12 +5,14 @@ type Preferences = {
 	searchFolder: string;
 	searchRecent: boolean;
 	defaultTemplate: string;
+	galleryOrder: "manual" | "newest";
 };
 const defaults: Preferences = {
 	backlinks: true,
 	searchFolder: "all",
 	searchRecent: false,
 	defaultTemplate: "builtin:blank",
+	galleryOrder: "manual",
 };
 function read(): Preferences {
 	try {
@@ -18,6 +20,7 @@ function read(): Preferences {
 			localStorage.getItem("notables:preferences") ?? "{}",
 		);
 		return {
+			galleryOrder: saved.galleryOrder === "newest" ? "newest" : "manual",
 			backlinks:
 				typeof saved.backlinks === "boolean"
 					? saved.backlinks

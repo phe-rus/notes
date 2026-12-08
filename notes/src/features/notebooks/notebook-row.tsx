@@ -101,6 +101,7 @@ export function NotebookRow({
 							render={
 								<button
 									type="button"
+									data-note-target={isFolder ? undefined : id}
 									{...drag.source}
 									aria-expanded={isFolder ? isOpen : undefined}
 									onClick={(event) => {
@@ -145,7 +146,7 @@ export function NotebookRow({
 					)}
 				</div>
 
-				{notebook.editingId !== id && (
+				{!fixed && notebook.editingId !== id && (
 					<NotebookRowActions
 						notebook={notebook}
 						artifact={artifact}

@@ -16,6 +16,27 @@ export function getRouter() {
 		context: {
 			queryClient: queryClient,
 		},
+		// Keep route options stable; only classify the pending navigation.
+		defaultViewTransition:
+			typeof window !== "undefined"
+				? {
+						types: ({ fromLocation, toLocation }) => {
+							if (window.matchMedia("(prefers-reduced-motion: reduce)").matches)
+								return false;
+							const from = fromLocation?.pathname ?? "/";
+							const to = toLocation.pathname;
+							if (from === to) return false;
+							if (from.startsWith("/settings/") || to.startsWith("/settings/"))
+								return ["settings-nav"];
+							if (to.startsWith("/note/") && !from.startsWith("/note/"))
+								return ["page-forward"];
+							if (from.startsWith("/note/") && !to.startsWith("/note/"))
+								return ["page-back"];
+							return ["page-swap"];
+						},
+					}
+				: false,
+
 		defaultPreload: "intent",
 		defaultPreloadStaleTime: 0,
 		defaultStaleTime: 60_000,
@@ -31,39 +52,6 @@ export function getRouter() {
 		Wrap: ({ children }) => (
 			<QueryProvider queryClient={queryClient}>{children}</QueryProvider>
 		),
-	});
-
-	router.subscribe("onBeforeNavigate", () => {
-		router.update({
-			context: {
-				queryClient: queryClient,
-			},
-			// Only the page rectangle moves (it carries `view-transition-name:
-			// app-content`); the window, sidebar and its root snapshot stay still, so
-			// nothing flashes in the transparent desktop window.
-			defaultViewTransition:
-				typeof window !== "undefined" &&
-				!window.matchMedia("(prefers-reduced-motion: reduce)").matches
-					? {
-							types: ({ fromLocation, toLocation }) => {
-								const from = fromLocation?.pathname ?? "/";
-								const to = toLocation.pathname;
-								if (from === to) return false;
-								const opening =
-									to.startsWith("/note/") && !from.startsWith("/note/");
-								const closing =
-									from.startsWith("/note/") && !to.startsWith("/note/");
-								return [
-									opening
-										? "page-forward"
-										: closing
-											? "page-back"
-											: "page-swap",
-								];
-							},
-						}
-					: false,
-		});
 	});
 
 	return router;

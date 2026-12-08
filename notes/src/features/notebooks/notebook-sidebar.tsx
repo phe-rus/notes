@@ -16,6 +16,7 @@ import { NotebookPageHeader } from "@/features/notebooks/notebook-page-header";
 import { useNotebook } from "@/features/notebooks/notebook-state";
 import { NotebookTabs, type TabId } from "@/features/notebooks/notebook-tabs";
 import { invokeCommand } from "@/lib/platform";
+import { GalleryArrangement } from "./gallery-arrangement";
 import { NoteHistory } from "./note-history";
 
 /**
@@ -123,6 +124,13 @@ export function NotebookSidebar({ children }: PropsWithChildren) {
 				<div className="relative flex min-h-0 min-w-0 grow flex-col">
 					<NotebookPageHeader
 						title={title}
+						actions={
+							showList &&
+							(atFront || folderId) &&
+							!folder?.database?.enabled ? (
+								<GalleryArrangement />
+							) : undefined
+						}
 						history={
 							note ? (
 								<NoteHistory

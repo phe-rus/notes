@@ -430,14 +430,14 @@ export function ContentsPanel({
 						</div>
 						<Tabs
 							variant="line"
-							tone="accent"
+							tone="neutral"
 							value={tab}
 							onValueChange={(value) =>
 								setTab(value === "unread" ? "unread" : "all")
 							}
 							className="px-4"
 						>
-							<TabsList>
+							<TabsList className="[&_[data-part=indicator]]:bg-label!">
 								<TabsTrigger value="all">All</TabsTrigger>
 								<TabsTrigger value="unread">Unread</TabsTrigger>
 							</TabsList>

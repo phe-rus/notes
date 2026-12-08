@@ -17,7 +17,8 @@ import { Text } from "@passui/react/text";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { messageOf } from "@/features/security/status";
-import { previewOf, useArtifacts } from "./notebook";
+import { previewOf } from "./note-text";
+import { useArtifacts } from "./notebook";
 
 export const BUILTIN_TEMPLATES = [
 	{

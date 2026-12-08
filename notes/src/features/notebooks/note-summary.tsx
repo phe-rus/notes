@@ -2,12 +2,12 @@ import { Card } from "@passui/react/card";
 import { cn } from "@passui/react/cn";
 import { Text } from "@passui/react/text";
 import {
-	type Artifact,
 	budgetOf,
 	countdownOf,
 	gridOf,
 	totalsOf,
-} from "@/features/notebooks/notebook";
+} from "@/features/notebooks/note-text";
+import type { Artifact } from "@/features/notebooks/notebook";
 
 /**
  * What a note adds up to, above its page: how much is left in a budget, how

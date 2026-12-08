@@ -1,7 +1,8 @@
 import { FolderIcon } from "@passui/icons/folder";
 import { Text } from "@passui/react/text";
 import { Link } from "@tanstack/react-router";
-import { type Artifact, previewOf } from "@/features/notebooks/notebook";
+import { previewOf } from "@/features/notebooks/note-text";
+import type { Artifact } from "@/features/notebooks/notebook";
 import { formatWhen } from "@/lib/format-age";
 
 const row =

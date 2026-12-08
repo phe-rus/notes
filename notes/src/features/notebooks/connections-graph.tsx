@@ -18,13 +18,11 @@ import { useRef, useState } from "react";
 import { messageOf } from "@/features/security/status";
 import { formatAge } from "@/lib/format-age";
 import { invokeCommand } from "@/lib/platform";
+import { countdownOf, previewOf, tagsOf } from "./note-text";
 import {
 	type Artifact,
-	countdownOf,
 	GRAPH_QUERY_KEY,
 	notesIn,
-	previewOf,
-	tagsOf,
 	useArtifacts,
 } from "./notebook";
 

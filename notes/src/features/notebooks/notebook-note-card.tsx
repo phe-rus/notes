@@ -7,7 +7,6 @@ import { Text } from "@passui/react/text";
 import { Link } from "@tanstack/react-router";
 import type { CSSProperties } from "react";
 import {
-	type Artifact,
 	type Budget,
 	budgetOf,
 	type Countdown,
@@ -17,7 +16,8 @@ import {
 	type Secrets,
 	secretsOf,
 	tagsOf,
-} from "@/features/notebooks/notebook";
+} from "@/features/notebooks/note-text";
+import type { Artifact } from "@/features/notebooks/notebook";
 import { formatWhen } from "@/lib/format-age";
 
 type Props = {

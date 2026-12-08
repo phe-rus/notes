@@ -5,6 +5,7 @@ import {
 	type PropsWithChildren,
 	useCallback,
 	useEffect,
+	useRef,
 	useState,
 } from "react";
 import { WindowFrame } from "@/components/window-frame";
@@ -19,6 +20,7 @@ import { NotebookLibrary } from "@/features/notebooks/notebook-library";
 import { NotebookPageHeader } from "@/features/notebooks/notebook-page-header";
 import { useNotebook } from "@/features/notebooks/notebook-state";
 import { NotebookTabs, type TabId } from "@/features/notebooks/notebook-tabs";
+import { usePageMotion } from "@/lib/page-transition";
 import { invokeCommand } from "@/lib/platform";
 import { GalleryArrangement } from "./gallery-arrangement";
 import { NoteHistory } from "./note-history";
@@ -87,6 +89,9 @@ export function NotebookSidebar({ children }: PropsWithChildren) {
 		return () => window.removeEventListener("keydown", onKeyDown);
 	}, [notebook.create, navigate, setLibraryHidden]);
 
+	const page = useRef<HTMLElement>(null);
+	usePageMotion(page);
+
 	const note = byId.get(selectedId ?? "");
 	const folder = byId.get(note?.parentId ?? folderId ?? "");
 	const listFolderId = folderId ?? ALL_NOTES_ID;
@@ -117,7 +122,7 @@ export function NotebookSidebar({ children }: PropsWithChildren) {
 			</aside>
 
 			<main
-				data-navigation-surface
+				ref={page}
 				className={cn(
 					"squircle shadow-[inset_0_0_0_0.5px_color-mix(in_srgb,var(--color-glass-rim)_55%,transparent),inset_0_0.5px_0_var(--color-glass-specular)] [--squircle-radius:0.625rem] m-1.5 ms-0 flex min-w-0 flex-1 overflow-hidden max-md:m-0 max-md:[--squircle-radius:0px]",
 					note ? "bg-paper" : "bg-background dark:bg-paper",

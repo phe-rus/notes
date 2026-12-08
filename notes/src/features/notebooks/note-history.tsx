@@ -1,6 +1,7 @@
 import { IconButton } from "@notables/kernel/components/icon-button";
 import { CheckIcon } from "@passui/icons/check";
 import { HistoryIcon } from "@passui/icons/history";
+import { Button } from "@passui/react/button";
 import {
 	Popover,
 	PopoverContent,
@@ -109,14 +110,16 @@ export function NoteHistory({ note, className }: Props) {
 							{note.name}
 						</PopoverDescription>
 					</div>
-					<IconButton
-						label="Done"
+					<Button
+						variant="ghost"
+						size="icon-sm"
+						aria-label="Done"
 						className="size-6! [&_svg]:size-3.5!"
 						disabled={busy}
 						onClick={onClose}
 					>
 						<CheckIcon />
-					</IconButton>
+					</Button>
 				</div>
 				<Tabs defaultValue="versions" variant="solid" className="gap-2!">
 					<TabsList className="w-full!" aria-label="Note details">

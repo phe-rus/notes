@@ -30,7 +30,6 @@ const MAIN: { to: string; label: string; icon: Icon; keys: string }[] = [
 
 const SHELVES: { id: Shelf; label: string }[] = [
 	{ id: "reading", label: "Reading" },
-	{ id: "listening", label: "Listening" },
 	{ id: "saved", label: "Saved" },
 	{ id: "following", label: "Following" },
 	{ id: "finished", label: "Finished" },

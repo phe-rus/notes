@@ -3,12 +3,7 @@ import { invokeCommand } from "@/lib/platform";
 import type { BookContents } from "./book";
 import { readingStateSchema } from "./reading-state";
 
-export type Shelf =
-	| "reading"
-	| "listening"
-	| "saved"
-	| "following"
-	| "finished";
+export type Shelf = "reading" | "saved" | "following" | "finished";
 
 export type ShelfBook = {
 	contents: BookContents;
@@ -53,7 +48,7 @@ export function useReadingAll(books: BookContents[]): ShelfBook[] {
 	});
 }
 
-/** Which books sit on a shelf. Listening, Saved and Following fill as those features arrive. */
+/** Which books sit on a shelf. Saved and Following fill as those features arrive. */
 export function onShelf(shelf: Shelf, all: ShelfBook[]): ShelfBook[] {
 	if (shelf === "reading") return all.filter((b) => b.at > 0 && !b.finished);
 	if (shelf === "finished") return all.filter((b) => b.finished);

@@ -20,7 +20,6 @@ import {
 const TABS = [
 	["all", "All"],
 	["reading", "Reading"],
-	["listening", "Listening"],
 	["saved", "Saved"],
 	["finished", "Finished"],
 ] as const;

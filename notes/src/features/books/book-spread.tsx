@@ -14,6 +14,9 @@ import { THEMES, type Theme } from "./reader-theme";
 const clamp = (n: number, lo: number, hi: number) =>
 	Math.min(hi, Math.max(lo, n));
 const SPREAD_FROM = 900;
+/** The leaf is built from strips that bend against each other, like paper. */
+const STRIPS = 9;
+const CURL = 34;
 const SERIF = "Newsreader, 'New York', 'Iowan Old Style', Georgia, serif";
 
 type Side = "left" | "right";
@@ -229,8 +232,9 @@ export function BookSpread({
 	const frame = useRef<HTMLDivElement>(null);
 	const meas = useRef<HTMLDivElement>(null);
 	const leaf = useRef<HTMLDivElement>(null);
-	const shadeFront = useRef<HTMLDivElement>(null);
-	const shadeBack = useRef<HTMLDivElement>(null);
+	const strips = useRef<(HTMLDivElement | null)[]>([]);
+	const lit = useRef<(HTMLDivElement | null)[]>([]);
+	const dim = useRef<(HTMLDivElement | null)[]>([]);
 	const cast = useRef<HTMLDivElement>(null);
 	const anchor = useRef<Place>(start);
 	const [size, setSize] = useState({ w: 0, h: 0 });
@@ -322,11 +326,21 @@ export function BookSpread({
 			if (!t) return;
 			const f = !two && t.dir === -1 ? 1 - value : value;
 			const angle = two && t.dir === -1 ? 180 * f : -180 * f;
+			const sign = angle < 0 ? -1 : 1;
 			if (leaf.current) leaf.current.style.transform = `rotateY(${angle}deg)`;
-			if (shadeFront.current)
-				shadeFront.current.style.opacity = String(f * 0.8);
-			if (shadeBack.current)
-				shadeBack.current.style.opacity = String((1 - f) * 0.8);
+			// The page bends: each strip leans a little behind the one before it, most when it
+			// stands on edge, and every strip is lit by the angle it ends up at.
+			const bend = (CURL * Math.sin(Math.PI * f)) / STRIPS;
+			for (let i = 0; i < STRIPS; i++) {
+				const strip = strips.current[i];
+				if (strip && i > 0)
+					strip.style.transform = `rotateY(${-sign * bend}deg)`;
+				const a = ((180 * f - i * bend) * Math.PI) / 180;
+				const front = lit.current[i];
+				const back = dim.current[i];
+				if (front) front.style.opacity = String(0.6 * (1 - Math.cos(a)) * 0.5);
+				if (back) back.style.opacity = String(0.6 * (1 + Math.cos(a)) * 0.5);
+			}
 			if (cast.current)
 				cast.current.style.opacity = String(Math.sin(Math.PI * f) * 0.5);
 		},
@@ -360,7 +374,18 @@ export function BookSpread({
 	useLayoutEffect(() => {
 		if (!turn) return;
 		apply(p.current);
-		if (!turn.drag) settle(1, 0, two ? 700 : 460);
+		if (!turn.drag) {
+			// Let the leaf be built and painted first, so the slow frame is before the motion.
+			const first = requestAnimationFrame(() => {
+				raf.current = requestAnimationFrame(() =>
+					settle(1, 0, two ? 760 : 480),
+				);
+			});
+			return () => {
+				cancelAnimationFrame(first);
+				cancelAnimationFrame(raf.current);
+			};
+		}
 		return () => cancelAnimationFrame(raf.current);
 	}, [turn]);
 
@@ -506,13 +531,6 @@ export function BookSpread({
 		backfaceVisibility: "hidden",
 		WebkitBackfaceVisibility: "hidden",
 	};
-	const shade = (towards: "left" | "right"): React.CSSProperties => ({
-		position: "absolute",
-		inset: 0,
-		pointerEvents: "none",
-		opacity: 0,
-		background: `linear-gradient(${towards === "right" ? 90 : 270}deg, rgba(40,30,0,0), rgba(40,30,0,0.38))`,
-	});
 	const spine = (
 		<div
 			style={{
@@ -527,6 +545,85 @@ export function BookSpread({
 	);
 	// The turning leaf sits on the right cover going forward and on the left going back; its
 	// hinge is the spine. In one page mode the hinge is the left edge.
+	const chainRight = two ? !!fwd : true;
+	const sw = pw / STRIPS;
+	const frontPage = turn
+		? two
+			? page(fwd ? at + 1 : at, fwd ? "right" : "left")
+			: page(fwd ? at : at - 1, "left")
+		: null;
+	const backPage = turn
+		? two
+			? page(fwd ? at + 2 : at - 1, fwd ? "left" : "right")
+			: page(-1, "right")
+		: null;
+	const ink = "rgb(40,30,0)";
+	const strip = (i: number): React.ReactNode => {
+		const x0 = chainRight ? i * sw : pw - (i + 1) * sw;
+		const x1 = x0 + sw;
+		const holder = (off: number, node: React.ReactNode) => (
+			<div
+				style={{
+					position: "absolute",
+					left: off,
+					top: 0,
+					width: pw,
+					height: h,
+				}}
+			>
+				{node}
+			</div>
+		);
+		const shadeLayer = (list: typeof lit) => (
+			<div
+				ref={(el) => {
+					list.current[i] = el;
+				}}
+				style={{
+					position: "absolute",
+					inset: 0,
+					background: ink,
+					opacity: 0,
+					pointerEvents: "none",
+				}}
+			/>
+		);
+		return (
+			<div
+				key={i}
+				ref={(el) => {
+					strips.current[i] = el;
+				}}
+				style={{
+					position: "absolute",
+					top: 0,
+					left: i === 0 ? (chainRight ? 0 : pw - sw) : chainRight ? sw : -sw,
+					width: sw + 1,
+					height: h,
+					transformStyle: "preserve-3d",
+					transformOrigin: chainRight ? "0 50%" : "100% 50%",
+				}}
+			>
+				<div style={{ ...face, overflow: "hidden" }}>
+					{holder(-x0, frontPage)}
+					{shadeLayer(lit)}
+				</div>
+				{backPage && (
+					<div
+						style={{
+							...face,
+							overflow: "hidden",
+							transform: "rotateY(180deg)",
+						}}
+					>
+						{holder(-(pw - x1), backPage)}
+						{shadeLayer(dim)}
+					</div>
+				)}
+				{i < STRIPS - 1 && strip(i + 1)}
+			</div>
+		);
+	};
 	const leafSide: Side = two && !fwd ? "left" : two ? "right" : "left";
 	const hinge = two ? (fwd ? "0 50%" : "100% 50%") : "0 50%";
 	const castSide: Side = two ? (fwd ? "right" : "left") : "left";
@@ -588,21 +685,7 @@ export function BookSpread({
 								willChange: "transform",
 							}}
 						>
-							<div style={face}>
-								{two
-									? page(fwd ? at + 1 : at, fwd ? "right" : "left")
-									: page(fwd ? at : at - 1, "left")}
-								<div
-									ref={shadeFront}
-									style={shade(two && !fwd ? "left" : "right")}
-								/>
-							</div>
-							{two && (
-								<div style={{ ...face, transform: "rotateY(180deg)" }}>
-									{page(fwd ? at + 2 : at - 1, fwd ? "left" : "right")}
-									<div ref={shadeBack} style={shade(fwd ? "left" : "right")} />
-								</div>
-							)}
+							{strip(0)}
 						</div>
 					</>
 				)}

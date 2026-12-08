@@ -172,7 +172,6 @@ function RouteComponent() {
 					author={contents.book.book?.penName}
 					chapters={chapters}
 					chapterId={chapter.note.id}
-					chapterName={chapter.note.name}
 					start={panel}
 					onClose={() => setPanel(null)}
 				/>

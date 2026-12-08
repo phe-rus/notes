@@ -11,8 +11,8 @@ import {
 	InputGroupButton,
 	InputGroupTextarea,
 } from "@passui/react/input-group";
-import { SegmentedControl } from "@passui/react/segmented-control";
 import { Text } from "@passui/react/text";
+import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { type Comment, useChapterSocial } from "./chapter-social";
 
@@ -47,12 +47,16 @@ function Face({ name, size = "size-8" }: { name: string; size?: string }) {
 
 function Row({
 	comment,
-	chapter,
+	bookId,
+	ids,
+	from,
 	onLike,
 	onDelete,
 }: {
 	comment: Comment;
-	chapter?: string;
+	bookId: string;
+	ids: string[];
+	from?: string;
 	onLike: () => void;
 	onDelete: () => void;
 }) {
@@ -68,16 +72,29 @@ function Row({
 						{ago(comment.at)}
 					</Text>
 				</div>
-				{chapter && (
-					<Text size="caption" tone="secondary">
-						On {chapter}
-					</Text>
-				)}
 				<Text
 					size="subheadline"
 					className="whitespace-pre-wrap leading-[1.45] text-label"
 				>
-					{comment.text}
+					{comment.text.split(/(#ch\d+)/gi).map((part, i) => {
+						const n = /^#ch(\d+)$/i.exec(part)?.[1];
+						const id = n ? ids[Number(n) - 1] : undefined;
+						return id ? (
+							<Link
+								// biome-ignore lint/suspicious/noArrayIndexKey: parts never reorder
+								key={i}
+								to="/books/read/$id"
+								params={{ id: bookId }}
+								search={{ c: id, from }}
+								className="text-accent no-underline hover:underline"
+							>
+								{part}
+							</Link>
+						) : (
+							// biome-ignore lint/suspicious/noArrayIndexKey: parts never reorder
+							<span key={i}>{part}</span>
+						);
+					})}
 				</Text>
 				<div className="-ms-1.5 mt-0.5 flex items-center gap-0.5">
 					<IconButton
@@ -113,72 +130,40 @@ function Row({
 export function ChapterComments({
 	bookId,
 	chapterId,
-	chapterName,
 	chapterNumber,
-	names,
+	ids,
+	from,
 }: {
 	bookId: string;
 	chapterId: string;
-	chapterName: string;
 	chapterNumber: number;
-	names: Map<string, string>;
+	ids: string[];
+	from?: string;
 }) {
-	const { liked, comments, book, toggleLike, add, likeComment, remove } =
-		useChapterSocial(bookId, chapterId);
-	const [scope, setScope] = useState<"chapter" | "book">("chapter");
+	const { book, add, likeComment, remove } = useChapterSocial(
+		bookId,
+		chapterId,
+	);
 	const [text, setText] = useState("");
-	const shown = scope === "chapter" ? comments : book;
+	const shown = book;
 	const send = () => {
 		const value = text.trim();
 		if (!value) return;
-		add(value);
+		// A comment is about the whole book; the chapter is a tag in its text, added for
+		// the chapter you are on unless you tagged one yourself.
+		const typed = /#ch(\d+)/i.exec(value)?.[1];
+		const tagged = typed ? ids[Number(typed) - 1] : undefined;
+		add(tagged ? value : `${value} #ch${chapterNumber}`, tagged);
 		setText("");
 	};
 	return (
 		<div className="flex min-h-0 grow flex-col">
-			<div className="grid gap-3 px-4 pt-2 pb-3">
-				<div className="flex items-center justify-between gap-3 rounded-2xl bg-fill p-3.5">
-					<div className="grid min-w-0 gap-0.5">
-						{!/^chapter\b/i.test(chapterName) && (
-							<Text size="caption" tone="secondary" className="tracking-wide">
-								CHAPTER {chapterNumber}
-							</Text>
-						)}
-						<span className="truncate font-serif text-xl leading-tight">
-							{chapterName}
-						</span>
-						<Text size="caption" tone="secondary">
-							{comments.length === 0
-								? "No comments yet"
-								: `${comments.length} ${comments.length === 1 ? "comment" : "comments"}`}
-						</Text>
-					</div>
-					<IconButton
-						label={liked ? "Unlike chapter" : "Like chapter"}
-						aria-pressed={liked}
-						className={cn(
-							"size-10! shrink-0 rounded-full border bg-background!",
-							liked ? "border-accent" : "border-separator",
-						)}
-						onClick={toggleLike}
-					>
-						<HeartIcon
-							className={cn("size-5", liked && "fill-accent text-accent")}
-						/>
-					</IconButton>
-				</div>
-				<SegmentedControl
-					aria-label="Show comments from"
-					value={scope}
-					onValueChange={(v) => setScope(v === "book" ? "book" : "chapter")}
-					options={[
-						{ value: "chapter", label: "This chapter" },
-						{
-							value: "book",
-							label: `Whole book${book.length ? ` · ${book.length}` : ""}`,
-						},
-					]}
-				/>
+			<div className="px-4 pt-1 pb-2">
+				<Text size="caption" tone="secondary">
+					{book.length === 0
+						? "No comments yet"
+						: `${book.length} ${book.length === 1 ? "comment" : "comments"}`}
+				</Text>
 			</div>
 			<div className="min-h-0 grow overflow-y-auto px-4 pb-4">
 				{shown.length === 0 ? (
@@ -191,7 +176,8 @@ export function ChapterComments({
 								Start the conversation
 							</Text>
 							<Text size="footnote" tone="secondary">
-								Say what you made of {chapterName}. Only you can see it for now.
+								Comments are about the whole book. Tag a chapter with #ch1 and
+								it links straight to it. Only you can see them for now.
 							</Text>
 						</div>
 					</div>
@@ -201,7 +187,9 @@ export function ChapterComments({
 							<Row
 								key={c.id}
 								comment={c}
-								chapter={scope === "book" ? names.get(c.chapterId) : undefined}
+								bookId={bookId}
+								ids={ids}
+								from={from}
 								onLike={() => likeComment(c.id)}
 								onDelete={() => remove(c.id)}
 							/>
@@ -220,7 +208,7 @@ export function ChapterComments({
 					<InputGroupTextarea
 						rows={1}
 						value={text}
-						placeholder={`Comment on ${chapterName}`}
+						placeholder={`Comment on this book, tag a chapter with #ch${chapterNumber}`}
 						onChange={(event) => setText(event.target.value)}
 						onKeyDown={(event) => {
 							if (event.key === "Enter" && !event.shiftKey) {

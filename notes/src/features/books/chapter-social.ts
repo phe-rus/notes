@@ -65,7 +65,7 @@ export function useChapterSocial(bookId: string, chapterId: string) {
 		});
 	}, [bookId, chapterId]);
 	const add = useCallback(
-		(text: string) => {
+		(text: string, tagged?: string) => {
 			const now = read(bookId);
 			write(bookId, {
 				...now,
@@ -73,7 +73,7 @@ export function useChapterSocial(bookId: string, chapterId: string) {
 					...now.comments,
 					{
 						id: crypto.randomUUID(),
-						chapterId,
+						chapterId: tagged ?? chapterId,
 						text,
 						at: Date.now(),
 						liked: false,

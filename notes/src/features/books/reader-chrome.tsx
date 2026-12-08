@@ -302,12 +302,10 @@ export function ContentsPanel({
 	author,
 	chapters,
 	chapterId,
-	chapterName,
 	start,
 	onClose,
 }: {
 	chapterId: string;
-	chapterName: string;
 	start: "contents" | "comments";
 	bookId: string;
 	from?: string;
@@ -317,13 +315,9 @@ export function ContentsPanel({
 	onClose: () => void;
 }) {
 	const state = useReadingValue(bookId);
-	const [view, setView] = useState<"contents" | "comments">(start);
+	const view = start;
 	const [tab, setTab] = useState<"all" | "unread">("all");
 	const read = useMemo(() => new Set(state?.finished ?? []), [state]);
-	const names = useMemo(
-		() => new Map(chapters.map((c) => [c.note.id, c.note.name])),
-		[chapters],
-	);
 	const unread = chapters.filter((c) => !read.has(c.note.id)).length;
 	useEffect(() => {
 		const onKey = (event: KeyboardEvent) => {
@@ -349,17 +343,9 @@ export function ContentsPanel({
 				}}
 			>
 				<div className="flex items-center justify-between px-4 pt-3">
-					<SegmentedControl
-						aria-label="Panel"
-						value={view}
-						onValueChange={(v) =>
-							setView(v === "comments" ? "comments" : "contents")
-						}
-						options={[
-							{ value: "contents", label: "Contents" },
-							{ value: "comments", label: "Comments" },
-						]}
-					/>
+					<Text size="subheadline" weight="semibold">
+						{start === "comments" ? "Comments" : "Contents"}
+					</Text>
 					<IconButton
 						label="Close contents"
 						className="size-7! rounded-full bg-fill!"
@@ -372,11 +358,11 @@ export function ContentsPanel({
 					<ChapterComments
 						bookId={bookId}
 						chapterId={chapterId}
-						chapterName={chapterName}
 						chapterNumber={
 							chapters.findIndex((c) => c.note.id === chapterId) + 1
 						}
-						names={names}
+						ids={chapters.map((c) => c.note.id)}
+						from={from}
 					/>
 				) : (
 					<>

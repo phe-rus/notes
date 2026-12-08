@@ -9,7 +9,8 @@ import { Text } from "@passui/react/text";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useBook, useSetChapter } from "@/features/books/book";
 
-export const Route = createFileRoute("/books/book/$id")({
+export const Route = createFileRoute("/_notes/books/book/$id")({
+	staticData: { title: "Library" },
 	component: RouteComponent,
 });
 

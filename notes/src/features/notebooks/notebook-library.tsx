@@ -131,7 +131,7 @@ export function NotebookLibrary({ notebook, tab, onHide }: Props) {
 							<SidebarMenuButton
 								size="sm"
 								icon={<BookIcon className="size-4" />}
-								render={<Link to="/books/home" />}
+								render={<Link to="/books" />}
 							>
 								Library
 							</SidebarMenuButton>

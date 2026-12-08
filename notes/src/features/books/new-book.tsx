@@ -1,7 +1,6 @@
 import { EditIcon } from "@passui/icons/edit";
-import { SidebarMenuButton } from "@passui/react/sidebar";
+import { Button } from "@passui/react/button";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import {
 	type Artifact,
@@ -14,7 +13,6 @@ import { BookSetup } from "./book-setup";
 /** Starts a book: a new folder, with the book details open so it can be named. */
 export function NewBook() {
 	const client = useQueryClient();
-	const navigate = useNavigate();
 	const [folder, setFolder] = useState<Artifact | null>(null);
 	const create = useMutation({
 		mutationFn: async () =>
@@ -31,29 +29,16 @@ export function NewBook() {
 
 	return (
 		<>
-			<SidebarMenuButton
+			<Button
 				size="sm"
-				className="text-start"
-				icon={<EditIcon className="size-4" />}
-				render={
-					<button
-						type="button"
-						disabled={create.isPending}
-						onClick={() => create.mutate()}
-					/>
-				}
+				variant="secondary"
+				disabled={create.isPending}
+				onClick={() => create.mutate()}
 			>
+				<EditIcon className="size-4" />
 				New book
-			</SidebarMenuButton>
-			{folder && (
-				<BookSetup
-					folder={folder}
-					onClose={() => {
-						setFolder(null);
-						void navigate({ to: "/books/library" });
-					}}
-				/>
-			)}
+			</Button>
+			{folder && <BookSetup folder={folder} onClose={() => setFolder(null)} />}
 		</>
 	);
 }

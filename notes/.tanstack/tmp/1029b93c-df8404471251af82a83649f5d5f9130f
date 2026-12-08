@@ -18,7 +18,7 @@ import { setReaderLook, useReaderLook } from "@/features/books/reader-look";
 import { useReadingState } from "@/features/books/reading-state";
 import { invokeCommand } from "@/lib/platform";
 
-export const Route = createFileRoute("/books/read/$id")({
+export const Route = createFileRoute("/_notes/books/read/$id")({
 	validateSearch: z.object({
 		c: z.string().optional(),
 		q: z.string().optional(),

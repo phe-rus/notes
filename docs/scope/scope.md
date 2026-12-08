@@ -7,7 +7,30 @@ Notables is a private, encrypted notebook for one person. It is a thin shell ove
 
 _These are recommendations to keep your build orderly, not requirements. Skip anything that does not fit: if you already know how to build a feature, use `/develop` and skip `/architect`. You decide when a feature is `done`._
 
-**What exists today:** a Tauri, Vite, React, and TanStack Router scaffold with PassUI installed, plus a sidebar and two placeholder routes. You decided to discard the sidebar and placeholders and keep only the Tauri shell. They are not enrolled as built features. Replace them when the first slice lands.
+**Current evidence, 2026-12-08:** the desktop app has real local storage, rich writing, organization, search, history, templates, references and folder databases. The desktop review verified writing, save/reopen, search, copy/paste, normal close/relaunch, minimum resizing and maximize/restore in Linux on the owner's Chromebook. It also reproduced an empty Trash screen after deletion, empty audio recordings with misleading playback feedback, searchable sample credentials and navigation frame gaps. The older feature checkboxes below are not release completion percentages. See [progress.md](../progress.md) for the current checkpoint.
+
+## Delivery stages, agreed 2026-12-08
+
+Build and review one bounded slice at a time. Preserve the approved design and existing work. Use the single real desktop window for interaction checks, with no written tests or Python under the owner's current instructions.
+
+| Stage | Outcome | Completion evidence |
+|---|---|---|
+| 1. Trust and recovery | Working Recently deleted, truthful actions, clear readable mirror behavior and optional extra locks | Delete and restore a note and a folder batch, recover after reopening, and verify the actual files and search behavior |
+| 2. Audio, resources and configuration | Honest recording/playback states, responsive navigation, bounded resource use and editable connection settings | Actual sound capture after Linux microphone access is enabled, frame timing and RAM/storage measurements, and service address changes without rebuilding |
+| 3. ChromeOS capture | Add text, links, images and files to Notables from the browser and other OS apps | Receive real shared content into Inbox, preserve its source, confirm save/reopen and handle cancellation or duplicate delivery |
+| 4. Complete everyday workflows | Writing, minutes, budgets and printable receipts, then functional books, reading and listening | Complete each named user journey with actual documents and output artifacts |
+| 5. Optional AI | User supplied AI connections and selected content access for agents | Keep tokens outside frontend assets and review proposed AI edits before applying them |
+| 6. Device and release qualification | Chromebook Linux and Android, then Windows, macOS and other supported devices | Install and use actual release artifacts on each available target; keep unavailable hardware checks open |
+
+The Chromebook is the available host for both Linux and, when its Android development connection is available, Android qualification. Android on a Chromebook does not qualify phone touch, haptics or iOS. Linux microphone access currently needs a restart, so audible recording qualification remains open. The current Linux environment has no `adb` command available.
+
+Capture feature 21 includes the owner's “Add to Notables” request. Browser capture and receiving content through the Android share sheet are separate entry points into one Inbox workflow. Decide their transport and permissions in that feature's spec, rather than assuming the Linux window is already an Android share target. References: [Android receiving shared data](https://developer.android.com/develop/ui/compose/sharing/receive), [ChromeOS Android support](https://www.chromium.org/chromium-os/chrome-os-systems-supporting-android-apps/).
+
+Ordinary notes remain easy to use without an extra app passcode. Extra locking is optional. Existing local encryption remains in place. Clarifying the readable mirror and sensitive content behavior is still required.
+
+For feature 25, the recommendation is environment defaults for development and Settings for user selected service addresses. `TAURI_DEV_HOST` already exists in Vite. The live review driver's loopback address and Tauri's `ipc.localhost` origin are not AI service endpoints. Review configurable URLs together with native loading and development policy, rather than replacing those strings indiscriminately. User tokens belong in OS credential storage, not client bundled environment variables.
+
+AI remains optional and later. Its scope includes user supplied providers, local services, and an explicit path for agents, skills or MCP clients to work on selected notebook content. Provider choice, tool permissions, edit review, history, cancellation and content access need a design before implementation. Ordinary capture and writing must work without AI.
 
 ## At a glance
 
@@ -34,6 +57,13 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 19 | Tags, links & backlinks | Slice 4 | planned |
 | 20 | Databases & smart folders | Slice 4 | planned |
 | 21 | Capture | Slice 4 | planned |
+| 22 | Recently deleted and restore | Stage 1 | in-progress |
+| 23 | Reliable recording and playback | Stage 2 | planned |
+| 24 | Resource lifecycle and storage visibility | Stage 2 | planned |
+| 25 | Service addresses and credential settings | Stage 2 | planned |
+| 26 | Books, reading and listening | Stage 4 | planned |
+| 27 | Optional AI and agent access | Stage 5 | planned |
+| 28 | Device and release qualification | Stage 6 | planned |
 
 ## Foundations
 
@@ -178,10 +208,49 @@ Local first and private by default, so reporting is off until the user turns it 
 **Done when:** a user can opt in, a crash produces a report with no note content, and opting out stops all reporting.
 - [ ] Design it (spec): `/architect opt in crash & error reporting`
 
+## Review follow ups
+
+### 22. Recently deleted and restore · in-progress
+Connect the existing trash and restore operations to the real page. Use the existing notebook list style, show deletion dates and restore folder batches without reviving separately deleted notes.
+**Done when:** deleted notes are visible, restoring returns the correct content and parent, folder batches stay distinct, failures are visible, and delete wording describes recovery accurately.
+- [x] Build and check the existing restore contract: `/develop recently deleted and restore`
+Spec [0002, AC-8](../specs/0002-notes-folder-format/index.md) · code in `notes/src/features/notebooks/trash.ts` and `notes/src/routes/_notes/trash.tsx`.
+Implementation and desktop checks passed on 2026-12-08. Owner visual review remains open; this does not qualify the whole storage spec or a release.
+
+### 23. Reliable recording and playback
+Reject empty recordings and explain microphone or playback failures. Resume audible Linux qualification after the owner enables microphone access and restarts.
+**Done when:** a real recording contains playable sound, survives reopen, and unavailable input or failed playback never appears successful.
+- [ ] Repair and qualify audio: `/develop reliable recording and playback`
+
+### 24. Resource lifecycle and storage visibility · needs a decision
+Bound media caches, reclaim unreferenced attachments safely around history, and show actual notebook storage usage. Qualify larger notebooks and long sessions alongside feature 16's performance work.
+**Done when:** resource limits and cleanup rules are recorded, attachment deletion preserves valid history, and RAM/storage measurements meet those limits during real use.
+- [ ] Design it (spec): `/architect resource lifecycle and storage visibility`
+
+### 25. Service addresses and credential settings · needs a decision
+Allow development hosts and optional service endpoints to change without hardcoded machine addresses. Let a user add or remove their own connection and credential.
+**Done when:** a user can change and validate an endpoint, reopen it unchanged, and replace or remove a token without exposing it through frontend assets or ordinary notebook files.
+- [ ] Design it (spec): `/architect service addresses and credential settings`
+
+### 26. Books, reading and listening · needs a decision
+Turn the placeholder library and reader into complete book workflows, with imports, reading position and listening behavior chosen before building. Include the writer's path from chapters to a usable output.
+**Done when:** a user can add, read and resume a real book, create a real manuscript output, and play and resume supported audio with no placeholder success states.
+- [ ] Design it (spec): `/architect books reading and listening`
+
+### 27. Optional AI and agent access · needs a decision
+Let a user choose an AI connection or point an agent at selected content to help draft, revise and organize notes and books. Skills and MCP access are possible integration paths, not mandatory dependencies.
+**Done when:** connection and content access are explicit, proposed changes can be reviewed and undone through history, tokens can be removed, and the notebook remains usable without AI.
+- [ ] Design it (spec): `/architect optional AI and agent access`
+
+### 28. Device and release qualification
+Qualify Linux and Android on the available Chromebook first, then Windows, macOS and other available targets. Keep phone and iOS hardware gaps explicit.
+**Done when:** each claimed platform has an installed release artifact and recorded real checks for storage, keyboard/clipboard, window lifecycle, capture, recovery, performance and applicable device input.
+- [ ] Record platform requirements (spec): `/architect device and release qualification`
+
 ## Deferred
 Out of scope for this pass, kept so the plan stays honest. Each needs a decision before it is built.
 - **Publishing platform**: PassID accounts, the Notables web on Cloudflare Workers with its own database, and publishing a work (novel, book, volumes, chapters) with a known publisher and a copyright claimant · needs a decision
-- **Reading and community**: anyone can read, view, comment, and like; only the author edits unless access is granted · needs a decision
+- **Community around published works**: viewing, comments and likes with explicit editing access. Local reading and listening are enrolled as feature 26 · needs a decision
 - **Locking and paid works**: the author can lock or charge for a work; payment method is still undecided · needs a decision · GA
 - **Remotes**: Notables Cloud (PassID login, R2 behind a Worker) and a bring your own S3 compatible bucket, behind the one remote interface. Opt in only, never default · needs a decision
 - **Plugin points**: PassID and other third party connectors, which the user sets up themselves · needs a decision

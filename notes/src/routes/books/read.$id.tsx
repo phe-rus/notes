@@ -19,7 +19,10 @@ import { useReadingState } from "@/features/books/reading-state";
 import { invokeCommand } from "@/lib/platform";
 
 export const Route = createFileRoute("/books/read/$id")({
-	validateSearch: z.object({ c: z.string().optional() }),
+	validateSearch: z.object({
+		c: z.string().optional(),
+		q: z.string().optional(),
+	}),
 	component: RouteComponent,
 });
 
@@ -27,7 +30,7 @@ const THEME_ORDER = ["paper", "white", "night"] as const;
 
 function RouteComponent() {
 	const { id } = Route.useParams();
-	const { c } = Route.useSearch();
+	const { c, q } = Route.useSearch();
 	const navigate = useNavigate();
 	const { data: contents } = useBook(id);
 	const { state, save } = useReadingState(id);
@@ -50,12 +53,20 @@ function RouteComponent() {
 
 	// Where to open: the saved place if it is in this chapter, else the start.
 	const start = useMemo<Place>(() => {
+		// Coming from a search: open at the first block that has the words.
+		const term = q?.toLowerCase().split(/\s+/)[0];
+		if (term) {
+			const hit = blocks.findIndex((b) =>
+				b.runs.some((r) => r.text.toLowerCase().includes(term)),
+			);
+			if (hit >= 0) return { block: hit, ratio: 0 };
+		}
 		const p = state?.position;
 		return p && p.chapterId === chapter?.note.id
 			? { block: p.block, ratio: p.ratio }
 			: { block: 0, ratio: 0 };
 		// Read once per chapter; later saves must not move the page.
-	}, [chapter?.note.id, state === undefined]);
+	}, [chapter?.note.id, state === undefined, body.data === undefined, q]);
 
 	const open = useCallback(
 		(chapterId: string) =>

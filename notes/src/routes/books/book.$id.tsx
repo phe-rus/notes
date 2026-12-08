@@ -59,7 +59,7 @@ function RouteComponent() {
 					{chapters.length} chapters · {words.toLocaleString()} words
 				</Text>
 			</header>
-			<ol className="grid gap-1">
+			<ol className="grid list-none gap-1 p-0">
 				{chapters.map(({ note, ready, volume }) => {
 					const heading =
 						volume && volume.id !== lastVolume ? volume.name : null;

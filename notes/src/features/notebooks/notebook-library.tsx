@@ -1,4 +1,5 @@
 import { IconButton } from "@notables/kernel/components/icon-button";
+import { BookIcon } from "@passui/icons/book";
 import { ChevronLeftIcon } from "@passui/icons/chevron-left";
 import { ChevronRightIcon } from "@passui/icons/chevron-right";
 import { EditIcon } from "@passui/icons/edit";
@@ -19,7 +20,12 @@ import {
 	SidebarMenuItem,
 } from "@passui/react/sidebar";
 import { Text } from "@passui/react/text";
-import { Link, useCanGoBack, useRouter } from "@tanstack/react-router";
+import {
+	Link,
+	useCanGoBack,
+	useNavigate,
+	useRouter,
+} from "@tanstack/react-router";
 import { useScrollFade } from "@/components/use-scroll-fade";
 import { WindowControls } from "@/components/window-controls";
 import { NotebookRecent } from "@/features/notebooks/notebook-recent";
@@ -44,6 +50,7 @@ export function NotebookLibrary({ notebook, tab, onHide }: Props) {
 	const fade = useScrollFade();
 	const router = useRouter();
 	const canGoBack = useCanGoBack();
+	const navigate = useNavigate();
 
 	return (
 		<div className="flex h-full w-full flex-col px-2 pb-2 md:w-64">
@@ -73,6 +80,13 @@ export function NotebookLibrary({ notebook, tab, onHide }: Props) {
 					className="max-md:hidden"
 				>
 					<ChevronRightIcon />
+				</IconButton>
+				<IconButton
+					label="Books"
+					onClick={() => void navigate({ to: "/books" })}
+					className="ms-auto max-md:hidden"
+				>
+					<BookIcon />
 				</IconButton>
 				<Text
 					as="p"

@@ -69,3 +69,18 @@ export function useReadingState(bookId: string) {
 
 	return { state: query.data, loading: query.isPending, save };
 }
+
+/** The saved state of one book, for lists that only show it. */
+export function useReadingValue(bookId: string) {
+	return useQuery({
+		queryKey: key(bookId),
+		queryFn: async () =>
+			readingStateSchema.parse(
+				(await invokeCommand<unknown>("reading_state_get", {
+					args: { bookId },
+					fallback: null,
+				})) ?? {},
+			),
+		staleTime: Number.POSITIVE_INFINITY,
+	}).data;
+}

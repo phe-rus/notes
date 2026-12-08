@@ -20,6 +20,7 @@ import { Route as NotesTrashRouteImport } from './routes/_notes/trash'
 import { Route as ProtectedUnlockRouteImport } from './routes/_protected/unlock'
 import { Route as ProtectedWelcomeRouteImport } from './routes/_protected/welcome'
 import { Route as BooksIndexRouteImport } from './routes/books/index'
+import { Route as BooksHomeRouteImport } from './routes/books/home'
 import { Route as BooksLibraryRouteImport } from './routes/books/library'
 import { Route as BooksSearchRouteImport } from './routes/books/search'
 import { Route as NotesFolderIdRouteImport } from './routes/_notes/folder.$id'
@@ -83,6 +84,11 @@ const BooksIndexRoute = BooksIndexRouteImport.update({
   path: '/',
   getParentRoute: () => BooksRouteRoute,
 } as any)
+const BooksHomeRoute = BooksHomeRouteImport.update({
+  id: '/home',
+  path: '/home',
+  getParentRoute: () => BooksRouteRoute,
+} as any)
 const BooksLibraryRoute = BooksLibraryRouteImport.update({
   id: '/library',
   path: '/library',
@@ -134,6 +140,7 @@ export interface FileRoutesByFullPath {
   '/trash': typeof NotesTrashRoute
   '/unlock': typeof ProtectedUnlockRoute
   '/welcome': typeof ProtectedWelcomeRoute
+  '/books/home': typeof BooksHomeRoute
   '/books/library': typeof BooksLibraryRoute
   '/books/search': typeof BooksSearchRoute
   '/books/': typeof BooksIndexRoute
@@ -152,6 +159,7 @@ export interface FileRoutesByTo {
   '/trash': typeof NotesTrashRoute
   '/unlock': typeof ProtectedUnlockRoute
   '/welcome': typeof ProtectedWelcomeRoute
+  '/books/home': typeof BooksHomeRoute
   '/books/library': typeof BooksLibraryRoute
   '/books/search': typeof BooksSearchRoute
   '/': typeof NotesIndexRoute
@@ -174,6 +182,7 @@ export interface FileRoutesById {
   '/_notes/trash': typeof NotesTrashRoute
   '/_protected/unlock': typeof ProtectedUnlockRoute
   '/_protected/welcome': typeof ProtectedWelcomeRoute
+  '/books/home': typeof BooksHomeRoute
   '/books/library': typeof BooksLibraryRoute
   '/books/search': typeof BooksSearchRoute
   '/_notes/': typeof NotesIndexRoute
@@ -197,6 +206,7 @@ export interface FileRouteTypes {
     | '/trash'
     | '/unlock'
     | '/welcome'
+    | '/books/home'
     | '/books/library'
     | '/books/search'
     | '/books/'
@@ -215,6 +225,7 @@ export interface FileRouteTypes {
     | '/trash'
     | '/unlock'
     | '/welcome'
+    | '/books/home'
     | '/books/library'
     | '/books/search'
     | '/'
@@ -236,6 +247,7 @@ export interface FileRouteTypes {
     | '/_notes/trash'
     | '/_protected/unlock'
     | '/_protected/welcome'
+    | '/books/home'
     | '/books/library'
     | '/books/search'
     | '/_notes/'
@@ -334,6 +346,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof BooksIndexRouteImport
       parentRoute: typeof BooksRouteRoute
     }
+    '/books/home': {
+      id: '/books/home'
+      path: '/home'
+      fullPath: '/books/home'
+      preLoaderRoute: typeof BooksHomeRouteImport
+      parentRoute: typeof BooksRouteRoute
+    }
     '/books/library': {
       id: '/books/library'
       path: '/library'
@@ -424,6 +443,7 @@ const NotesRouteRouteWithChildren = NotesRouteRoute._addFileChildren(
 )
 
 interface BooksRouteRouteChildren {
+  BooksHomeRoute: typeof BooksHomeRoute
   BooksLibraryRoute: typeof BooksLibraryRoute
   BooksSearchRoute: typeof BooksSearchRoute
   BooksIndexRoute: typeof BooksIndexRoute
@@ -432,6 +452,7 @@ interface BooksRouteRouteChildren {
 }
 
 const BooksRouteRouteChildren: BooksRouteRouteChildren = {
+  BooksHomeRoute: BooksHomeRoute,
   BooksLibraryRoute: BooksLibraryRoute,
   BooksSearchRoute: BooksSearchRoute,
   BooksIndexRoute: BooksIndexRoute,

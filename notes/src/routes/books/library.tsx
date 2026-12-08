@@ -4,9 +4,9 @@ import {
 	EmptyHeader,
 	EmptyTitle,
 } from "@passui/react/empty";
-import { Text } from "@passui/react/text";
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { BOOK_KINDS, useBooks } from "@/features/books/book";
+import { createFileRoute } from "@tanstack/react-router";
+import { useBooks } from "@/features/books/book";
+import { BookCard } from "@/features/books/book-card";
 
 export const Route = createFileRoute("/books/library")({
 	component: RouteComponent,
@@ -32,24 +32,8 @@ function RouteComponent() {
 
 	return (
 		<section className="grid grid-cols-[repeat(auto-fill,minmax(10rem,1fr))] gap-4 p-4">
-			{books.map(({ book, chapters, words }) => (
-				<Link
-					key={book.id}
-					to="/books/book/$id"
-					params={{ id: book.id }}
-					className="flex flex-col gap-2 rounded-xl p-2 hover:bg-muted/60"
-				>
-					<div className="flex aspect-[2/3] items-end rounded-lg bg-muted p-3 shadow-sm">
-						<Text weight="semibold" className="line-clamp-4 font-serif">
-							{book.book?.title}
-						</Text>
-					</div>
-					<Text size="footnote" className="text-muted-foreground">
-						{BOOK_KINDS.find((k) => k.value === book.book?.kind)?.label} ·{" "}
-						{chapters.length} {chapters.length === 1 ? "chapter" : "chapters"} ·{" "}
-						{words.toLocaleString()} words
-					</Text>
-				</Link>
+			{books.map((contents) => (
+				<BookCard key={contents.book.id} contents={contents} />
 			))}
 		</section>
 	);

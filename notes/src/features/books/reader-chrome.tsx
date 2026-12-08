@@ -320,6 +320,10 @@ export function ContentsPanel({
 	const [view, setView] = useState<"contents" | "comments">(start);
 	const [tab, setTab] = useState<"all" | "unread">("all");
 	const read = useMemo(() => new Set(state?.finished ?? []), [state]);
+	const names = useMemo(
+		() => new Map(chapters.map((c) => [c.note.id, c.note.name])),
+		[chapters],
+	);
 	const unread = chapters.filter((c) => !read.has(c.note.id)).length;
 	useEffect(() => {
 		const onKey = (event: KeyboardEvent) => {
@@ -369,6 +373,10 @@ export function ContentsPanel({
 						bookId={bookId}
 						chapterId={chapterId}
 						chapterName={chapterName}
+						chapterNumber={
+							chapters.findIndex((c) => c.note.id === chapterId) + 1
+						}
+						names={names}
 					/>
 				) : (
 					<>

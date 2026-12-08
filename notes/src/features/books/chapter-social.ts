@@ -105,5 +105,6 @@ export function useChapterSocial(bookId: string, chapterId: string) {
 		},
 		[bookId],
 	);
-	return { liked, comments, toggleLike, add, likeComment, remove };
+	const book = social.comments.slice().sort((a, b) => b.at - a.at);
+	return { liked, comments, book, toggleLike, add, likeComment, remove };
 }

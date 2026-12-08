@@ -38,7 +38,6 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@passui/react/tabs";
 import { Text } from "@passui/react/text";
 import { toast } from "@passui/react/toast";
-import { useSelector } from "@tanstack/react-store";
 import { useEffect, useState } from "react";
 import { messageOf } from "@/features/security/status";
 import {
@@ -54,7 +53,7 @@ import { noteFlushers } from "./note-lifecycle";
 import { NoteOutline } from "./note-outline";
 import { NotePublishing } from "./note-publishing";
 import type { Artifact } from "./notebook";
-import { revealedSensitiveNote } from "./sensitive";
+import { useConcealed } from "./sensitive";
 
 type Props = {
 	note: Artifact;
@@ -63,8 +62,7 @@ type Props = {
 
 /** The canvas versions timeline, with actions on the selected checkpoint. */
 export function NoteHistory({ note, className }: Props) {
-	const revealed = useSelector(revealedSensitiveNote);
-	const concealed = note.sensitive && revealed !== note.id;
+	const concealed = useConcealed(note);
 	const [open, setOpen] = useState(false);
 	useEffect(() => {
 		if (concealed) {
@@ -128,7 +126,7 @@ export function NoteHistory({ note, className }: Props) {
 					<IconButton
 						label="History"
 						className={className}
-						disabled={note.sensitive && revealed !== note.id}
+						disabled={concealed}
 					/>
 				}
 			>

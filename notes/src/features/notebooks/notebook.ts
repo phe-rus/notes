@@ -82,12 +82,30 @@ export const artifactsQueryOptions = queryOptions({
 });
 
 /** Stable query keys keep typing from creating a new cache entry for every save. */
-export async function refreshNotebook(client: QueryClient) {
-	await Promise.all(
-		["artifacts", "connections", "note-graph", "search", "trash"].map((key) =>
-			client.invalidateQueries({ queryKey: [key] }),
-		),
+export const GRAPH_QUERY_KEY = "note-graph";
+const DERIVED_KEYS = ["connections", GRAPH_QUERY_KEY, "search"];
+
+/** Reads built from note text; they go stale whenever a note changes. */
+export function refreshDerived(client: QueryClient) {
+	return Promise.all(
+		DERIVED_KEYS.map((key) => client.invalidateQueries({ queryKey: [key] })),
 	);
+}
+
+export async function refreshNotebook(client: QueryClient) {
+	await Promise.all([
+		client.invalidateQueries({ queryKey: ["artifacts"] }),
+		client.invalidateQueries({ queryKey: ["trash"] }),
+		refreshDerived(client),
+	]);
+}
+
+/** After files changed outside the app: notebook data and every open body, nothing else. */
+export async function refreshAfterExternalEdit(client: QueryClient) {
+	await Promise.all([
+		refreshNotebook(client),
+		client.invalidateQueries({ queryKey: ["artifact-body"] }),
+	]);
 }
 
 /** Puts a name in the local list now, ahead of the write, and drops any refresh still on its way that would bring back an older one. */
@@ -187,11 +205,7 @@ export function useArtifacts() {
 			const bodyQuery = artifactBodyQueryOptions(saved.id);
 			await queryClient.cancelQueries({ queryKey: bodyQuery.queryKey });
 			await queryClient.fetchQuery({ ...bodyQuery, staleTime: 0 });
-			await Promise.all(
-				["connections", "note-graph", "search"].map((key) =>
-					queryClient.invalidateQueries({ queryKey: [key] }),
-				),
-			);
+			await refreshDerived(queryClient);
 		},
 		onError: onSuccess,
 	});

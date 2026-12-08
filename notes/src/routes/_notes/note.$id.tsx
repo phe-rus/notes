@@ -8,7 +8,6 @@ import {
 } from "@passui/react/empty";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, notFound } from "@tanstack/react-router";
-import { useSelector } from "@tanstack/react-store";
 import { useEffect } from "react";
 import { NotePage } from "@/features/notebooks/note-page";
 import {
@@ -17,7 +16,10 @@ import {
 	artifactsQueryOptions,
 } from "@/features/notebooks/notebook";
 import { visit } from "@/features/notebooks/recent";
-import { revealedSensitiveNote } from "@/features/notebooks/sensitive";
+import {
+	revealedSensitiveNote,
+	useConcealed,
+} from "@/features/notebooks/sensitive";
 
 export const Route = createFileRoute("/_notes/note/$id")({
 	loader: async ({ context, params }) => {
@@ -62,7 +64,7 @@ function NoteAccess({
 	note: Artifact;
 	folderName?: string;
 }) {
-	const revealed = useSelector(revealedSensitiveNote);
+	const concealed = useConcealed(note);
 	useEffect(
 		() => () => {
 			if (revealedSensitiveNote.get() === note.id)
@@ -70,7 +72,7 @@ function NoteAccess({
 		},
 		[note.id],
 	);
-	if (note.sensitive && revealed !== note.id) {
+	if (concealed) {
 		return (
 			<Empty className="min-h-full px-6 py-20">
 				<LockIcon aria-hidden className="size-7 text-label-secondary" />
@@ -103,9 +105,5 @@ function OpenNote({
 }) {
 	const { data: body } = useSuspenseQuery(artifactBodyQueryOptions(note.id));
 
-	return (
-		note && (
-			<NotePage key={note.id} note={note} body={body} folderName={folderName} />
-		)
-	);
+	return <NotePage note={note} body={body} folderName={folderName} />;
 }

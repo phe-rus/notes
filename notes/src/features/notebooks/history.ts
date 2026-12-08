@@ -95,7 +95,7 @@ export function useNoteHistory({
 	const cursor = useQuery({
 		enabled: open,
 		staleTime: 0,
-		queryKey: ["history-cursor", note.id],
+		queryKey: cursorKey(note.id),
 		queryFn: () =>
 			invokeCommand<HistoryCursor>("history_cursor", { args: { id: note.id } }),
 	});
@@ -118,7 +118,7 @@ export function useNoteHistory({
 		Promise.all([
 			client.invalidateQueries({ queryKey: versionKeys(note.id) }),
 			client.invalidateQueries(historyUsageQuery),
-			client.invalidateQueries({ queryKey: ["history-cursor", note.id] }),
+			client.invalidateQueries({ queryKey: cursorKey(note.id) }),
 		]);
 	const keep = useMutation({
 		mutationFn: (label: string) =>
@@ -182,6 +182,8 @@ export function historyChanges(previous: string, current: string) {
 		).length,
 	};
 }
+
+const cursorKey = (id: string) => ["history-cursor", id];
 
 function versionKeys(id: string, selected?: string | null) {
 	return selected === undefined ? ["versions", id] : ["versions", id, selected];

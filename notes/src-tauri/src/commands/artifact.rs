@@ -7,16 +7,16 @@ use crate::core::startup::Status;
 
 use crate::core::model::{Artifact, Kind};
 use crate::error::Error;
-use crate::state::AppState;
+use crate::state::{held, AppState};
 
 /// The notebook, or `Locked` while it is not open: nothing is read or kept in memory
 /// behind a locked notebook's back.
 pub(super) fn unlocked<'a>(state: &'a State<AppState>) -> Result<MutexGuard<'a, Artifacts>, Error> {
-    if *state.status.lock().unwrap() != Status::Unlocked {
+    if *held(&state.status) != Status::Unlocked {
         return Err(Error::Locked);
     }
 
-    Ok(state.artifacts.lock().unwrap())
+    Ok(held(&state.artifacts))
 }
 
 #[tauri::command]

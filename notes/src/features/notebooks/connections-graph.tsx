@@ -21,6 +21,7 @@ import { invokeCommand } from "@/lib/platform";
 import {
 	type Artifact,
 	countdownOf,
+	GRAPH_QUERY_KEY,
 	notesIn,
 	previewOf,
 	tagsOf,
@@ -61,7 +62,7 @@ export function ConnectionsGraph() {
 		startY: number;
 	} | null>(null);
 	const graph = useQuery({
-		queryKey: ["note-graph"],
+		queryKey: [GRAPH_QUERY_KEY],
 		queryFn: () => invokeCommand<Graph>("note_graph"),
 	});
 	const data = graph.data;

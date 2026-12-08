@@ -63,7 +63,7 @@ pub fn run() {
         .setup(|app| {
             window::fit_first_window(app);
             let state = app.state::<state::AppState>();
-            *state.places.lock().unwrap() = places(app);
+            *state::held(&state.places) = places(app);
             let status = commands::crypto::try_open(&state);
             if let core::startup::Status::Locked { reason } = status {
                 eprintln!("notebook is locked: {reason:?}");

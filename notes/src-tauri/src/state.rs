@@ -28,3 +28,10 @@ impl Default for AppState {
         }
     }
 }
+
+/// Locks a mutex, carrying on with its data if an earlier command panicked while holding it, so one panic does not fail every later command.
+pub fn held<T>(mutex: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
+    mutex
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
+}

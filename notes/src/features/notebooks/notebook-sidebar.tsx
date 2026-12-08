@@ -9,7 +9,11 @@ import {
 } from "react";
 import { WindowFrame } from "@/components/window-frame";
 import { externalEdits } from "@/features/notebooks/external";
-import { ALL_NOTES_ID, trailOf } from "@/features/notebooks/notebook";
+import {
+	ALL_NOTES_ID,
+	refreshAfterExternalEdit,
+	trailOf,
+} from "@/features/notebooks/notebook";
 import { NotebookDeleteDialog } from "@/features/notebooks/notebook-delete-dialog";
 import { NotebookLibrary } from "@/features/notebooks/notebook-library";
 import { NotebookPageHeader } from "@/features/notebooks/notebook-page-header";
@@ -55,7 +59,7 @@ export function NotebookSidebar({ children }: PropsWithChildren) {
 				fallback: 0,
 			}).catch(() => 0);
 			if (changed > 0) {
-				await queryClient.invalidateQueries();
+				await refreshAfterExternalEdit(queryClient);
 				externalEdits.set((count) => count + 1);
 			}
 		};

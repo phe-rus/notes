@@ -25,3 +25,4 @@ dist-ssr
 
 *.tsbuildinfo
 vite.config.d.ts
+notes/vite.config.js

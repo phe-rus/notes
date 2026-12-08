@@ -1,10 +1,13 @@
 import { useLexicalComposerContext } from "@lexical/react/LexicalComposerContext";
 import { Text } from "@passui/react/text";
 import {
+	$getRoot,
 	$getSelection,
+	$isElementNode,
 	$isRangeSelection,
 	$isTextNode,
 	COMMAND_PRIORITY_HIGH,
+	type ElementNode,
 	KEY_ENTER_COMMAND,
 	KEY_ESCAPE_COMMAND,
 	KEY_TAB_COMMAND,
@@ -13,9 +16,31 @@ import { AnimatePresence } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { FloatingSurface } from "../../components/floating-surface";
-import { trailingCalculation } from "../../utils/arithmetic";
+import { calculate } from "../../utils/calculator";
 
-type Offer = { result: string; left: number; top: number };
+type Offer = { result?: string; hint?: string; left: number; top: number };
+
+type Line = { key: string; text: string };
+
+/** The note as lines of text, in order, so a calculation can read the ones above it. */
+function collect(parent: ElementNode, out: Line[]) {
+	for (const child of parent.getChildren()) {
+		if (!$isElementNode(child)) continue;
+		const type = child.getType();
+		if (type === "table" || type === "code") continue;
+		if (type === "list") {
+			collect(child, out);
+			continue;
+		}
+		const own = child
+			.getChildren()
+			.filter((c) => c.getType() !== "list")
+			.map((c) => c.getTextContent())
+			.join("");
+		out.push({ key: child.getKey(), text: own });
+		if (type === "listitem") collect(child, out);
+	}
+}
 
 /** The caret's box, so the result can sit just under it. */
 function caretBox(): DOMRect | null {
@@ -53,18 +78,27 @@ export function CalculationPlugin() {
 					if (!block || top?.getType() === "code") return null;
 					if (block.getType() === "tablecell") return null;
 					if (!block.getLastDescendant()?.is(node)) return null;
-					return trailingCalculation(block.getTextContent());
+					const lines: Line[] = [];
+					collect($getRoot(), lines);
+					const at = lines.findIndex((l) => l.key === block.getKey());
+					return at < 0
+						? null
+						: calculate(
+								lines.map((l) => l.text),
+								at,
+							);
 				});
-				const box =
-					found && hidden.current !== found.result ? caretBox() : null;
+				const shown = found ? ("text" in found ? found.text : found.hint) : "";
+				const box = found && hidden.current !== shown ? caretBox() : null;
 				if (!found || !box) {
 					live.current = null;
 					setOffer(null);
 					return;
 				}
-				live.current = found.result;
+				live.current = "text" in found ? found.text : null;
 				setOffer({
-					result: found.result,
+					result: "text" in found ? found.text : undefined,
+					hint: "hint" in found ? found.hint : undefined,
 					left: box.right + 8,
 					top: box.top + box.height / 2,
 				});
@@ -133,17 +167,25 @@ export function CalculationPlugin() {
 						from="above"
 						className="flex items-center gap-1.5 px-2 py-0.5"
 					>
-						<Text
-							as="span"
-							size="footnote"
-							weight="semibold"
-							className="tabular-nums"
-						>
-							{offer.result}
-						</Text>
-						<Text as="span" size="caption" tone="secondary">
-							Tab
-						</Text>
+						{offer.result !== undefined ? (
+							<>
+								<Text
+									as="span"
+									size="footnote"
+									weight="semibold"
+									className="tabular-nums"
+								>
+									{offer.result}
+								</Text>
+								<Text as="span" size="caption" tone="secondary">
+									Tab
+								</Text>
+							</>
+						) : (
+							<Text as="span" size="caption" tone="secondary">
+								{offer.hint}
+							</Text>
+						)}
 					</FloatingSurface>
 				</div>
 			)}

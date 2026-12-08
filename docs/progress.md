@@ -20,7 +20,7 @@ Last updated 2026-12-08. Read this first. Specs in `docs/specs` say what to buil
 ## Built
 
 - Core (Rust, `notes/src-tauri/src/core`): sealed store, keychain key and recovery words, hardening, starter notebook, two-way readable mirror (`mirror.rs`, `markdown.rs`), history with branches, trash with batch restore, Private switch (no readable copies), sensitive notes (hidden from list text, search, graph, connections, mirror; Reveal gate in the note route).
-- Editor (`packages/kernel`): Lexical, slash menu, Aa popup, tables with resize/grips/formulas, image galleries, audio, ink, link cards, note-text calculations (`calculation-plugin.tsx`: a line ending in `=` offers its result; Tab/Enter accepts).
+- Editor (`packages/kernel`): Lexical, slash menu, Aa popup, tables with resize/grips/formulas, image galleries, audio, ink, link cards, note-text calculator (`utils/calculator.ts`, `calculation-plugin.tsx`: a line ending in `=` offers its result, Tab/Enter accepts; reads lines above for named values, `1 USD = 3,700 UGX` rates, totals, loan payment/interest/debt payoff; kernel must be rebuilt (`bun run build` in packages/kernel) for the app to see changes).
 - App (`notes/src`): sidebar and gallery with manual arrangement, note cards per kind (`note-text.ts` parses budget/countdown/secrets/grid/tags), Details popup (Versions, Outline, Publishing placeholder), Tags, Search, connections graph, template picker, Recently deleted, Settings > Security.
 - Code layout notes: `notebook.ts` holds schemas, queries and mutations; `note-text.ts` holds pure text parsers; cache refreshes go through `refreshNotebook`, `refreshDerived` and `refreshAfterExternalEdit`; use `useConcealed(note)` wherever a sensitive note's content could show.
 

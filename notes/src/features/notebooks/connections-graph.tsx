@@ -7,7 +7,7 @@ import { Empty, EmptyDescription, EmptyTitle } from "@passui/react/empty";
 import { Text } from "@passui/react/text";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { messageOf } from "@/features/security/status";
 import { formatAge } from "@/lib/format-age";
 import { invokeCommand } from "@/lib/platform";
@@ -38,71 +38,19 @@ function hash(text: string) {
 	return (h >>> 0) / 4294967295;
 }
 
-/** A force layout run once: notes push apart, ties pull together, folders gather their notes. */
-function layout(ids: string[], ties: [string, string, number][]) {
-	const n = ids.length;
-	const at = new Map(ids.map((id, i) => [id, i]));
-	const x = new Float64Array(n);
-	const y = new Float64Array(n);
-	ids.forEach((id, i) => {
-		const angle = hash(id) * Math.PI * 2;
-		const radius = 60 + hash(`${id}r`) * 260;
-		x[i] = Math.cos(angle) * radius * 1.5;
-		y[i] = Math.sin(angle) * radius;
-	});
-	const springs = ties.flatMap(([a, b, length]) => {
-		const from = at.get(a);
-		const to = at.get(b);
-		return from === undefined || to === undefined ? [] : [[from, to, length]];
-	});
-	const steps = 280;
-	for (let step = 0; step < steps; step++) {
-		const cool = 1 - step / steps;
-		const fx = new Float64Array(n);
-		const fy = new Float64Array(n);
-		for (let i = 0; i < n; i++) {
-			for (let j = i + 1; j < n; j++) {
-				const dx = x[i] - x[j];
-				const dy = y[i] - y[j];
-				const d2 = dx * dx + dy * dy + 0.5;
-				const d = Math.sqrt(d2);
-				const push = 2600 / d2;
-				fx[i] += (dx / d) * push;
-				fy[i] += (dy / d) * push;
-				fx[j] -= (dx / d) * push;
-				fy[j] -= (dy / d) * push;
-			}
-		}
-		for (const [i, j, length] of springs) {
-			const dx = x[j] - x[i];
-			const dy = y[j] - y[i];
-			const d = Math.sqrt(dx * dx + dy * dy) + 0.01;
-			const pull = (d - length) * 0.05;
-			fx[i] += (dx / d) * pull;
-			fy[i] += (dy / d) * pull;
-			fx[j] -= (dx / d) * pull;
-			fy[j] -= (dy / d) * pull;
-		}
-		for (let i = 0; i < n; i++) {
-			fx[i] -= x[i] * 0.006;
-			fy[i] -= y[i] * 0.01;
-			x[i] += Math.max(-9, Math.min(9, fx[i])) * cool;
-			y[i] += Math.max(-9, Math.min(9, fy[i])) * cool;
-		}
-	}
-	const minX = Math.min(...x);
-	const maxX = Math.max(...x);
-	const minY = Math.min(...y);
-	const maxY = Math.max(...y);
-	const out = new Map<string, { x: number; y: number }>();
-	ids.forEach((id, i) => {
-		out.set(id, {
-			x: 6 + ((x[i] - minX) / (maxX - minX || 1)) * 88,
-			y: 12 + ((y[i] - minY) / (maxY - minY || 1)) * 80,
-		});
-	});
-	return out;
-}
+type Sim = {
+	index: Map<string, number>;
+	x: Float64Array;
+	y: Float64Array;
+	pinned: Uint8Array;
+	cam: { x: number; y: number; z: number };
+	target: { x: number; y: number; z: number };
+	following: boolean;
+	/** Keep the whole hive in view until the person moves the view themselves. */
+	fit: boolean;
+	focus: number;
+	heat: (to: number) => void;
+};
 
 /** Every note as a small dot in one swarm: links and folders draw it together, filters dim the rest. */
 export function ConnectionsGraph() {
@@ -110,13 +58,18 @@ export function ConnectionsGraph() {
 	const { query, tag, folder } = useGraphFilters();
 	const [selected, setSelected] = useState<string | null>(null);
 	const [hover, setHover] = useState<string | null>(null);
-	const [zoom, setZoom] = useState(1);
-	const [pan, setPan] = useState({ x: 0, y: 0 });
-	const drag = useRef<{
-		x: number;
-		y: number;
+	const sim = useRef<Sim | null>(null);
+	const nodeEls = useRef(new Map<string, HTMLElement>());
+	const dotEls = useRef(new Map<string, HTMLElement>());
+	const pathEls = useRef(new Map<string, SVGPathElement>());
+	const world = useRef<HTMLDivElement>(null);
+	const pan = useRef<{ x: number; y: number; moved: boolean } | null>(null);
+	const grab = useRef<{
+		id: string;
 		startX: number;
 		startY: number;
+		fromX: number;
+		fromY: number;
 		moved: boolean;
 	} | null>(null);
 	const graph = useQuery({
@@ -157,18 +110,10 @@ export function ConnectionsGraph() {
 		const ids = new Set(nodes.map((node) => node.id));
 		const links = data.edges.filter(([a, b]) => ids.has(a) && ids.has(b));
 		const holds = data.contains.filter(([a, b]) => ids.has(a) && ids.has(b));
-		const positions = layout(
-			nodes.map((node) => node.id),
-			[
-				...links.map(([a, b]) => [a, b, 70] as [string, string, number]),
-				...holds.map(([a, b]) => [a, b, 34] as [string, string, number]),
-			],
-		);
 		return {
 			nodes,
 			links,
 			holds,
-			positions,
 			degree,
 			near,
 			children,
@@ -195,10 +140,217 @@ export function ConnectionsGraph() {
 		return !filtering || matches(note);
 	};
 	const resetView = () => {
-		setZoom(1);
-		setPan({ x: 0, y: 0 });
+		setSelected(null);
+		const c = sim.current;
+		if (!c) return;
+		c.following = false;
+		c.focus = -1;
+		c.fit = true;
+	};
+	const zoomBy = (by: number) => {
+		const c = sim.current;
+		if (!c) return;
+		c.fit = false;
+		c.target.z = Math.max(0.3, Math.min(3, c.target.z + by));
 	};
 	const chosen = swarm?.nodes.find((note) => note.id === selected);
+
+	// The graph builds itself: every dot starts at the seed and the forces push the hive open.
+	// biome-ignore lint/correctness/useExhaustiveDependencies: the simulation restarts only when the notes change
+	useEffect(() => {
+		if (!swarm || swarm.nodes.length === 0) return;
+		const ids = swarm.nodes.map((node) => node.id);
+		const n = ids.length;
+		const index = new Map(ids.map((id, i) => [id, i]));
+		const x = new Float64Array(n);
+		const y = new Float64Array(n);
+		const vx = new Float64Array(n);
+		const vy = new Float64Array(n);
+		const pinned = new Uint8Array(n);
+		ids.forEach((id, i) => {
+			const angle = hash(id) * Math.PI * 2;
+			x[i] = Math.cos(angle) * (12 + hash(`${id}r`) * 40);
+			y[i] = Math.sin(angle) * (12 + hash(`${id}r`) * 40);
+		});
+		const springs: [number, number, number, number][] = [];
+		for (const [a, b] of swarm.links) {
+			const i = index.get(a);
+			const j = index.get(b);
+			if (i !== undefined && j !== undefined) springs.push([i, j, 90, 0.05]);
+		}
+		for (const [a, b] of swarm.holds) {
+			const i = index.get(a);
+			const j = index.get(b);
+			if (i !== undefined && j !== undefined) springs.push([i, j, 46, 0.09]);
+		}
+		let alpha = 1;
+		let frame = 0;
+		let count = 0;
+		const state: Sim = {
+			index,
+			x,
+			y,
+			pinned,
+			cam: { x: 0, y: 0, z: 0.35 },
+			target: { x: 0, y: 0, z: 0.9 },
+			following: false,
+			fit: true,
+			focus: -1,
+			heat: (to) => {
+				alpha = Math.max(alpha, to);
+			},
+		};
+		sim.current = state;
+		const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+		const draw = () => {
+			ids.forEach((id, i) => {
+				const el = nodeEls.current.get(id);
+				if (el) el.style.transform = `translate(${x[i]}px, ${y[i]}px)`;
+			});
+			for (const [key, el] of pathEls.current) {
+				const [from, to] = key.slice(2).split(":");
+				const i = index.get(from);
+				const j = index.get(to);
+				if (i === undefined || j === undefined) continue;
+				const mx = (x[i] + x[j]) / 2 + (y[j] - y[i]) * 0.08;
+				const my = (y[i] + y[j]) / 2 - (x[j] - x[i]) * 0.08;
+				el.setAttribute("d", `M${x[i]} ${y[i]} Q${mx} ${my} ${x[j]} ${y[j]}`);
+			}
+			const w = world.current;
+			if (w)
+				w.style.transform = `scale(${state.cam.z}) translate(${-state.cam.x}px, ${-state.cam.y}px)`;
+		};
+
+		const tick = () => {
+			frame = requestAnimationFrame(tick);
+			count++;
+			const awake = alpha > 0.021;
+			if (awake) {
+				alpha *= reduced ? 0.9 : 0.994;
+				const fx = new Float64Array(n);
+				const fy = new Float64Array(n);
+				for (let i = 0; i < n; i++) {
+					for (let j = i + 1; j < n; j++) {
+						const dx = x[i] - x[j] || 0.01;
+						const dy = y[i] - y[j] || 0.01;
+						const d2 = dx * dx + dy * dy + 1;
+						const d = Math.sqrt(d2);
+						const push = Math.min(2400 / d2, 6);
+						fx[i] += (dx / d) * push;
+						fy[i] += (dy / d) * push;
+						fx[j] -= (dx / d) * push;
+						fy[j] -= (dy / d) * push;
+					}
+				}
+				for (const [i, j, length, k] of springs) {
+					const near = state.focus === i || state.focus === j;
+					const dx = x[j] - x[i];
+					const dy = y[j] - y[i];
+					const d = Math.sqrt(dx * dx + dy * dy) + 0.01;
+					const pull =
+						(d - (near ? length * 0.7 : length)) * (near ? k * 2.2 : k);
+					fx[i] += (dx / d) * pull;
+					fy[i] += (dy / d) * pull;
+					fx[j] -= (dx / d) * pull;
+					fy[j] -= (dy / d) * pull;
+				}
+				for (let i = 0; i < n; i++) {
+					fx[i] -= x[i] * 0.012;
+					fy[i] -= y[i] * 0.02;
+					if (pinned[i]) {
+						vx[i] = 0;
+						vy[i] = 0;
+						continue;
+					}
+					vx[i] = Math.max(-12, Math.min(12, (vx[i] + fx[i] * alpha) * 0.86));
+					vy[i] = Math.max(-12, Math.min(12, (vy[i] + fy[i] * alpha) * 0.86));
+					x[i] += vx[i];
+					y[i] += vy[i];
+				}
+			}
+			if (state.fit && !state.following && count % 6 === 0) {
+				const view = world.current?.parentElement?.parentElement;
+				let minX = Infinity;
+				let maxX = -Infinity;
+				let minY = Infinity;
+				let maxY = -Infinity;
+				for (let i = 0; i < n; i++) {
+					minX = Math.min(minX, x[i]);
+					maxX = Math.max(maxX, x[i]);
+					minY = Math.min(minY, y[i]);
+					maxY = Math.max(maxY, y[i]);
+				}
+				if (view && view.clientWidth > 0) {
+					state.target.x = (minX + maxX) / 2;
+					state.target.y = (minY + maxY) / 2;
+					state.target.z = Math.max(
+						0.3,
+						Math.min(
+							1.2,
+							(view.clientWidth - 120) / (maxX - minX + 1),
+							(view.clientHeight - 160) / (maxY - minY + 1),
+						),
+					);
+				}
+			}
+			if (state.following && state.focus >= 0) {
+				state.target.x = x[state.focus];
+				state.target.y = y[state.focus];
+			}
+			const ease = reduced ? 1 : 0.1;
+			state.cam.x += (state.target.x - state.cam.x) * ease;
+			state.cam.y += (state.target.y - state.cam.y) * ease;
+			state.cam.z += (state.target.z - state.cam.z) * ease;
+			draw();
+		};
+		draw();
+		tick();
+
+		if (!reduced) {
+			ids.forEach((id, rank) => {
+				dotEls.current.get(id)?.animate(
+					[
+						{ opacity: 0, transform: "scale(0)" },
+						{ opacity: 1, transform: "scale(1)" },
+					],
+					{
+						duration: 520,
+						delay: Math.min(rank * 9, 900),
+						easing: "cubic-bezier(.2,1.4,.4,1)",
+						fill: "backwards",
+					},
+				);
+			});
+			for (const el of pathEls.current.values())
+				el.animate([{ opacity: 0 }, { opacity: 1 }], {
+					duration: 700,
+					delay: 500,
+					fill: "backwards",
+				});
+		}
+		return () => {
+			cancelAnimationFrame(frame);
+			sim.current = null;
+		};
+	}, [swarm]);
+
+	// Choosing a dot makes it the centre: the view follows it and its neighbours gather close.
+	useEffect(() => {
+		const c = sim.current;
+		if (!c) return;
+		if (selected && c.index.has(selected)) {
+			c.focus = c.index.get(selected) ?? -1;
+			c.following = true;
+			c.fit = false;
+			c.target.z = 1.3;
+			c.heat(0.5);
+		} else {
+			c.focus = -1;
+			c.following = false;
+			c.heat(0.25);
+		}
+	}, [selected]);
 
 	return (
 		<section
@@ -243,126 +395,173 @@ export function ConnectionsGraph() {
 					aria-label="Map of notes"
 					onPointerDown={(event) => {
 						if ((event.target as Element).closest("button")) return;
-						drag.current = {
-							x: event.clientX,
-							y: event.clientY,
-							startX: pan.x,
-							startY: pan.y,
-							moved: false,
-						};
+						pan.current = { x: event.clientX, y: event.clientY, moved: false };
 						event.currentTarget.setPointerCapture(event.pointerId);
 					}}
 					onPointerMove={(event) => {
-						const d = drag.current;
-						if (!d) return;
-						d.moved = true;
-						setPan({
-							x: d.startX + event.clientX - d.x,
-							y: d.startY + event.clientY - d.y,
-						});
+						const c = sim.current;
+						const p = pan.current;
+						if (!c || !p) return;
+						const dx = event.clientX - p.x;
+						const dy = event.clientY - p.y;
+						if (Math.abs(dx) + Math.abs(dy) < 1) return;
+						c.following = false;
+						c.fit = false;
+						c.cam.x -= dx / c.cam.z;
+						c.cam.y -= dy / c.cam.z;
+						c.target.x = c.cam.x;
+						c.target.y = c.cam.y;
+						pan.current = { x: event.clientX, y: event.clientY, moved: true };
 					}}
 					onPointerUp={() => {
-						if (drag.current && !drag.current.moved) setSelected(null);
-						drag.current = null;
+						// A press on empty space that never moved lets go of the selection.
+						if (pan.current && !pan.current.moved && selected) resetView();
+						pan.current = null;
 					}}
 					onPointerCancel={() => {
-						drag.current = null;
+						pan.current = null;
 					}}
-					onWheel={(event) =>
-						setZoom((value) =>
-							Math.max(0.5, Math.min(3, value - event.deltaY * 0.0015)),
-						)
-					}
+					onWheel={(event) => zoomBy(-event.deltaY * 0.0015)}
 				>
-					<div
-						className="absolute inset-0 origin-center"
-						style={{
-							transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`,
-						}}
-					>
-						<svg
-							aria-hidden
-							className="pointer-events-none absolute inset-0 size-full"
-							viewBox="0 0 1000 700"
-							preserveAspectRatio="none"
+					<div className="absolute top-1/2 left-1/2 size-0">
+						<div
+							ref={world}
+							className="absolute top-0 left-0 size-0 origin-top-left"
 						>
-							{[...swarm.holds, ...swarm.links].map(([from, to], index) => {
-								const a = swarm.positions.get(from);
-								const b = swarm.positions.get(to);
-								if (!a || !b) return null;
-								const isLink = index >= swarm.holds.length;
-								const on = !spotlight || from === spotlight || to === spotlight;
-								return (
-									<path
-										key={`${isLink ? "l" : "c"}:${from}:${to}`}
-										d={`M${a.x * 10} ${a.y * 7} Q${(a.x + b.x) * 5 + 8} ${(a.y + b.y) * 3.5 - 6} ${b.x * 10} ${b.y * 7}`}
-										fill="none"
-										vectorEffect="non-scaling-stroke"
-										strokeWidth={isLink ? 1.2 : 0.8}
-										className={cn(
-											"transition-opacity",
-											isLink ? "stroke-accent/45" : "stroke-label-tertiary/40",
-											!on && "opacity-15",
-										)}
-									/>
-								);
-							})}
-						</svg>
-						{swarm.nodes.map((note) => {
-							const position = swarm.positions.get(note.id);
-							if (!position) return null;
-							const isFolder = note.kind === "folder";
-							const links = swarm.degree.get(note.id) ?? 0;
-							const size = isFolder
-								? 12 + Math.min(swarm.children.get(note.id) ?? 0, 24) * 0.55
-								: 7 + Math.min(links, 8) * 1.4;
-							const on = lit(note);
-							const named =
-								isFolder ||
-								links >= 2 ||
-								note.id === spotlight ||
-								(filtering && !spotlight && on);
-							return (
-								<button
-									type="button"
-									key={note.id}
-									aria-label={note.name}
-									aria-pressed={note.id === selected}
-									onClick={() => setSelected(note.id)}
-									onPointerEnter={() => setHover(note.id)}
-									onPointerLeave={() => setHover(null)}
-									onFocus={() => setHover(note.id)}
-									onBlur={() => setHover(null)}
-									className={cn(
-										"group absolute -translate-x-1/2 -translate-y-1/2 cursor-pointer border-0 bg-transparent p-1.5 outline-none transition-opacity",
-										!on && "opacity-20",
-									)}
-									style={{ left: `${position.x}%`, top: `${position.y}%` }}
-								>
-									<span
-										className={cn(
-											"block rounded-full ring-2 ring-paper transition-transform group-hover:scale-125 group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-accent",
-											isFolder ? "bg-accent" : "bg-label-tertiary",
-											!isFolder && links > 0 && "bg-accent/60",
-											note.id === selected &&
-												"outline-2 outline-offset-2 outline-accent",
-										)}
-										style={{ width: size, height: size }}
-									/>
-									{named && (
-										<span
+							<svg
+								aria-hidden
+								className="pointer-events-none absolute top-0 left-0 size-px overflow-visible"
+							>
+								{[...swarm.holds, ...swarm.links].map(([from, to], index) => {
+									const isLink = index >= swarm.holds.length;
+									const key = `${isLink ? "l" : "c"}:${from}:${to}`;
+									const on =
+										!spotlight || from === spotlight || to === spotlight;
+									return (
+										<path
+											key={key}
+											ref={(el) => {
+												if (el) pathEls.current.set(key, el);
+												else pathEls.current.delete(key);
+											}}
+											fill="none"
+											vectorEffect="non-scaling-stroke"
+											strokeWidth={isLink ? 1.2 : 0.8}
 											className={cn(
-												"pointer-events-none absolute top-full left-1/2 -mt-0.5 block max-w-36 -translate-x-1/2 truncate text-center font-sans text-caption2 text-label-secondary",
-												(isFolder || note.id === spotlight) &&
-													"font-semibold text-label",
+												"transition-opacity duration-300",
+												isLink
+													? "stroke-accent/45"
+													: "stroke-label-tertiary/40",
+												!on && "opacity-15",
+											)}
+										/>
+									);
+								})}
+							</svg>
+							{swarm.nodes.map((note) => {
+								const isFolder = note.kind === "folder";
+								const links = swarm.degree.get(note.id) ?? 0;
+								const size = isFolder
+									? 12 + Math.min(swarm.children.get(note.id) ?? 0, 24) * 0.55
+									: 7 + Math.min(links, 8) * 1.4;
+								const on = lit(note);
+								const named =
+									isFolder ||
+									links >= 2 ||
+									note.id === spotlight ||
+									(filtering && !spotlight && on);
+								return (
+									<div
+										key={note.id}
+										ref={(el) => {
+											if (el) nodeEls.current.set(note.id, el);
+											else nodeEls.current.delete(note.id);
+										}}
+										className="absolute top-0 left-0 size-0"
+									>
+										<button
+											type="button"
+											aria-label={note.name}
+											aria-pressed={note.id === selected}
+											onClick={(event) => {
+												if (event.detail === 0) setSelected(note.id);
+											}}
+											onPointerDown={(event) => {
+												const c = sim.current;
+												const i = c?.index.get(note.id);
+												if (!c || i === undefined) return;
+												grab.current = {
+													id: note.id,
+													startX: event.clientX,
+													startY: event.clientY,
+													fromX: c.x[i],
+													fromY: c.y[i],
+													moved: false,
+												};
+												event.currentTarget.setPointerCapture(event.pointerId);
+											}}
+											onPointerMove={(event) => {
+												const g = grab.current;
+												const c = sim.current;
+												if (!g || !c || g.id !== note.id) return;
+												const i = c.index.get(note.id);
+												if (i === undefined) return;
+												const dx = event.clientX - g.startX;
+												const dy = event.clientY - g.startY;
+												if (!g.moved && Math.abs(dx) + Math.abs(dy) < 4) return;
+												g.moved = true;
+												c.pinned[i] = 1;
+												c.x[i] = g.fromX + dx / c.cam.z;
+												c.y[i] = g.fromY + dy / c.cam.z;
+												c.heat(0.35);
+											}}
+											onPointerUp={() => {
+												const g = grab.current;
+												const c = sim.current;
+												grab.current = null;
+												const i = c?.index.get(note.id);
+												if (c && i !== undefined) c.pinned[i] = 0;
+												if (g && !g.moved) setSelected(note.id);
+											}}
+											onPointerEnter={() => setHover(note.id)}
+											onPointerLeave={() => setHover(null)}
+											onFocus={() => setHover(note.id)}
+											onBlur={() => setHover(null)}
+											className={cn(
+												"group absolute -translate-x-1/2 -translate-y-1/2 cursor-pointer touch-none border-0 bg-transparent p-1.5 outline-none transition-opacity duration-300",
+												!on && "opacity-20",
 											)}
 										>
-											{note.name}
-										</span>
-									)}
-								</button>
-							);
-						})}
+											<span
+												ref={(el) => {
+													if (el) dotEls.current.set(note.id, el);
+													else dotEls.current.delete(note.id);
+												}}
+												className={cn(
+													"block rounded-full ring-2 ring-paper transition-[scale,background-color] duration-200 group-hover:scale-125 group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-accent",
+													isFolder ? "bg-accent" : "bg-label-tertiary",
+													!isFolder && links > 0 && "bg-accent/60",
+													note.id === selected &&
+														"scale-150 bg-accent outline-2 outline-offset-2 outline-accent",
+												)}
+												style={{ width: size, height: size }}
+											/>
+											{named && (
+												<span
+													className={cn(
+														"pointer-events-none absolute top-full left-1/2 -mt-0.5 block max-w-36 -translate-x-1/2 truncate text-center font-sans text-caption2 text-label-secondary",
+														(isFolder || note.id === spotlight) &&
+															"font-semibold text-label",
+													)}
+												>
+													{note.name}
+												</span>
+											)}
+										</button>
+									</div>
+								);
+							})}
+						</div>
 					</div>
 				</section>
 			)}
@@ -425,8 +624,7 @@ export function ConnectionsGraph() {
 					variant="ghost"
 					aria-label="Zoom in"
 					className="size-7! rounded-none!"
-					disabled={zoom >= 3}
-					onClick={() => setZoom((value) => Math.min(3, value + 0.25))}
+					onClick={() => zoomBy(0.25)}
 				>
 					<PlusIcon className="size-4" />
 				</Button>
@@ -435,8 +633,7 @@ export function ConnectionsGraph() {
 					variant="ghost"
 					aria-label="Zoom out"
 					className="size-7! rounded-none!"
-					disabled={zoom <= 0.5}
-					onClick={() => setZoom((value) => Math.max(0.5, value - 0.25))}
+					onClick={() => zoomBy(-0.25)}
 				>
 					<MinusIcon className="size-4" />
 				</Button>

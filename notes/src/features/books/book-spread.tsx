@@ -1,4 +1,5 @@
 import {
+	memo,
 	useCallback,
 	useEffect,
 	useLayoutEffect,
@@ -10,25 +11,69 @@ import type { Block } from "./reader-blocks";
 import type { ReaderLook } from "./reader-look";
 import { THEMES, type Theme } from "./reader-theme";
 
-/** The board's page, 853 by 960: text starts 150 down, ends 140 up, 96 in from the sides. */
 const clamp = (n: number, lo: number, hi: number) =>
 	Math.min(hi, Math.max(lo, n));
-/** A page is turned by a fold tilted 7 degrees, as drawn. */
-const TILT = 7;
-const TAN = Math.tan((TILT * Math.PI) / 180);
 const SPREAD_FROM = 900;
 const SERIF = "Newsreader, 'New York', 'Iowan Old Style', Georgia, serif";
 
 type Side = "left" | "right";
 
-/**
- * One printed page. The chapter flows into columns exactly one page wide and this
- * window shows column `n`, so every page is cut from the same layout.
- */
-function Page({
+/** Where each block sits once the whole chapter is laid out in page-wide columns. */
+type Flow = { start: number[]; end: number[]; top: number[]; pages: number };
+const EMPTY: Flow = { start: [], end: [], top: [], pages: 1 };
+
+/** The same flow of text, one page wide per column, drawn invisibly so it can be measured. */
+const Measure = memo(function Measure({
 	blocks,
+	look,
+	theme,
+	cw,
+	ch,
+	box,
+}: {
+	blocks: Block[];
+	look: ReaderLook;
+	theme: Theme;
+	cw: number;
+	ch: number;
+	box: React.RefObject<HTMLDivElement | null>;
+}) {
+	return (
+		<div
+			ref={box}
+			aria-hidden
+			style={{
+				...typeStyle(look, theme.ink),
+				position: "absolute",
+				left: 0,
+				top: 0,
+				width: cw,
+				height: ch,
+				overflow: "hidden",
+				visibility: "hidden",
+				pointerEvents: "none",
+				columnWidth: cw,
+				columnGap: 0,
+				columnFill: "auto",
+			}}
+		>
+			{blocks.map((block, index) => (
+				// biome-ignore lint/suspicious/noArrayIndexKey: blocks are positional
+				<BlockView key={index} block={block} index={index} padded={false} />
+			))}
+		</div>
+	);
+});
+
+/**
+ * One printed page. Only the blocks that touch page `n` are laid out, started at the
+ * height they had in the whole chapter, so every page costs a few paragraphs, not the
+ * chapter, and its text falls exactly where the full flow puts it.
+ */
+const Page = memo(function Page({
+	blocks,
+	flow,
 	n,
-	total,
 	side,
 	pw,
 	h,
@@ -39,11 +84,10 @@ function Page({
 	look,
 	theme,
 	head,
-	winRef,
 }: {
 	blocks: Block[];
+	flow: Flow;
 	n: number;
-	total: number;
 	side: Side;
 	pw: number;
 	h: number;
@@ -54,16 +98,25 @@ function Page({
 	look: ReaderLook;
 	theme: Theme;
 	head: string;
-	winRef?: React.RefObject<HTMLDivElement | null>;
 }) {
-	const local = useRef<HTMLDivElement>(null);
-	const win = winRef ?? local;
+	const win = useRef<HTMLDivElement>(null);
+	const real = n >= 0 && n < flow.pages;
+	let first = -1;
+	let last = -1;
+	if (real) {
+		for (let i = 0; i < blocks.length; i++) {
+			if (first < 0 && (flow.end[i] ?? -1) >= n) first = i;
+			if ((flow.start[i] ?? Number.POSITIVE_INFINITY) <= n) last = i;
+		}
+	}
+	const shown =
+		first >= 0 && last >= first ? blocks.slice(first, last + 1) : [];
+	const lead = first >= 0 ? (flow.start[first] ?? n) : n;
 	// biome-ignore lint/correctness/useExhaustiveDependencies: reposition after every layout change
 	useLayoutEffect(() => {
-		if (win.current) win.current.scrollLeft = Math.max(0, n) * cw;
+		if (win.current) win.current.scrollLeft = Math.max(0, n - lead) * cw;
 	});
 	const edge = (pw - cw) / 2;
-	const real = n >= 0 && n < total;
 	const headStyle = {
 		position: "absolute",
 		top: Math.max(48, top - 46),
@@ -105,10 +158,29 @@ function Page({
 					columnFill: "auto",
 				}}
 			>
-				{blocks.map((block, index) => (
-					// biome-ignore lint/suspicious/noArrayIndexKey: blocks are positional
-					<BlockView key={index} block={block} index={index} padded={false} />
-				))}
+				{shown.map((block, i) => {
+					const view = (
+						// biome-ignore lint/suspicious/noArrayIndexKey: blocks are positional
+						<BlockView
+							key={first + i}
+							block={block}
+							index={first + i}
+							padded={false}
+						/>
+					);
+					const y = flow.top[first] ?? 0;
+					return i === 0 && y > 0 ? (
+						<div
+							key={first + i}
+							className="[&>*]:mt-0!"
+							style={{ paddingTop: y }}
+						>
+							{view}
+						</div>
+					) : (
+						view
+					);
+				})}
 			</div>
 			{real && (
 				<div
@@ -127,13 +199,14 @@ function Page({
 			)}
 		</div>
 	);
-}
+});
 
-type Turn = { dir: -1 | 1 };
+type Turn = { dir: -1 | 1; drag: boolean };
 
 /**
- * Page flip: a two page spread on wide windows, one page on narrow ones, and a real
- * leaf that turns. Where you are is a block and a ratio, never a page number.
+ * Page flip: a two page spread on wide windows, one page on narrow ones, and a leaf that
+ * hinges on the spine in perspective. It follows a finger or the pointer, and lets go with
+ * the speed it was thrown at. Where you are is a block and a ratio, never a page number.
  */
 export function BookSpread({
 	blocks,
@@ -154,15 +227,17 @@ export function BookSpread({
 }) {
 	const theme = THEMES[look.theme];
 	const frame = useRef<HTMLDivElement>(null);
-	const under = useRef<HTMLDivElement>(null);
-	const flap = useRef<HTMLDivElement>(null);
+	const meas = useRef<HTMLDivElement>(null);
+	const leaf = useRef<HTMLDivElement>(null);
+	const shadeFront = useRef<HTMLDivElement>(null);
+	const shadeBack = useRef<HTMLDivElement>(null);
 	const cast = useRef<HTMLDivElement>(null);
-	const leftWin = useRef<HTMLDivElement>(null);
 	const anchor = useRef<Place>(start);
 	const [size, setSize] = useState({ w: 0, h: 0 });
-	const [total, setTotal] = useState(1);
+	const [flow, setFlow] = useState<Flow>(EMPTY);
 	const [cur, setCur] = useState<number | null>(null);
 	const [turn, setTurn] = useState<Turn | null>(null);
+	const total = flow.pages;
 
 	const two = size.w >= SPREAD_FROM;
 	const step = two ? 2 : 1;
@@ -187,36 +262,107 @@ export function BookSpread({
 		return () => observer.disconnect();
 	}, []);
 
-	// After any change of look or window: count the pages, then return to the same place.
+	// After any change of look or window: measure the chapter once, then return to the same place.
 	// biome-ignore lint/correctness/useExhaustiveDependencies: these are the layout inputs
 	useLayoutEffect(() => {
-		const win = leftWin.current;
-		if (!win || size.w === 0) return;
-		const pages = Math.max(1, Math.ceil(win.scrollWidth / cw));
-		setTotal(pages);
-		const item = win.querySelector<HTMLElement>(
-			`[data-b="${anchor.current.block}"]`,
-		);
-		let page = item
-			? Math.floor(item.offsetLeft / cw)
-			: Math.floor(anchor.current.ratio * pages);
-		page = Math.min(Math.max(page, 0), pages - 1);
+		const box = meas.current;
+		if (!box || size.w === 0) return;
+		const origin = box.getBoundingClientRect();
+		const next: Flow = {
+			start: [],
+			end: [],
+			top: [],
+			pages: Math.max(1, Math.ceil(box.scrollWidth / cw)),
+		};
+		for (const item of box.querySelectorAll<HTMLElement>("[data-b]")) {
+			const i = Number(item.dataset.b);
+			const rects = item.getClientRects();
+			const a = rects[0];
+			const z = rects[rects.length - 1];
+			if (!a || !z) continue;
+			next.start[i] = Math.floor((a.left - origin.left + 1) / cw);
+			next.end[i] = Math.floor((z.left - origin.left + 1) / cw);
+			next.top[i] = Math.max(0, Math.round(a.top - origin.top));
+		}
+		setFlow(next);
+		const known = next.start[anchor.current.block];
+		let page =
+			known !== undefined
+				? known
+				: Math.floor(anchor.current.ratio * next.pages);
+		page = Math.min(Math.max(page, 0), next.pages - 1);
 		setCur(page - (two ? page % 2 : 0));
 	}, [size.w, size.h, cw, ch, two, look.size, look.spacing, look.font, blocks]);
 
 	// Tell the book where the reader is, once the page has settled.
 	useEffect(() => {
-		const win = leftWin.current;
-		if (cur === null || turn || !win) return;
-		let block = 0;
-		for (const item of win.querySelectorAll<HTMLElement>("[data-b]")) {
-			block = Number(item.dataset.b);
-			if (item.offsetLeft >= cur * cw - 1) break;
+		if (cur === null || turn) return;
+		let block = Math.max(0, flow.start.length - 1);
+		for (let i = 0; i < flow.start.length; i++) {
+			if ((flow.start[i] ?? 0) >= cur) {
+				block = i;
+				break;
+			}
 		}
 		const place = { block, ratio: total > 1 ? cur / (total - 1) : 0 };
 		anchor.current = place;
 		onPlace(place, cur + step >= total);
-	}, [cur, turn, cw, total, step, onPlace]);
+	}, [cur, turn, flow, total, step, onPlace]);
+
+	// The leaf. `f` is how far it has turned, 0 flat, 1 over. Only transform and opacity
+	// ever change, and only on layers of their own, so a frame costs almost nothing.
+	const turnRef = useRef<Turn | null>(null);
+	turnRef.current = turn;
+	const p = useRef(0);
+	const raf = useRef(0);
+	const apply = useCallback(
+		(value: number) => {
+			p.current = value;
+			const t = turnRef.current;
+			if (!t) return;
+			const f = !two && t.dir === -1 ? 1 - value : value;
+			const angle = two && t.dir === -1 ? 180 * f : -180 * f;
+			if (leaf.current) leaf.current.style.transform = `rotateY(${angle}deg)`;
+			if (shadeFront.current)
+				shadeFront.current.style.opacity = String(f * 0.8);
+			if (shadeBack.current)
+				shadeBack.current.style.opacity = String((1 - f) * 0.8);
+			if (cast.current)
+				cast.current.style.opacity = String(Math.sin(Math.PI * f) * 0.5);
+		},
+		[two],
+	);
+	const settle = useCallback(
+		(to: 0 | 1, from: number, ms: number) => {
+			cancelAnimationFrame(raf.current);
+			const reduced = window.matchMedia(
+				"(prefers-reduced-motion: reduce)",
+			).matches;
+			const span = reduced ? 1 : ms;
+			const t0 = performance.now();
+			const ease = (t: number) => 1 - (1 - t) ** 3;
+			const run = (now: number) => {
+				const t = clamp((now - t0) / span, 0, 1);
+				apply(from + (to - from) * ease(t));
+				if (t < 1) {
+					raf.current = requestAnimationFrame(run);
+					return;
+				}
+				const t2 = turnRef.current;
+				if (to === 1 && t2) setCur((c) => (c === null ? c : c + t2.dir * step));
+				setTurn(null);
+			};
+			raf.current = requestAnimationFrame(run);
+		},
+		[apply, step],
+	);
+	// biome-ignore lint/correctness/useExhaustiveDependencies: runs when a turn begins
+	useLayoutEffect(() => {
+		if (!turn) return;
+		apply(p.current);
+		if (!turn.drag) settle(1, 0, two ? 700 : 460);
+		return () => cancelAnimationFrame(raf.current);
+	}, [turn]);
 
 	const go = useCallback(
 		(dir: -1 | 1) => {
@@ -226,69 +372,64 @@ export function BookSpread({
 				onEdge(dir);
 				return;
 			}
-			setTurn({ dir });
+			p.current = 0;
+			setTurn({ dir, drag: false });
 		},
 		[cur, onEdge, step, total, turn],
 	);
 
-	// Turn the page, as the board draws it: a fold tilted 7 degrees runs from the outer
-	// edge toward the spine, the leaf folds back over what it leaves, and the next page
-	// shows beneath. Only clip, transform and opacity change, so layout is never touched.
-	useLayoutEffect(() => {
-		if (!turn) return;
-		const W = two ? pw * 2 : pw;
-		const forward = turn.dir === 1;
-		const reduced = window.matchMedia(
-			"(prefers-reduced-motion: reduce)",
-		).matches;
-		const ms = reduced ? 1 : two ? 760 : 460;
-		const reach = two ? W / 2 : W;
-		const ease = (t: number) =>
-			t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
-		const apply = (p: number) => {
-			const d = p * reach;
-			const x = forward ? W - d : d;
-			const slant = h * TAN;
-			const xb = forward ? x - slant : x + slant;
-			// The last stretch hands over to the new page: the leaf fades, the page beneath fills.
-			const q = clamp((p - 0.88) / 0.12, 0, 1);
-			const u = under.current;
-			if (u) {
-				const poly = forward
-					? [x * (1 - q), 0, W, 0, W, h, xb * (1 - q), h]
-					: [0, 0, x + (W - x) * q, 0, xb + (W - xb) * q, h, 0, h];
-				u.style.clipPath = `polygon(${poly[0]}px ${poly[1]}px, ${poly[2]}px ${poly[3]}px, ${poly[4]}px ${poly[5]}px, ${poly[6]}px ${poly[7]}px)`;
-			}
-			const f = flap.current;
-			if (f) {
-				f.style.left = `${forward ? x - d : x}px`;
-				f.style.width = `${d}px`;
-				f.style.transform = `rotate(${forward ? TILT : -TILT}deg)`;
-				f.style.opacity = String(1 - q);
-			}
-			const c = cast.current;
-			if (c) {
-				c.style.left = `${forward ? x : x - 56}px`;
-				c.style.transform = `rotate(${forward ? TILT : -TILT}deg)`;
-				c.style.opacity = String(clamp(p * 6, 0, 1) * (1 - q));
-			}
+	// Dragging the page: the leaf follows the pointer, and lets go with the speed it was thrown.
+	const grab = useRef<{
+		dir: -1 | 1;
+		x: number;
+		t: number;
+		lastX: number;
+		lastT: number;
+		active: boolean;
+	} | null>(null);
+	const onDown = (dir: -1 | 1) => (e: React.PointerEvent) => {
+		if (turn) return;
+		grab.current = {
+			dir,
+			x: e.clientX,
+			t: e.timeStamp,
+			lastX: e.clientX,
+			lastT: e.timeStamp,
+			active: false,
 		};
-		apply(0);
-		const t0 = performance.now();
-		let raf = 0;
-		const tick = (now: number) => {
-			const t = clamp((now - t0) / ms, 0, 1);
-			apply(ease(t));
-			if (t < 1) {
-				raf = requestAnimationFrame(tick);
-				return;
-			}
-			setCur((c) => (c === null ? c : c + turn.dir * step));
-			setTurn(null);
-		};
-		raf = requestAnimationFrame(tick);
-		return () => cancelAnimationFrame(raf);
-	}, [turn, two, pw, h, step]);
+		e.currentTarget.setPointerCapture(e.pointerId);
+	};
+	const onMove = (e: React.PointerEvent) => {
+		const g = grab.current;
+		if (!g || cur === null) return;
+		const dx = e.clientX - g.x;
+		const toward = g.dir === 1 ? -dx : dx;
+		if (!g.active) {
+			if (toward < 8) return;
+			const target = cur + g.dir * step;
+			if (target < 0 || target >= total) return;
+			g.active = true;
+			p.current = 0;
+			setTurn({ dir: g.dir, drag: true });
+			return;
+		}
+		const reach = two ? pw * 1.4 : pw * 0.95;
+		apply(clamp(toward / reach, 0, 1));
+		g.lastX = e.clientX;
+		g.lastT = e.timeStamp;
+	};
+	const onUp = (e: React.PointerEvent) => {
+		const g = grab.current;
+		grab.current = null;
+		if (!g?.active) return;
+		const speed =
+			((e.clientX - g.lastX) / Math.max(1, e.timeStamp - g.lastT)) *
+			(g.dir === 1 ? -1 : 1);
+		const commit = p.current > 0.35 || speed > 0.5;
+		const to = speed < -0.5 ? 0 : commit ? 1 : 0;
+		settle(to, p.current, 380);
+	};
+	const swallowClick = useRef(false);
 
 	useEffect(() => {
 		const el = frame.current;
@@ -333,11 +474,11 @@ export function BookSpread({
 		};
 	}, [go]);
 
-	const page = (n: number, side: Side, winRef?: typeof leftWin) => (
+	const page = (n: number, side: Side) => (
 		<Page
 			blocks={blocks}
+			flow={flow}
 			n={n}
-			total={total}
 			side={side}
 			pw={pw}
 			h={h}
@@ -348,7 +489,6 @@ export function BookSpread({
 			look={look}
 			theme={theme}
 			head={side === "left" && two ? bookTitle : chapterTitle}
-			winRef={winRef}
 		/>
 	);
 
@@ -359,6 +499,19 @@ export function BookSpread({
 		left: side === "left" ? 0 : pw,
 		width: pw,
 		height: h,
+	});
+	const face: React.CSSProperties = {
+		position: "absolute",
+		inset: 0,
+		backfaceVisibility: "hidden",
+		WebkitBackfaceVisibility: "hidden",
+	};
+	const shade = (towards: "left" | "right"): React.CSSProperties => ({
+		position: "absolute",
+		inset: 0,
+		pointerEvents: "none",
+		opacity: 0,
+		background: `linear-gradient(${towards === "right" ? 90 : 270}deg, rgba(40,30,0,0), rgba(40,30,0,0.38))`,
 	});
 	const spine = (
 		<div
@@ -372,13 +525,11 @@ export function BookSpread({
 			}}
 		/>
 	);
-	const tall = Math.ceil(h / Math.cos((TILT * Math.PI) / 180)) + 60;
-	// The back of the leaf: light at its free edge, darker toward the fold, with a soft edge shadow.
-	const back = (dir: 90 | 270) =>
-		`linear-gradient(${dir}deg, ${theme.page}, ${theme.gutter} 55%, ${theme.spine})`;
-	const edge = fwd
-		? "-1px 0 0 rgba(40,30,0,.22), -6px 0 14px rgba(40,30,0,.12)"
-		: "1px 0 0 rgba(40,30,0,.22), 6px 0 14px rgba(40,30,0,.12)";
+	// The turning leaf sits on the right cover going forward and on the left going back; its
+	// hinge is the spine. In one page mode the hinge is the left edge.
+	const leafSide: Side = two && !fwd ? "left" : two ? "right" : "left";
+	const hinge = two ? (fwd ? "0 50%" : "100% 50%") : "0 50%";
+	const castSide: Side = two ? (fwd ? "right" : "left") : "left";
 
 	return (
 		<div
@@ -386,76 +537,105 @@ export function BookSpread({
 			className="relative min-h-0 grow overflow-hidden"
 			style={{ background: theme.desk }}
 		>
-			<div style={{ position: "absolute", inset: 0 }}>
+			<Measure
+				box={meas}
+				blocks={blocks}
+				look={look}
+				theme={theme}
+				cw={cw}
+				ch={ch}
+			/>
+			<div
+				style={{
+					position: "absolute",
+					inset: 0,
+					perspective: 4200,
+					perspectiveOrigin: two ? "50% 50%" : "0% 50%",
+				}}
+			>
 				{two ? (
 					<>
-						<div style={cover("left")}>{page(at, "left", leftWin)}</div>
-						<div style={cover("right")}>{page(at + 1, "right")}</div>
+						<div style={cover("left")}>
+							{page(turn && !fwd ? at - 2 : at, "left")}
+						</div>
+						<div style={cover("right")}>
+							{page(turn && fwd ? at + 3 : at + 1, "right")}
+						</div>
 						{spine}
 					</>
 				) : (
-					<div style={cover("left")}>{page(at, "left", leftWin)}</div>
+					<div style={cover("left")}>
+						{page(turn && fwd ? at + 1 : at, "left")}
+					</div>
 				)}
 				{turn && (
 					<>
 						<div
-							ref={under}
-							style={{ position: "absolute", inset: 0, pointerEvents: "none" }}
+							ref={cast}
+							style={{
+								...cover(castSide),
+								pointerEvents: "none",
+								opacity: 0,
+								background: `linear-gradient(${castSide === "right" ? 90 : 270}deg, rgba(40,30,0,0.35), rgba(40,30,0,0) 60%)`,
+							}}
+						/>
+						<div
+							ref={leaf}
+							style={{
+								...cover(leafSide),
+								transformStyle: "preserve-3d",
+								transformOrigin: hinge,
+								willChange: "transform",
+							}}
 						>
-							{two ? (
-								<>
-									<div style={cover("left")}>
-										{page(fwd ? at + 2 : at - 2, "left")}
-									</div>
-									<div style={cover("right")}>
-										{page(fwd ? at + 3 : at - 1, "right")}
-									</div>
-									{spine}
-								</>
-							) : (
-								<div style={cover("left")}>
-									{page(fwd ? at + 1 : at - 1, "left")}
+							<div style={face}>
+								{two
+									? page(fwd ? at + 1 : at, fwd ? "right" : "left")
+									: page(fwd ? at : at - 1, "left")}
+								<div
+									ref={shadeFront}
+									style={shade(two && !fwd ? "left" : "right")}
+								/>
+							</div>
+							{two && (
+								<div style={{ ...face, transform: "rotateY(180deg)" }}>
+									{page(fwd ? at + 2 : at - 1, fwd ? "left" : "right")}
+									<div ref={shadeBack} style={shade(fwd ? "left" : "right")} />
 								</div>
 							)}
 						</div>
-						<div
-							ref={cast}
-							style={{
-								position: "absolute",
-								top: 0,
-								width: 56,
-								height: tall,
-								pointerEvents: "none",
-								transformOrigin: fwd ? "0 0" : "100% 0",
-								background: `linear-gradient(${fwd ? 90 : 270}deg, rgba(40,30,0,.3), rgba(40,30,0,0))`,
-							}}
-						/>
-						<div
-							ref={flap}
-							style={{
-								position: "absolute",
-								top: 0,
-								height: tall,
-								pointerEvents: "none",
-								transformOrigin: fwd ? "100% 0" : "0 0",
-								background: back(fwd ? 90 : 270),
-								boxShadow: edge,
-							}}
-						/>
 					</>
 				)}
 			</div>
 			<button
 				type="button"
 				aria-label="Previous page"
-				className="absolute inset-y-0 start-0 w-[18%] cursor-w-resize"
-				onClick={() => go(-1)}
+				className="absolute inset-y-0 start-0 w-[18%] cursor-w-resize touch-none"
+				onPointerDown={onDown(-1)}
+				onPointerMove={onMove}
+				onPointerUp={(e) => {
+					swallowClick.current = !!grab.current?.active;
+					onUp(e);
+				}}
+				onClick={() => {
+					if (swallowClick.current) swallowClick.current = false;
+					else go(-1);
+				}}
 			/>
 			<button
 				type="button"
 				aria-label="Next page"
-				className="absolute inset-y-0 end-0 w-[18%] cursor-e-resize"
-				onClick={() => go(1)}
+				className="absolute inset-y-0 end-0 w-[18%] cursor-e-resize touch-none"
+				onPointerDown={onDown(1)}
+				onPointerMove={onMove}
+				onPointerUp={(e) => {
+					swallowClick.current = !!grab.current?.active;
+					onUp(e);
+				}}
+				onClick={() => {
+					if (swallowClick.current) swallowClick.current = false;
+					else go(1);
+				}}
 			/>
 		</div>
 	);

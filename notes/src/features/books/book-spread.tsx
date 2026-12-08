@@ -360,10 +360,14 @@ export function BookSpread({
 				if (bk) bk.style.left = `${-(pw - (x0 + len))}px`;
 				before = len;
 			}
+			if (leaf.current) {
+				const lift = 10 * Math.sin(Math.PI * f);
+				leaf.current.style.transform = `rotateY(${chain ? -lift : lift}deg)`;
+			}
 			const c = cast.current;
 			if (c) {
-				const at2 = fold + 0.64 * band;
-				c.style.left = `${chain ? at2 : pw - at2 - 130}px`;
+				const at2 = fold + 0.85 * roll(pw);
+				c.style.left = `${chain ? at2 : pw - at2 - 170}px`;
 				c.style.opacity = String(
 					clamp(f * 10, 0, 1) * clamp((1 - f) * 5, 0, 1) * 0.6,
 				);
@@ -588,8 +592,8 @@ export function BookSpread({
 		const angle = k === 0 ? 0 : k > ROLL ? 180 : (k - 0.5) * DELTA;
 		const rad = (angle * Math.PI) / 180;
 		const sheen = 0.5 * Math.exp(-(((angle - 100) / 30) ** 2));
-		const showFront = k <= ROLL;
-		const showBack = k > 0;
+		const showFront = k === 0 || (k <= ROLL && angle < 90);
+		const showBack = k > ROLL || (k > 0 && angle >= 90);
 		const layer = (shadow: number, light: number) => (
 			<>
 				<div
@@ -721,10 +725,10 @@ export function BookSpread({
 								style={{
 									position: "absolute",
 									top: 0,
-									width: 130,
+									width: 170,
 									height: h,
 									opacity: 0,
-									background: `linear-gradient(${chainRight ? 90 : 270}deg, rgba(40,30,0,0.4), rgba(40,30,0,0))`,
+									background: `linear-gradient(${chainRight ? 90 : 270}deg, rgba(40,30,0,0.5), rgba(40,30,0,0))`,
 								}}
 							/>
 						</div>
@@ -733,6 +737,8 @@ export function BookSpread({
 							style={{
 								...cover(leafSide),
 								transformStyle: "preserve-3d",
+								transformOrigin: chainRight ? "0 50%" : "100% 50%",
+								willChange: "transform",
 							}}
 						>
 							{unitAt(0)}

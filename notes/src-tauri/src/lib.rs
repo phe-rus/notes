@@ -89,6 +89,8 @@ pub fn run() {
             commands::artifact::get_artifact_body,
             commands::artifact::list_trashed_artifacts,
             commands::artifact::restore_artifact,
+            commands::artifact::erase_artifact,
+            commands::artifact::empty_trash,
             commands::artifact::save_blob,
             commands::artifact::pick_images,
             commands::artifact::load_blob,

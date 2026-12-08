@@ -907,6 +907,60 @@ impl Artifacts {
         Ok(restored)
     }
 
+    /// Erases for good what was trashed in the same action as `id`: a tombstone
+    /// replaces its files. Returns how many items went.
+    pub fn erase(&mut self, id: &str) -> Result<usize, Error> {
+        let item = self
+            .items
+            .iter()
+            .find(|a| a.id == id && a.trashed_at.is_some())
+            .ok_or(Error::NotFound)?;
+        let batch = item.trash_batch_id.clone();
+        let doomed: Vec<String> = self
+            .items
+            .iter()
+            .filter(|a| {
+                a.trashed_at.is_some()
+                    && (a.id == id || (batch.is_some() && a.trash_batch_id == batch))
+            })
+            .map(|a| a.id.clone())
+            .collect();
+
+        self.purge_ids(doomed)
+    }
+
+    /// Erases everything in the trash for good.
+    pub fn empty_trash(&mut self) -> Result<usize, Error> {
+        let doomed: Vec<String> = self
+            .items
+            .iter()
+            .filter(|a| a.trashed_at.is_some())
+            .map(|a| a.id.clone())
+            .collect();
+
+        self.purge_ids(doomed)
+    }
+
+    /// Purges trashed items. A folder with a live item inside stays, as in `purge_due`.
+    fn purge_ids(&mut self, ids: Vec<String>) -> Result<usize, Error> {
+        let due: Vec<String> = ids
+            .into_iter()
+            .filter(|id| {
+                !self.items.iter().any(|c| {
+                    c.trashed_at.is_none() && c.parent_id.as_deref() == Some(id.as_str())
+                })
+            })
+            .collect();
+        if let Some(store) = &self.store {
+            for id in &due {
+                store.purge(id)?;
+            }
+        }
+        self.items.retain(|a| !due.contains(&a.id));
+
+        Ok(due.len())
+    }
+
     /// Purges what has sat in the trash longer than `retention_ms`: a tombstone
     /// replaces its files for good. A folder with a live item inside stays.
     /// Returns how many were purged.

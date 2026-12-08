@@ -112,6 +112,26 @@ pub fn restore_artifact(state: State<AppState>, id: String) -> Result<Vec<Artifa
     Ok(back)
 }
 
+/// Erases a deleted item (and what was deleted with it) for good.
+#[tauri::command]
+pub fn erase_artifact(state: State<AppState>, id: String) -> Result<usize, Error> {
+    let mut artifacts = unlocked(&state)?;
+    let gone = artifacts.erase(&id)?;
+    artifacts.sync_mirror();
+
+    Ok(gone)
+}
+
+/// Erases everything in the trash for good.
+#[tauri::command]
+pub fn empty_trash(state: State<AppState>) -> Result<usize, Error> {
+    let mut artifacts = unlocked(&state)?;
+    let gone = artifacts.empty_trash()?;
+    artifacts.sync_mirror();
+
+    Ok(gone)
+}
+
 /// Keeps an attachment. The bytes travel as the raw request body, not as JSON.
 #[tauri::command]
 pub fn save_blob(

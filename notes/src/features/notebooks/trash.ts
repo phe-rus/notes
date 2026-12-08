@@ -51,7 +51,28 @@ export function useTrash() {
 			]),
 	});
 
-	return { trash, entries: groupDeleted(trash.data ?? []), restore };
+	const afterErase = () =>
+		Promise.all([
+			client.invalidateQueries(trashQueryOptions),
+			refreshNotebook(client),
+		]);
+	const erase = useMutation({
+		mutationFn: ({ id }: { id: string }) =>
+			invokeCommand("erase_artifact", { args: { id } }),
+		onSuccess: afterErase,
+	});
+	const emptyAll = useMutation({
+		mutationFn: () => invokeCommand("empty_trash"),
+		onSuccess: afterErase,
+	});
+
+	return {
+		trash,
+		entries: groupDeleted(trash.data ?? []),
+		restore,
+		erase,
+		emptyAll,
+	};
 }
 
 function groupDeleted(items: DeletedArtifact[]): TrashEntry[] {

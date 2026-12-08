@@ -10,6 +10,7 @@ import {
 import { Text } from "@passui/react/text";
 import { createFileRoute } from "@tanstack/react-router";
 import { trashQueryOptions, useTrash } from "@/features/notebooks/trash";
+import { TrashErase } from "@/features/notebooks/trash-erase";
 import { TrashRestore } from "@/features/notebooks/trash-restore";
 import { messageOf } from "@/features/security/status";
 import { formatWhen } from "@/lib/format-age";
@@ -21,7 +22,7 @@ export const Route = createFileRoute("/_notes/trash")({
 });
 
 function RouteComponent() {
-	const { trash, entries, restore } = useTrash();
+	const { trash, entries, restore, erase, emptyAll } = useTrash();
 
 	return (
 		<section
@@ -29,10 +30,21 @@ function RouteComponent() {
 			tabIndex={-1}
 			className="mx-auto flex w-full max-w-3xl flex-col gap-4 px-5 py-4 focus-visible:outline-2 focus-visible:outline-accent"
 		>
-			<Text size="footnote" tone="secondary">
-				Restore notes and folders to their previous place. If a folder is no
-				longer available, its notes return to All notes.
-			</Text>
+			<div className="flex items-start justify-between gap-4">
+				<Text size="footnote" tone="secondary">
+					Restore notes and folders to their previous place. If a folder is no
+					longer available, its notes return to All notes. Anything left here
+					for 30 days is erased.
+				</Text>
+				{entries.length > 0 && (
+					<TrashErase
+						label="Empty"
+						isDisabled={emptyAll.isPending}
+						isPending={emptyAll.isPending}
+						onErase={() => emptyAll.mutateAsync()}
+					/>
+				)}
+			</div>
 			{trash.isPending ? (
 				<Text role="status" size="footnote" tone="secondary">
 					Loading deleted items…
@@ -98,6 +110,15 @@ function RouteComponent() {
 										` · ${count - 1} ${count === 2 ? "item" : "items"} inside`}
 								</Text>
 							</div>
+							<TrashErase
+								label="Delete"
+								name={artifact.name}
+								isDisabled={erase.isPending}
+								isPending={
+									erase.isPending && erase.variables.id === artifact.id
+								}
+								onErase={() => erase.mutateAsync({ id: artifact.id })}
+							/>
 							<TrashRestore
 								name={artifact.name}
 								isDisabled={restore.isPending}

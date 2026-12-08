@@ -14,9 +14,14 @@ import { THEMES, type Theme } from "./reader-theme";
 const clamp = (n: number, lo: number, hi: number) =>
 	Math.min(hi, Math.max(lo, n));
 const SPREAD_FROM = 900;
-/** The leaf is built from strips that bend against each other, like paper. */
-const STRIPS = 9;
-const CURL = 34;
+/**
+ * The page turns the way paper does: it lifts at the outer edge and rolls over a cylinder,
+ * the roll travelling toward the spine. The roll is cut into strips that each lean DELTA
+ * degrees further than the one before, so half a turn is spread across them.
+ */
+const ROLL = 8;
+const DELTA = 180 / ROLL;
+const roll = (pw: number) => clamp(pw * 0.06, 26, 54);
 const SERIF = "Newsreader, 'New York', 'Iowan Old Style', Georgia, serif";
 
 type Side = "left" | "right";
@@ -232,10 +237,10 @@ export function BookSpread({
 	const frame = useRef<HTMLDivElement>(null);
 	const meas = useRef<HTMLDivElement>(null);
 	const leaf = useRef<HTMLDivElement>(null);
-	const strips = useRef<(HTMLDivElement | null)[]>([]);
-	const lit = useRef<(HTMLDivElement | null)[]>([]);
-	const dim = useRef<(HTMLDivElement | null)[]>([]);
 	const cast = useRef<HTMLDivElement>(null);
+	const unit = useRef<(HTMLDivElement | null)[]>([]);
+	const holdFront = useRef<(HTMLDivElement | null)[]>([]);
+	const holdBack = useRef<(HTMLDivElement | null)[]>([]);
 	const anchor = useRef<Place>(start);
 	const [size, setSize] = useState({ w: 0, h: 0 });
 	const [flow, setFlow] = useState<Flow>(EMPTY);
@@ -325,26 +330,46 @@ export function BookSpread({
 			const t = turnRef.current;
 			if (!t) return;
 			const f = !two && t.dir === -1 ? 1 - value : value;
-			const angle = two && t.dir === -1 ? 180 * f : -180 * f;
-			const sign = angle < 0 ? -1 : 1;
-			if (leaf.current) leaf.current.style.transform = `rotateY(${angle}deg)`;
-			// The page bends: each strip leans a little behind the one before it, most when it
-			// stands on edge, and every strip is lit by the angle it ends up at.
-			const bend = (CURL * Math.sin(Math.PI * f)) / STRIPS;
-			for (let i = 0; i < STRIPS; i++) {
-				const strip = strips.current[i];
-				if (strip && i > 0)
-					strip.style.transform = `rotateY(${-sign * bend}deg)`;
-				const a = ((180 * f - i * bend) * Math.PI) / 180;
-				const front = lit.current[i];
-				const back = dim.current[i];
-				if (front) front.style.opacity = String(0.6 * (1 - Math.cos(a)) * 0.5);
-				if (back) back.style.opacity = String(0.6 * (1 + Math.cos(a)) * 0.5);
+			const chain = two ? t.dir === 1 : true;
+			const band = Math.PI * roll(pw);
+			const wr = band / ROLL;
+			// Distance from the hinge to the fold: the whole page at first, then none, then past it.
+			const fold = pw - f * (pw + band);
+			const span = (k: number): [number, number] => {
+				if (k === 0) return [0, clamp(fold, 0, pw)];
+				if (k <= ROLL)
+					return [
+						clamp(fold + (k - 1) * wr, 0, pw),
+						clamp(fold + k * wr, 0, pw),
+					];
+				return [clamp(fold + band, 0, pw), pw];
+			};
+			let before = 0;
+			for (let k = 0; k <= ROLL + 1; k++) {
+				const [lo, hi] = span(k);
+				const len = hi - lo;
+				const x0 = chain ? lo : pw - hi;
+				const el = unit.current[k];
+				if (el) {
+					el.style.width = `${len + (len > 0 ? 0.6 : 0)}px`;
+					el.style.left = `${k === 0 ? (chain ? 0 : pw - len) : chain ? before : -len}px`;
+				}
+				const fr = holdFront.current[k];
+				if (fr) fr.style.left = `${-x0}px`;
+				const bk = holdBack.current[k];
+				if (bk) bk.style.left = `${-(pw - (x0 + len))}px`;
+				before = len;
 			}
-			if (cast.current)
-				cast.current.style.opacity = String(Math.sin(Math.PI * f) * 0.5);
+			const c = cast.current;
+			if (c) {
+				const at2 = fold + 0.64 * band;
+				c.style.left = `${chain ? at2 : pw - at2 - 130}px`;
+				c.style.opacity = String(
+					clamp(f * 10, 0, 1) * clamp((1 - f) * 5, 0, 1) * 0.6,
+				);
+			}
 		},
-		[two],
+		[two, pw],
 	);
 	const settle = useCallback(
 		(to: 0 | 1, from: number, ms: number) => {
@@ -546,7 +571,6 @@ export function BookSpread({
 	// The turning leaf sits on the right cover going forward and on the left going back; its
 	// hinge is the spine. In one page mode the hinge is the left edge.
 	const chainRight = two ? !!fwd : true;
-	const sw = pw / STRIPS;
 	const frontPage = turn
 		? two
 			? page(fwd ? at + 1 : at, fwd ? "right" : "left")
@@ -558,57 +582,76 @@ export function BookSpread({
 			: page(-1, "right")
 		: null;
 	const ink = "rgb(40,30,0)";
-	const strip = (i: number): React.ReactNode => {
-		const x0 = chainRight ? i * sw : pw - (i + 1) * sw;
-		const x1 = x0 + sw;
-		const holder = (off: number, node: React.ReactNode) => (
+	const last = ROLL + 1;
+	/** Unit 0 is the page still flat, 1 to ROLL the strips of the roll, then the part laid back over. */
+	const unitAt = (k: number): React.ReactNode => {
+		const angle = k === 0 ? 0 : k > ROLL ? 180 : (k - 0.5) * DELTA;
+		const rad = (angle * Math.PI) / 180;
+		const sheen = 0.5 * Math.exp(-(((angle - 100) / 30) ** 2));
+		const showFront = k <= ROLL;
+		const showBack = k > 0;
+		const layer = (shadow: number, light: number) => (
+			<>
+				<div
+					style={{
+						position: "absolute",
+						inset: 0,
+						background: ink,
+						opacity: shadow,
+						pointerEvents: "none",
+					}}
+				/>
+				<div
+					style={{
+						position: "absolute",
+						inset: 0,
+						background: "#fff",
+						opacity: light,
+						pointerEvents: "none",
+					}}
+				/>
+			</>
+		);
+		const holder = (
+			list: typeof holdFront,
+			node: React.ReactNode,
+		): React.ReactNode => (
 			<div
-				style={{
-					position: "absolute",
-					left: off,
-					top: 0,
-					width: pw,
-					height: h,
+				ref={(el) => {
+					list.current[k] = el;
 				}}
+				style={{ position: "absolute", top: 0, left: 0, width: pw, height: h }}
 			>
 				{node}
 			</div>
 		);
-		const shadeLayer = (list: typeof lit) => (
-			<div
-				ref={(el) => {
-					list.current[i] = el;
-				}}
-				style={{
-					position: "absolute",
-					inset: 0,
-					background: ink,
-					opacity: 0,
-					pointerEvents: "none",
-				}}
-			/>
-		);
 		return (
 			<div
-				key={i}
+				key={k}
 				ref={(el) => {
-					strips.current[i] = el;
+					unit.current[k] = el;
 				}}
 				style={{
 					position: "absolute",
 					top: 0,
-					left: i === 0 ? (chainRight ? 0 : pw - sw) : chainRight ? sw : -sw,
-					width: sw + 1,
+					left: 0,
+					width: 0,
 					height: h,
 					transformStyle: "preserve-3d",
 					transformOrigin: chainRight ? "0 50%" : "100% 50%",
+					transform:
+						k >= 1 && k <= ROLL
+							? `rotateY(${chainRight ? -DELTA : DELTA}deg)`
+							: undefined,
 				}}
 			>
-				<div style={{ ...face, overflow: "hidden" }}>
-					{holder(-x0, frontPage)}
-					{shadeLayer(lit)}
-				</div>
-				{backPage && (
+				{showFront && (
+					<div style={{ ...face, overflow: "hidden" }}>
+						{holder(holdFront, frontPage)}
+						{layer(0.6 * (1 - Math.cos(rad)) * 0.5, sheen)}
+					</div>
+				)}
+				{showBack && (
 					<div
 						style={{
 							...face,
@@ -616,16 +659,15 @@ export function BookSpread({
 							transform: "rotateY(180deg)",
 						}}
 					>
-						{holder(-(pw - x1), backPage)}
-						{shadeLayer(dim)}
+						{holder(holdBack, backPage)}
+						{layer(0.6 * (1 + Math.cos(rad)) * 0.5, sheen)}
 					</div>
 				)}
-				{i < STRIPS - 1 && strip(i + 1)}
+				{k < last && unitAt(k + 1)}
 			</div>
 		);
 	};
 	const leafSide: Side = two && !fwd ? "left" : two ? "right" : "left";
-	const hinge = two ? (fwd ? "0 50%" : "100% 50%") : "0 50%";
 	const castSide: Side = two ? (fwd ? "right" : "left") : "left";
 
 	return (
@@ -646,7 +688,7 @@ export function BookSpread({
 				style={{
 					position: "absolute",
 					inset: 0,
-					perspective: 4200,
+					perspective: 7000,
 					perspectiveOrigin: two ? "50% 50%" : "0% 50%",
 				}}
 			>
@@ -668,24 +710,32 @@ export function BookSpread({
 				{turn && (
 					<>
 						<div
-							ref={cast}
 							style={{
 								...cover(castSide),
+								overflow: "hidden",
 								pointerEvents: "none",
-								opacity: 0,
-								background: `linear-gradient(${castSide === "right" ? 90 : 270}deg, rgba(40,30,0,0.35), rgba(40,30,0,0) 60%)`,
 							}}
-						/>
+						>
+							<div
+								ref={cast}
+								style={{
+									position: "absolute",
+									top: 0,
+									width: 130,
+									height: h,
+									opacity: 0,
+									background: `linear-gradient(${chainRight ? 90 : 270}deg, rgba(40,30,0,0.4), rgba(40,30,0,0))`,
+								}}
+							/>
+						</div>
 						<div
 							ref={leaf}
 							style={{
 								...cover(leafSide),
 								transformStyle: "preserve-3d",
-								transformOrigin: hinge,
-								willChange: "transform",
 							}}
 						>
-							{strip(0)}
+							{unitAt(0)}
 						</div>
 					</>
 				)}

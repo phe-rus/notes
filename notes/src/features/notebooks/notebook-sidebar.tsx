@@ -10,6 +10,7 @@ import {
 } from "react";
 import { WindowFrame } from "@/components/window-frame";
 import { BookActions } from "@/features/books/book-actions";
+import { DatabaseHeaderTools } from "@/features/notebooks/database-header-tools";
 import { externalEdits } from "@/features/notebooks/external";
 import { GraphHeaderTools } from "@/features/notebooks/graph-header-tools";
 import {
@@ -169,6 +170,8 @@ export function NotebookSidebar({ children }: PropsWithChildren) {
 						actions={
 							leaf?.title === "Graph" ? (
 								<GraphHeaderTools />
+							) : showList && folder?.database?.enabled && !note ? (
+								<DatabaseHeaderTools folder={folder} />
 							) : showList &&
 								(atFront || folderId) &&
 								!folder?.database?.enabled ? (

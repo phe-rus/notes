@@ -25,10 +25,11 @@ import {
 } from "@passui/react/table";
 import { Text } from "@passui/react/text";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Link, useNavigate } from "@tanstack/react-router";
+import { Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { messageOf } from "@/features/security/status";
 import { invokeCommand } from "@/lib/platform";
+import { useDatabaseFilter } from "./database-filter";
 import {
 	type Artifact,
 	type DatabaseConfig,
@@ -48,13 +49,10 @@ export function FolderPage({
 	artifacts: Artifact[];
 }) {
 	const client = useQueryClient();
-	const navigate = useNavigate();
 	const { create } = useArtifacts();
-	const [filter, setFilter] = useState(folder.database?.filter ?? "");
-	useEffect(
-		() => setFilter(folder.database?.filter ?? ""),
-		[folder.id, folder.database?.filter],
-	);
+	const typed = useDatabaseFilter();
+	const filter =
+		typed.folderId === folder.id ? typed.text : (folder.database?.filter ?? "");
 	const configure = useMutation({
 		mutationFn: (config: DatabaseConfig) =>
 			invokeCommand("configure_database", { args: { id: folder.id, config } }),
@@ -86,85 +84,6 @@ export function FolderPage({
 		});
 	return (
 		<>
-			{enabled && (
-				<div className="flex flex-wrap items-center gap-2 px-5 py-2">
-					{enabled && (
-						<>
-							<Select
-								className="h-7! w-auto! min-w-24 [&_button]:h-7! [&_button]:gap-1.5! [&_button]:rounded-full! [&_button]:px-2.5! [&_button]:text-caption!"
-								aria-label="Database view"
-								value={config.view}
-								disabled={configure.isPending}
-								onValueChange={(view) => {
-									if (view === "table" || view === "list" || view === "gallery")
-										configure.mutate({ ...config, view });
-								}}
-								items={[
-									{ value: "table", label: "Table" },
-									{ value: "list", label: "List" },
-									{ value: "gallery", label: "Gallery" },
-								]}
-							/>
-							<Select
-								className="h-7! w-auto! min-w-28 [&_button]:h-7! [&_button]:gap-1.5! [&_button]:rounded-full! [&_button]:px-2.5! [&_button]:text-caption!"
-								aria-label="Sort database"
-								value={config.sortBy ?? "name"}
-								disabled={configure.isPending}
-								onValueChange={(sortBy) =>
-									configure.mutate({ ...config, sortBy })
-								}
-								items={[
-									{ value: "name", label: "Name" },
-									...config.properties.map((p) => ({
-										value: p.id,
-										label: p.name,
-									})),
-								]}
-							/>
-							<Button
-								size="sm"
-								variant="ghost"
-								className="h-7! rounded-full! px-2.5! text-caption!"
-								disabled={configure.isPending}
-								onClick={() =>
-									configure.mutate({
-										...config,
-										descending: !config.descending,
-									})
-								}
-							>
-								{config.descending ? "Descending" : "Ascending"}
-							</Button>
-							<Input
-								className="h-7! w-40! rounded-full! text-caption!"
-								aria-label="Filter database"
-								placeholder="Filter notes…"
-								value={filter}
-								onChange={(e) => setFilter(e.target.value)}
-								onBlur={() => {
-									if (filter !== config.filter)
-										configure.mutate({ ...config, filter });
-								}}
-							/>
-							<Button
-								size="sm"
-								className="h-7! rounded-full! px-3! text-caption!"
-								disabled={create.isPending}
-								onClick={async () => {
-									const item = await create.mutateAsync({
-										name: "Untitled",
-										kind: "file",
-										parentId: folder.id,
-									});
-									void navigate({ to: "/note/$id", params: { id: item.id } });
-								}}
-							>
-								New row
-							</Button>
-						</>
-					)}
-				</div>
-			)}
 			{(configure.isError || create.isError) && (
 				<p role="alert" className="px-5 text-footnote text-danger">
 					{messageOf(configure.error ?? create.error)}
@@ -173,7 +92,7 @@ export function FolderPage({
 			{!enabled ? (
 				<NotebookNoteList artifacts={artifacts} folderId={folder.id} />
 			) : (
-				<div className="px-5 pb-10">
+				<div className="px-5 pt-14 pb-10">
 					{config.view === "table" ? (
 						<div className="overflow-x-auto">
 							<Table size="sm">

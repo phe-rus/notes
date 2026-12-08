@@ -18,7 +18,7 @@ import { useRef, useState } from "react";
 import { messageOf } from "@/features/security/status";
 import { formatAge } from "@/lib/format-age";
 import { invokeCommand } from "@/lib/platform";
-import { countdownOf, previewOf, tagsOf } from "./note-text";
+import { countdownOf, previewOf } from "./note-text";
 import {
 	type Artifact,
 	GRAPH_QUERY_KEY,
@@ -71,7 +71,7 @@ export function ConnectionsGraph() {
 		data?.nodes.filter(
 			(note) =>
 				note.name.toLowerCase().includes(query.toLowerCase()) &&
-				(!tag || tagsOf(note.text).includes(tag)) &&
+				(!tag || note.tags.includes(tag)) &&
 				(!folderNotes || folderNotes.has(note.id)),
 		) ?? [];
 	const degree = (id: string) =>
@@ -140,7 +140,7 @@ export function ConnectionsGraph() {
 			([from, to]) => positions.has(from) && positions.has(to),
 		) ?? [];
 	const availableTags = [
-		...new Set(data?.nodes.flatMap((note) => tagsOf(note.text)) ?? []),
+		...new Set(data?.nodes.flatMap((note) => note.tags) ?? []),
 	].sort();
 	const focusedLook = focus && lookOf(focus);
 	const resetView = () => {
@@ -394,9 +394,9 @@ export function ConnectionsGraph() {
 						>
 							{previewOf(focus.text) || "Open this note to keep writing."}
 						</Text>
-						{tagsOf(focus.text).length > 0 && (
+						{focus.tags.length > 0 && (
 							<div className="mt-2 flex flex-wrap gap-x-2 gap-y-1">
-								{tagsOf(focus.text).map((value) => (
+								{focus.tags.map((value) => (
 									<Link
 										key={value}
 										to="/tag/$tag"

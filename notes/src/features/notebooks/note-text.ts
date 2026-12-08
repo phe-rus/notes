@@ -249,11 +249,4 @@ export function totalsOf(rows: string[][]): ColumnTotal[] {
 	});
 }
 
-const HASHTAG = /(?:^|\s)(#[\p{L}\p{N}_-]+)/gu;
-
-/** The #tags written in one note's text, once each, in order. */
-export function tagsOf(text: string): string[] {
-	return [...new Set([...text.matchAll(HASHTAG)].map((match) => match[1]))];
-}
-
 /** Every #tag written in the notes with the notes that carry it: most used first, then by name. */

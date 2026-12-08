@@ -54,10 +54,7 @@ export function NoteOutline({ note, headings, onClose }: Props) {
 	const branches = rows.filter((row) => row.children);
 	const allCollapsed =
 		branches.length > 0 && branches.every((row) => collapsed.has(row.index));
-	const words =
-		headings[0]?.level === 1
-			? headings[0].words
-			: (note.text.trim().match(/\S+/g)?.length ?? 0);
+	const words = headings[0]?.level === 1 ? headings[0].words : note.words;
 	return (
 		<div className="flex flex-col gap-2">
 			<nav

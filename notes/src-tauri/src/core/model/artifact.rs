@@ -42,39 +42,31 @@ pub enum Kind {
     File,
 }
 
-#[derive(Clone, Debug, Serialize)]
+#[derive(Clone, Debug)]
 pub struct Artifact {
     pub id: String,
     pub name: String,
     pub kind: Kind,
-    #[serde(rename = "parentId")]
     pub parent_id: Option<String>,
     /// When it last changed, in milliseconds since the Unix epoch.
-    #[serde(rename = "updatedAt")]
     pub updated_at: u64,
     /// The note's Lexical JSON. Never in the list: `get_artifact_body` loads it when the note opens.
-    #[serde(skip)]
     pub body: String,
     /// What the note says as plain lines, set by the editor on every save, for
     /// previews, search and #tags until Rust can read the body itself (spec 0002).
     pub text: String,
     /// Where it sits among its siblings: a fractional position (spec 0002).
-    #[serde(skip)]
     pub position: String,
     /// Set when it was deleted; it stays on disk until the purge.
-    #[serde(rename = "trashedAt", skip_serializing_if = "Option::is_none")]
     pub trashed_at: Option<u64>,
     /// Everything deleted in one action shares this id, and restore acts on it.
-    #[serde(rename = "trashBatchId", skip_serializing_if = "Option::is_none")]
     pub trash_batch_id: Option<String>,
     pub database: Option<DatabaseConfig>,
     pub props: BTreeMap<String, serde_json::Value>,
-    #[serde(rename = "isTemplate")]
     pub is_template: bool,
     pub sensitive: bool,
     /// Derived from reference nodes rather than stored twice.
     pub links: Vec<String>,
-    #[serde(skip)]
     pub history: HistoryCursor,
 }
 
@@ -100,6 +92,91 @@ impl Artifact {
             self.links.clear();
         }
         self
+    }
+}
+
+/// The most text of a note that travels with the list. Longer notes are cut here;
+/// the whole body is read by `get_artifact_body` when the note opens.
+const LISTED_TEXT_CHARS: usize = 8_000;
+
+/// The #tags written in a note's text, once each, in order of appearance.
+fn tags_in(text: &str) -> Vec<String> {
+    let mut found: Vec<String> = Vec::new();
+    let mut previous_is_space = true;
+    let mut chars = text.char_indices().peekable();
+    while let Some((at, c)) = chars.next() {
+        if c == '#' && previous_is_space {
+            let rest = &text[at + 1..];
+            let len: usize = rest
+                .chars()
+                .take_while(|c| c.is_alphanumeric() || *c == '_' || *c == '-')
+                .map(char::len_utf8)
+                .sum();
+            if len > 0 {
+                let tag = format!("#{}", &rest[..len]);
+                if !found.contains(&tag) {
+                    found.push(tag);
+                }
+            }
+        }
+        previous_is_space = c.is_whitespace();
+    }
+    found
+}
+
+/// What leaves the Rust side for any artifact: bounded text, with the tags and
+/// word count worked out from the whole text, and nothing of a sensitive note.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Wire<'a> {
+    id: &'a str,
+    name: &'a str,
+    kind: &'a Kind,
+    parent_id: &'a Option<String>,
+    updated_at: u64,
+    text: &'a str,
+    tags: Vec<String>,
+    words: usize,
+    truncated: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    trashed_at: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    trash_batch_id: &'a Option<String>,
+    database: &'a Option<DatabaseConfig>,
+    props: BTreeMap<String, serde_json::Value>,
+    is_template: bool,
+    sensitive: bool,
+    links: &'a [String],
+}
+
+impl Serialize for Artifact {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        let hidden = self.sensitive;
+        let full = if hidden { "" } else { self.text.as_str() };
+        let cut = full.char_indices().nth(LISTED_TEXT_CHARS).map(|(at, _)| at);
+        Wire {
+            id: &self.id,
+            name: &self.name,
+            kind: &self.kind,
+            parent_id: &self.parent_id,
+            updated_at: self.updated_at,
+            text: &full[..cut.unwrap_or(full.len())],
+            tags: tags_in(full),
+            words: full.split_whitespace().count(),
+            truncated: cut.is_some(),
+            trashed_at: self.trashed_at,
+            trash_batch_id: &self.trash_batch_id,
+            database: &self.database,
+            props: if hidden {
+                BTreeMap::new()
+            } else {
+                self.props.clone()
+            },
+            is_template: self.is_template,
+            sensitive: self.sensitive,
+            links: if hidden { &[] } else { &self.links },
+        }
+        .serialize(serializer)
     }
 }
 

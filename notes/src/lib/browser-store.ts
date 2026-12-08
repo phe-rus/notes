@@ -22,6 +22,9 @@ let items: Item[] = [
 		props: {},
 		isTemplate: false,
 		sensitive: false,
+		tags: [],
+		words: 0,
+		truncated: false,
 		links: [],
 	},
 	{
@@ -36,6 +39,9 @@ let items: Item[] = [
 		props: {},
 		isTemplate: false,
 		sensitive: false,
+		tags: [],
+		words: 0,
+		truncated: false,
 		links: [],
 	},
 ];
@@ -103,6 +109,9 @@ export const browserCommands: Record<string, (args: Args) => unknown> = {
 			props: {},
 			isTemplate: false,
 			sensitive: false,
+			tags: [],
+			words: 0,
+			truncated: false,
 			links: [],
 		};
 		items = [...items, artifact];
@@ -125,6 +134,8 @@ export const browserCommands: Record<string, (args: Args) => unknown> = {
 		const artifact = find(id);
 		artifact.body = String(body ?? "");
 		artifact.text = String(text ?? "");
+		artifact.tags = artifact.text.match(/(?<=^|\s)#[\p{L}\p{N}_-]+/gu) ?? [];
+		artifact.words = artifact.text.split(/\s+/).filter(Boolean).length;
 		artifact.updatedAt = Date.now();
 		return artifact;
 	},

@@ -8,7 +8,6 @@ import {
 import { z } from "zod";
 import { invokeCommand } from "@/lib/platform";
 import { noteFlushers } from "./note-lifecycle";
-import { tagsOf } from "./note-text";
 import { revealedSensitiveNote } from "./sensitive";
 
 /**
@@ -42,8 +41,13 @@ export const artifactSchema = z.object({
 	parentId: z.string().nullable(),
 	/** Milliseconds since the Unix epoch. */
 	updatedAt: z.number(),
-	/** What the note says as plain lines, for previews, search and #tags. */
+	/** The start of what the note says as plain lines (at most 8,000 characters), for previews and card faces. */
 	text: z.string(),
+	/** The #tags and word count of the whole note, worked out where the full text is. */
+	tags: z.array(z.string()).default([]),
+	words: z.number().default(0),
+	/** The note is longer than `text`; its whole body comes from `get_artifact_body`. */
+	truncated: z.boolean().default(false),
 	database: databaseSchema.nullable().default(null),
 	props: z
 		.record(
@@ -229,9 +233,19 @@ export function useArtifacts() {
 			),
 		// The editor already shows what was typed. Keep the body a reopened note
 		// starts from current, and refresh the lists.
-		onSuccess: (_saved, { id, body }) => {
+		// The saved note replaces its row; only reads built from text are refetched, not the whole list.
+		onSuccess: (saved, { id, body }) => {
 			queryClient.setQueryData(artifactBodyQueryOptions(id).queryKey, body);
-			return onSuccess();
+			queryClient.setQueryData(
+				artifactsQueryOptions.queryKey,
+				(list?: Artifact[]) =>
+					list?.map((artifact) =>
+						artifact.id === saved.id
+							? { ...artifact, ...saved, name: artifact.name }
+							: artifact,
+					),
+			);
+			return refreshDerived(queryClient);
 		},
 	});
 
@@ -290,7 +304,7 @@ export function notesByTag(artifacts: Artifact[]): Array<[string, Artifact[]]> {
 	const byTag = new Map<string, Artifact[]>();
 	for (const artifact of artifacts) {
 		if (artifact.kind !== "file") continue;
-		for (const tag of tagsOf(artifact.text))
+		for (const tag of artifact.tags)
 			byTag.set(tag, [...(byTag.get(tag) ?? []), artifact]);
 	}
 

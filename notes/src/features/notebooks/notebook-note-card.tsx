@@ -15,7 +15,6 @@ import {
 	previewLines,
 	type Secrets,
 	secretsOf,
-	tagsOf,
 } from "@/features/notebooks/note-text";
 import type { Artifact } from "@/features/notebooks/notebook";
 import { formatWhen } from "@/lib/format-age";
@@ -308,7 +307,7 @@ export function NotebookNoteCard({
 			)}
 			{showTags && (
 				<span className="mt-1 flex max-w-full flex-wrap justify-center gap-1">
-					{tagsOf(artifact.text).map((tag) => (
+					{artifact.tags.map((tag) => (
 						<span
 							key={tag}
 							className={cn(

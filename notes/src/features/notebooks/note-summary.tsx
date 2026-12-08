@@ -15,6 +15,8 @@ import type { Artifact } from "@/features/notebooks/notebook";
  * a moment after you stop typing.
  */
 export function NoteSummary({ note }: { note: Artifact }) {
+	// A long note only has its start here, so totals would be wrong; it shows none.
+	if (note.truncated) return null;
 	const budget = budgetOf(note.text);
 	if (budget) {
 		const share = Math.min(1, budget.spent / budget.income);

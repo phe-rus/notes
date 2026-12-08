@@ -1,9 +1,9 @@
 import { IconButton } from "@notables/kernel/components/icon-button";
-import { BookIcon } from "@passui/icons/book";
 import { ChevronLeftIcon } from "@passui/icons/chevron-left";
 import { ChevronRightIcon } from "@passui/icons/chevron-right";
 import { EditIcon } from "@passui/icons/edit";
 import { FolderAddIcon } from "@passui/icons/folder-add";
+import { LibraryIcon } from "@passui/icons/library";
 import { SearchIcon } from "@passui/icons/search";
 import { SettingsIcon } from "@passui/icons/settings";
 import { SidebarIcon } from "@passui/icons/sidebar";
@@ -144,7 +144,7 @@ export function NotebookLibrary({ notebook, tab, onHide }: Props) {
 								<SidebarMenuItem>
 									<SidebarMenuButton
 										size="sm"
-										icon={<BookIcon className="size-4" />}
+										icon={<LibraryIcon className="size-4" />}
 										render={<Link to="/books" />}
 									>
 										Books

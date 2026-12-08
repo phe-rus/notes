@@ -1,7 +1,6 @@
-import { IconButton } from "@notables/kernel/components/icon-button";
 import { EditIcon } from "@passui/icons/edit";
-import { PlusIcon } from "@passui/icons/plus";
 import { Button } from "@passui/react/button";
+import { SidebarMenuButton } from "@passui/react/sidebar";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import {
@@ -13,7 +12,7 @@ import { invokeCommand } from "@/lib/platform";
 import { BookSetup } from "./book-setup";
 
 /** Starts a book: a new folder, with the book details open so it can be named. */
-export function NewBook({ compact }: { compact?: boolean }) {
+export function NewBook({ row }: { row?: boolean }) {
 	const client = useQueryClient();
 	const [folder, setFolder] = useState<Artifact | null>(null);
 	const create = useMutation({
@@ -31,14 +30,21 @@ export function NewBook({ compact }: { compact?: boolean }) {
 
 	return (
 		<>
-			{compact ? (
-				<IconButton
-					label="New book"
-					disabled={create.isPending}
-					onClick={() => create.mutate()}
+			{row ? (
+				<SidebarMenuButton
+					className="text-start"
+					size="sm"
+					icon={<EditIcon className="size-4" />}
+					render={
+						<button
+							type="button"
+							disabled={create.isPending}
+							onClick={() => create.mutate()}
+						/>
+					}
 				>
-					<PlusIcon />
-				</IconButton>
+					New book
+				</SidebarMenuButton>
 			) : (
 				<Button
 					size="sm"

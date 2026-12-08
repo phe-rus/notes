@@ -1,5 +1,3 @@
-import { BookIcon } from "@passui/icons/book";
-import { ChevronDownIcon } from "@passui/icons/chevron-down";
 import { ChevronRightIcon } from "@passui/icons/chevron-right";
 import { HeadphonesIcon } from "@passui/icons/headphones";
 import { HomeIcon } from "@passui/icons/home";
@@ -7,6 +5,7 @@ import { LibraryIcon } from "@passui/icons/library";
 import { NoteIcon } from "@passui/icons/note";
 import { SearchIcon } from "@passui/icons/search";
 import { StoreIcon } from "@passui/icons/store";
+import { cn } from "@passui/react/cn";
 import {
 	SidebarGroup,
 	SidebarMenu,
@@ -16,6 +15,8 @@ import {
 import { Text } from "@passui/react/text";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { type ComponentType, useState } from "react";
+import { INDENT } from "@/features/notebooks/notebook-styles";
+import { formatAge } from "@/lib/format-age";
 import { useBooks } from "./book";
 import { BookCover } from "./book-cover";
 import { NewBook } from "./new-book";
@@ -43,18 +44,25 @@ const SHELVES: { id: Shelf; label: string }[] = [
 	{ id: "finished", label: "Finished" },
 ];
 
-function Keys({ children }: { children: string }) {
+const HEADING = "sticky top-0 z-10 bg-(--window) py-1 ps-2" as const;
+
+function Meta({ children }: { children: string | number }) {
 	return (
-		<Text as="span" size="caption" tone="secondary">
+		<Text
+			as="span"
+			size="caption2"
+			tone="secondary"
+			className="shrink-0 whitespace-nowrap"
+		>
 			{children}
 		</Text>
 	);
 }
 
 /**
- * The Books side of the sidebar, as the design draws it: Notebook to go back,
- * Home, Library, Store, Audiobooks and Search, then your shelves with the books
- * on them, then what you read last.
+ * The Books side is the Notes side seen in a mirror: the same actions, then the
+ * sections, then the tree of shelves and the books on them, then recents. Only
+ * the uses differ, and Notebook sits where Books sits on the other side.
  */
 export function BooksSidebar() {
 	const path = useRouterState({ select: (s) => s.location.pathname });
@@ -64,12 +72,25 @@ export function BooksSidebar() {
 	const recents = all
 		.filter((b) => b.at > 0)
 		.sort((a, b) => b.at - a.at)
-		.slice(0, 3);
+		.slice(0, 4);
 
 	return (
 		<>
 			<SidebarGroup>
 				<SidebarMenu>
+					<SidebarMenuItem>
+						<NewBook row />
+					</SidebarMenuItem>
+					<SidebarMenuItem>
+						<SidebarMenuButton
+							size="sm"
+							icon={<SearchIcon className="size-4" />}
+							badge={<Meta>⌘K</Meta>}
+							render={<Link to="/search" />}
+						>
+							Search
+						</SidebarMenuButton>
+					</SidebarMenuItem>
 					<SidebarMenuItem>
 						<SidebarMenuButton
 							size="sm"
@@ -79,102 +100,105 @@ export function BooksSidebar() {
 							Notebook
 						</SidebarMenuButton>
 					</SidebarMenuItem>
+				</SidebarMenu>
+			</SidebarGroup>
+
+			<SidebarGroup>
+				<SidebarMenu>
 					{MAIN.map((row) => (
 						<SidebarMenuItem key={row.to}>
 							<SidebarMenuButton
 								size="sm"
 								isActive={path === row.to}
 								icon={<row.icon className="size-4" />}
-								badge={<Keys>{row.keys}</Keys>}
+								badge={<Meta>{row.keys}</Meta>}
 								render={<Link to={row.to} />}
 							>
 								{row.label}
 							</SidebarMenuButton>
 						</SidebarMenuItem>
 					))}
-					<SidebarMenuItem>
-						<SidebarMenuButton
-							size="sm"
-							icon={<SearchIcon className="size-4" />}
-							badge={<Keys>⌘K</Keys>}
-							render={<Link to="/search" />}
-						>
-							Search
-						</SidebarMenuButton>
-					</SidebarMenuItem>
 				</SidebarMenu>
 			</SidebarGroup>
 
 			<SidebarGroup>
-				<div className="flex items-center justify-between ps-2">
-					<Text as="h2" size="footnote" tone="secondary" weight="medium">
-						Library
-					</Text>
-					<NewBook compact />
-				</div>
+				<Text
+					as="h2"
+					size="caption"
+					tone="secondary"
+					weight="medium"
+					className={HEADING}
+				>
+					Library
+				</Text>
 				<SidebarMenu>
 					{SHELVES.map(({ id, label }) => {
 						const items = onShelf(id, all);
-						const isOpen = open.has(id) && items.length > 0;
+						const isOpen = open.has(id);
 						return (
 							<SidebarMenuItem key={id}>
-								<SidebarMenuButton
-									className="justify-start text-start"
-									size="sm"
-									icon={
-										<span className="flex items-center gap-1">
-											<span className="grid size-3 place-items-center text-label-tertiary">
-												{items.length > 0 &&
-													(isOpen ? (
-														<ChevronDownIcon className="size-3" />
-													) : (
-														<ChevronRightIcon className="size-3" />
-													))}
+								<div className="group/row relative rounded-lg">
+									<SidebarMenuButton
+										className="text-start"
+										size="sm"
+										style={{ paddingInlineStart: 8 }}
+										icon={
+											<span className="relative grid size-4 shrink-0 place-items-center">
+												<LibraryIcon className="size-4 text-accent transition-opacity duration-(--duration-instant) group-hover/row:opacity-0" />
+												<ChevronRightIcon
+													className={cn(
+														"absolute size-4 text-label-tertiary opacity-0 transition-[opacity,rotate] duration-(--duration-fast) ease-standard group-hover/row:opacity-100 motion-reduce:transition-none",
+														isOpen && "rotate-90",
+													)}
+												/>
 											</span>
-											<BookIcon className="size-4" />
-										</span>
-									}
-									render={
-										<button
-											type="button"
-											onClick={() =>
-												setOpen((current) => {
-													const next = new Set(current);
-													if (!next.delete(id)) next.add(id);
-													return next;
-												})
-											}
-										/>
-									}
-								>
-									<span className="flex-1 truncate text-start">{label}</span>
-								</SidebarMenuButton>
+										}
+										badge={
+											<span className="group-hover/row:hidden">
+												<Meta>{items.length}</Meta>
+											</span>
+										}
+										render={
+											<button
+												type="button"
+												aria-expanded={isOpen}
+												onClick={() =>
+													setOpen((current) => {
+														const next = new Set(current);
+														if (!next.delete(id)) next.add(id);
+														return next;
+													})
+												}
+											/>
+										}
+									>
+										<span className="truncate">{label}</span>
+									</SidebarMenuButton>
+								</div>
 								{isOpen &&
 									items.map((item) => {
 										const { book } = item.contents;
+										const title = book.book?.title || book.name;
 										return (
-											<div key={book.id} className="ps-5">
-												<SidebarMenuButton
-													size="sm"
-													icon={
-														<BookCover
-															title={book.book?.title || book.name}
-															small
-															className="w-4 rounded-sm shadow-none"
-														/>
-													}
-													render={
-														<Link
-															to="/books/read/$id"
-															params={{ id: book.id }}
-														/>
-													}
-												>
-													<span className="truncate">
-														{book.book?.title || book.name}
-													</span>
-												</SidebarMenuButton>
-											</div>
+											<SidebarMenuButton
+												key={book.id}
+												className="text-start"
+												size="sm"
+												style={{ paddingInlineStart: 8 + INDENT }}
+												icon={
+													<BookCover
+														title={title}
+														small
+														className="w-3.5 rounded-[3px] shadow-none"
+													/>
+												}
+												badge={<Meta>{formatAge(item.at, Date.now())}</Meta>}
+												render={
+													<Link to="/books/read/$id" params={{ id: book.id }} />
+												}
+											>
+												<span className="truncate">{title}</span>
+											</SidebarMenuButton>
 										);
 									})}
 							</SidebarMenuItem>
@@ -187,10 +211,10 @@ export function BooksSidebar() {
 				<SidebarGroup>
 					<Text
 						as="h2"
-						size="footnote"
+						size="caption"
 						tone="secondary"
 						weight="medium"
-						className="ps-2"
+						className={HEADING}
 					>
 						Recents
 					</Text>
@@ -200,8 +224,10 @@ export function BooksSidebar() {
 							return (
 								<SidebarMenuItem key={book.id}>
 									<SidebarMenuButton
+										className="text-start"
 										size="sm"
-										icon={<BookIcon className="size-4" />}
+										icon={<NoteIcon className="size-4" />}
+										badge={<Meta>{formatAge(item.at, Date.now())}</Meta>}
 										render={
 											<Link to="/books/read/$id" params={{ id: book.id }} />
 										}

@@ -84,6 +84,31 @@ pub fn configure_database(
 }
 
 #[tauri::command]
+pub fn book_set(
+    state: State<AppState>,
+    id: String,
+    book: Option<crate::core::model::BookConfig>,
+) -> Result<Artifact, Error> {
+    let mut items = unlocked(&state)?;
+    let item = items.set_book(&id, book)?;
+    items.sync_mirror();
+    Ok(item)
+}
+
+#[tauri::command]
+pub fn chapter_set(
+    state: State<AppState>,
+    id: String,
+    chapter_state: Option<String>,
+    free: Option<bool>,
+) -> Result<Artifact, Error> {
+    let mut items = unlocked(&state)?;
+    let item = items.set_chapter(&id, chapter_state, free)?;
+    items.sync_mirror();
+    Ok(item)
+}
+
+#[tauri::command]
 pub fn set_word_goal(
     state: State<AppState>,
     id: String,

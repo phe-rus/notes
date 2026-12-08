@@ -35,6 +35,62 @@ fn enabled() -> bool {
     true
 }
 
+/// A folder that is a book (spec 0009). Its notes are the chapters, in sibling order.
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct BookConfig {
+    pub title: String,
+    #[serde(default)]
+    pub pen_name: String,
+    #[serde(default = "novel")]
+    pub kind: String,
+    #[serde(default)]
+    pub synopsis: String,
+    #[serde(default)]
+    pub language: String,
+    #[serde(default)]
+    pub cover_blob_id: Option<String>,
+    #[serde(default)]
+    pub levels: Vec<String>,
+    #[serde(default = "ltr")]
+    pub direction: String,
+    #[serde(default)]
+    pub originality: Option<Originality>,
+    #[serde(default)]
+    pub credits: Vec<BookCredit>,
+    #[serde(default)]
+    pub source_blob_id: Option<String>,
+    #[serde(default)]
+    pub source_format: Option<String>,
+    #[serde(default)]
+    pub imported: bool,
+}
+fn novel() -> String {
+    "novel".into()
+}
+fn ltr() -> String {
+    "ltr".into()
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct Originality {
+    /// own, publicDomain or permission.
+    pub basis: String,
+    #[serde(default)]
+    pub source: Option<String>,
+    #[serde(default)]
+    pub proof_blob_id: Option<String>,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct BookCredit {
+    #[serde(default)]
+    pub blob_id: Option<String>,
+    pub text: String,
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Kind {
@@ -62,6 +118,7 @@ pub struct Artifact {
     /// Everything deleted in one action shares this id, and restore acts on it.
     pub trash_batch_id: Option<String>,
     pub database: Option<DatabaseConfig>,
+    pub book: Option<BookConfig>,
     pub props: BTreeMap<String, serde_json::Value>,
     pub is_template: bool,
     pub sensitive: bool,
@@ -143,6 +200,7 @@ struct Wire<'a> {
     #[serde(skip_serializing_if = "Option::is_none")]
     trash_batch_id: &'a Option<String>,
     database: &'a Option<DatabaseConfig>,
+    book: &'a Option<BookConfig>,
     props: BTreeMap<String, serde_json::Value>,
     is_template: bool,
     sensitive: bool,
@@ -167,6 +225,7 @@ impl Serialize for Artifact {
             trashed_at: self.trashed_at,
             trash_batch_id: &self.trash_batch_id,
             database: &self.database,
+            book: &self.book,
             props: if hidden {
                 BTreeMap::new()
             } else {
@@ -205,6 +264,8 @@ pub struct Meta {
     #[serde(default)]
     pub database: Option<DatabaseConfig>,
     #[serde(default)]
+    pub book: Option<BookConfig>,
+    #[serde(default)]
     pub props: BTreeMap<String, serde_json::Value>,
     #[serde(default)]
     pub is_template: bool,
@@ -227,6 +288,7 @@ impl Artifact {
                 trashed_at: self.trashed_at,
                 trash_batch_id: self.trash_batch_id.clone(),
                 database: self.database.clone(),
+                book: self.book.clone(),
                 props: self.props.clone(),
                 is_template: self.is_template,
                 sensitive: self.sensitive,
@@ -250,6 +312,7 @@ impl Artifact {
             trashed_at: doc.meta.trashed_at,
             trash_batch_id: doc.meta.trash_batch_id,
             database: doc.meta.database,
+            book: doc.meta.book,
             props: doc.meta.props,
             is_template: doc.meta.is_template,
             sensitive: doc.meta.sensitive,
@@ -280,6 +343,7 @@ impl Artifact {
             trashed_at: None,
             trash_batch_id: None,
             database: None,
+            book: None,
             props: Default::default(),
             is_template: false,
             sensitive: false,

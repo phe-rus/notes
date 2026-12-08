@@ -34,6 +34,39 @@ export const databaseSchema = z.object({
 export type PropertyDefinition = z.infer<typeof propertySchema>;
 export type DatabaseConfig = z.infer<typeof databaseSchema>;
 
+export const bookSchema = z.object({
+	title: z.string(),
+	penName: z.string().default(""),
+	kind: z
+		.enum(["novel", "lightNovel", "collection", "manga", "periodical"])
+		.default("novel"),
+	synopsis: z.string().default(""),
+	language: z.string().default(""),
+	coverBlobId: z.string().nullable().default(null),
+	levels: z.array(z.string()).default([]),
+	direction: z.enum(["ltr", "rtl"]).default("ltr"),
+	originality: z
+		.object({
+			basis: z.enum(["own", "publicDomain", "permission"]),
+			source: z.string().nullable().default(null),
+			proofBlobId: z.string().nullable().default(null),
+		})
+		.nullable()
+		.default(null),
+	credits: z
+		.array(
+			z.object({
+				blobId: z.string().nullable().default(null),
+				text: z.string(),
+			}),
+		)
+		.default([]),
+	sourceBlobId: z.string().nullable().default(null),
+	sourceFormat: z.string().nullable().default(null),
+	imported: z.boolean().default(false),
+});
+export type BookConfig = z.infer<typeof bookSchema>;
+
 export const artifactSchema = z.object({
 	id: z.string(),
 	name: z.string(),
@@ -49,6 +82,7 @@ export const artifactSchema = z.object({
 	/** The note is longer than `text`; its whole body comes from `get_artifact_body`. */
 	truncated: z.boolean().default(false),
 	database: databaseSchema.nullable().default(null),
+	book: bookSchema.nullable().default(null),
 	props: z
 		.record(
 			z.string(),

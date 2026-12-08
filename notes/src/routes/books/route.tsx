@@ -47,15 +47,6 @@ function RouteComponent() {
 							Library
 						</Link>
 						<Link
-							to="/books/store"
-							className={buttonVariants({ variant: "ghost", size: "sm" })}
-							activeProps={{
-								className: buttonVariants({ variant: "secondary", size: "sm" }),
-							}}
-						>
-							Store
-						</Link>
-						<Link
 							to="/books/search"
 							className={buttonVariants({ variant: "ghost", size: "sm" })}
 							activeProps={{

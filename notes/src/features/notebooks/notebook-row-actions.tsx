@@ -12,6 +12,7 @@ import {
 	DropdownMenuTrigger,
 } from "@passui/react/dropdown-menu";
 import { useState } from "react";
+import { BookSetup } from "@/features/books/book-setup";
 import { ALL_NOTES_ID, type Artifact } from "@/features/notebooks/notebook";
 import type { Notebook } from "@/features/notebooks/notebook-state";
 import { DatabaseSettings } from "./database";
@@ -26,6 +27,7 @@ type Props = {
 /** The options menu and the add button that appear at the end of a row. */
 export function NotebookRowActions({ notebook, artifact, onAdd }: Props) {
 	const [databaseOpen, setDatabaseOpen] = useState(false);
+	const [bookOpen, setBookOpen] = useState(false);
 	const { id, name } = artifact;
 	const fixed = id === ALL_NOTES_ID;
 
@@ -51,6 +53,11 @@ export function NotebookRowActions({ notebook, artifact, onAdd }: Props) {
 								onSelect={() => setDatabaseOpen(true)}
 							>
 								{artifact.database ? "Database settings" : "Set up database…"}
+							</DropdownMenuItem>
+						)}
+						{artifact.kind === "folder" && (
+							<DropdownMenuItem value="book" onSelect={() => setBookOpen(true)}>
+								{artifact.book ? "Book details" : "Make this a book…"}
 							</DropdownMenuItem>
 						)}
 						{artifact.kind === "file" && (
@@ -138,6 +145,9 @@ export function NotebookRowActions({ notebook, artifact, onAdd }: Props) {
 					</DropdownMenuItem>
 				</DropdownMenuContent>
 			</DropdownMenu>
+			{bookOpen && (
+				<BookSetup folder={artifact} onClose={() => setBookOpen(false)} />
+			)}
 			{databaseOpen && (
 				<DatabaseSettings
 					folder={artifact}

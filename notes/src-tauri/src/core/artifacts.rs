@@ -453,6 +453,107 @@ impl Artifacts {
         self.commit(folder)
     }
 
+    /// Marks a folder as a book, or clears it (spec 0009, AC-1). The notes inside are untouched.
+    pub fn set_book(
+        &mut self,
+        id: &str,
+        book: Option<crate::core::model::BookConfig>,
+    ) -> Result<Artifact, Error> {
+        ensure_editable(id)?;
+        let mut folder = self.get(id)?.clone();
+        if folder.kind != Kind::Folder || id == "basics" {
+            return Err(Error::Io("Only a folder you made can be a book.".into()));
+        }
+        if let Some(book) = &book {
+            let kinds = ["novel", "lightNovel", "collection", "manga", "periodical"];
+            let bases = ["own", "publicDomain", "permission"];
+            if book.title.trim().is_empty()
+                || book.title.chars().count() > 200
+                || book.pen_name.chars().count() > 120
+                || book.synopsis.chars().count() > 5_000
+                || !kinds.contains(&book.kind.as_str())
+                || !matches!(book.direction.as_str(), "ltr" | "rtl")
+                || book.levels.len() > 4
+                || book.credits.len() > 200
+                || book
+                    .originality
+                    .as_ref()
+                    .is_some_and(|o| !bases.contains(&o.basis.as_str()))
+            {
+                return Err(Error::Io(
+                    "Check the book's title, kind and details.".into(),
+                ));
+            }
+            let mut up = folder.parent_id.clone();
+            while let Some(parent) = up {
+                let Some(p) = self.items.iter().find(|a| a.id == parent) else {
+                    break;
+                };
+                if p.book.is_some() {
+                    return Err(Error::Io("A book cannot sit inside another book.".into()));
+                }
+                up = p.parent_id.clone();
+            }
+            if self.has_book_below(id) {
+                return Err(Error::Io("A book cannot hold another book.".into()));
+            }
+        }
+        folder.book = book;
+        folder.updated_at = now();
+        self.commit(folder)
+    }
+
+    /// A chapter's state (draft or ready) and free marker, kept as reserved keys (spec 0009, AC-2).
+    pub fn set_chapter(
+        &mut self,
+        id: &str,
+        state: Option<String>,
+        free: Option<bool>,
+    ) -> Result<Artifact, Error> {
+        let mut row = self.get(id)?.clone();
+        if row.kind != Kind::File {
+            return Err(Error::Protected);
+        }
+        let mut up = row.parent_id.clone();
+        let mut in_book = false;
+        while let Some(parent) = up {
+            let Some(p) = self.items.iter().find(|a| a.id == parent) else {
+                break;
+            };
+            in_book |= p.book.is_some();
+            up = p.parent_id.clone();
+        }
+        if !in_book {
+            return Err(Error::Io("This note is not a chapter of a book.".into()));
+        }
+        if let Some(state) = state {
+            match state.as_str() {
+                "draft" => row.props.remove("notables:chapter-state"),
+                "ready" => row
+                    .props
+                    .insert("notables:chapter-state".into(), serde_json::json!("ready")),
+                _ => return Err(Error::Io("A chapter is a draft or ready.".into())),
+            };
+        }
+        if let Some(free) = free {
+            if free {
+                row.props
+                    .insert("notables:free".into(), serde_json::json!(true));
+            } else {
+                row.props.remove("notables:free");
+            }
+        }
+        row.updated_at = now();
+        self.commit(row)
+    }
+
+    fn has_book_below(&self, id: &str) -> bool {
+        self.items
+            .iter()
+            .filter(|a| a.parent_id.as_deref() == Some(id) && a.trashed_at.is_none())
+            .any(|a| a.book.is_some() || self.has_book_below(&a.id))
+    }
+
     pub fn set_word_goal(&mut self, id: &str, words: Option<u32>) -> Result<Artifact, Error> {
         let mut row = self.get(id)?.clone();
         if row.kind != Kind::File {
@@ -569,6 +670,7 @@ impl Artifacts {
             body,
             text,
             database: None,
+            book: None,
             props,
             is_template: false,
             sensitive: false,
@@ -653,6 +755,7 @@ impl Artifacts {
             trashed_at: None,
             trash_batch_id: None,
             database: None,
+            book: None,
             props: Default::default(),
             is_template: false,
             sensitive: false,

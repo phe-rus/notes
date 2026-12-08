@@ -22,7 +22,6 @@ import { Route as ProtectedWelcomeRouteImport } from './routes/_protected/welcom
 import { Route as BooksIndexRouteImport } from './routes/books/index'
 import { Route as BooksLibraryRouteImport } from './routes/books/library'
 import { Route as BooksSearchRouteImport } from './routes/books/search'
-import { Route as BooksStoreRouteImport } from './routes/books/store'
 import { Route as NotesFolderIdRouteImport } from './routes/_notes/folder.$id'
 import { Route as NotesNoteIdRouteImport } from './routes/_notes/note.$id'
 import { Route as NotesSettingsSectionRouteImport } from './routes/_notes/settings.$section'
@@ -93,11 +92,6 @@ const BooksSearchRoute = BooksSearchRouteImport.update({
   path: '/search',
   getParentRoute: () => BooksRouteRoute,
 } as any)
-const BooksStoreRoute = BooksStoreRouteImport.update({
-  id: '/store',
-  path: '/store',
-  getParentRoute: () => BooksRouteRoute,
-} as any)
 const NotesFolderIdRoute = NotesFolderIdRouteImport.update({
   id: '/folder/$id',
   path: '/folder/$id',
@@ -136,7 +130,6 @@ export interface FileRoutesByFullPath {
   '/welcome': typeof ProtectedWelcomeRoute
   '/books/library': typeof BooksLibraryRoute
   '/books/search': typeof BooksSearchRoute
-  '/books/store': typeof BooksStoreRoute
   '/books/': typeof BooksIndexRoute
   '/folder/$id': typeof NotesFolderIdRoute
   '/note/$id': typeof NotesNoteIdRoute
@@ -154,7 +147,6 @@ export interface FileRoutesByTo {
   '/welcome': typeof ProtectedWelcomeRoute
   '/books/library': typeof BooksLibraryRoute
   '/books/search': typeof BooksSearchRoute
-  '/books/store': typeof BooksStoreRoute
   '/': typeof NotesIndexRoute
   '/books': typeof BooksIndexRoute
   '/folder/$id': typeof NotesFolderIdRoute
@@ -176,7 +168,6 @@ export interface FileRoutesById {
   '/_protected/welcome': typeof ProtectedWelcomeRoute
   '/books/library': typeof BooksLibraryRoute
   '/books/search': typeof BooksSearchRoute
-  '/books/store': typeof BooksStoreRoute
   '/_notes/': typeof NotesIndexRoute
   '/books/': typeof BooksIndexRoute
   '/_notes/folder/$id': typeof NotesFolderIdRoute
@@ -199,7 +190,6 @@ export interface FileRouteTypes {
     | '/welcome'
     | '/books/library'
     | '/books/search'
-    | '/books/store'
     | '/books/'
     | '/folder/$id'
     | '/note/$id'
@@ -217,7 +207,6 @@ export interface FileRouteTypes {
     | '/welcome'
     | '/books/library'
     | '/books/search'
-    | '/books/store'
     | '/'
     | '/books'
     | '/folder/$id'
@@ -238,7 +227,6 @@ export interface FileRouteTypes {
     | '/_protected/welcome'
     | '/books/library'
     | '/books/search'
-    | '/books/store'
     | '/_notes/'
     | '/books/'
     | '/_notes/folder/$id'
@@ -348,13 +336,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof BooksSearchRouteImport
       parentRoute: typeof BooksRouteRoute
     }
-    '/books/store': {
-      id: '/books/store'
-      path: '/store'
-      fullPath: '/books/store'
-      preLoaderRoute: typeof BooksStoreRouteImport
-      parentRoute: typeof BooksRouteRoute
-    }
     '/_notes/folder/$id': {
       id: '/_notes/folder/$id'
       path: '/folder/$id'
@@ -426,7 +407,6 @@ const NotesRouteRouteWithChildren = NotesRouteRoute._addFileChildren(
 interface BooksRouteRouteChildren {
   BooksLibraryRoute: typeof BooksLibraryRoute
   BooksSearchRoute: typeof BooksSearchRoute
-  BooksStoreRoute: typeof BooksStoreRoute
   BooksIndexRoute: typeof BooksIndexRoute
   BooksBookIdRoute: typeof BooksBookIdRoute
 }
@@ -434,7 +414,6 @@ interface BooksRouteRouteChildren {
 const BooksRouteRouteChildren: BooksRouteRouteChildren = {
   BooksLibraryRoute: BooksLibraryRoute,
   BooksSearchRoute: BooksSearchRoute,
-  BooksStoreRoute: BooksStoreRoute,
   BooksIndexRoute: BooksIndexRoute,
   BooksBookIdRoute: BooksBookIdRoute,
 }

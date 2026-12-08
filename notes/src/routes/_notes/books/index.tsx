@@ -75,26 +75,29 @@ function RouteComponent() {
 							Pick up where you left off
 						</Text>
 					</div>
-					<div className="grid grid-cols-[repeat(auto-fill,minmax(16rem,1fr))] gap-6">
+					<div className="grid grid-cols-[repeat(auto-fill,minmax(17rem,1fr))] gap-x-8 gap-y-5">
 						{reading.map((item) => (
 							<Link
 								key={item.contents.book.id}
 								to="/books/read/$id"
 								params={{ id: item.contents.book.id }}
-								className="flex items-center gap-4 no-underline"
+								className="grid grid-cols-[auto_1fr_auto] items-center gap-3 no-underline"
 							>
-								<BookCover title={titleOf(item)} small className="w-10" />
-								<div className="grid min-w-0 grow gap-1.5">
-									<Text as="span" className="truncate font-serif text-base">
+								<BookCover title={titleOf(item)} small className="w-11" />
+								<div className="grid min-w-0 gap-1">
+									<Text
+										as="span"
+										className="truncate font-serif text-base leading-tight"
+									>
 										{titleOf(item)}
 									</Text>
-									<Text size="footnote" tone="secondary" truncate>
-										{item.chapter}
+									<Text size="caption" tone="secondary" truncate>
+										{item.chapter} · {item.percent}%
 									</Text>
-									<div className="h-1 overflow-hidden rounded-full bg-fill">
+									<div className="h-[3px] overflow-hidden rounded-full bg-separator">
 										<div
-											className="h-full bg-accent"
-											style={{ width: `${item.percent}%` }}
+											className="h-full rounded-full bg-accent"
+											style={{ width: `${Math.max(item.percent, 2)}%` }}
 										/>
 									</div>
 								</div>
@@ -134,7 +137,7 @@ function Featured({ item, started }: { item: ShelfBook; started: boolean }) {
 	const kind = book.book?.kind === "lightNovel" ? "Light novel" : "Novel";
 	return (
 		<div
-			className="relative grid min-h-40 overflow-hidden rounded-2xl p-5 md:grid-cols-[1fr_7rem]"
+			className="relative grid min-h-64 overflow-hidden rounded-2xl p-5 md:grid-cols-[1fr_11rem]"
 			style={{
 				color: INK,
 				backgroundImage: `linear-gradient(135deg, oklch(0.93 0.05 ${hue}), oklch(0.76 0.1 ${(hue + 25) % 360}))`,
@@ -170,7 +173,8 @@ function Featured({ item, started }: { item: ShelfBook; started: boolean }) {
 					<Link
 						to="/books/read/$id"
 						params={{ id: book.id }}
-						className="inline-flex h-8 shrink-0 items-center gap-2 rounded-full bg-accent px-3.5 text-footnote font-semibold text-on-accent no-underline shadow-sm"
+						style={{ backgroundColor: INK }}
+						className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-footnote font-semibold text-white no-underline shadow-sm"
 					>
 						<PlayIcon className="size-3.5" />
 						{started ? "Continue reading" : "Read"}
@@ -179,7 +183,7 @@ function Featured({ item, started }: { item: ShelfBook; started: boolean }) {
 						to="/books/book/$id"
 						params={{ id: book.id }}
 						style={{ color: INK }}
-						className="inline-flex h-8 shrink-0 items-center rounded-full bg-white/70 px-3.5 text-footnote font-semibold no-underline"
+						className="inline-flex h-8 shrink-0 items-center rounded-full bg-white/60 px-3.5 text-footnote font-semibold no-underline"
 					>
 						Contents
 					</Link>
@@ -189,8 +193,8 @@ function Featured({ item, started }: { item: ShelfBook; started: boolean }) {
 				<BookCover
 					title={titleOf(item)}
 					author={book.book?.penName}
-					compact
-					className="w-[4.5rem] rotate-3 shadow-lg"
+					feature
+					className="w-36"
 				/>
 			</div>
 		</div>
@@ -205,7 +209,7 @@ function NextUp({ item }: { item: ShelfBook }) {
 		<Link
 			to="/books/read/$id"
 			params={{ id: book.id }}
-			className="flex min-h-40 flex-col items-start justify-between gap-6 overflow-hidden rounded-2xl p-5 text-[oklch(0.95_0.02_30)] no-underline"
+			className="flex min-h-64 flex-col items-start justify-between gap-6 overflow-hidden rounded-2xl p-5 text-[oklch(0.95_0.02_30)] no-underline"
 			style={{
 				backgroundImage: `linear-gradient(160deg, oklch(0.36 0.09 ${hue}), oklch(0.26 0.07 ${(hue + 25) % 360}))`,
 			}}
@@ -213,8 +217,8 @@ function NextUp({ item }: { item: ShelfBook }) {
 			<BookCover
 				title={titleOf(item)}
 				author={book.book?.penName}
-				compact
-				className="mx-auto w-16 -rotate-3 shadow-lg"
+				feature
+				className="mx-auto w-28"
 			/>
 			<div className="grid gap-1">
 				<Text

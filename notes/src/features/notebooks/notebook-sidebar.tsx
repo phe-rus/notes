@@ -29,6 +29,7 @@ import { NoteHistory } from "./note-history";
 
 /** The Library step in a book page's trail; it is not a folder. */
 const LIBRARY_CRUMB = "books:library";
+const AUTHOR_CRUMB = "books:author:";
 
 /** On the Books side, Mod+1 to Mod+3 open Home, Library and Store. */
 const BOOKS_KEYS: Record<string, string> = {
@@ -114,6 +115,10 @@ export function NotebookSidebar({ children }: PropsWithChildren) {
 	) as string | undefined;
 	const bookItem = bookId ? byId.get(bookId) : undefined;
 	const bookTitle = bookItem?.book?.title || bookItem?.name;
+	// An author you came through to reach this book sits between the Library and it.
+	const fromAuthor = bookItem
+		? (leafMatch?.search as { from?: string } | undefined)?.from
+		: undefined;
 	const authorName =
 		leafMatch?.routeId === "/_notes/books/author/$name"
 			? decodeURIComponent((leafMatch.params as { name: string }).name)
@@ -183,7 +188,12 @@ export function NotebookSidebar({ children }: PropsWithChildren) {
 						folderName={note ? folder?.name : undefined}
 						trail={
 							bookItem || authorName
-								? [{ id: LIBRARY_CRUMB, name: "Library" }]
+								? [
+										{ id: LIBRARY_CRUMB, name: "Library" },
+										...(fromAuthor
+											? [{ id: AUTHOR_CRUMB + fromAuthor, name: fromAuthor }]
+											: []),
+									]
 								: note
 									? trailOf(byId, note.parentId)
 									: showList && folderId && folder
@@ -193,7 +203,12 @@ export function NotebookSidebar({ children }: PropsWithChildren) {
 						onOpenFolder={(id) =>
 							id === LIBRARY_CRUMB
 								? void navigate({ to: "/books/library" })
-								: void navigate({ to: "/folder/$id", params: { id } })
+								: id.startsWith(AUTHOR_CRUMB)
+									? void navigate({
+											to: "/books/author/$name",
+											params: { name: id.slice(AUTHOR_CRUMB.length) },
+										})
+									: void navigate({ to: "/folder/$id", params: { id } })
 						}
 						backOnDesktop={note !== undefined}
 						onCreate={

@@ -92,7 +92,7 @@ function RouteComponent() {
 				<h2 className="m-0 font-serif text-lg font-medium">Books by {name}</h2>
 				<div className="grid grid-cols-[repeat(auto-fill,minmax(7.5rem,1fr))] gap-4">
 					{items.map((item) => (
-						<BookCard key={item.contents.book.id} item={item} />
+						<BookCard key={item.contents.book.id} item={item} from={name} />
 					))}
 				</div>
 			</section>
@@ -104,7 +104,7 @@ function RouteComponent() {
 						key={note.id}
 						to="/books/read/$id"
 						params={{ id: book.id }}
-						search={{ c: note.id }}
+						search={{ c: note.id, from: name }}
 						className="flex items-baseline justify-between gap-3 border-b border-separator py-2.5 no-underline"
 					>
 						<Text as="span" size="subheadline" truncate>

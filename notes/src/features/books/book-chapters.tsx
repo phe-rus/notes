@@ -42,9 +42,11 @@ function groupsOf(chapters: Chapter[]): Group[] {
 export function BookChapters({
 	bookId,
 	chapters,
+	from,
 }: {
 	bookId: string;
 	chapters: Chapter[];
+	from?: string;
 }) {
 	const state = useReadingValue(bookId);
 	const groups = useMemo(() => groupsOf(chapters), [chapters]);
@@ -63,6 +65,7 @@ export function BookChapters({
 		return (
 			<Rows
 				bookId={bookId}
+				from={from}
 				entries={groups[0]?.entries ?? []}
 				read={read}
 				current={current}
@@ -75,6 +78,7 @@ export function BookChapters({
 				<Volume
 					key={group.id || i}
 					bookId={bookId}
+					from={from}
 					group={group}
 					read={read}
 					current={current}
@@ -91,12 +95,14 @@ export function BookChapters({
 
 function Volume({
 	bookId,
+	from,
 	group,
 	read,
 	current,
 	startOpen,
 }: {
 	bookId: string;
+	from?: string;
 	group: Group;
 	read: Set<string>;
 	current: string | null;
@@ -130,6 +136,7 @@ function Volume({
 			{open && (
 				<Rows
 					bookId={bookId}
+					from={from}
 					entries={group.entries}
 					read={read}
 					current={current}
@@ -141,11 +148,13 @@ function Volume({
 
 function Rows({
 	bookId,
+	from,
 	entries,
 	read,
 	current,
 }: {
 	bookId: string;
+	from?: string;
 	entries: Entry[];
 	read: Set<string>;
 	current: string | null;
@@ -166,7 +175,7 @@ function Rows({
 							<Link
 								to="/books/read/$id"
 								params={{ id: bookId }}
-								search={{ c: note.id }}
+								search={{ c: note.id, from }}
 								className="grid grid-cols-[2rem_1fr_auto] items-center gap-2 rounded-lg px-1 py-2 no-underline hover:bg-fill"
 							>
 								<Text as="span" size="caption" tone="secondary">

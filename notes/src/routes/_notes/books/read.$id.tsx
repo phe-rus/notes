@@ -22,6 +22,7 @@ export const Route = createFileRoute("/_notes/books/read/$id")({
 	staticData: { title: "Library" },
 	validateSearch: z.object({
 		c: z.string().optional(),
+		from: z.string().optional(),
 	}),
 	component: RouteComponent,
 });
@@ -30,7 +31,7 @@ const THEME_ORDER = ["paper", "white", "night"] as const;
 
 function RouteComponent() {
 	const { id } = Route.useParams();
-	const { c } = Route.useSearch();
+	const { c, from } = Route.useSearch();
 	const navigate = useNavigate();
 	const { data: contents } = useBook(id);
 	const { state, save } = useReadingState(id);
@@ -65,9 +66,9 @@ function RouteComponent() {
 			navigate({
 				to: "/books/read/$id",
 				params: { id },
-				search: { c: chapterId },
+				search: { c: chapterId, from },
 			}),
-		[id, navigate],
+		[id, from, navigate],
 	);
 
 	const onPlace = useCallback(
@@ -111,6 +112,7 @@ function RouteComponent() {
 				<Link
 					to="/books/book/$id"
 					params={{ id }}
+					search={{ from }}
 					aria-label="Contents"
 					className="inline-flex size-8 items-center justify-center rounded-md hover:bg-muted"
 				>

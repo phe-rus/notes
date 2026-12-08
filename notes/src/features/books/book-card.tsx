@@ -4,7 +4,14 @@ import { BookCover } from "./book-cover";
 import type { ShelfBook } from "./reading-all";
 
 /** A book in the library: cover, title, author, and how far you are. */
-export function BookCard({ item }: { item: ShelfBook }) {
+export function BookCard({
+	item,
+	from,
+}: {
+	item: ShelfBook;
+	/** The author whose page this is shown on, so the way back leads there. */
+	from?: string;
+}) {
 	const { book } = item.contents;
 	const title = book.book?.title || book.name;
 	const author = book.book?.penName;
@@ -12,6 +19,7 @@ export function BookCard({ item }: { item: ShelfBook }) {
 		<Link
 			to="/books/book/$id"
 			params={{ id: book.id }}
+			search={{ from }}
 			className="group grid content-start gap-2 no-underline"
 		>
 			<BookCover title={title} author={author} />

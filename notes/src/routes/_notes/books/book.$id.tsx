@@ -12,6 +12,7 @@ import {
 import { Text } from "@passui/react/text";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
+import { z } from "zod";
 import { booksBy } from "@/features/books/author";
 import { BOOK_KINDS, useBook, useBooks } from "@/features/books/book";
 import { BookActions } from "@/features/books/book-actions";
@@ -23,6 +24,8 @@ import { useReadingAll } from "@/features/books/reading-all";
 
 export const Route = createFileRoute("/_notes/books/book/$id")({
 	staticData: { title: "Library" },
+	// Where you came from (an author), so the way back is the way you came.
+	validateSearch: z.object({ from: z.string().optional() }),
 	component: RouteComponent,
 });
 
@@ -41,6 +44,7 @@ function readingTime(words: number) {
  */
 function RouteComponent() {
 	const { id } = Route.useParams();
+	const { from } = Route.useSearch();
 	const { data } = useBook(id);
 	const [more, setMore] = useState(false);
 	const [editing, setEditing] = useState(false);
@@ -110,6 +114,7 @@ function RouteComponent() {
 						<Link
 							to="/books/read/$id"
 							params={{ id }}
+							search={{ from }}
 							className="inline-flex h-8 items-center gap-1.5 rounded-full bg-accent px-3.5 text-footnote font-semibold text-on-accent no-underline shadow-sm"
 						>
 							<BookIcon className="size-3.5" />
@@ -185,7 +190,7 @@ function RouteComponent() {
 						{chapters.length.toLocaleString()}
 					</Text>
 				</div>
-				<BookChapters bookId={id} chapters={chapters} />
+				<BookChapters bookId={id} chapters={chapters} from={from} />
 			</section>
 
 			{others.length > 0 && config?.penName && (
@@ -208,6 +213,7 @@ function RouteComponent() {
 								key={other.book.id}
 								to="/books/book/$id"
 								params={{ id: other.book.id }}
+								search={{ from: config.penName }}
 								className="grid content-start gap-1.5 no-underline"
 							>
 								<BookCover

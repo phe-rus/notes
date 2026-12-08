@@ -1,11 +1,32 @@
 {
   "skills": {
+    "epub": {
+      "commit": "3710b914ef4dae83b510c162ee920542ba82be21",
+      "computedHash": "69a642511959e0b675ddd46778b3d2b9d5e293384313395dacb92ee15da167dd",
+      "skillPath": "skills/epub/SKILL.md",
+      "source": "aliceisjustplaying/claude-resources-monorepo",
+      "sourceType": "github"
+    },
     "passui": {
       "computedHash": "4492c15a86a0eb3b22d26a70cc0a07014a72aabb617652e3802d0eafafb01d98",
       "skillPath": "SKILL.md",
       "source": "https://passui.pherus.org/skills/passui/SKILL.md",
       "sourceType": "download",
       "sourceUrl": "https://passui.pherus.org/skills/passui/SKILL.md"
+    },
+    "pdf": {
+      "commit": "c82f95bc9d46711013adb11f692bcd915f559ce0",
+      "computedHash": "c9c58ce1e1c334d4beb50dfe97aee27aee1d074aed17b3aa1df03b8982028200",
+      "skillPath": "skills/pdf/SKILL.md",
+      "source": "anthropics/skills",
+      "sourceType": "github"
+    },
+    "typst": {
+      "commit": "59c0442a4bfa110be7924d9d4035ab774988dcd5",
+      "computedHash": "d7966916ae1896ce290935fb8fcb8961dfc41044901120d1d71bf1528ae13e68",
+      "skillPath": "skills/typst/SKILL.md",
+      "source": "lucifer1004/claude-skill-typst",
+      "sourceType": "github"
     }
   },
   "version": 2

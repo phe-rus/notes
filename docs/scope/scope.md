@@ -61,7 +61,7 @@ AI remains optional and later. Its scope includes user supplied providers, local
 | 23 | Reliable recording and playback | Stage 2 | planned |
 | 24 | Resource lifecycle and storage visibility | Stage 2 | planned |
 | 25 | Service addresses and credential settings | Stage 2 | planned |
-| 26 | Books, reading and listening | Stage 4 | planned |
+| 26 | Books, reading and listening | Stage 4 | in-progress |
 | 27 | Optional AI and agent access | Stage 5 | planned |
 | 28 | Device and release qualification | Stage 6 | planned |
 
@@ -232,10 +232,16 @@ Allow development hosts and optional service endpoints to change without hardcod
 **Done when:** a user can change and validate an endpoint, reopen it unchanged, and replace or remove a token without exposing it through frontend assets or ordinary notebook files.
 - [ ] Design it (spec): `/architect service addresses and credential settings`
 
-### 26. Books, reading and listening · needs a decision
-Turn the placeholder library and reader into complete book workflows, with imports, reading position and listening behavior chosen before building. Include the writer's path from chapters to a usable output.
+### 26. Books, reading and listening · in-progress
+A book is a folder and its notes are the chapters. Add a Book setup and contents, a page flip reader that resumes, bookmarks and highlights, imports (EPUB, text, DOCX, MOBI, PDF), exports (EPUB, DOCX, PDF, Markdown, text), manga pages, periodicals and a natural offline voice, in five slices.
 **Done when:** a user can add, read and resume a real book, create a real manuscript output, and play and resume supported audio with no placeholder success states.
-- [ ] Design it (spec): `/architect books reading and listening`
+- [x] Design it (spec): `/architect books reading and listening`
+Spec [0009](../specs/0009-books-reading-listening/index.md)
+- [ ] Build it: `/develop books reading and listening`
+  - [ ] Slice 1, write, read, resume and export: book setup, contents, Library/Home/Search, reader, reading state, bookmarks and highlights, EPUB/DOCX/Markdown/text export, PDF export spike against the size budget, originality (AC-1 to AC-10, AC-21, AC-23)
+  - [ ] Slice 2, imports: EPUB, text, DOCX, MOBI, PDF reader and text copy, safe all or nothing import (AC-11 to AC-13)
+  - [ ] Slice 4, listening: voice pack manager, runtime and synthesis, player with follow along, sleep timer and media keys (AC-15 to AC-20)
+  - [ ] Slices 3 and 5, manga and periodicals: child specs first (AC-14, AC-22)
 
 ### 27. Optional AI and agent access · needs a decision
 Let a user choose an AI connection or point an agent at selected content to help draft, revise and organize notes and books. Skills and MCP access are possible integration paths, not mandatory dependencies.
@@ -257,6 +263,9 @@ Out of scope for this pass, kept so the plan stays honest. Each needs a decision
 - **Mobile**: iOS and Android builds of the same UI, with per platform default notebook locations, the iCloud toggle on iOS, and no auto sync by default on Android · needs a decision
 - **Optional app lock** (from spec 0003): Touch ID, Windows Hello, or a passcode that gates the keychain key, off by default · needs a decision
 - **Per note extra lock** (from spec 0003): an Apple Notes style "lock this note" with its own key, only if wanted · needs a decision
+- **Publishing to other platforms** (from spec 0009): in Settings, let a person add platforms that accept publications with little paperwork, defaulting to Notables publications · needs a decision
+- **Store and Audiobooks tabs, and the Characters page** (from spec 0009): wait for accounts and publishing · needs a decision
+- **Render narration to an audio file** (from spec 0009): large and slow, and Apple Books does not do it · needs a decision
 - **Predictive awareness**: suggestions and anticipation in the UI, once there is enough real use to learn from · needs a decision
 
 ## Legend

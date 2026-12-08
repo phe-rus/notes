@@ -178,7 +178,7 @@ export function BooksSidebar() {
 												}
 												badge={<Meta>{formatAge(item.at, Date.now())}</Meta>}
 												render={
-													<Link to="/books/read/$id" params={{ id: book.id }} />
+													<Link to="/books/book/$id" params={{ id: book.id }} />
 												}
 											>
 												<span className="truncate">{title}</span>

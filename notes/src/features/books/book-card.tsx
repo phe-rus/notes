@@ -10,7 +10,7 @@ export function BookCard({ item }: { item: ShelfBook }) {
 	const author = book.book?.penName;
 	return (
 		<Link
-			to="/books/read/$id"
+			to="/books/book/$id"
 			params={{ id: book.id }}
 			className="group grid content-start gap-2 no-underline"
 		>

@@ -54,3 +54,41 @@ export function onShelf(shelf: Shelf, all: ShelfBook[]): ShelfBook[] {
 	if (shelf === "finished") return all.filter((b) => b.finished);
 	return [];
 }
+
+export type Recommendation = { item: ShelfBook; reason: string };
+
+const tagsOf = (b: ShelfBook) =>
+	new Set(b.contents.chapters.flatMap((c) => c.note.tags));
+
+const titleOfBook = (b: ShelfBook) =>
+	b.contents.book.book?.title || b.contents.book.name;
+
+/**
+ * What to put in front of you: books you have not opened, led by the ones that
+ * share tags with what you read last, then the newest. When fewer than the
+ * What you are in the middle of is never recommended; it lives under Continue.
+ */
+export function recommend(all: ShelfBook[], limit = 2): Recommendation[] {
+	const last = all.filter((b) => b.at > 0).sort((a, b) => b.at - a.at)[0];
+	const lastTags = last ? tagsOf(last) : new Set<string>();
+	return all
+		.filter((b) => b.at === 0)
+		.map((item) => {
+			const shared = [...tagsOf(item)].filter((t) => lastTags.has(t)).length;
+			return {
+				item,
+				shared,
+				reason:
+					shared > 0 && last
+						? `Because you read ${titleOfBook(last)}`
+						: "New on your shelf",
+			};
+		})
+		.sort(
+			(a, b) =>
+				b.shared - a.shared ||
+				b.item.contents.book.updatedAt - a.item.contents.book.updatedAt,
+		)
+		.slice(0, limit)
+		.map(({ item, reason }) => ({ item, reason }));
+}

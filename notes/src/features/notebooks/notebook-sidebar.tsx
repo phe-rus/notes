@@ -11,6 +11,7 @@ import {
 import { WindowFrame } from "@/components/window-frame";
 import { BookActions } from "@/features/books/book-actions";
 import { externalEdits } from "@/features/notebooks/external";
+import { GraphHeaderTools } from "@/features/notebooks/graph-header-tools";
 import {
 	ALL_NOTES_ID,
 	refreshAfterExternalEdit,
@@ -166,9 +167,11 @@ export function NotebookSidebar({ children }: PropsWithChildren) {
 					<NotebookPageHeader
 						title={title}
 						actions={
-							showList &&
-							(atFront || folderId) &&
-							!folder?.database?.enabled ? (
+							leaf?.title === "Graph" ? (
+								<GraphHeaderTools />
+							) : showList &&
+								(atFront || folderId) &&
+								!folder?.database?.enabled ? (
 								<GalleryArrangement />
 							) : undefined
 						}

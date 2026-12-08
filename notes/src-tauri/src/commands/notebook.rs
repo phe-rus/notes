@@ -43,7 +43,10 @@ pub fn note_connections(state: State<AppState>, id: String) -> Result<Connection
 #[derive(serde::Serialize)]
 pub struct Graph {
     nodes: Vec<Artifact>,
+    /// Links written between notes.
     edges: Vec<(String, String)>,
+    /// A folder and each live item directly inside it.
+    contains: Vec<(String, String)>,
 }
 #[tauri::command]
 pub fn note_graph(state: State<AppState>) -> Result<Graph, Error> {
@@ -63,12 +66,21 @@ pub fn note_graph(state: State<AppState>) -> Result<Graph, Error> {
                 .map(|id| (a.id.clone(), id.clone()))
         })
         .collect();
-    let nodes = items
+    let contains: Vec<_> = items
         .iter()
-        .filter(|a| edges.iter().any(|(from, to)| from == &a.id || to == &a.id))
-        .cloned()
+        .filter(|a| a.feeds_views())
+        .filter_map(|a| {
+            let parent = a.parent_id.as_ref()?;
+            live.contains(parent.as_str())
+                .then(|| (parent.clone(), a.id.clone()))
+        })
         .collect();
-    Ok(Graph { nodes, edges })
+    let nodes = items.iter().filter(|a| a.feeds_views()).cloned().collect();
+    Ok(Graph {
+        nodes,
+        edges,
+        contains,
+    })
 }
 
 #[tauri::command]

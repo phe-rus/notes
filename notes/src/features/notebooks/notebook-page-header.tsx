@@ -144,6 +144,9 @@ export function NotebookPageHeader({
 				</span>
 			)}
 			{history && !folderName && <span className="ms-auto">{history}</span>}
+			{!onCreate && actions && (
+				<span className="ms-auto flex items-center gap-1">{actions}</span>
+			)}
 			{onCreate && (
 				<span className="ms-auto flex items-center gap-1">
 					{actions}

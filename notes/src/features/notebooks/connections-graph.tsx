@@ -1,56 +1,115 @@
 import { ArrowExpandIcon } from "@passui/icons/arrow-expand";
-import { CalendarIcon } from "@passui/icons/calendar";
-import { CheckListIcon } from "@passui/icons/check-list";
-import { FolderIcon } from "@passui/icons/folder";
 import { MinusIcon } from "@passui/icons/minus";
-import { NoteIcon } from "@passui/icons/note";
 import { PlusIcon } from "@passui/icons/plus";
-import { TagIcon } from "@passui/icons/tag";
 import { Button, buttonVariants } from "@passui/react/button";
 import { cn } from "@passui/react/cn";
 import { Empty, EmptyDescription, EmptyTitle } from "@passui/react/empty";
-import { SearchField } from "@passui/react/search-field";
-import { Select } from "@passui/react/select";
 import { Text } from "@passui/react/text";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { messageOf } from "@/features/security/status";
 import { formatAge } from "@/lib/format-age";
 import { invokeCommand } from "@/lib/platform";
-import { countdownOf, previewOf } from "./note-text";
+import { useGraphFilters } from "./graph-filters";
+import { previewOf } from "./note-text";
 import {
+	ALL_NOTES_ID,
 	type Artifact,
 	GRAPH_QUERY_KEY,
 	notesIn,
 	useArtifacts,
 } from "./notebook";
 
-type Graph = { nodes: Artifact[]; edges: [string, string][] };
+type Graph = {
+	nodes: Artifact[];
+	edges: [string, string][];
+	contains: [string, string][];
+};
 
-function lookOf(note: Artifact) {
-	if (
-		/^- \[[ x]\]/.test(
-			note.text
-				.split("\n")
-				.slice(1)
-				.find((line) => line.trim()) ?? "",
-		)
-	)
-		return { Icon: CheckListIcon, color: "bg-fill text-label-secondary" };
-	if (countdownOf(note.name, note.text, Date.now()))
-		return { Icon: CalendarIcon, color: "bg-accent-soft text-accent-text" };
-	return { Icon: NoteIcon, color: "bg-accent-soft text-accent-text" };
+const MAX_NODES = 200;
+
+function hash(text: string) {
+	let h = 2166136261;
+	for (let i = 0; i < text.length; i++) {
+		h ^= text.charCodeAt(i);
+		h = Math.imul(h, 16777619);
+	}
+	return (h >>> 0) / 4294967295;
 }
 
-/** A focused constellation of real notes, following the desktop graph board. */
+/** A force layout run once: notes push apart, ties pull together, folders gather their notes. */
+function layout(ids: string[], ties: [string, string, number][]) {
+	const n = ids.length;
+	const at = new Map(ids.map((id, i) => [id, i]));
+	const x = new Float64Array(n);
+	const y = new Float64Array(n);
+	ids.forEach((id, i) => {
+		const angle = hash(id) * Math.PI * 2;
+		const radius = 60 + hash(`${id}r`) * 260;
+		x[i] = Math.cos(angle) * radius * 1.5;
+		y[i] = Math.sin(angle) * radius;
+	});
+	const springs = ties.flatMap(([a, b, length]) => {
+		const from = at.get(a);
+		const to = at.get(b);
+		return from === undefined || to === undefined ? [] : [[from, to, length]];
+	});
+	const steps = 280;
+	for (let step = 0; step < steps; step++) {
+		const cool = 1 - step / steps;
+		const fx = new Float64Array(n);
+		const fy = new Float64Array(n);
+		for (let i = 0; i < n; i++) {
+			for (let j = i + 1; j < n; j++) {
+				const dx = x[i] - x[j];
+				const dy = y[i] - y[j];
+				const d2 = dx * dx + dy * dy + 0.5;
+				const d = Math.sqrt(d2);
+				const push = 2600 / d2;
+				fx[i] += (dx / d) * push;
+				fy[i] += (dy / d) * push;
+				fx[j] -= (dx / d) * push;
+				fy[j] -= (dy / d) * push;
+			}
+		}
+		for (const [i, j, length] of springs) {
+			const dx = x[j] - x[i];
+			const dy = y[j] - y[i];
+			const d = Math.sqrt(dx * dx + dy * dy) + 0.01;
+			const pull = (d - length) * 0.05;
+			fx[i] += (dx / d) * pull;
+			fy[i] += (dy / d) * pull;
+			fx[j] -= (dx / d) * pull;
+			fy[j] -= (dy / d) * pull;
+		}
+		for (let i = 0; i < n; i++) {
+			fx[i] -= x[i] * 0.006;
+			fy[i] -= y[i] * 0.01;
+			x[i] += Math.max(-9, Math.min(9, fx[i])) * cool;
+			y[i] += Math.max(-9, Math.min(9, fy[i])) * cool;
+		}
+	}
+	const minX = Math.min(...x);
+	const maxX = Math.max(...x);
+	const minY = Math.min(...y);
+	const maxY = Math.max(...y);
+	const out = new Map<string, { x: number; y: number }>();
+	ids.forEach((id, i) => {
+		out.set(id, {
+			x: 6 + ((x[i] - minX) / (maxX - minX || 1)) * 88,
+			y: 12 + ((y[i] - minY) / (maxY - minY || 1)) * 80,
+		});
+	});
+	return out;
+}
+
+/** Every note as a small dot in one swarm: links and folders draw it together, filters dim the rest. */
 export function ConnectionsGraph() {
 	const { artifacts } = useArtifacts();
-	const [query, setQuery] = useState("");
-	const [tag, setTag] = useState("");
-	const [folder, setFolder] = useState("");
-	const [depth, setDepth] = useState("2");
+	const { query, tag, folder } = useGraphFilters();
 	const [selected, setSelected] = useState<string | null>(null);
+	const [hover, setHover] = useState<string | null>(null);
 	const [zoom, setZoom] = useState(1);
 	const [pan, setPan] = useState({ x: 0, y: 0 });
 	const drag = useRef<{
@@ -58,189 +117,104 @@ export function ConnectionsGraph() {
 		y: number;
 		startX: number;
 		startY: number;
+		moved: boolean;
 	} | null>(null);
 	const graph = useQuery({
 		queryKey: [GRAPH_QUERY_KEY],
 		queryFn: () => invokeCommand<Graph>("note_graph"),
 	});
 	const data = graph.data;
-	const folderNotes = folder
-		? new Set(notesIn(artifacts, folder).map((note) => note.id))
-		: null;
-	const matching =
-		data?.nodes.filter(
-			(note) =>
-				note.name.toLowerCase().includes(query.toLowerCase()) &&
-				(!tag || note.tags.includes(tag)) &&
-				(!folderNotes || folderNotes.has(note.id)),
-		) ?? [];
-	const degree = (id: string) =>
-		data?.edges.filter(([from, to]) => from === id || to === id).length ?? 0;
-	const focus =
-		data?.nodes.find((note) => note.id === selected) ??
-		[...matching].sort(
-			(a, b) => degree(b.id) - degree(a.id) || a.id.localeCompare(b.id),
-		)[0];
-	const distance = new Map<string, number>();
-	if (focus && data) {
-		distance.set(focus.id, 0);
-		for (
-			let level = 0;
-			level < (depth === "all" ? data.nodes.length : Number(depth));
-			level++
-		) {
-			const frontier = [...distance]
-				.filter(([, value]) => value === level)
-				.map(([id]) => id);
-			for (const [from, to] of data.edges) {
-				if (frontier.includes(from) && !distance.has(to))
-					distance.set(to, level + 1);
-				if (frontier.includes(to) && !distance.has(from))
-					distance.set(from, level + 1);
+
+	const swarm = useMemo(() => {
+		if (!data) return null;
+		const degree = new Map<string, number>();
+		const near = new Map<string, Set<string>>();
+		const tie = (a: string, b: string, counts: boolean) => {
+			if (counts) {
+				degree.set(a, (degree.get(a) ?? 0) + 1);
+				degree.set(b, (degree.get(b) ?? 0) + 1);
 			}
+			if (!near.has(a)) near.set(a, new Set());
+			if (!near.has(b)) near.set(b, new Set());
+			near.get(a)?.add(b);
+			near.get(b)?.add(a);
+		};
+		for (const [a, b] of data.edges) tie(a, b, true);
+		const children = new Map<string, number>();
+		for (const [a, b] of data.contains) {
+			tie(a, b, false);
+			children.set(a, (children.get(a) ?? 0) + 1);
 		}
-	}
-	// Include other matching constellations in All, rather than silently losing separate groups.
-	if (!query && !tag && !folder && data && depth === "all") {
-		for (const note of data.nodes)
-			if (!distance.has(note.id)) distance.set(note.id, 3);
-	}
-	const nodes =
-		data?.nodes
-			.filter((note) => distance.has(note.id))
+		const nodes = data.nodes
+			.filter((note) => note.id !== ALL_NOTES_ID)
 			.sort(
 				(a, b) =>
-					(distance.get(a.id) ?? 0) - (distance.get(b.id) ?? 0) ||
+					Number(b.kind === "folder") - Number(a.kind === "folder") ||
+					(degree.get(b.id) ?? 0) - (degree.get(a.id) ?? 0) ||
 					a.id.localeCompare(b.id),
 			)
-			.slice(0, 80) ?? [];
-	const positions = new Map<string, { x: number; y: number }>();
-	if (focus) positions.set(focus.id, { x: 50, y: 48 });
-	const rings = new Set(
-		nodes
-			.filter((note) => note.id !== focus?.id)
-			.map((note) => distance.get(note.id) ?? 1),
+			.slice(0, MAX_NODES);
+		const ids = new Set(nodes.map((node) => node.id));
+		const links = data.edges.filter(([a, b]) => ids.has(a) && ids.has(b));
+		const holds = data.contains.filter(([a, b]) => ids.has(a) && ids.has(b));
+		const positions = layout(
+			nodes.map((node) => node.id),
+			[
+				...links.map(([a, b]) => [a, b, 70] as [string, string, number]),
+				...holds.map(([a, b]) => [a, b, 34] as [string, string, number]),
+			],
+		);
+		return {
+			nodes,
+			links,
+			holds,
+			positions,
+			degree,
+			near,
+			children,
+			total: data.nodes.length,
+		};
+	}, [data]);
+
+	const folderNotes = useMemo(
+		() =>
+			folder
+				? new Set(notesIn(artifacts, folder).map((note) => note.id))
+				: null,
+		[artifacts, folder],
 	);
-	for (const ring of rings) {
-		const members = nodes.filter((note) => distance.get(note.id) === ring);
-		members.forEach((note, index) => {
-			const angle =
-				members.length === 1
-					? -Math.PI / 4
-					: -Math.PI * 0.8 + (index * Math.PI * 2) / members.length;
-			const radius = ring === 1 ? 28 : Math.min(40, 30 + ring * 4);
-			positions.set(note.id, {
-				x: 50 + Math.cos(angle) * radius,
-				y: 48 + Math.sin(angle) * radius,
-			});
-		});
-	}
-	const edges =
-		data?.edges.filter(
-			([from, to]) => positions.has(from) && positions.has(to),
-		) ?? [];
-	const availableTags = [
-		...new Set(data?.nodes.flatMap((note) => note.tags) ?? []),
-	].sort();
-	const focusedLook = focus && lookOf(focus);
+	const filtering = Boolean(query || tag || folder);
+	const matches = (note: Artifact) =>
+		note.name.toLowerCase().includes(query.toLowerCase()) &&
+		(!tag || note.tags.includes(tag)) &&
+		(!folderNotes || folderNotes.has(note.id) || note.id === folder);
+	const spotlight = hover ?? selected;
+	const lit = (note: Artifact) => {
+		if (spotlight)
+			return note.id === spotlight || swarm?.near.get(spotlight)?.has(note.id);
+		return !filtering || matches(note);
+	};
 	const resetView = () => {
 		setZoom(1);
 		setPan({ x: 0, y: 0 });
 	};
+	const chosen = swarm?.nodes.find((note) => note.id === selected);
+
 	return (
 		<section
-			className="relative isolate h-full min-h-100 overflow-hidden bg-paper"
+			className="absolute inset-0 isolate overflow-hidden bg-paper"
 			aria-label="Note graph"
 		>
 			<div
 				aria-hidden
 				className="pointer-events-none absolute inset-0 opacity-30 bg-[radial-gradient(var(--color-label-tertiary)_0.7px,transparent_0.9px)] bg-size-[20px_20px]"
 			/>
-			<div className="absolute inset-x-4 top-4 z-10 flex flex-wrap items-center gap-1.5">
-				<Button
-					size="sm"
-					variant="secondary"
-					className={cn(
-						"h-7! rounded-full! px-3! text-caption!",
-						!query && !tag && !folder && "bg-label! text-paper!",
-					)}
-					onClick={() => {
-						setQuery("");
-						setTag("");
-						setFolder("");
-						setDepth("all");
-						setSelected(null);
-						resetView();
-					}}
-				>
-					All
-				</Button>
-				<Select
-					aria-label="Filter graph by tag"
-					placeholder="Tags"
-					icon={<TagIcon className="size-3.5" />}
-					className="h-7! w-auto! max-w-36 rounded-full! text-caption!"
-					value={tag || null}
-					onValueChange={(value) => {
-						setTag(value ?? "");
-						setSelected(null);
-						resetView();
-					}}
-					items={[
-						{ value: "", label: "All tags" },
-						...availableTags.map((value) => ({ value, label: value })),
-					]}
-				/>
-				<Select
-					aria-label="Filter graph by folder"
-					placeholder="Folder"
-					icon={<FolderIcon className="size-3.5" />}
-					className="h-7! w-auto! max-w-40 rounded-full! text-caption!"
-					value={folder || null}
-					onValueChange={(value) => {
-						setFolder(value ?? "");
-						setSelected(null);
-						resetView();
-					}}
-					items={[
-						{ value: "", label: "Every folder" },
-						...artifacts
-							.filter((note) => note.kind === "folder")
-							.map((note) => ({ value: note.id, label: note.name })),
-					]}
-				/>
-				<Select
-					aria-label="Connection depth"
-					className="h-7! w-auto! rounded-full! text-caption!"
-					value={depth}
-					onValueChange={(value) => {
-						setDepth(value ?? "2");
-						resetView();
-					}}
-					items={[
-						{ value: "1", label: "Depth 1" },
-						{ value: "2", label: "Depth 2" },
-						{ value: "all", label: "All depths" },
-					]}
-				/>
-				<SearchField
-					aria-label="Filter graph"
-					placeholder="Find a note…"
-					className="ms-auto! h-7! w-48! rounded-full! text-caption! max-sm:w-full!"
-					value={query}
-					onChange={(event) => {
-						setQuery(event.target.value);
-						setSelected(null);
-						resetView();
-					}}
-				/>
-			</div>
 			{graph.isError && (
 				<Text
 					role="alert"
 					size="caption"
 					tone="danger"
-					className="absolute inset-x-5 top-20"
+					className="absolute inset-x-5 top-16"
 				>
 					{messageOf(graph.error)}
 				</Text>
@@ -255,182 +229,204 @@ export function ConnectionsGraph() {
 					Loading connections…
 				</Text>
 			)}
-			{data && !focus && (
+			{swarm && swarm.nodes.length === 0 && (
 				<Empty className="absolute inset-0 m-auto h-fit">
-					<EmptyTitle>
-						{query || tag || folder
-							? "No matching notes"
-							: "Nothing linked yet"}
-					</EmptyTitle>
+					<EmptyTitle>Nothing here yet</EmptyTitle>
 					<EmptyDescription>
-						Link or embed another note while writing to start a connection.
+						Notes and folders appear here as dots, joined by their links.
 					</EmptyDescription>
 				</Empty>
 			)}
-			{focus && (
-				<>
-					<section
-						className="absolute inset-0 top-16 bottom-10 touch-none lg:right-72"
-						aria-label="Map of connected notes"
-						onPointerDown={(event) => {
-							if ((event.target as Element).closest("button")) return;
-							drag.current = {
-								x: event.clientX,
-								y: event.clientY,
-								startX: pan.x,
-								startY: pan.y,
-							};
-							event.currentTarget.setPointerCapture(event.pointerId);
-						}}
-						onPointerMove={(event) => {
-							if (drag.current)
-								setPan({
-									x: drag.current.startX + event.clientX - drag.current.x,
-									y: drag.current.startY + event.clientY - drag.current.y,
-								});
-						}}
-						onPointerUp={() => {
-							drag.current = null;
-						}}
-						onPointerCancel={() => {
-							drag.current = null;
+			{swarm && swarm.nodes.length > 0 && (
+				<section
+					className="absolute inset-0 touch-none"
+					aria-label="Map of notes"
+					onPointerDown={(event) => {
+						if ((event.target as Element).closest("button")) return;
+						drag.current = {
+							x: event.clientX,
+							y: event.clientY,
+							startX: pan.x,
+							startY: pan.y,
+							moved: false,
+						};
+						event.currentTarget.setPointerCapture(event.pointerId);
+					}}
+					onPointerMove={(event) => {
+						const d = drag.current;
+						if (!d) return;
+						d.moved = true;
+						setPan({
+							x: d.startX + event.clientX - d.x,
+							y: d.startY + event.clientY - d.y,
+						});
+					}}
+					onPointerUp={() => {
+						if (drag.current && !drag.current.moved) setSelected(null);
+						drag.current = null;
+					}}
+					onPointerCancel={() => {
+						drag.current = null;
+					}}
+					onWheel={(event) =>
+						setZoom((value) =>
+							Math.max(0.5, Math.min(3, value - event.deltaY * 0.0015)),
+						)
+					}
+				>
+					<div
+						className="absolute inset-0 origin-center"
+						style={{
+							transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`,
 						}}
 					>
-						<div
-							className="absolute inset-0 origin-center"
-							style={{
-								transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`,
-							}}
+						<svg
+							aria-hidden
+							className="pointer-events-none absolute inset-0 size-full"
+							viewBox="0 0 1000 700"
+							preserveAspectRatio="none"
 						>
-							<svg
-								aria-hidden
-								className="pointer-events-none absolute inset-0 size-full"
-								viewBox="0 0 1000 700"
-								preserveAspectRatio="none"
-							>
-								{edges.map(([from, to]) => {
-									const a = positions.get(from);
-									const b = positions.get(to);
-									if (!a || !b) return null;
-									const direct = from === focus.id || to === focus.id;
-									return (
-										<path
-											key={`${from}:${to}`}
-											d={`M${a.x * 10} ${a.y * 7} Q${(a.x + b.x) * 5 + 22} ${(a.y + b.y) * 3.5 - 12} ${b.x * 10} ${b.y * 7}`}
-											fill="none"
-											vectorEffect="non-scaling-stroke"
-											strokeWidth={direct ? 1.8 : 1.2}
-											className={
-												direct ? "stroke-accent/50" : "stroke-separator"
-											}
-										/>
-									);
-								})}
-							</svg>
-							{nodes.map((note) => {
-								const position = positions.get(note.id);
-								if (!position) return null;
-								const { Icon, color } = lookOf(note);
-								const active = note.id === focus.id;
+							{[...swarm.holds, ...swarm.links].map(([from, to], index) => {
+								const a = swarm.positions.get(from);
+								const b = swarm.positions.get(to);
+								if (!a || !b) return null;
+								const isLink = index >= swarm.holds.length;
+								const on = !spotlight || from === spotlight || to === spotlight;
 								return (
-									<button
-										type="button"
-										key={note.id}
-										aria-label={`Select ${note.name}`}
-										aria-pressed={active}
-										onClick={() => {
-											setSelected(note.id);
-											resetView();
-										}}
-										className="group absolute -translate-x-1/2 -translate-y-1/2 cursor-pointer border-0 bg-transparent p-0 outline-none"
-										style={{ left: `${position.x}%`, top: `${position.y}%` }}
-									>
+									<path
+										key={`${isLink ? "l" : "c"}:${from}:${to}`}
+										d={`M${a.x * 10} ${a.y * 7} Q${(a.x + b.x) * 5 + 8} ${(a.y + b.y) * 3.5 - 6} ${b.x * 10} ${b.y * 7}`}
+										fill="none"
+										vectorEffect="non-scaling-stroke"
+										strokeWidth={isLink ? 1.2 : 0.8}
+										className={cn(
+											"transition-opacity",
+											isLink ? "stroke-accent/45" : "stroke-label-tertiary/40",
+											!on && "opacity-15",
+										)}
+									/>
+								);
+							})}
+						</svg>
+						{swarm.nodes.map((note) => {
+							const position = swarm.positions.get(note.id);
+							if (!position) return null;
+							const isFolder = note.kind === "folder";
+							const links = swarm.degree.get(note.id) ?? 0;
+							const size = isFolder
+								? 12 + Math.min(swarm.children.get(note.id) ?? 0, 24) * 0.55
+								: 7 + Math.min(links, 8) * 1.4;
+							const on = lit(note);
+							const named =
+								isFolder ||
+								links >= 2 ||
+								note.id === spotlight ||
+								(filtering && !spotlight && on);
+							return (
+								<button
+									type="button"
+									key={note.id}
+									aria-label={note.name}
+									aria-pressed={note.id === selected}
+									onClick={() => setSelected(note.id)}
+									onPointerEnter={() => setHover(note.id)}
+									onPointerLeave={() => setHover(null)}
+									onFocus={() => setHover(note.id)}
+									onBlur={() => setHover(null)}
+									className={cn(
+										"group absolute -translate-x-1/2 -translate-y-1/2 cursor-pointer border-0 bg-transparent p-1.5 outline-none transition-opacity",
+										!on && "opacity-20",
+									)}
+									style={{ left: `${position.x}%`, top: `${position.y}%` }}
+								>
+									<span
+										className={cn(
+											"block rounded-full ring-2 ring-paper transition-transform group-hover:scale-125 group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-accent",
+											isFolder ? "bg-accent" : "bg-label-tertiary",
+											!isFolder && links > 0 && "bg-accent/60",
+											note.id === selected &&
+												"outline-2 outline-offset-2 outline-accent",
+										)}
+										style={{ width: size, height: size }}
+									/>
+									{named && (
 										<span
 											className={cn(
-												"grid place-items-center rounded-full ring-3 ring-paper shadow-md transition-[box-shadow,background-color] group-focus-visible:outline-2 group-focus-visible:outline-offset-4 group-focus-visible:outline-accent",
-												active
-													? "size-17 bg-accent text-accent-foreground shadow-lg outline-6 outline-accent/10 ring-6 ring-accent/15"
-													: cn("size-11 group-hover:ring-accent/30", color),
-											)}
-										>
-											<Icon className={active ? "size-7" : "size-5"} />
-										</span>
-										<span
-											className={cn(
-												"absolute top-full left-1/2 mt-2 block max-w-44 -translate-x-1/2 truncate rounded-full bg-paper/90 px-2.5 py-1 font-sans text-caption font-medium text-label shadow-sm glass-rim",
-												active && "font-semibold",
+												"pointer-events-none absolute top-full left-1/2 -mt-0.5 block max-w-36 -translate-x-1/2 truncate text-center font-sans text-caption2 text-label-secondary",
+												(isFolder || note.id === spotlight) &&
+													"font-semibold text-label",
 											)}
 										>
 											{note.name}
 										</span>
-									</button>
-								);
-							})}
-						</div>
-					</section>
-					<aside
-						aria-label="Selected note"
-						className="absolute top-20 right-4 z-10 w-64 rounded-2xl bg-surface/90 p-4 shadow-xl glass-rim backdrop-blur-xl max-lg:top-auto max-lg:right-16 max-lg:bottom-4 max-sm:left-4 max-sm:w-auto"
-					>
-						<div className="flex items-center gap-2.5">
-							<span className="grid size-10 shrink-0 place-items-center rounded-full bg-accent text-accent-foreground">
-								{focusedLook && <focusedLook.Icon className="size-5" />}
-							</span>
-							<div className="min-w-0">
-								<Text size="subheadline" weight="semibold" className="truncate">
-									{focus.name}
-								</Text>
-								<Text size="caption2" tone="secondary">
-									{degree(focus.id)} {degree(focus.id) === 1 ? "link" : "links"}{" "}
-									· edited {formatAge(focus.updatedAt, Date.now())}
-								</Text>
-							</div>
-						</div>
+									)}
+								</button>
+							);
+						})}
+					</div>
+				</section>
+			)}
+			{chosen && swarm && (
+				<aside
+					aria-label="Selected note"
+					className="absolute top-16 right-4 z-10 w-60 rounded-2xl bg-surface/90 p-3.5 shadow-xl glass-rim backdrop-blur-xl max-sm:left-4 max-sm:w-auto"
+				>
+					<Text size="subheadline" weight="semibold" className="truncate">
+						{chosen.name}
+					</Text>
+					<Text size="caption2" tone="secondary">
+						{chosen.kind === "folder"
+							? `${swarm.children.get(chosen.id) ?? 0} inside`
+							: `${swarm.degree.get(chosen.id) ?? 0} links`}{" "}
+						· edited {formatAge(chosen.updatedAt, Date.now())}
+					</Text>
+					{chosen.kind !== "folder" && (
 						<Text
 							size="footnote"
 							tone="secondary"
-							className="mt-3 line-clamp-4 leading-relaxed"
+							className="mt-2 line-clamp-3 leading-relaxed"
 							style={{ fontFamily: "var(--note-serif)" }}
 						>
-							{previewOf(focus.text) || "Open this note to keep writing."}
+							{previewOf(chosen.text) || "Open this note to keep writing."}
 						</Text>
-						{focus.tags.length > 0 && (
-							<div className="mt-2 flex flex-wrap gap-x-2 gap-y-1">
-								{focus.tags.map((value) => (
-									<Link
-										key={value}
-										to="/tag/$tag"
-										params={{ tag: value }}
-										className="text-caption text-accent-text no-underline"
-									>
-										{value}
-									</Link>
-								))}
-							</div>
-						)}
+					)}
+					{chosen.kind === "folder" ? (
 						<Link
-							to="/note/$id"
-							params={{ id: focus.id }}
+							to="/folder/$id"
+							params={{ id: chosen.id }}
 							className={buttonVariants({
 								size: "sm",
 								variant: "secondary",
 								className:
-									"mt-3 h-8! w-full rounded-full! bg-accent-soft! text-accent-text! no-underline",
+									"mt-3 h-7! w-full rounded-full! bg-accent-soft! text-accent-text! no-underline",
+							})}
+						>
+							Open folder
+						</Link>
+					) : (
+						<Link
+							to="/note/$id"
+							params={{ id: chosen.id }}
+							className={buttonVariants({
+								size: "sm",
+								variant: "secondary",
+								className:
+									"mt-3 h-7! w-full rounded-full! bg-accent-soft! text-accent-text! no-underline",
 							})}
 						>
 							Open note
 						</Link>
-					</aside>
-				</>
+					)}
+				</aside>
 			)}
 			<div className="absolute right-4 bottom-4 z-10 flex flex-col divide-y divide-separator/50 overflow-hidden rounded-xl bg-surface/90 p-0.5 shadow-md glass-rim backdrop-blur-xl">
 				<Button
 					size="icon-sm"
 					variant="ghost"
 					aria-label="Zoom in"
-					className="size-8! rounded-none!"
-					disabled={zoom >= 2}
-					onClick={() => setZoom((value) => Math.min(2, value + 0.2))}
+					className="size-7! rounded-none!"
+					disabled={zoom >= 3}
+					onClick={() => setZoom((value) => Math.min(3, value + 0.25))}
 				>
 					<PlusIcon className="size-4" />
 				</Button>
@@ -438,9 +434,9 @@ export function ConnectionsGraph() {
 					size="icon-sm"
 					variant="ghost"
 					aria-label="Zoom out"
-					className="size-8! rounded-none!"
-					disabled={zoom <= 0.6}
-					onClick={() => setZoom((value) => Math.max(0.6, value - 0.2))}
+					className="size-7! rounded-none!"
+					disabled={zoom <= 0.5}
+					onClick={() => setZoom((value) => Math.max(0.5, value - 0.25))}
 				>
 					<MinusIcon className="size-4" />
 				</Button>
@@ -448,20 +444,22 @@ export function ConnectionsGraph() {
 					size="icon-sm"
 					variant="ghost"
 					aria-label="Fit graph"
-					className="size-8! rounded-none!"
+					className="size-7! rounded-none!"
 					onClick={resetView}
 				>
 					<ArrowExpandIcon className="size-4" />
 				</Button>
 			</div>
-			{focus && (
+			{swarm && swarm.nodes.length > 0 && (
 				<Text
 					size="caption2"
 					tone="secondary"
 					className="absolute bottom-4 left-5"
 				>
-					{nodes.length} notes · {edges.length} connections
-					{distance.size > 80 ? " · showing first 80 notes" : ""}
+					{swarm.nodes.length} notes · {swarm.links.length} links
+					{swarm.total > swarm.nodes.length
+						? ` · showing ${swarm.nodes.length} of ${swarm.total}`
+						: ""}
 				</Text>
 			)}
 		</section>

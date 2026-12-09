@@ -465,7 +465,7 @@ function SlashMenu({
 				role="listbox"
 				aria-label="Insert a block"
 				style={{ maxHeight: place.maxHeight }}
-				className="relative overflow-y-auto overscroll-contain p-1.5 [scrollbar-width:thin]"
+				className="relative overflow-y-auto overscroll-contain p-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
 			>
 				{options.length === 0 && (
 					<Text as="div" size="footnote" tone="secondary" className="px-2 py-3">

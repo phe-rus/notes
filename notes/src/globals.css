@@ -100,3 +100,48 @@ body {
 	content: "Copied";
 	color: var(--color-accent-text);
 }
+
+/* Callouts: a shaded block with a round mark you click to change the tone. */
+.callout {
+	position: relative;
+	margin: 0.75rem 0;
+	border-radius: 0.875rem;
+	padding: 0.75rem 1rem 0.75rem 3rem;
+	background: color-mix(in oklab, var(--callout-tint) 14%, transparent);
+}
+.callout[data-tone="note"] {
+	--callout-tint: var(--color-accent);
+}
+.callout[data-tone="tip"] {
+	--callout-tint: var(--color-success);
+}
+.callout[data-tone="warning"] {
+	--callout-tint: var(--color-warning);
+}
+.callout::before {
+	position: absolute;
+	inset-inline-start: 0.875rem;
+	top: 0.8rem;
+	display: grid;
+	place-items: center;
+	width: 1.5rem;
+	height: 1.5rem;
+	border-radius: 9999px;
+	background: var(--callout-tint);
+	color: white;
+	font-family: var(--font-sans, system-ui);
+	font-size: 0.8125rem;
+	font-weight: 700;
+	line-height: 1;
+	cursor: pointer;
+	user-select: none;
+}
+.callout[data-tone="note"]::before {
+	content: "i";
+}
+.callout[data-tone="tip"]::before {
+	content: "✓";
+}
+.callout[data-tone="warning"]::before {
+	content: "!";
+}

@@ -30,6 +30,7 @@ const TURN_INTO: Array<[string, BlockType]> = [
 	["Numbered list", "number"],
 	["Checklist", "check"],
 	["Quote", "quote"],
+	["Callout", "callout"],
 	["Code", "code"],
 ];
 

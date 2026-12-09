@@ -11,6 +11,7 @@ import { CodeIcon } from "@passui/icons/code";
 import { GridIcon } from "@passui/icons/grid";
 import { HeadingIcon } from "@passui/icons/heading";
 import { ImageIcon } from "@passui/icons/image";
+import { InfoIcon } from "@passui/icons/info";
 import { LinkIcon } from "@passui/icons/link";
 import { ListIcon } from "@passui/icons/list";
 import { MinusSignIcon } from "@passui/icons/minus-sign";
@@ -160,6 +161,14 @@ const COMMANDS = [
 				columns: "3",
 				includeHeaders: { rows: true, columns: false },
 			}),
+	),
+	new SlashOption(
+		"Callout",
+		"Make a point stand out",
+		"note tip warning highlight box info aside",
+		"Blocks",
+		<InfoIcon />,
+		block("callout"),
 	),
 	new SlashOption(
 		"Quote",

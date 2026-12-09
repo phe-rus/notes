@@ -36,6 +36,7 @@ import {
 	type LexicalNode,
 } from "lexical";
 import { AudioNode } from "./blocks/audio-node";
+import { $createCalloutNode, CalloutNode } from "./blocks/callout-node";
 import { ImageGridNode } from "./blocks/image-grid-node";
 import { ImageNode } from "./blocks/image-node";
 import { InkNode } from "./blocks/ink/ink-node";
@@ -73,6 +74,7 @@ export const editorNodes: Array<Klass<LexicalNode>> = [
 	AudioNode,
 	LinkCardNode,
 	NoteReferenceNode,
+	CalloutNode,
 ];
 
 /** `==text==` highlights, with the markdown shortcuts typed inline. */
@@ -99,6 +101,7 @@ export type BlockType =
 	| "subheading"
 	| "body"
 	| "quote"
+	| "callout"
 	| "code"
 	| "bullet"
 	| "number"
@@ -137,6 +140,8 @@ export function setBlockType(
 					return $createHeadingNode("h3");
 				case "quote":
 					return $createQuoteNode();
+				case "callout":
+					return $createCalloutNode();
 				case "code":
 					return $createCodeNode();
 				default:

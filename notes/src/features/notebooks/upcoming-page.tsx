@@ -974,6 +974,25 @@ export function UpcomingPage() {
 		const list = scroller.current;
 		if (!list) return;
 		const at = calendarAtom.get().visible ?? todayIndex;
+		if (view === "years") {
+			// Years is a picker of year numbers: centre the current one and grow out of it.
+			const tile = list.querySelector<HTMLElement>(
+				`[data-yr="${Math.floor(at / 12)}"]`,
+			);
+			if (!tile) return;
+			const rect = tile.getBoundingClientRect();
+			const box = list.getBoundingClientRect();
+			list.scrollTop += rect.top + rect.height / 2 - (box.top + box.height / 2);
+			const zoom = calendarAtom.get().zoom;
+			if (retarget && zoom?.origin === "target")
+				setCalendar({
+					zoom: {
+						...zoom,
+						origin: `${rect.left + rect.width / 2 - box.left}px ${rect.top + rect.height / 2 - box.top}px`,
+					},
+				});
+			return;
+		}
 		goTo(at, false);
 		const month = list.querySelector<HTMLElement>(`[data-mm="${at}"]`);
 		if (month && view !== "month") {
@@ -1048,7 +1067,8 @@ export function UpcomingPage() {
 		// The panel is pinned to the day that was clicked, so scrolling the months away closes it.
 		if (calendarAtom.get().panel) setCalendar({ panel: false });
 		const top = element.getBoundingClientRect().top + 60;
-		if (view === "year" || view === "years") {
+		if (view === "years") return;
+		if (view === "year") {
 			let year = Math.floor(months[0] / 12);
 			for (const heading of element.querySelectorAll<HTMLElement>(
 				"[data-year]",
@@ -1088,6 +1108,19 @@ export function UpcomingPage() {
 	const years = useMemo(
 		() => Array.from({ length: 121 }, (_, i) => thisYear - 60 + i),
 		[thisYear],
+	);
+	const decades = useMemo(() => {
+		const groups = new Map<number, number[]>();
+		for (const year of years) {
+			const decade = Math.floor(year / 10) * 10;
+			groups.set(decade, [...(groups.get(decade) ?? []), year]);
+		}
+
+		return [...groups].map(([decade, list]) => ({ decade, list }));
+	}, [years]);
+	const busyYears = useMemo(
+		() => new Set(events.map((event) => new Date(event.day).getFullYear())),
+		[events],
 	);
 	const eagerYear = Math.floor((calendarAtom.get().visible ?? todayIndex) / 12);
 	const yearKey = view === "years" ? "years" : "year";
@@ -1174,7 +1207,42 @@ export function UpcomingPage() {
 										: "animate-[calendar-zoom-in_260ms_ease-out]"),
 							)}
 						>
-							{(view === "years" || view === "year") &&
+							{view === "years" &&
+								decades.map(({ decade, list }) => (
+									<section
+										key={decade}
+										aria-label={`${decade}s`}
+										className="flex flex-col gap-3 pb-8"
+									>
+										<h3 className="pt-4 text-title3 font-bold tracking-tight text-label-secondary tabular-nums">
+											{decade}s
+										</h3>
+										<div className="grid grid-cols-3 gap-3 md:grid-cols-5">
+											{list.map((year) => (
+												<button
+													type="button"
+													key={year}
+													data-yr={year}
+													onClick={(event) =>
+														openYear(year, event.currentTarget)
+													}
+													className={cn(
+														"relative flex h-16 items-center justify-center rounded-2xl text-title2 font-semibold tracking-tight tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-accent/40",
+														year === thisYear
+															? "bg-accent text-on-accent"
+															: "text-label",
+													)}
+												>
+													{year}
+													{busyYears.has(year) && year !== thisYear && (
+														<span className="absolute bottom-2 size-1 rounded-full bg-label-tertiary" />
+													)}
+												</button>
+											))}
+										</div>
+									</section>
+								))}
+							{view === "year" &&
 								years.map((year) => (
 									<YearSection
 										key={year}
@@ -1182,7 +1250,7 @@ export function UpcomingPage() {
 										today={today}
 										weekStart={weekStart}
 										busy={busy}
-										dense={view === "years"}
+										dense={false}
 										root={root}
 										eager={Math.abs(year - eagerYear) <= 1}
 										height={heights[yearKey]}

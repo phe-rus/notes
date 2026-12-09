@@ -64,6 +64,7 @@ import {
 import { DragHandlePlugin } from "./drag-handle";
 import { editorTheme } from "./editor-theme";
 import { FloatingToolbar } from "./floating-toolbar";
+import { LinkPastePlugin } from "./link-paste-plugin";
 import { type NoteSaving, SavePlugin } from "./save-plugin";
 import { SlashPlugin } from "./slash-plugin";
 import { WritingTools } from "./toolbar";
@@ -274,6 +275,7 @@ export function NoteEditor({
 					<CalculationPlugin />
 					<CodeBlockPlugin />
 					<CalloutPlugin />
+					<LinkPastePlugin />
 					{/* The page scrolls above the tools, so an open context row never covers a cell. */}
 					<div
 						data-note-scroll

@@ -253,7 +253,7 @@ pub async fn fetch_link_preview(
     state: State<'_, AppState>,
     url: String,
 ) -> Result<LinkPreview, Error> {
-    let fetched = crate::core::preview::fetch(&url).await.map_err(Error::Io)?;
+    let fetched = crate::core::preview::fetch(&url).await.map_err(Error::Preview)?;
     let image_blob = match fetched.image {
         Some(bytes) => unlocked(&state)?.save_blob(&bytes).ok(),
         None => None,

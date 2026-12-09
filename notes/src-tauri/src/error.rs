@@ -43,6 +43,9 @@ pub enum Error {
     ReadOnly,
     #[error("the disk said: {0}")]
     Io(String),
+    /// A link preview that could not be made, in words meant for the person.
+    #[error("{0}")]
+    Preview(String),
 }
 
 /// Says which word is wrong when that is known, counting from 1.
@@ -82,6 +85,7 @@ impl Error {
             Error::KeychainUnavailable => "keychain_unavailable",
             Error::TooLarge => "too_large",
             Error::Io(_) => "io",
+            Error::Preview(_) => "preview",
         }
     }
 }

@@ -47,6 +47,7 @@ import { surfaceMotion } from "../../utils/motion";
 import { $createCalloutNode, type CalloutTone } from "./blocks/callout-node";
 import { INSERT_IMAGE_GRID_COMMAND } from "./blocks/image-grid-node";
 import { INSERT_INK_COMMAND } from "./blocks/ink/ink-node";
+import { INSERT_LINK_CARD_COMMAND } from "./blocks/link-card-node";
 import { OPEN_NOTE_REFERENCE_COMMAND } from "./blocks/note-reference";
 
 import { type BlockType, setBlockType } from "./document";
@@ -348,6 +349,14 @@ const COMMANDS = [
 		"Dates",
 		<ClockIcon />,
 		nowText,
+	),
+	new SlashOption(
+		"Link preview",
+		"A web page as a card with its title and picture",
+		"link bookmark website web url card embed preview page",
+		"Media",
+		<LinkIcon />,
+		(e) => e.dispatchCommand(INSERT_LINK_CARD_COMMAND, { url: "" }),
 	),
 	new SlashOption(
 		"Tag",

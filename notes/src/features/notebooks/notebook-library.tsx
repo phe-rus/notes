@@ -1,4 +1,5 @@
 import { IconButton } from "@notables/kernel/components/icon-button";
+import { CalendarCheckIcon } from "@passui/icons/calendar-check";
 import { ChevronLeftIcon } from "@passui/icons/chevron-left";
 import { ChevronRightIcon } from "@passui/icons/chevron-right";
 import { EditIcon } from "@passui/icons/edit";
@@ -31,6 +32,7 @@ import type { Notebook } from "@/features/notebooks/notebook-state";
 import type { TabId } from "@/features/notebooks/notebook-tabs";
 import { NotebookTags } from "@/features/notebooks/notebook-tags";
 import { NotebookTree } from "@/features/notebooks/notebook-tree";
+import { useDueCount } from "@/features/notebooks/upcoming-page";
 import { useSide } from "./side";
 
 type Props = {
@@ -45,6 +47,7 @@ type Props = {
  * tree, recents and settings. The design's left rail.
  */
 function NotebookLibraryView({ notebook, tab, onHide }: Props) {
+	const due = useDueCount();
 	const fade = useScrollFade();
 	const router = useRouter();
 	const canGoBack = useCanGoBack();
@@ -140,6 +143,27 @@ function NotebookLibraryView({ notebook, tab, onHide }: Props) {
 										render={<Link to="/search" />}
 									>
 										Search
+									</SidebarMenuButton>
+								</SidebarMenuItem>
+								<SidebarMenuItem>
+									<SidebarMenuButton
+										size="sm"
+										icon={<CalendarCheckIcon className="size-4" />}
+										badge={
+											due > 0 ? (
+												<Text
+													as="span"
+													size="caption2"
+													weight="medium"
+													className="shrink-0 rounded-full bg-danger px-1.5 text-white tabular-nums"
+												>
+													{due}
+												</Text>
+											) : undefined
+										}
+										render={<Link to="/upcoming" />}
+									>
+										Upcoming
 									</SidebarMenuButton>
 								</SidebarMenuItem>
 								<SidebarMenuItem>

@@ -1,0 +1,222 @@
+import { gridOf, parseLine } from "@/features/notebooks/note-text";
+import type { Artifact } from "@/features/notebooks/notebook";
+
+/** One thing with a day on it, found in a note's text. */
+export type Dated = {
+	/** Stable for one line of one note. */
+	key: string;
+	noteId: string;
+	noteName: string;
+	label: string;
+	/** Midnight of the day it falls on. */
+	day: number;
+	time: string | null;
+};
+
+export type Upcoming = {
+	overdue: Dated[];
+	today: Dated[];
+	week: Dated[];
+	later: Dated[];
+};
+
+const DAY = 86_400_000;
+const MONTHS = [
+	"jan",
+	"feb",
+	"mar",
+	"apr",
+	"may",
+	"jun",
+	"jul",
+	"aug",
+	"sep",
+	"oct",
+	"nov",
+	"dec",
+];
+const WEEKDAYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
+const MONTH = MONTHS.join("|");
+const DAY_MONTH = new RegExp(
+	`\\b(\\d{1,2})(?:st|nd|rd|th)?\\s+(${MONTH})[a-z]*\\.?(?:,?\\s+(\\d{4}))?`,
+	"i",
+);
+const MONTH_DAY = new RegExp(
+	`\\b(${MONTH})[a-z]*\\.?\\s+(\\d{1,2})(?:st|nd|rd|th)?\\b(?:,?\\s+(\\d{4}))?`,
+	"i",
+);
+const ISO = /\b(\d{4})-(\d{2})-(\d{2})\b/;
+const WEEKDAY =
+	/\b(mon(?:day)?|tue(?:s|sday)?|wed(?:nesday)|thu(?:rs|rsday)?|fri(?:day)?|saturday|sunday)\b/i;
+const RELATIVE = /\b(today|tomorrow)\b/i;
+const EXPLICIT = new RegExp(
+	`${DAY_MONTH.source}|${MONTH_DAY.source}|${ISO.source}`,
+	"i",
+);
+const TIME = /\b([01]?\d|2[0-3]):([0-5]\d)\b/;
+/** Cells and words that say a row is already dealt with. */
+const SETTLED =
+	/^(yes|done|paid|true|x|signed|delivered|sent|approved|complete[d]?)$/i;
+
+const midnight = (when: number) => {
+	const date = new Date(when);
+
+	return new Date(
+		date.getFullYear(),
+		date.getMonth(),
+		date.getDate(),
+	).getTime();
+};
+
+/** The day a date written in a line falls on; a day with no year is the next time it comes round. */
+export function dayIn(line: string, now: number): number | null {
+	const today = midnight(now);
+	const year = new Date(now).getFullYear();
+	const place = (y: number, month: number, d: number, written: boolean) => {
+		let when = new Date(y, month, d).getTime();
+		// Written without a year and long past: it means next year's.
+		if (!written && when < today - 60 * DAY)
+			when = new Date(y + 1, month, d).getTime();
+
+		return when;
+	};
+	const iso = ISO.exec(line);
+	if (iso)
+		return new Date(
+			Number(iso[1]),
+			Number(iso[2]) - 1,
+			Number(iso[3]),
+		).getTime();
+	const dm = DAY_MONTH.exec(line);
+	if (dm) {
+		return place(
+			dm[3] ? Number(dm[3]) : year,
+			MONTHS.indexOf(dm[2].slice(0, 3).toLowerCase()),
+			Number(dm[1]),
+			!!dm[3],
+		);
+	}
+	const md = MONTH_DAY.exec(line);
+	if (md) {
+		return place(
+			md[3] ? Number(md[3]) : year,
+			MONTHS.indexOf(md[1].slice(0, 3).toLowerCase()),
+			Number(md[2]),
+			!!md[3],
+		);
+	}
+	const relative = RELATIVE.exec(line);
+	if (relative)
+		return today + (relative[1].toLowerCase() === "tomorrow" ? DAY : 0);
+	const weekday = WEEKDAY.exec(line);
+	if (weekday) {
+		const target = WEEKDAYS.indexOf(weekday[1].toLowerCase().slice(0, 3));
+		const ahead = (target - new Date(now).getDay() + 7) % 7;
+
+		return today + ahead * DAY;
+	}
+
+	return null;
+}
+
+/** Everything still to do in a note that has a day on it. Checked items and settled rows are left out. */
+export function datedIn(note: Artifact, now: number): Dated[] {
+	if (note.truncated || note.sensitive || note.kind === "folder") return [];
+	const today = midnight(now);
+	const found: Dated[] = [];
+	const add = (label: string, day: number, line: string, index: number) => {
+		const time = TIME.exec(line);
+		found.push({
+			key: `${note.id}:${index}`,
+			noteId: note.id,
+			noteName: note.name,
+			label: label.replace(/\s+/g, " ").trim(),
+			day,
+			time: time ? `${time[1].padStart(2, "0")}:${time[2]}` : null,
+		});
+	};
+
+	// A weekday heading ("## Friday") gives its checks that day.
+	let headingDay: number | null = null;
+	const lines = note.text.split("\n");
+	lines.forEach((line, index) => {
+		if (index === 0 || /^\|.*\|$/.test(line.trim())) return;
+		const row = parseLine(line);
+		if (row.kind === "heading") {
+			headingDay =
+				WEEKDAY.test(row.text) && !DAY_MONTH.test(row.text)
+					? dayIn(row.text, now)
+					: null;
+
+			return;
+		}
+		if (row.kind === "check") {
+			if (row.done) return;
+			const day = dayIn(row.text, now) ?? headingDay;
+			if (day !== null) add(row.text, day, row.text, index);
+
+			return;
+		}
+		// Plain lines only count when the day is still ahead: past dates in prose are history.
+		const day = dayIn(row.text, now);
+		if (day === null || day < today) return;
+		const todo =
+			/^(bring|buy|call|send|submit|pay|book|order|remind|pick|return|finish|email|check|draw|learn|write)\b/i.test(
+				row.text,
+			);
+		const planned =
+			/\b(due|deadline|fitting|collect|renew|visit|meeting|review|exam|flight|appointment|deposit)/i.test(
+				row.text,
+			) && EXPLICIT.test(row.text);
+		if (todo || planned) add(row.text, day, row.text, index);
+	});
+
+	const grid = gridOf(note.text);
+	if (grid) {
+		const [header, ...body] = grid;
+		const dateColumn = header.findIndex((h) =>
+			/\bdue\b|deadline|\bby\b|collect|fitting|renew|expires|next|review/i.test(
+				h,
+			),
+		);
+		const settledColumn = header.findIndex((h) =>
+			/^(paid|done|settled|received|delivered|sent|status)$/i.test(h),
+		);
+		body.forEach((row, r) => {
+			const day = dateColumn >= 0 ? dayIn(row[dateColumn] ?? "", now) : null;
+			if (day === null) return;
+			if (settledColumn >= 0 && SETTLED.test(row[settledColumn] ?? "")) return;
+			if (
+				row.some((cell, c) => c !== dateColumn && /^(paid|done)$/i.test(cell))
+			)
+				return;
+			add(
+				row
+					.filter((cell, c) => c !== dateColumn && c !== settledColumn && cell)
+					.join(" · "),
+				day,
+				row[dateColumn] ?? "",
+				10_000 + r,
+			);
+		});
+	}
+
+	return found;
+}
+
+/** Every dated thing in the notebook, grouped by how near it is. */
+export function upcomingOf(notes: Artifact[], now: number): Upcoming {
+	const today = midnight(now);
+	const all = notes
+		.flatMap((note) => datedIn(note, now))
+		.sort(
+			(a, b) => a.day - b.day || (a.time ?? "").localeCompare(b.time ?? ""),
+		);
+
+	return {
+		overdue: all.filter((d) => d.day < today),
+		today: all.filter((d) => d.day === today),
+		week: all.filter((d) => d.day > today && d.day < today + 7 * DAY),
+		later: all.filter((d) => d.day >= today + 7 * DAY),
+	};
+}

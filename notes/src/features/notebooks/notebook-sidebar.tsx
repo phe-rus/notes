@@ -1,4 +1,5 @@
 import { cn } from "@passui/react/cn";
+import { toast } from "@passui/react/toast";
 import { useQueryClient } from "@tanstack/react-query";
 import { useMatches, useNavigate } from "@tanstack/react-router";
 import {
@@ -11,6 +12,7 @@ import {
 import { WindowFrame } from "@/components/window-frame";
 import { BookActions } from "@/features/books/book-actions";
 import { DatabaseHeaderTools } from "@/features/notebooks/database-header-tools";
+import { upcomingOf } from "@/features/notebooks/dates";
 import { externalEdits } from "@/features/notebooks/external";
 import { GraphHeaderTools } from "@/features/notebooks/graph-header-tools";
 import {
@@ -28,6 +30,9 @@ import { usePageMotion } from "@/lib/page-transition";
 import { invokeCommand } from "@/lib/platform";
 import { GalleryArrangement } from "./gallery-arrangement";
 import { NoteHistory } from "./note-history";
+
+/** The launch reminder shows once, however often the window remounts. */
+let announced = false;
 
 /** The Library step in a book page's trail; it is not a folder. */
 const LIBRARY_CRUMB = "books:library";
@@ -109,6 +114,25 @@ export function NotebookSidebar({ children }: PropsWithChildren) {
 		window.addEventListener("keydown", onKeyDown);
 		return () => window.removeEventListener("keydown", onKeyDown);
 	}, [notebook.create, navigate, setLibraryHidden]);
+
+	// Once per launch, say what is late or due today and where to see it.
+	const { artifacts } = notebook;
+	useEffect(() => {
+		if (announced || artifacts.length === 0) return;
+		announced = true;
+		const { overdue, today } = upcomingOf(artifacts, Date.now());
+		const count = overdue.length + today.length;
+		if (count === 0) return;
+		toast.info(
+			`${count} ${count === 1 ? "thing is" : "things are"} due today or late`,
+			{
+				action: {
+					label: "View",
+					onClick: () => void navigate({ to: "/upcoming" }),
+				},
+			},
+		);
+	}, [artifacts, navigate]);
 
 	const page = useRef<HTMLElement>(null);
 	const library = useRef<HTMLElement>(null);

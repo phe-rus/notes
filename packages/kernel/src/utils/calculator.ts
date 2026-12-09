@@ -46,7 +46,16 @@ class RateError extends Error {
 	}
 }
 
+type Loan = {
+	principal: string;
+	rate: string;
+	length: string;
+	unit: string | undefined;
+};
+
 type Context = {
+	/** Loan terms written on a line above, for a bare "monthly payment =" line. */
+	loan?: Loan;
 	vars: Array<{ name: string; value: Value }>;
 	rates: Map<string, number>;
 	codes: string[];
@@ -301,6 +310,17 @@ const INTEREST = new RegExp(
 	`interest\\s+(?:on|of)\\s+${A}\\s+at\\s+${A}\\s*%\\s*${PER_YEAR}\\s*(?:for|over)\\s+${A}\\s*${UNIT}\\s*$`,
 	"i",
 );
+/** "Principal 80,000,000 at 18% a year for 24 months": terms a later line can ask about. */
+const TERMS = new RegExp(
+	`(?:principal|loan|borrow(?:ed|ing)?|mortgage|amount|debt)\\s*(?:of|is|:)?\\s*${A}\\s+at\\s+${A}\\s*%\\s*${PER_YEAR}\\s*(?:for|over)\\s+${A}\\s*${UNIT}\\s*\\.?\\s*$`,
+	"i",
+);
+const ASK_PAYMENT =
+	/^(?:monthly\s+|my\s+)?(?:payments?|repayments?|installments?)(?:\s+per\s+month|\s+a\s+month)?$/i;
+const ASK_INTEREST =
+	/^(?:total\s+)?interest(?:\s+(?:over|for)\s+(?:the\s+)?(?:term|loan|life))?$/i;
+const ASK_TOTAL = /^total\s+(?:repaid|repayment|paid|cost|to\s+repay)$/i;
+
 const PAYOFF = new RegExp(
 	`(?:(?:payoff|pay off|clear|time to pay|months to pay)\\s+(?:of\\s+)?)?${A}\\s+(?:paying|with)\\s+${A}\\s*(?:monthly|a month|per month|/month|/mo)?\\s+(?:at|with)\\s+${A}\\s*%\\s*${PER_YEAR}\\s*$`,
 	"i",
@@ -316,7 +336,28 @@ function months(count: Value, unit: string | undefined): number {
 	return /^y/i.test(unit ?? "") ? count.n * 12 : count.n;
 }
 
+/** Money to the cent. */
+const cents = (n: number) => Math.round(n * 100) / 100;
+
 function finance(body: string, ctx: Context): Calculation | null {
+	const loan = ctx.loan;
+	if (loan) {
+		const ask = body.trim();
+		const wantsPay = ASK_PAYMENT.test(ask);
+		const wantsInterest = ASK_INTEREST.test(ask);
+		const wantsTotal = ASK_TOTAL.test(ask);
+		if (wantsPay || wantsInterest || wantsTotal) {
+			const principal = sub(loan.principal, ctx);
+			const rate = sub(loan.rate, ctx).n / 1200;
+			const n = months(sub(loan.length, ctx), loan.unit);
+			if (!(n > 0) || principal.n <= 0) return null;
+			const pay = rate
+				? (principal.n * rate) / (1 - (1 + rate) ** -n)
+				: principal.n / n;
+			const out = wantsPay ? pay : wantsTotal ? pay * n : pay * n - principal.n;
+			return { text: show({ n: cents(out), cur: principal.cur }) };
+		}
+	}
 	let m = body.match(PAYMENT);
 	if (m) {
 		const principal = sub(m[1], ctx);
@@ -326,7 +367,7 @@ function finance(body: string, ctx: Context): Calculation | null {
 		const pay = rate
 			? (principal.n * rate) / (1 - (1 + rate) ** -n)
 			: principal.n / n;
-		return { text: show({ n: pay, cur: principal.cur }) };
+		return { text: show({ n: cents(pay), cur: principal.cur }) };
 	}
 	m = body.match(INTEREST);
 	if (m) {
@@ -335,7 +376,9 @@ function finance(body: string, ctx: Context): Calculation | null {
 		const years =
 			months(sub(m[3], ctx), m[4]) / (/^y/i.test(m[4] ?? "") ? 12 : 1);
 		const span = /^y/i.test(m[4] ?? "") ? years : years / 12;
-		return { text: show({ n: principal.n * rate * span, cur: principal.cur }) };
+		return {
+			text: show({ n: cents(principal.n * rate * span), cur: principal.cur }),
+		};
 	}
 	m = body.match(PAYOFF);
 	if (m) {
@@ -493,6 +536,18 @@ function context(lines: string[]): Context {
 			// A line that does not calculate simply defines nothing.
 		}
 	});
+	// The last loan written above is the one a bare "monthly payment =" line asks about.
+	for (const line of lines) {
+		const found = normalize(line, ctx).match(TERMS);
+		if (found) {
+			ctx.loan = {
+				principal: found[1],
+				rate: found[2],
+				length: found[3],
+				unit: found[4],
+			};
+		}
+	}
 	return ctx;
 }
 

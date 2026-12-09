@@ -57,7 +57,7 @@ class SlashOption extends MenuOption {
 		readonly label: string,
 		readonly hint: string,
 		readonly words: string,
-		readonly group: string,
+		public group: string,
 		readonly glyph: ReactNode,
 		readonly run: (editor: LexicalEditor) => void,
 		/** Found only by searching for it, so the plain list stays short. */
@@ -368,20 +368,23 @@ const COMMANDS = [
 	),
 ];
 
-/** Groups in the order the menu lists them, whatever order they were written in. */
-const GROUPS = [
-	"Insert",
-	"Text",
-	"Lists",
-	"Blocks",
-	"Callouts",
-	"Code",
-	"Tables",
-	"Media",
-	"Dates",
-];
+/** The three groups, in the order the menu lists them (the same few as TipTap's Notion-like menu). */
+const GROUPS = ["Style", "Insert", "Media"];
 
-const MENU_WIDTH = 320;
+const MEDIA = new Set(["Image", "Gallery", "Drawing", "Link preview"]);
+const STYLE = (label: string) =>
+	/^(Text|Heading \d|Checklist|Bulleted list|Numbered list|Quote|Code block|Inline code|Callout|Tip|Warning)$/.test(
+		label,
+	);
+for (const option of COMMANDS) {
+	option.group = MEDIA.has(option.label)
+		? "Media"
+		: STYLE(option.label)
+			? "Style"
+			: "Insert";
+}
+
+const MENU_WIDTH = 240;
 const MENU_MAX = 400;
 const GAP = 8;
 
@@ -450,31 +453,43 @@ function SlashMenu({
 		<motion.div
 			{...surfaceMotion(from)}
 			exit={undefined}
-			style={place}
-			className="fixed z-50 w-80 max-w-[calc(100vw-1rem)] overflow-hidden rounded-xl border border-separator bg-elevated shadow-floating"
+			style={{
+				...place,
+				boxShadow:
+					"0 16px 48px 0 rgb(17 24 39 / 0.06), 0 12px 24px 0 rgb(17 24 39 / 0.05), 0 6px 8px 0 rgb(17 24 39 / 0.03), 0 2px 3px 0 rgb(17 24 39 / 0.03)",
+			}}
+			className="fixed z-50 w-60 max-w-[calc(100vw-1rem)] overflow-hidden rounded-[18px] border border-separator/70 bg-elevated"
 		>
 			<div
+				ref={list}
+				role="listbox"
+				aria-label="Insert a block"
 				style={{ maxHeight: place.maxHeight }}
-				className="flex flex-col overflow-hidden"
+				className="relative overflow-y-auto overscroll-contain p-1.5 [scrollbar-width:thin]"
 			>
-				<div
-					ref={list}
-					role="listbox"
-					aria-label="Insert a block"
-					className="relative min-h-0 overflow-y-auto overscroll-contain p-1.5"
-				>
-					{options.length === 0 && (
-						<div className="grid gap-1 px-2 py-5">
-							<Text as="span" size="footnote">
-								No matching blocks
-							</Text>
-							<Text as="span" size="caption" tone="secondary">
-								Try “table”, “heading” or “list”.
-							</Text>
-						</div>
-					)}
-					{options.map((option, index) => (
+				{options.length === 0 && (
+					<Text as="div" size="footnote" tone="secondary" className="px-2 py-3">
+						No results
+					</Text>
+				)}
+				{options.map((option, index) => {
+					const first = options[index - 1]?.group !== option.group;
+
+					return (
 						<Fragment key={option.key}>
+							{first && index > 0 && (
+								<div aria-hidden className="mx-2 my-2 h-px bg-separator/80" />
+							)}
+							{first && (
+								<div
+									className={cn(
+										"px-2 pb-1 text-xs leading-4 font-semibold text-label",
+										index === 0 ? "pt-1.5" : "pt-1",
+									)}
+								>
+									{option.group}
+								</div>
+							)}
 							<Button
 								ref={(element: HTMLButtonElement | null) =>
 									option.setRefElement(element)
@@ -489,35 +504,22 @@ function SlashMenu({
 								onMouseDown={(event) => event.preventDefault()}
 								onClick={() => onPick(option)}
 								onPointerMove={() => onHover(index)}
-								size="xs"
 								className={cn(
-									"h-auto w-full justify-start gap-3 rounded-lg px-2 py-1.5 text-start font-normal active:scale-100",
-									index === selectedIndex && "bg-fill",
+									"h-8 w-full justify-start gap-2 rounded-xl px-2 text-start text-[0.875rem]! leading-5 font-normal! text-label-secondary active:scale-100",
+									index === selectedIndex && "bg-fill text-label",
 								)}
 							>
 								<span
 									aria-hidden
-									className="grid size-9 shrink-0 place-items-center rounded-lg border border-separator/60 bg-paper text-label-secondary [&_svg]:size-4"
+									className="grid size-4 shrink-0 place-items-center [&_svg]:size-4"
 								>
 									{option.glyph}
 								</span>
-								<span className="flex min-w-0 flex-col items-start">
-									<Text as="span" size="footnote" weight="medium">
-										{option.label}
-									</Text>
-									<Text
-										as="span"
-										size="caption"
-										tone="secondary"
-										className="max-w-full truncate"
-									>
-										{option.hint}
-									</Text>
-								</span>
+								<span className="truncate">{option.label}</span>
 							</Button>
 						</Fragment>
-					))}
-				</div>
+					);
+				})}
 			</div>
 		</motion.div>
 	);

@@ -27,6 +27,7 @@ import { memo } from "react";
 import { useScrollFade } from "@/components/use-scroll-fade";
 import { WindowControls } from "@/components/window-controls";
 import { BooksSidebar } from "@/features/books/books-sidebar";
+import { NotebookPinned } from "@/features/notebooks/notebook-pinned";
 import { NotebookRecent } from "@/features/notebooks/notebook-recent";
 import type { Notebook } from "@/features/notebooks/notebook-state";
 import type { TabId } from "@/features/notebooks/notebook-tabs";
@@ -192,6 +193,10 @@ function NotebookLibraryView({ notebook, tab, onHide }: Props) {
 							onScroll={fade.onScroll}
 							className="flex min-h-0 grow flex-col gap-4 overflow-y-auto"
 						>
+							<NotebookPinned
+								notebook={notebook}
+								className={cn(tab !== "workspace" && "max-md:hidden")}
+							/>
 							<NotebookTree
 								notebook={notebook}
 								className={cn(tab !== "workspace" && "max-md:hidden")}

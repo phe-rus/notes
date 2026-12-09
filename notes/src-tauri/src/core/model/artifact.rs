@@ -121,6 +121,8 @@ pub struct Artifact {
     pub book: Option<BookConfig>,
     pub props: BTreeMap<String, serde_json::Value>,
     pub is_template: bool,
+    /// Kept at the top of the sidebar; a person's own choice, so it travels with the note.
+    pub pinned: bool,
     pub sensitive: bool,
     /// Derived from reference nodes rather than stored twice.
     pub links: Vec<String>,
@@ -203,6 +205,7 @@ struct Wire<'a> {
     book: &'a Option<BookConfig>,
     props: BTreeMap<String, serde_json::Value>,
     is_template: bool,
+    pinned: bool,
     sensitive: bool,
     links: &'a [String],
 }
@@ -232,6 +235,7 @@ impl Serialize for Artifact {
                 self.props.clone()
             },
             is_template: self.is_template,
+            pinned: self.pinned,
             sensitive: self.sensitive,
             links: if hidden { &[] } else { &self.links },
         }
@@ -270,6 +274,8 @@ pub struct Meta {
     #[serde(default)]
     pub is_template: bool,
     #[serde(default)]
+    pub pinned: bool,
+    #[serde(default)]
     pub sensitive: bool,
     #[serde(default)]
     pub history: HistoryCursor,
@@ -291,6 +297,7 @@ impl Artifact {
                 book: self.book.clone(),
                 props: self.props.clone(),
                 is_template: self.is_template,
+                pinned: self.pinned,
                 sensitive: self.sensitive,
                 history: self.history.clone(),
             },
@@ -315,6 +322,7 @@ impl Artifact {
             book: doc.meta.book,
             props: doc.meta.props,
             is_template: doc.meta.is_template,
+            pinned: doc.meta.pinned,
             sensitive: doc.meta.sensitive,
             links,
             history: doc.meta.history,
@@ -346,6 +354,7 @@ impl Artifact {
             book: None,
             props: Default::default(),
             is_template: false,
+            pinned: false,
             sensitive: false,
             links: Vec::new(),
             history: Default::default(),

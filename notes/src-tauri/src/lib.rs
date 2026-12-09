@@ -117,6 +117,7 @@ pub fn run() {
             commands::notebook::chapter_set,
             commands::notebook::reading_state_get,
             commands::notebook::reading_state_put,
+            commands::notebook::set_pinned,
             commands::notebook::set_template,
             commands::notebook::create_from_template,
             commands::notebook::builtin_templates

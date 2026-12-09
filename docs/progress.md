@@ -116,3 +116,10 @@ Owner's task: empty the scratch notebook, fill it as real people would use it, a
 - Calendar sizes are rem/token based (no fixed px), so the grid, pills and panel scale with the app's Text size; checked at 16px and 20px root.
 - Day panel now truly floats over the month (absolute, closable, opens on day click, header toggle); day-number circles are em-sized to their digits.
 - Day panel is anchored beside the clicked day (opens on the side with room, grows up from the bottom rows), closes on scroll; To do list shows only for today.
+
+## Gap batch 2026-12-09
+- **Pinned favourites DONE:** `pinned` field on Artifact (Rust model, `set_pinned` command, `Artifacts::set_pinned`), `setPinned` in the notebook state, "Pin to top / Unpin" in the row menu, a "Pinned" group above the Notebook tree (`notebook-pinned.tsx`). Works for notes and folders; seen in the window.
+- **Calendar lag:** the page rebuilt every event list on each render, so each click or scroll redrew ~1,300 day cells. Now `now`/`today`/`upcoming` are memoised, `DayCell` and the new `MonthBlock` are `memo` with stable handlers, and scroll measuring runs once per frame.
+- **Years view froze the window** (81 SVG thumbnails, a node per day). Thumbnails now draw one text line per week (figure-space padded, `textLength` keeps columns aligned); Years reach ±6 years, Year view ±2; one DOM node per mini-month day. No freeze; Years still takes a few hundred ms to appear in this software-rendered webview.
+- The grey card behind a year was the hover fill; removed. Timed events no longer repeat the time in their label.
+- Still open: code-block copy/language label, writer outline/scene board, citations/flashcards, per-folder lock and hidden sensitive titles, PDF export, kid mode, manga layout, receipt attachments, OS notifications.

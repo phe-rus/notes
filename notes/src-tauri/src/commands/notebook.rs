@@ -163,6 +163,14 @@ pub fn set_property(
 }
 
 #[tauri::command]
+pub fn set_pinned(state: State<AppState>, id: String, pinned: bool) -> Result<Artifact, Error> {
+    let mut items = unlocked(&state)?;
+    let item = items.set_pinned(&id, pinned)?;
+    items.sync_mirror();
+    Ok(item)
+}
+
+#[tauri::command]
 pub fn set_template(state: State<AppState>, id: String, template: bool) -> Result<Artifact, Error> {
     let mut items = unlocked(&state)?;
     let item = items.set_template(&id, template)?;

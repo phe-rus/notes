@@ -7,6 +7,7 @@ import { Text } from "@passui/react/text";
 import { Link } from "@tanstack/react-router";
 import {
 	memo,
+	useCallback,
 	useEffect,
 	useLayoutEffect,
 	useMemo,
@@ -30,6 +31,8 @@ import { type Artifact, useArtifacts } from "@/features/notebooks/notebook";
 
 const DAY = 86_400_000;
 const MAX_PILLS = 3;
+/** One shared empty list, so a quiet day gets the same props every time and is not redrawn. */
+const NONE: never[] = [];
 /** Months drawn before and after the current one. */
 const BEFORE = 12;
 const AFTER = 24;
@@ -133,7 +136,7 @@ function weeksOf(index: number, weekStart: number) {
 	).filter((week) => week.some((day) => new Date(day).getMonth() === month));
 }
 
-function DayCell({
+const DayCell = memo(function DayCell({
 	day,
 	today,
 	selected,
@@ -145,16 +148,16 @@ function DayCell({
 	today: boolean;
 	selected: boolean;
 	events: Event[];
-	onSelect: (cell: HTMLElement) => void;
-	onOpen: () => void;
+	onSelect: (day: number, cell: HTMLElement) => void;
+	onOpen: (day: number) => void;
 }) {
 	const extra = events.length - MAX_PILLS;
 
 	return (
 		<button
 			type="button"
-			onClick={(event) => onSelect(event.currentTarget)}
-			onDoubleClick={onOpen}
+			onClick={(event) => onSelect(day, event.currentTarget)}
+			onDoubleClick={() => onOpen(day)}
 			aria-pressed={selected}
 			aria-label={`${new Date(day).toDateString()}${events.length ? `, ${events.length} ${events.length === 1 ? "event" : "events"}` : ""}`}
 			className={cn(
@@ -200,7 +203,7 @@ function DayCell({
 			</span>
 		</button>
 	);
-}
+});
 
 /** One event in the agenda: a coloured bar, its title, and when and where it comes from. */
 function AgendaRow({ event }: { event: Event }) {
@@ -272,7 +275,7 @@ const MiniMonth = memo(function MiniMonth({
 		<button
 			type="button"
 			onClick={(event) => onOpen(index, event.currentTarget)}
-			className="flex flex-col gap-1.5 rounded-xl p-1 text-start transition-colors hover:bg-fill/40"
+			className="flex flex-col gap-1.5 rounded-xl p-1 text-start outline-none transition-colors focus-visible:ring-2 focus-visible:ring-accent/40"
 		>
 			<span
 				className={cn(
@@ -296,22 +299,19 @@ const MiniMonth = memo(function MiniMonth({
 					const day = addDays(first, i - lead);
 					if (new Date(day).getMonth() !== month) return <span key={day} />;
 
+					// One node per day (the dot is a pseudo-element): twelve months of these are drawn per year.
 					return (
 						<span
 							key={day}
-							className="relative flex aspect-square items-center justify-center text-caption2 tabular-nums"
-						>
-							<span
-								className={cn(
-									"flex size-full max-h-5 max-w-5 items-center justify-center rounded-full",
-									day === today && "bg-accent font-semibold text-on-accent",
-								)}
-							>
-								{new Date(day).getDate()}
-							</span>
-							{busy.has(keyOf(day)) && day !== today && (
-								<span className="absolute bottom-0 size-[0.1875rem] rounded-full bg-label-tertiary" />
+							className={cn(
+								"relative mx-auto flex aspect-square size-full max-h-5 max-w-5 items-center justify-center rounded-full text-caption2 tabular-nums",
+								day === today && "bg-accent font-semibold text-on-accent",
+								day !== today &&
+									busy.has(keyOf(day)) &&
+									"after:absolute after:-bottom-px after:size-[0.1875rem] after:rounded-full after:bg-label-tertiary",
 							)}
+						>
+							{new Date(day).getDate()}
 						</span>
 					);
 				})}
@@ -321,6 +321,10 @@ const MiniMonth = memo(function MiniMonth({
 });
 
 /** A year as a thumbnail drawn from dates, for the Years view. */
+const FIG = "\u2007";
+/** Width of one character in a thumbnail row; a row is set to exactly seven cells of it. */
+const PITCH = 4.6;
+
 const YearPreview = memo(function YearPreview({
 	year,
 	today,
@@ -330,11 +334,29 @@ const YearPreview = memo(function YearPreview({
 	today: number;
 	weekStart: number;
 }) {
+	// A year is seventy-odd text lines, one per week, not a node per day: this view is drawn by the
+	// dozens, and a node per day froze the window. Figure spaces keep the columns aligned.
 	return (
 		<svg aria-hidden="true" viewBox="0 0 300 340" className="block w-full">
 			{Array.from({ length: 12 }, (_, month) => {
 				const first = new Date(year, month, 1).getTime();
 				const lead = (new Date(first).getDay() - weekStart + 7) % 7;
+				const rows: string[] = [];
+				let mark: { row: number; col: number } | null = null;
+				for (let row = 0; row < 6; row++) {
+					const cells: string[] = [];
+					for (let col = 0; col < 7; col++) {
+						const day = addDays(first, row * 7 + col - lead);
+						const inMonth = new Date(day).getMonth() === month;
+						if (inMonth && day === today) mark = { row, col };
+						cells.push(
+							inMonth
+								? String(new Date(day).getDate()).padStart(2, FIG)
+								: FIG + FIG,
+						);
+					}
+					rows.push(cells.join(FIG));
+				}
 
 				return (
 					<g
@@ -350,36 +372,46 @@ const YearPreview = memo(function YearPreview({
 						>
 							{new Date(first).toLocaleDateString("en-US", { month: "short" })}
 						</text>
-						{Array.from({ length: 42 }, (_, i) => {
-							const day = addDays(first, i - lead);
-							if (new Date(day).getMonth() !== month) return null;
-							const dx = (i % 7) * 12 + 5;
-							const dy = Math.floor(i / 7) * 10 + 27;
-
-							return (
-								<g key={day}>
-									{day === today && (
-										<circle
-											cx={dx}
-											cy={dy - 2.5}
-											r="6"
-											fill="var(--color-accent)"
-										/>
-									)}
-									<text
-										x={dx}
-										y={dy}
-										textAnchor="middle"
-										style={{ fontSize: 8 }}
-										fill={
-											day === today ? "var(--color-on-accent)" : "currentColor"
-										}
-									>
-										{new Date(day).getDate()}
-									</text>
-								</g>
-							);
-						})}
+						{mark && (
+							<circle
+								cx={mark.col * 3 * PITCH + PITCH}
+								cy={mark.row * 10 + 24.5}
+								r="6"
+								fill="var(--color-accent)"
+							/>
+						)}
+						{rows.map((row, i) =>
+							row.trim() === "" ? null : (
+								<text
+									// biome-ignore lint/suspicious/noArrayIndexKey: rows are positional
+									key={i}
+									x="0"
+									y={i * 10 + 27}
+									textLength={20 * PITCH}
+									lengthAdjust="spacing"
+									xmlSpace="preserve"
+									style={{
+										fontSize: 8,
+										whiteSpace: "pre",
+										fontVariantNumeric: "tabular-nums",
+									}}
+									fill="currentColor"
+								>
+									{row}
+								</text>
+							),
+						)}
+						{mark && (
+							<text
+								x={mark.col * 3 * PITCH + PITCH}
+								y={mark.row * 10 + 27}
+								textAnchor="middle"
+								style={{ fontSize: 8, fontWeight: 600 }}
+								fill="var(--color-on-accent)"
+							>
+								{new Date(today).getDate()}
+							</text>
+						)}
 					</g>
 				);
 			})}
@@ -671,6 +703,79 @@ function TimeGrid({
 	);
 }
 
+/** One month: its name and its weeks. Memoised, so choosing a day redraws one month, not thirty-seven. */
+const MonthBlock = memo(function MonthBlock({
+	index,
+	today,
+	todayIndex,
+	weekStart,
+	selected,
+	byDay,
+	onSelect,
+	onOpen,
+}: {
+	index: number;
+	today: number;
+	todayIndex: number;
+	weekStart: number;
+	/** The chosen day when it is in this month, otherwise null. */
+	selected: number | null;
+	byDay: Map<string, Event[]>;
+	onSelect: (day: number, cell: HTMLElement) => void;
+	onOpen: (day: number) => void;
+}) {
+	const month = index % 12;
+
+	return (
+		<section
+			aria-label={new Date(monthStart(index)).toLocaleDateString("en-US", {
+				month: "long",
+				year: "numeric",
+			})}
+			className="pb-2"
+			// Off-screen months are skipped by layout and paint; 'auto' remembers each one's real height.
+			style={{ contentVisibility: "auto", containIntrinsicSize: "auto 32rem" }}
+		>
+			<h3
+				data-month={index}
+				className={cn(
+					"pt-4 pb-1.5 text-title3 font-bold tracking-tight md:text-title2",
+					index === todayIndex && "text-accent-text",
+				)}
+			>
+				{new Date(monthStart(index)).toLocaleDateString("en-US", {
+					month: "long",
+					...(Math.floor(index / 12) !== new Date(today).getFullYear()
+						? { year: "numeric" }
+						: {}),
+				})}
+			</h3>
+			{weeksOf(index, weekStart).map((week) => (
+				<div
+					key={week[0]}
+					className="grid min-h-[5.75rem] grid-cols-7 border-t border-separator/60"
+				>
+					{week.map((day) =>
+						new Date(day).getMonth() === month ? (
+							<DayCell
+								key={day}
+								day={day}
+								today={day === today}
+								selected={day === selected}
+								events={byDay.get(keyOf(day)) ?? NONE}
+								onSelect={onSelect}
+								onOpen={onOpen}
+							/>
+						) : (
+							<span key={day} />
+						),
+					)}
+				</div>
+			))}
+		</section>
+	);
+});
+
 /**
  * The notebook's calendar, as the old Notables drew it: months one after
  * another, each under its name, a pill per event inside its day, and the
@@ -678,13 +783,41 @@ function TimeGrid({
  */
 export function UpcomingPage() {
 	const { artifacts } = useArtifacts();
-	const now = Date.now();
-	const today = startOfDay(now);
-	const weekStart = firstWeekday();
-	const upcoming = upcomingOf(artifacts, now);
+	const now = useMemo(() => Date.now(), []);
+	const today = useMemo(() => startOfDay(now), [now]);
+	const weekStart = useMemo(firstWeekday, []);
+	const upcoming = useMemo(() => upcomingOf(artifacts, now), [artifacts, now]);
 	const { selected: chosen, view, panel } = useCalendar();
 	const selected = chosen ?? today;
 	const setSelected = (day: number) => setCalendar({ selected: day });
+	/** Stable, so the memoised days are not redrawn by every click or scroll. */
+	const pick = useCallback((day: number, cell: HTMLElement) => {
+		const box = stage.current?.getBoundingClientRect();
+		const at = cell.getBoundingClientRect();
+		if (box) {
+			const width = remPx() * 18;
+			const right = at.right - box.left + 8;
+			setAnchor({
+				left:
+					right + width <= box.width
+						? right
+						: Math.max(8, at.left - box.left - 8 - width),
+				below: at.top - box.top > box.height * 0.5,
+				top: at.top - box.top,
+				bottom: box.bottom - at.bottom,
+				height: box.height,
+			});
+		}
+		setCalendar({ selected: day, panel: true });
+	}, []);
+	const open = useCallback((day: number) => {
+		setCalendar({
+			view: "day",
+			selected: day,
+			visible: monthIndexOf(day),
+			zoom: { dir: "in", origin: "50% 35%" },
+		});
+	}, []);
 	const scroller = useRef<HTMLDivElement>(null);
 	const stage = useRef<HTMLDivElement>(null);
 	/** Where the clicked day sits in the page, so the panel opens beside it and never over it. */
@@ -714,6 +847,12 @@ export function UpcomingPage() {
 
 			return {
 				...item,
+				label: item.time
+					? item.label
+							.replace(/\s*\b\d{1,2}:\d{2}\b(\s*[ap]m\b)?/i, "")
+							.replace(/\s{2,}/g, " ")
+							.trim() || item.label
+					: item.label,
 				color: note ? colorOf(byId, note) : "oklch(0.62 0.17 20)",
 			};
 		});
@@ -848,7 +987,16 @@ export function UpcomingPage() {
 		return () => clearTimeout(settle);
 	}, [view]);
 
+	const frame = useRef(0);
+	/** Reading positions on every scroll event forces layout each time; once a frame is plenty. */
 	const onScroll = () => {
+		if (frame.current) return;
+		frame.current = requestAnimationFrame(() => {
+			frame.current = 0;
+			measure();
+		});
+	};
+	const measure = () => {
 		const element = scroller.current;
 		if (!element) return;
 		// The panel is pinned to the day that was clicked, so scrolling the months away closes it.
@@ -890,14 +1038,12 @@ export function UpcomingPage() {
 		return Array.from({ length: 7 }, (_, i) => addDays(first, i));
 	}, [selected, weekStart]);
 	const busy = useMemo(() => new Set(byDay.keys()), [byDay]);
+	// Years are cheap thumbnails, so decades scroll; the year view draws every day, so it stays near.
+	const thisYear = new Date(today).getFullYear();
+	const reach = view === "years" ? 6 : 2;
 	const years = Array.from(
-		{
-			length:
-				Math.floor(months[months.length - 1] / 12) -
-				Math.floor(months[0] / 12) +
-				1,
-		},
-		(_, i) => Math.floor(months[0] / 12) + i,
+		{ length: reach * 2 + 1 },
+		(_, i) => thisYear - reach + i,
 	);
 	const zoom = useCalendar().zoom;
 	const names = Array.from({ length: 7 }, (_, i) =>
@@ -964,6 +1110,11 @@ export function UpcomingPage() {
 											type="button"
 											key={year}
 											data-yr={year}
+											// Only the tiles on screen are laid out; the rest wait until they scroll near.
+											style={{
+												contentVisibility: "auto",
+												containIntrinsicSize: "auto 17rem",
+											}}
 											onClick={(event) =>
 												zoomTo(
 													"year",
@@ -972,13 +1123,7 @@ export function UpcomingPage() {
 													event.currentTarget,
 												)
 											}
-											className={cn(
-												"flex flex-col gap-3 rounded-2xl px-2 py-3 text-start transition-colors hover:bg-fill/40",
-												year ===
-													Math.floor(
-														(calendarAtom.get().visible ?? todayIndex) / 12,
-													) && "bg-fill/30",
-											)}
+											className="flex flex-col gap-3 rounded-2xl px-2 py-3 text-start outline-none transition-colors focus-visible:ring-2 focus-visible:ring-accent/40"
 										>
 											<span
 												className={cn(
@@ -1033,89 +1178,21 @@ export function UpcomingPage() {
 									</section>
 								))}
 							{view === "month" &&
-								months.map((index) => {
-									const month = index % 12;
-
-									return (
-										<section
-											key={index}
-											aria-label={new Date(
-												monthStart(index),
-											).toLocaleDateString("en-US", {
-												month: "long",
-												year: "numeric",
-											})}
-											className="pb-2"
-										>
-											<h3
-												data-month={index}
-												className={cn(
-													"pt-4 pb-1.5 text-title3 font-bold tracking-tight md:text-title2",
-													index === todayIndex && "text-accent-text",
-												)}
-											>
-												{new Date(monthStart(index)).toLocaleDateString(
-													"en-US",
-													{
-														month: "long",
-														...(Math.floor(index / 12) !==
-														new Date(today).getFullYear()
-															? { year: "numeric" }
-															: {}),
-													},
-												)}
-											</h3>
-											{weeksOf(index, weekStart).map((week) => (
-												<div
-													key={week[0]}
-													className="grid min-h-[5.75rem] grid-cols-7 border-t border-separator/60"
-												>
-													{week.map((day) =>
-														new Date(day).getMonth() === month ? (
-															<DayCell
-																key={day}
-																day={day}
-																today={day === today}
-																selected={day === selected}
-																events={byDay.get(keyOf(day)) ?? []}
-																onSelect={(cell) => {
-																	const box =
-																		stage.current?.getBoundingClientRect();
-																	const at = cell.getBoundingClientRect();
-																	if (box) {
-																		const width = remPx() * 18;
-																		const right = at.right - box.left + 8;
-																		setAnchor({
-																			left:
-																				right + width <= box.width
-																					? right
-																					: Math.max(
-																							8,
-																							at.left - box.left - 8 - width,
-																						),
-																			below:
-																				at.top - box.top > box.height * 0.5,
-																			top: at.top - box.top,
-																			bottom: box.bottom - at.bottom,
-																			height: box.height,
-																		});
-																	}
-																	setCalendar({ selected: day, panel: true });
-																}}
-																onOpen={() => {
-																	setSelected(day);
-																	setView("day", day);
-																}}
-															/>
-														) : (
-															<span key={day} />
-														),
-													)}
-												</div>
-											))}
-										</section>
-									);
-								})}
+								months.map((index) => (
+									<MonthBlock
+										key={index}
+										index={index}
+										today={today}
+										todayIndex={todayIndex}
+										weekStart={weekStart}
+										selected={
+											monthIndexOf(selected) === index ? selected : null
+										}
+										byDay={byDay}
+										onSelect={pick}
+										onOpen={open}
+									/>
+								))}
 						</div>
 					)}
 				</div>

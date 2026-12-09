@@ -22,6 +22,7 @@ let items: Item[] = [
 		book: null,
 		props: {},
 		isTemplate: false,
+		pinned: false,
 		sensitive: false,
 		tags: [],
 		words: 0,
@@ -40,6 +41,7 @@ let items: Item[] = [
 		book: null,
 		props: {},
 		isTemplate: false,
+		pinned: false,
 		sensitive: false,
 		tags: [],
 		words: 0,
@@ -78,6 +80,12 @@ const descendants = (id: string) => {
 };
 
 export const browserCommands: Record<string, (args: Args) => unknown> = {
+	set_pinned({ id, pinned }) {
+		guard(id);
+		const artifact = find(id);
+		artifact.pinned = Boolean(pinned);
+		return artifact;
+	},
 	set_word_goal({ id, words }) {
 		guard(id);
 		const artifact = find(id);
@@ -111,6 +119,7 @@ export const browserCommands: Record<string, (args: Args) => unknown> = {
 			book: null,
 			props: {},
 			isTemplate: false,
+			pinned: false,
 			sensitive: false,
 			tags: [],
 			words: 0,

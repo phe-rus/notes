@@ -90,6 +90,7 @@ export const artifactSchema = z.object({
 		)
 		.default({}),
 	isTemplate: z.boolean().default(false),
+	pinned: z.boolean().default(false),
 	sensitive: z.boolean().default(false),
 	links: z.array(z.string()).default([]),
 });
@@ -191,6 +192,11 @@ export function useArtifacts() {
 		},
 		onSuccess,
 	});
+	const setPinned = useMutation({
+		mutationFn: (args: { id: string; pinned: boolean }) =>
+			invokeCommand("set_pinned", { args }),
+		onSuccess,
+	});
 	const setTemplate = useMutation({
 		mutationFn: (args: { id: string; template: boolean }) =>
 			invokeCommand("set_template", { args }),
@@ -288,6 +294,7 @@ export function useArtifacts() {
 		create,
 		createFromTemplate,
 		setTemplate,
+		setPinned,
 		setSensitive,
 		rename,
 		remove,

@@ -614,6 +614,14 @@ impl Artifacts {
         self.commit(row)
     }
 
+    /// Pins or unpins a note or folder to the top of the sidebar.
+    pub fn set_pinned(&mut self, id: &str, pinned: bool) -> Result<Artifact, Error> {
+        let mut item = self.get(id)?.clone();
+        item.pinned = pinned;
+        item.updated_at = now();
+        self.commit(item)
+    }
+
     pub fn set_template(&mut self, id: &str, template: bool) -> Result<Artifact, Error> {
         let mut item = self.get(id)?.clone();
         if item.kind != Kind::File || (template && item.sensitive) {
@@ -688,6 +696,7 @@ impl Artifacts {
             book: None,
             props,
             is_template: false,
+            pinned: false,
             sensitive: false,
             links: Vec::new(),
             history: Default::default(),
@@ -773,6 +782,7 @@ impl Artifacts {
             book: None,
             props: Default::default(),
             is_template: false,
+            pinned: false,
             sensitive: false,
             links: Vec::new(),
             history: Default::default(),

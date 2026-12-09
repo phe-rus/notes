@@ -60,6 +60,14 @@ export function NotebookRowActions({ notebook, artifact, onAdd }: Props) {
 								{artifact.book ? "Book details" : "Make this a book…"}
 							</DropdownMenuItem>
 						)}
+						<DropdownMenuItem
+							value="pin"
+							onSelect={() => {
+								void notebook.setPinned(id, !artifact.pinned);
+							}}
+						>
+							{artifact.pinned ? "Unpin" : "Pin to top"}
+						</DropdownMenuItem>
 						{artifact.kind === "file" && (
 							<DropdownMenuItem
 								value="sensitive"

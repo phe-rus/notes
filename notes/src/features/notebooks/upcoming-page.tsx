@@ -176,7 +176,7 @@ function DayCell({
 				{events.slice(0, MAX_PILLS).map((event) => (
 					<span
 						key={event.key}
-						className="flex min-w-0 items-center gap-1 truncate rounded-xs px-1.5 py-px text-[11.5px] leading-[16px]"
+						className="flex min-w-0 items-center gap-1 truncate rounded-xs px-1.5 py-px text-caption2 leading-snug"
 						style={{
 							background: `color-mix(in srgb, ${event.color} 16%, transparent)`,
 							color: `color-mix(in srgb, ${event.color} 75%, var(--color-label))`,
@@ -209,7 +209,7 @@ function AgendaRow({ event }: { event: Event }) {
 			className="group flex min-w-0 items-center gap-3 rounded-lg py-1.5 hover:bg-fill/40"
 		>
 			<span
-				className="h-8 w-[3px] shrink-0 rounded-full"
+				className="h-8 w-[0.1875rem] shrink-0 rounded-full"
 				style={{ background: event.color }}
 			/>
 			<span className="flex min-w-0 grow flex-col">
@@ -232,7 +232,7 @@ function TaskRow({ task }: { task: OpenTask }) {
 			params={{ id: task.noteId }}
 			className="flex min-w-0 items-center gap-3 rounded-lg py-1.5 hover:bg-fill/40"
 		>
-			<span className="size-[18px] shrink-0 rounded-full border-[1.5px] border-warning/80" />
+			<span className="size-[1.125rem] shrink-0 rounded-full border-[1.5px] border-warning/80" />
 			<span className="flex min-w-0 grow flex-col">
 				<Text as="span" size="footnote" truncate dir="auto">
 					{task.label}
@@ -308,7 +308,7 @@ const MiniMonth = memo(function MiniMonth({
 								{new Date(day).getDate()}
 							</span>
 							{busy.has(keyOf(day)) && day !== today && (
-								<span className="absolute bottom-0 size-[3px] rounded-full bg-label-tertiary" />
+								<span className="absolute bottom-0 size-[0.1875rem] rounded-full bg-label-tertiary" />
 							)}
 						</span>
 					);
@@ -385,8 +385,13 @@ const YearPreview = memo(function YearPreview({
 	);
 });
 
-const HOUR = 56;
-const GUTTER = 52;
+/** One rem in pixels, for the few places that turn a pointer position into a time. */
+const remPx = () =>
+	Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+
+/** Grid sizes are in rem, so they follow the app's Text size setting like the type does. */
+const HOUR = 3.5;
+const GUTTER = 3.25;
 
 /** Days as columns of hours, as in Apple's Day and Week views: all-day things on top, timed ones placed by their hour. */
 function TimeGrid({
@@ -430,7 +435,9 @@ function TimeGrid({
 			: days.includes(today)
 				? Math.max(0, now.getHours() - 1)
 				: 7;
-		scroller.current?.scrollTo({ top: Math.max(0, hour * HOUR - 14) });
+		scroller.current?.scrollTo({
+			top: Math.max(0, (hour * HOUR - 0.9) * remPx()),
+		});
 	}, [first]);
 	const allDay = days.map((day) =>
 		(byDay.get(keyOf(day)) ?? []).filter((e) => !e.time),
@@ -449,7 +456,7 @@ function TimeGrid({
 	return (
 		<div className="flex min-h-0 grow flex-col">
 			<div className="flex border-b border-separator/60 px-4 md:px-6">
-				<span style={{ width: GUTTER }} className="shrink-0" />
+				<span style={{ width: `${GUTTER}rem` }} className="shrink-0" />
 				{days.map((day) => (
 					<button
 						type="button"
@@ -482,7 +489,7 @@ function TimeGrid({
 				)}
 			>
 				<span
-					style={{ width: GUTTER }}
+					style={{ width: `${GUTTER}rem` }}
 					className="shrink-0 pt-2 pr-2 text-end text-caption2 text-label-tertiary"
 				>
 					{hasTimed ? "all-day" : ""}
@@ -530,12 +537,15 @@ function TimeGrid({
 					ref={scroller}
 					className="min-h-0 grow overflow-y-auto px-4 md:px-6"
 				>
-					<div className="relative flex" style={{ height: HOUR * 24 }}>
-						<div style={{ width: GUTTER }} className="relative shrink-0">
+					<div className="relative flex" style={{ height: `${HOUR * 24}rem` }}>
+						<div
+							style={{ width: `${GUTTER}rem` }}
+							className="relative shrink-0"
+						>
 							{Array.from({ length: 23 }, (_, i) => (
 								<span
 									key={i}
-									style={{ top: (i + 1) * HOUR - 7 }}
+									style={{ top: `${(i + 1) * HOUR - 0.45}rem` }}
 									className="absolute right-2 text-caption2 text-label-tertiary tabular-nums"
 								>
 									{hourName(i + 1)}
@@ -546,7 +556,7 @@ function TimeGrid({
 							{Array.from({ length: 24 }, (_, i) => (
 								<span
 									key={i}
-									style={{ top: i * HOUR }}
+									style={{ top: `${i * HOUR}rem` }}
 									className="pointer-events-none absolute inset-x-0 border-t border-separator/50"
 								/>
 							))}
@@ -574,7 +584,9 @@ function TimeGrid({
 											if (event.target !== event.currentTarget) return;
 											const box = event.currentTarget.getBoundingClientRect();
 											const minutesAt =
-												Math.floor(((event.clientY - box.top) / HOUR) * 2) * 30;
+												Math.floor(
+													((event.clientY - box.top) / (HOUR * remPx())) * 2,
+												) * 30;
 											setDraft({
 												day,
 												time: `${String(Math.floor(minutesAt / 60)).padStart(2, "0")}:${String(minutesAt % 60).padStart(2, "0")}`,
@@ -590,14 +602,14 @@ function TimeGrid({
 											<>
 												<span
 													style={{
-														top: (minutes(draft.time) / 60) * HOUR + 1,
-														height: HOUR / 2 - 2,
+														top: `${(minutes(draft.time) / 60) * HOUR + 0.06}rem`,
+														height: `${HOUR / 2 - 0.12}rem`,
 													}}
 													className="pointer-events-none absolute inset-x-0.5 rounded-md bg-accent/20"
 												/>
 												<div
 													style={{
-														top: Math.min(draft.y + HOUR / 2, HOUR * 24 - 150),
+														top: `${Math.min(draft.y + HOUR / 2, HOUR * 24 - 9.5)}rem`,
 														left: Math.min(6, 0),
 													}}
 													className="absolute z-20 w-72 rounded-xl bg-paper p-3 shadow-lg ring-1 ring-separator/60"
@@ -617,13 +629,11 @@ function TimeGrid({
 										{day === today && (
 											<span
 												style={{
-													top:
-														((now.getHours() * 60 + now.getMinutes()) / 60) *
-														HOUR,
+													top: `${((now.getHours() * 60 + now.getMinutes()) / 60) * HOUR}rem`,
 												}}
 												className="pointer-events-none absolute inset-x-0 z-10 h-px bg-danger"
 											>
-												<span className="absolute -start-1 -top-[3px] size-[7px] rounded-full bg-danger" />
+												<span className="absolute -start-1 -top-0.5 size-1.5 rounded-full bg-danger" />
 											</span>
 										)}
 										{placed.map(({ e, start, lane }) => (
@@ -632,15 +642,15 @@ function TimeGrid({
 												to="/note/$id"
 												params={{ id: e.noteId }}
 												style={{
-													top: (start / 60) * HOUR + 1,
-													height: HOUR - 3,
+													top: `${(start / 60) * HOUR + 0.06}rem`,
+													height: `${HOUR - 0.19}rem`,
 													left: `${(lane / lanes) * 100}%`,
-													width: `calc(${100 / lanes}% - 2px)`,
+													width: `calc(${100 / lanes}% - 0.125rem)`,
 													background: `color-mix(in srgb, ${e.color} 18%, var(--color-paper))`,
-													borderInlineStart: `3px solid ${e.color}`,
+													borderInlineStart: `0.1875rem solid ${e.color}`,
 													color: `color-mix(in srgb, ${e.color} 75%, var(--color-label))`,
 												}}
-												className="absolute overflow-hidden rounded-md px-1.5 py-0.5 text-[11.5px] leading-[15px] font-medium"
+												className="absolute overflow-hidden rounded-md px-1.5 py-0.5 text-caption2 leading-snug font-medium"
 											>
 												<span className="block truncate">{e.label}</span>
 												<span className="block truncate opacity-75">
@@ -1045,7 +1055,7 @@ export function UpcomingPage() {
 											{weeksOf(index, weekStart).map((week) => (
 												<div
 													key={week[0]}
-													className="grid min-h-[92px] grid-cols-7 border-t border-separator/60"
+													className="grid min-h-[5.75rem] grid-cols-7 border-t border-separator/60"
 												>
 													{week.map((day) =>
 														new Date(day).getMonth() === month ? (
@@ -1077,7 +1087,7 @@ export function UpcomingPage() {
 				{view === "month" && panel && (
 					<aside
 						aria-label="Day"
-						className="mx-3 mb-3 flex min-h-0 flex-col gap-5 overflow-y-auto rounded-2xl bg-fill/35 p-4 shadow-[0_8px_30px_-8px_rgb(0_0_0/0.16)] ring-1 ring-separator/50 md:ms-0 md:w-[288px] md:shrink-0"
+						className="mx-3 mb-3 flex min-h-0 flex-col gap-5 overflow-y-auto rounded-2xl bg-fill/35 p-4 shadow-[0_8px_30px_-8px_rgb(0_0_0/0.16)] ring-1 ring-separator/50 md:ms-0 md:w-72 md:shrink-0"
 					>
 						<section className="flex flex-col gap-2">
 							<div className="flex flex-col">

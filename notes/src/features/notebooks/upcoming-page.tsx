@@ -145,7 +145,7 @@ function DayCell({
 	today: boolean;
 	selected: boolean;
 	events: Event[];
-	onSelect: () => void;
+	onSelect: (cell: HTMLElement) => void;
 	onOpen: () => void;
 }) {
 	const extra = events.length - MAX_PILLS;
@@ -153,7 +153,7 @@ function DayCell({
 	return (
 		<button
 			type="button"
-			onClick={onSelect}
+			onClick={(event) => onSelect(event.currentTarget)}
 			onDoubleClick={onOpen}
 			aria-pressed={selected}
 			aria-label={`${new Date(day).toDateString()}${events.length ? `, ${events.length} ${events.length === 1 ? "event" : "events"}` : ""}`}
@@ -686,6 +686,15 @@ export function UpcomingPage() {
 	const selected = chosen ?? today;
 	const setSelected = (day: number) => setCalendar({ selected: day });
 	const scroller = useRef<HTMLDivElement>(null);
+	const stage = useRef<HTMLDivElement>(null);
+	/** Where the clicked day sits in the page, so the panel opens beside it and never over it. */
+	const [anchor, setAnchor] = useState<{
+		left: number;
+		below: boolean;
+		top: number;
+		bottom: number;
+		height: number;
+	} | null>(null);
 	const todayIndex = monthIndexOf(today);
 	const months = Array.from(
 		{ length: BEFORE + AFTER + 1 },
@@ -842,6 +851,8 @@ export function UpcomingPage() {
 	const onScroll = () => {
 		const element = scroller.current;
 		if (!element) return;
+		// The panel is pinned to the day that was clicked, so scrolling the months away closes it.
+		if (calendarAtom.get().panel) setCalendar({ panel: false });
 		const top = element.getBoundingClientRect().top + 60;
 		if (view === "years") return;
 		if (view === "year") {
@@ -905,7 +916,7 @@ export function UpcomingPage() {
 
 	return (
 		<section aria-label="Calendar" className="flex h-full min-h-0 flex-col">
-			<div className="relative flex min-h-0 grow flex-col">
+			<div ref={stage} className="relative flex min-h-0 grow flex-col">
 				<div className="flex min-h-0 min-w-0 grow flex-col">
 					{(view === "day" || view === "week") && (
 						<TimeGrid
@@ -1067,9 +1078,30 @@ export function UpcomingPage() {
 																today={day === today}
 																selected={day === selected}
 																events={byDay.get(keyOf(day)) ?? []}
-																onSelect={() =>
-																	setCalendar({ selected: day, panel: true })
-																}
+																onSelect={(cell) => {
+																	const box =
+																		stage.current?.getBoundingClientRect();
+																	const at = cell.getBoundingClientRect();
+																	if (box) {
+																		const width = remPx() * 18;
+																		const right = at.right - box.left + 8;
+																		setAnchor({
+																			left:
+																				right + width <= box.width
+																					? right
+																					: Math.max(
+																							8,
+																							at.left - box.left - 8 - width,
+																						),
+																			below:
+																				at.top - box.top > box.height * 0.5,
+																			top: at.top - box.top,
+																			bottom: box.bottom - at.bottom,
+																			height: box.height,
+																		});
+																	}
+																	setCalendar({ selected: day, panel: true });
+																}}
 																onOpen={() => {
 																	setSelected(day);
 																	setView("day", day);
@@ -1091,7 +1123,27 @@ export function UpcomingPage() {
 				{view === "month" && panel && (
 					<aside
 						aria-label="Day"
-						className="absolute end-3 top-9 bottom-3 z-20 flex w-72 max-w-[calc(100%-1.5rem)] flex-col gap-5 overflow-y-auto rounded-2xl bg-paper p-4 shadow-[0_12px_40px_-8px_rgb(0_0_0/0.28)] ring-1 ring-separator/60"
+						style={
+							anchor
+								? {
+										left: anchor.left,
+										...(anchor.below
+											? {
+													bottom: anchor.bottom,
+													maxHeight: anchor.height - anchor.bottom - 36,
+												}
+											: {
+													top: Math.max(36, anchor.top),
+													maxHeight:
+														anchor.height - Math.max(36, anchor.top) - 12,
+												}),
+									}
+								: undefined
+						}
+						className={cn(
+							"absolute z-20 flex w-72 flex-col gap-5 overflow-y-auto rounded-2xl bg-paper p-4 shadow-[0_12px_40px_-8px_rgb(0_0_0/0.28)] ring-1 ring-separator/60",
+							!anchor && "end-3 top-9 bottom-3 max-w-[calc(100%-1.5rem)]",
+						)}
 					>
 						<IconButton
 							label="Close"
@@ -1170,7 +1222,7 @@ export function UpcomingPage() {
 							</section>
 						)}
 
-						{upcoming.open.length > 0 && (
+						{upcoming.open.length > 0 && selected === today && (
 							<section className="flex flex-col gap-1">
 								<Text as="h3" size="caption" weight="semibold" tone="secondary">
 									To do

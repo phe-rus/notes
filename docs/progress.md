@@ -115,3 +115,4 @@ Owner's task: empty the scratch notebook, fill it as real people would use it, a
 - Click an empty slot in Week/Day to add: a card opens at the slot (time snapped to 30 min) and saves a dated to-do with that time in the Calendar folder. Month view's agenda is now a floating card (288px) with a header toggle (panel button); sizes follow the calendar's scale. Known: a timed event's label still contains the typed time text ("Dentist review 15:00").
 - Calendar sizes are rem/token based (no fixed px), so the grid, pills and panel scale with the app's Text size; checked at 16px and 20px root.
 - Day panel now truly floats over the month (absolute, closable, opens on day click, header toggle); day-number circles are em-sized to their digits.
+- Day panel is anchored beside the clicked day (opens on the side with room, grows up from the bottom rows), closes on scroll; To do list shows only for today.

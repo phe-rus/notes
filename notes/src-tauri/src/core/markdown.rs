@@ -42,6 +42,8 @@ pub fn is_plain(body: &str) -> bool {
             "tablerow",
             "tablecell",
             "tab",
+            "code",
+            "code-highlight",
         ];
         let kind = node.get("type").and_then(Value::as_str).unwrap_or("");
         ALLOWED.contains(&kind)
@@ -159,8 +161,43 @@ pub fn read(source: &str) -> Option<Imported> {
     let mut lines = vec![title.clone()];
     let mut run: Option<Run> = None;
 
+    // Inside a ``` fence every line, blank ones too, belongs to the code block.
+    let mut fence: Option<(String, Vec<String>)> = None;
+
     for line in rest {
+        if let Some((language, code)) = fence.as_mut() {
+            if line.trim() == "```" {
+                let kids: Vec<Value> = code
+                    .iter()
+                    .enumerate()
+                    .flat_map(|(i, text)| {
+                        let mut parts = Vec::new();
+                        if i > 0 {
+                            parts.push(json!({"type": "linebreak", "version": 1}));
+                        }
+                        if !text.is_empty() {
+                            parts.push(text_node(text));
+                        }
+                        parts
+                    })
+                    .collect();
+                let lang = if language.is_empty() { "plain" } else { language.as_str() };
+                nodes.push(element("code", json!({"language": lang}), kids));
+                lines.push(format!("```{language}"));
+                lines.extend(code.iter().cloned());
+                lines.push("```".to_owned());
+                fence = None;
+            } else {
+                code.push(line.to_owned());
+            }
+            continue;
+        }
         let trimmed = line.trim();
+        if let Some(language) = trimmed.strip_prefix("```") {
+            flush(&mut run, &mut nodes, &mut lines);
+            fence = Some((language.trim().to_owned(), Vec::new()));
+            continue;
+        }
         if trimmed.is_empty() {
             flush(&mut run, &mut nodes, &mut lines);
             continue;
@@ -227,6 +264,25 @@ pub fn read(source: &str) -> Option<Imported> {
         }
     }
     flush(&mut run, &mut nodes, &mut lines);
+    // A fence left open at the end of the file still keeps its lines.
+    if let Some((language, code)) = fence {
+        lines.push(format!("```{language}"));
+        lines.extend(code.iter().cloned());
+        nodes.push(element(
+            "code",
+            json!({"language": if language.is_empty() { "plain" } else { language.as_str() }}),
+            code.iter().enumerate().flat_map(|(i, text)| {
+                let mut parts = Vec::new();
+                if i > 0 {
+                    parts.push(json!({"type": "linebreak", "version": 1}));
+                }
+                if !text.is_empty() {
+                    parts.push(text_node(text));
+                }
+                parts
+            }).collect(),
+        ));
+    }
 
     let root = element("root", json!({}), nodes);
 

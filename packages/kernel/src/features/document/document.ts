@@ -208,6 +208,8 @@ type Json = {
 	listType?: string;
 	checked?: boolean;
 	tag?: string;
+	/** A code block's language. */
+	language?: string;
 	children?: Json[];
 	content?: Json[];
 	root?: Json;
@@ -267,6 +269,18 @@ function linesOf(body: string) {
 
 				return mark + textOfNode(item);
 			});
+		}
+		if (block.type === "code") {
+			// A fenced block, as markdown writes one; its own lines stay lines.
+			const code = (block.children ?? [])
+				.map((child) =>
+					child.type === "linebreak" ? "\n" : (child.text ?? ""),
+				)
+				.join("");
+			const language =
+				block.language && block.language !== "plain" ? block.language : "";
+
+			return [`\`\`\`${language}`, ...code.split("\n"), "```"];
 		}
 		if (block.type === "table") {
 			// A grid keeps its rows: "| a | b |", which is also how markdown writes one.

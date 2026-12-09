@@ -12,7 +12,6 @@
   },
   "dependencies": {
     "@notables/kernel": "workspace:*",
-    "@tauri-apps/api": "^2.13.0",
     "@passui/icons": "^0.3.0",
     "@passui/react": "^0.3.10",
     "@passui/tanstack": "^0.5.0",
@@ -22,7 +21,9 @@
     "@tanstack/react-router-devtools": "^1.167.4",
     "@tanstack/react-store": "^0.11.4",
     "@tanstack/redact": "^0.3.1",
+    "@tauri-apps/api": "^2.13.0",
     "@tauri-apps/plugin-opener": "^2.7.3",
+    "date-holidays": "3.37.0",
     "motion": "15.0.2",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

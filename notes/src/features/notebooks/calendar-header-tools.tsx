@@ -1,14 +1,20 @@
 import { IconButton } from "@notables/kernel/components/icon-button";
 import { ChevronLeftIcon } from "@passui/icons/chevron-left";
 import { ChevronRightIcon } from "@passui/icons/chevron-right";
+import { GlobeIcon } from "@passui/icons/globe";
 import { SidebarIcon } from "@passui/icons/sidebar";
 import { Input } from "@passui/react/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@passui/react/popover";
 import { Text } from "@passui/react/text";
 import { useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { calendarControls, setCalendar, useCalendar } from "./calendar-state";
 import { dayIn } from "./dates";
+import {
+	holidayCountries,
+	setHolidayCountry,
+	useHolidayCountry,
+} from "./holidays";
 import { useArtifacts } from "./notebook";
 
 const textNode = (value: string) => ({
@@ -129,6 +135,76 @@ export function QuickAdd({
 }
 
 /** Today, the month arrows and New event, in the page header like the other screens' tools. */
+/** Which country's public holidays the calendar marks. */
+function HolidayPicker() {
+	const country = useHolidayCountry();
+	const [open, setOpen] = useState(false);
+	const [query, setQuery] = useState("");
+	const [countries, setCountries] = useState<{ code: string; name: string }[]>(
+		[],
+	);
+	useEffect(() => {
+		if (open && countries.length === 0)
+			void holidayCountries().then(setCountries);
+	}, [open, countries.length]);
+	const shown = countries.filter((c) =>
+		c.name.toLowerCase().includes(query.trim().toLowerCase()),
+	);
+
+	return (
+		<Popover
+			placement="bottom-end"
+			open={open}
+			onOpenChange={(details) => setOpen(details.open)}
+		>
+			<PopoverTrigger
+				render={
+					<IconButton
+						label="Holidays"
+						aria-pressed={country !== null}
+						className={country ? "text-accent-text" : undefined}
+					/>
+				}
+			>
+				<GlobeIcon />
+			</PopoverTrigger>
+			<PopoverContent className="grid w-72! max-w-[calc(100vw-2rem)] gap-2 rounded-lg! p-3! [--squircle-radius:0.5rem]!">
+				<Input
+					value={query}
+					onChange={(event) => setQuery(event.target.value)}
+					placeholder="Search countries"
+				/>
+				<div className="grid max-h-64 gap-0.5 overflow-y-auto">
+					<button
+						type="button"
+						onClick={() => setHolidayCountry(null)}
+						className="rounded-md px-2 py-1.5 text-start text-subheadline hover:bg-fill/60"
+					>
+						<Text as="span" size="subheadline">
+							No holidays {country === null && "✓"}
+						</Text>
+					</button>
+					{shown.map((c) => (
+						<button
+							type="button"
+							key={c.code}
+							onClick={() => {
+								setHolidayCountry(c.code);
+								setOpen(false);
+							}}
+							className="rounded-md px-2 py-1.5 text-start hover:bg-fill/60"
+						>
+							<Text as="span" size="subheadline">
+								{c.name} {country === c.code && "✓"}
+							</Text>
+						</button>
+					))}
+				</div>
+			</PopoverContent>
+		</Popover>
+	);
+}
+
 export function CalendarHeaderTools() {
 	const { selected, view, panel } = useCalendar();
 	const [open, setOpen] = useState(false);
@@ -167,6 +243,7 @@ export function CalendarHeaderTools() {
 					</IconButton>
 				</>
 			)}
+			<HolidayPicker />
 			<Popover
 				placement="bottom-end"
 				open={open}

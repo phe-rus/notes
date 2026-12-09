@@ -27,6 +27,7 @@ import {
 	type OpenTask,
 	upcomingOf,
 } from "@/features/notebooks/dates";
+import { useHolidays } from "@/features/notebooks/holidays";
 import { type Artifact, useArtifacts } from "@/features/notebooks/notebook";
 
 const DAY = 86_400_000;
@@ -140,6 +141,7 @@ const DayCell = memo(function DayCell({
 	day,
 	today,
 	selected,
+	holiday,
 	events,
 	onSelect,
 	onOpen,
@@ -147,6 +149,7 @@ const DayCell = memo(function DayCell({
 	day: number;
 	today: boolean;
 	selected: boolean;
+	holiday?: string;
 	events: Event[];
 	onSelect: (day: number, cell: HTMLElement) => void;
 	onOpen: (day: number) => void;
@@ -173,12 +176,19 @@ const DayCell = memo(function DayCell({
 						? "bg-accent font-semibold text-on-accent"
 						: selected
 							? "font-semibold text-accent-text"
-							: "text-label",
+							: holiday
+								? "text-danger"
+								: "text-label",
 				)}
 			>
 				{new Date(day).getDate()}
 			</span>
 			<span className="flex min-w-0 flex-col gap-0.5">
+				{holiday && (
+					<span className="truncate px-1.5 text-caption2 font-medium text-danger">
+						{holiday}
+					</span>
+				)}
 				{events.slice(0, MAX_PILLS).map((event) => (
 					<span
 						key={event.key}
@@ -859,6 +869,7 @@ const MonthBlock = memo(function MonthBlock({
 	weekStart,
 	selected,
 	byDay,
+	holidays,
 	onSelect,
 	onOpen,
 }: {
@@ -869,6 +880,7 @@ const MonthBlock = memo(function MonthBlock({
 	/** The chosen day when it is in this month, otherwise null. */
 	selected: number | null;
 	byDay: Map<string, Event[]>;
+	holidays: Map<string, string>;
 	onSelect: (day: number, cell: HTMLElement) => void;
 	onOpen: (day: number) => void;
 }) {
@@ -910,6 +922,7 @@ const MonthBlock = memo(function MonthBlock({
 								day={day}
 								today={day === today}
 								selected={day === selected}
+								holiday={holidays.get(keyOf(day))}
 								events={byDay.get(keyOf(day)) ?? NONE}
 								onSelect={onSelect}
 								onOpen={onOpen}
@@ -990,6 +1003,10 @@ export function UpcomingPage() {
 		(_, i) => todayIndex - BEFORE + i,
 	);
 
+	const holidays = useHolidays(
+		Math.floor(months[0] / 12),
+		Math.floor(months[months.length - 1] / 12),
+	);
 	const events = useMemo(() => {
 		const byId = new Map(artifacts.map((a) => [a.id, a]));
 
@@ -1513,6 +1530,7 @@ export function UpcomingPage() {
 											monthIndexOf(selected) === index ? selected : null
 										}
 										byDay={byDay}
+										holidays={holidays}
 										onSelect={pick}
 										onOpen={open}
 									/>

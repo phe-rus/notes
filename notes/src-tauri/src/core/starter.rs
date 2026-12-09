@@ -19,6 +19,21 @@ enum Block {
     Table(&'static [&'static [&'static str]]),
 }
 
+/// The built-in templates, in the order the Templates page shows them.
+pub(crate) const TEMPLATE_KINDS: &[&str] = &[
+    "checklist",
+    "shopping",
+    "weekly",
+    "goals",
+    "project",
+    "meeting",
+    "study",
+    "budget",
+    "trip",
+    "recipe",
+    "journal",
+];
+
 pub(crate) fn template(kind: &str) -> Result<(String, String, String), Error> {
     let (name, blocks) = match kind {
         "checklist" => (
@@ -61,11 +76,7 @@ pub(crate) fn template(kind: &str) -> Result<(String, String, String), Error> {
             vec![
                 Block::Title("Monthly budget"),
                 Block::Heading("Income"),
-                Block::Table(&[
-                    &["Source", "Amount"],
-                    &["Salary", ""],
-                    &["Other", ""],
-                ]),
+                Block::Table(&[&["Source", "Amount"], &["Salary", ""], &["Other", ""]]),
                 Block::Heading("Spending"),
                 Block::Table(&[
                     &["Item", "Planned", "Spent"],
@@ -91,7 +102,11 @@ pub(crate) fn template(kind: &str) -> Result<(String, String, String), Error> {
                     &["3", "", ""],
                 ]),
                 Block::Heading("Packing"),
-                Block::Checks(&[(false, "Passport and tickets"), (false, "Charger"), (false, "Medicines")]),
+                Block::Checks(&[
+                    (false, "Passport and tickets"),
+                    (false, "Charger"),
+                    (false, "Medicines"),
+                ]),
                 Block::Para(""),
             ],
         ),

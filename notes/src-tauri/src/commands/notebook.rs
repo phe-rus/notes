@@ -181,3 +181,26 @@ pub fn create_from_template(
     items.sync_mirror();
     Ok(item)
 }
+
+#[derive(serde::Serialize)]
+pub struct BuiltinTemplate {
+    id: String,
+    name: String,
+    text: String,
+}
+
+/// What each built-in template starts with, so the Templates page can show it as a real page.
+#[tauri::command]
+pub fn builtin_templates() -> Result<Vec<BuiltinTemplate>, Error> {
+    crate::core::starter::TEMPLATE_KINDS
+        .iter()
+        .map(|kind| {
+            let (name, _, text) = crate::core::starter::template(kind)?;
+            Ok(BuiltinTemplate {
+                id: format!("builtin:{kind}"),
+                name,
+                text,
+            })
+        })
+        .collect()
+}

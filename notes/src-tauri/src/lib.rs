@@ -118,7 +118,8 @@ pub fn run() {
             commands::notebook::reading_state_get,
             commands::notebook::reading_state_put,
             commands::notebook::set_template,
-            commands::notebook::create_from_template
+            commands::notebook::create_from_template,
+            commands::notebook::builtin_templates
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

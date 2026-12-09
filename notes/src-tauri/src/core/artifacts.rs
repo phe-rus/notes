@@ -943,14 +943,14 @@ impl Artifacts {
 
     /// Purges trashed items. A folder with a live item inside stays, as in `purge_due`.
     fn purge_ids(&mut self, ids: Vec<String>) -> Result<usize, Error> {
-        let due: Vec<String> = ids
-            .into_iter()
-            .filter(|id| {
-                !self.items.iter().any(|c| {
-                    c.trashed_at.is_none() && c.parent_id.as_deref() == Some(id.as_str())
+        let due: Vec<String> =
+            ids.into_iter()
+                .filter(|id| {
+                    !self.items.iter().any(|c| {
+                        c.trashed_at.is_none() && c.parent_id.as_deref() == Some(id.as_str())
+                    })
                 })
-            })
-            .collect();
+                .collect();
         if let Some(store) = &self.store {
             for id in &due {
                 store.purge(id)?;

@@ -314,8 +314,65 @@ export function NotebookNoteCard({ artifact, where, showTags }: Props) {
 	);
 }
 
+/** A template in the gallery: the same small page and caption as a note, and a press starts a note from it. */
+export function TemplateCard({
+	name,
+	text,
+	description,
+	busy,
+	onUse,
+}: {
+	name: string;
+	text: string;
+	description?: string;
+	busy: boolean;
+	onUse: () => void;
+}) {
+	return (
+		<button
+			type="button"
+			title={name}
+			aria-label={`New note from ${name}`}
+			disabled={busy}
+			onClick={onUse}
+			className="group grid grid-cols-1 min-w-0 content-start justify-items-center gap-1 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-accent/70 disabled:opacity-60"
+		>
+			<div className="relative mx-auto h-[87px] w-33 min-w-0">
+				<div className="absolute bottom-0 left-0 w-50 origin-bottom-left scale-[0.66]">
+					<NotePreview artifact={{ name, text, sensitive: false }} />
+				</div>
+			</div>
+			<Text
+				as="span"
+				size="footnote"
+				weight="medium"
+				truncate
+				dir="auto"
+				className="mt-1 min-w-0 max-w-full"
+			>
+				{name}
+			</Text>
+			{description && (
+				<Text
+					as="span"
+					size="caption"
+					tone="secondary"
+					truncate
+					className="max-w-full"
+				>
+					{description}
+				</Text>
+			)}
+		</button>
+	);
+}
+
 /** Render the same note design before scaling it into a thumbnail. */
-function NotePreview({ artifact }: { artifact: Artifact }) {
+function NotePreview({
+	artifact,
+}: {
+	artifact: Pick<Artifact, "name" | "text" | "sensitive">;
+}) {
 	if (artifact.sensitive) {
 		return (
 			<div

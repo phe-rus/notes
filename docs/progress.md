@@ -47,3 +47,14 @@ Seeded 40 chapters of ~1,500 words plus one 60,000-word chapter (65 items, ~75k 
 
 - **Shell re-render lever tried, 2026-12-09 (not yet measured)**: `useNotebook()` now returns a memoised object (changes only with artifacts, selection, editing id, folder, visits, pending flags), `NotebookLibrary` is `memo`, and its `onHide` is a stable callback, so the Library, Recents, Tags and tree should no longer redraw for unrelated shell commits. Typecheck and biome pass. Still needs a back-to-back A/B note-open timing in the live window; selection changes still redraw the Library once, by design (active highlight).
 - **A/B of the shell memo, 2026-12-09 (live window, Vite dev, warm, 2 notes, 7 warm opens per run)**: click to editable median ready: old 176 and 150 ms, new 163, 159 and 150 ms; slow-frame time old 159/132, new 146/142/130. No difference beyond noise (±25ms). The memo stays (it is correct and harmless) but it is not the fix; first open after reload is 520-770ms either way. Harness: `/tmp/.../ab.ts` style, rAF gap sampler plus poll for `[contenteditable=true]`. Next lever needs a real profiler.
+
+## RESUME HERE: persona fit test (started 2026-12-09)
+
+Owner's task: empty the scratch notebook, fill it as real people would use it, and judge whether Notables is useful for each, listing gaps. Personas: office worker (plans, budgets, receipts, reminders, calendar, minutes, trips, bookings, payments, debts), developer, writer, world-building/light-novel writer, manga artist, researcher, mechanic, student, school kid, HR officer, police officer, banker, tailor, shopkeeper.
+
+- Scratch notebook only: `/tmp/notables-live/notebook` (live window via `tools/live-window`). Never touch `~/Documents/notables`.
+- Done: all old notes deleted (they sit in Recently deleted).
+- Method: write realistic `.md` files in the mirror folder (one folder per persona), then trigger `sync_from_files` or refocus the window; check whether new files/folders are picked up (mirror inbound may only cover edits to existing notes; if so, create via `create_artifact` and `update_artifact_body`). Drive the window with `/tmp/.../win.ts` style script: `window.__TAURI_INTERNALS__.invoke(cmd, args)`, args are top-level (`delete_artifact` takes `{id}`).
+- Then: look at each persona in the window, write per-persona verdict and gaps below, commit.
+
+### Findings (fill in per persona)

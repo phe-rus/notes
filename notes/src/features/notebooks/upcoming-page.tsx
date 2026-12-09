@@ -326,7 +326,7 @@ const MiniMonth = memo(function MiniMonth({
 	);
 });
 
-/** A year as a thumbnail drawn from dates rather than a captured image, as the old Notables did. */
+/** A year as a thumbnail drawn from dates, painted on one canvas: a thousand SVG nodes per year made the page crawl. */
 const YearThumb = memo(function YearThumb({
 	year,
 	today,
@@ -336,69 +336,74 @@ const YearThumb = memo(function YearThumb({
 	today: number;
 	weekStart: number;
 }) {
-	const now = new Date(today);
-	const names = Array.from({ length: 12 }, (_, m) =>
-		new Date(year, m, 1).toLocaleDateString("en-US", { month: "short" }),
-	);
+	const ref = useRef<HTMLCanvasElement>(null);
+
+	useLayoutEffect(() => {
+		const canvas = ref.current;
+		const context = canvas?.getContext("2d");
+		if (!canvas || !context) return;
+		const resolve = (token: string) => {
+			const probe = document.createElement("span");
+			probe.style.color = `var(${token})`;
+			canvas.parentElement?.append(probe);
+			const color = getComputedStyle(probe).color;
+			probe.remove();
+
+			return color;
+		};
+		const accentText = resolve("--color-accent-text");
+		const accent = resolve("--color-accent");
+		const onAccent = resolve("--color-on-accent");
+		const label = resolve("--color-label");
+		const family = getComputedStyle(canvas).fontFamily;
+		const scale = 3;
+		context.setTransform(scale, 0, 0, scale, 0, 0);
+		context.clearRect(0, 0, 300, 340);
+		const now = new Date(today);
+
+		for (let month = 0; month < 12; month++) {
+			const x = (month % 3) * 104;
+			const y = Math.floor(month / 3) * 84;
+			context.textAlign = "left";
+			context.fillStyle = accentText;
+			context.font = `600 10px ${family}`;
+			context.fillText(
+				new Date(year, month, 1).toLocaleDateString("en-US", {
+					month: "short",
+				}),
+				x,
+				y + 11,
+			);
+			const lead = (new Date(year, month, 1).getDay() - weekStart + 7) % 7;
+			const length = new Date(year, month + 1, 0).getDate();
+			const here = now.getFullYear() === year && now.getMonth() === month;
+			context.font = `8px ${family}`;
+			context.textAlign = "center";
+			for (let i = 0; i < length; i++) {
+				const at = i + lead;
+				const dx = x + (at % 7) * 12 + 5;
+				const dy = y + Math.floor(at / 7) * 10 + 27;
+				const mark = here && now.getDate() === i + 1;
+				if (mark) {
+					context.fillStyle = accent;
+					context.beginPath();
+					context.arc(dx, dy - 2.5, 6, 0, Math.PI * 2);
+					context.fill();
+				}
+				context.fillStyle = mark ? onAccent : label;
+				context.fillText(String(i + 1), dx, dy);
+			}
+		}
+	}, [year, today, weekStart]);
 
 	return (
-		<svg
+		<canvas
+			ref={ref}
 			aria-hidden="true"
-			viewBox="0 0 300 340"
+			width={900}
+			height={1020}
 			className="block w-full"
-			fontFamily="inherit"
-		>
-			{names.map((name, month) => {
-				const lead = (new Date(year, month, 1).getDay() - weekStart + 7) % 7;
-				const length = new Date(year, month + 1, 0).getDate();
-				const isToday = now.getFullYear() === year && now.getMonth() === month;
-
-				return (
-					<g
-						key={name}
-						transform={`translate(${(month % 3) * 104} ${Math.floor(month / 3) * 84})`}
-					>
-						<text
-							x="0"
-							y="11"
-							fill="var(--color-accent-text)"
-							style={{ fontSize: 10 }}
-							fontWeight="600"
-						>
-							{name}
-						</text>
-						{Array.from({ length }, (_, i) => {
-							const at = i + lead;
-							const dx = (at % 7) * 12 + 5;
-							const dy = Math.floor(at / 7) * 10 + 27;
-							const mark = isToday && now.getDate() === i + 1;
-
-							return (
-								<g key={i}>
-									{mark && (
-										<circle
-											cx={dx}
-											cy={dy - 2.5}
-											r="6"
-											fill="var(--color-accent)"
-										/>
-									)}
-									<text
-										x={dx}
-										y={dy}
-										textAnchor="middle"
-										style={{ fontSize: 8 }}
-										fill={mark ? "var(--color-on-accent)" : "currentColor"}
-									>
-										{i + 1}
-									</text>
-								</g>
-							);
-						})}
-					</g>
-				);
-			})}
-		</svg>
+		/>
 	);
 });
 
@@ -1070,12 +1075,7 @@ export function UpcomingPage() {
 			view: next,
 			visible: index,
 			zoom: {
-				dir:
-					next === "month"
-						? "in"
-						: next === "year" && view === "years"
-							? "in"
-							: "out",
+				dir: depth[next] > depth[view] ? "in" : "out",
 				origin,
 			},
 		});
@@ -1181,7 +1181,8 @@ export function UpcomingPage() {
 		};
 		calendarControls.zoomOut = () => {
 			const at = calendarAtom.get().visible ?? todayIndex;
-			if (view === "day" || view === "week") zoomTo("month", at);
+			if (view === "day") zoomTo("week", at);
+			else if (view === "week") zoomTo("month", at);
 			else if (view === "month") zoomTo("year", at);
 			else if (view === "year") zoomTo("years", at);
 		};
@@ -1204,12 +1205,17 @@ export function UpcomingPage() {
 			const year = tile ? Number(tile.dataset.yr) : Math.floor(at / 12);
 			zoomTo("year", year * 12 + (at % 12), tile ?? undefined);
 		} else if (view === "month") {
+			// Years, then months, then a week, then a day.
 			const cell = under?.closest<HTMLElement>("[data-day]");
-			open(
-				cell
-					? Number(cell.dataset.day)
-					: (calendarAtom.get().selected ?? today),
-			);
+			const day = cell
+				? Number(cell.dataset.day)
+				: monthIndexOf(calendarAtom.get().selected ?? today) === at
+					? (calendarAtom.get().selected ?? today)
+					: monthStart(at);
+			setCalendar({ selected: day });
+			zoomTo("week", monthIndexOf(day), cell ?? undefined);
+		} else if (view === "week") {
+			zoomTo("day", calendarAtom.get().visible ?? todayIndex);
 		} else if (view === "year") {
 			const month = under?.closest<HTMLElement>("[data-mm]");
 			zoomTo(

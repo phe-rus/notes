@@ -9,6 +9,7 @@ import {
 	useArtifacts,
 } from "@/features/notebooks/notebook";
 import { recentAtom } from "@/features/notebooks/recent";
+import { useTrash } from "@/features/notebooks/trash";
 import { preferences } from "@/features/settings/preferences";
 
 export type Notebook = ReturnType<typeof useNotebook>;
@@ -30,6 +31,7 @@ export function useNotebook() {
 		remove,
 		move,
 	} = useArtifacts();
+	const { restore } = useTrash();
 	const open = useMatch({ from: "/_notes/note/$id", shouldThrow: false });
 	const visits = useSelector(recentAtom);
 	const atFront = useRouterState({
@@ -37,7 +39,6 @@ export function useNotebook() {
 	});
 	const inFolder = useMatch({ from: "/_notes/folder/$id", shouldThrow: false });
 	const [editingId, setEditingId] = useState<string | null>(null);
-	const [deleting, setDeleting] = useState<Artifact | null>(null);
 
 	const byId = new Map(artifacts.map((artifact) => [artifact.id, artifact]));
 	const childrenOf = (id: string | null) =>
@@ -74,7 +75,6 @@ export function useNotebook() {
 			const artifact = byId.get(id);
 			return artifact ? [{ artifact, at }] : [];
 		}),
-		deleting,
 
 		/** Opens a note, or with `null` goes back to the notebook's front page. */
 		select(id: string | null) {
@@ -134,17 +134,25 @@ export function useNotebook() {
 			if (item) void navigate({ to: "/note/$id", params: { id: item.id } });
 		},
 
-		askDelete: setDeleting,
-		cancelDelete: () => setDeleting(null),
-		async confirmDelete() {
-			if (deleting) {
-				// Leave the page first, so it never shows a note that is gone.
-				if (selectedId && isWithin(byId, deleting.id, selectedId)) {
-					await navigate({ to: "/" });
-				}
-				await attempt(() => remove.mutateAsync(deleting.id));
+		/** Deleting is recoverable, so it happens at once and the toast offers Undo. */
+		async askDelete(target: Artifact) {
+			// Leave the page first, so it never shows a note that is gone.
+			if (selectedId && isWithin(byId, target.id, selectedId)) {
+				await navigate({ to: "/" });
 			}
-			setDeleting(null);
+			try {
+				await remove.mutateAsync(target.id);
+			} catch (error) {
+				toast.error("Couldn't delete", { description: describe(error) });
+				return;
+			}
+			toast.success(`“${target.name}” moved to Recently deleted`, {
+				action: {
+					label: "Undo",
+					onClick: () =>
+						void restore.mutateAsync({ id: target.id, name: target.name }),
+				},
+			});
 		},
 
 		/**

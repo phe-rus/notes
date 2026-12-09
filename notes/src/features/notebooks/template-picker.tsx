@@ -1,218 +1,285 @@
+import { BookIcon } from "@passui/icons/book";
 import { CalendarIcon } from "@passui/icons/calendar";
 import { CheckListIcon } from "@passui/icons/check-list";
+import { ClockIcon } from "@passui/icons/clock";
+import { GlobeIcon } from "@passui/icons/globe";
+import { HomeIcon } from "@passui/icons/home";
+import { JournalIcon } from "@passui/icons/journal";
 import { NoteIcon } from "@passui/icons/note";
-import { PlusIcon } from "@passui/icons/plus";
-import { Button } from "@passui/react/button";
+import { StarIcon } from "@passui/icons/star";
+import { WalletIcon } from "@passui/icons/wallet";
 import { cn } from "@passui/react/cn";
-import {
-	Dialog,
-	DialogContent,
-	DialogDescription,
-	DialogHeader,
-	DialogTitle,
-} from "@passui/react/dialog";
 import { SearchField } from "@passui/react/search-field";
-import { SidebarMenuButton } from "@passui/react/sidebar";
 import { Text } from "@passui/react/text";
 import { useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
+import { type ComponentType, useState } from "react";
 import { messageOf } from "@/features/security/status";
 import { previewOf } from "./note-text";
 import { useArtifacts } from "./notebook";
 
-export const BUILTIN_TEMPLATES = [
+type Choice = {
+	value: string;
+	label: string;
+	description: string;
+	group: string;
+	Icon: ComponentType<{ className?: string }>;
+	color: string;
+};
+
+const calm = "bg-fill text-label-secondary";
+const green = "bg-success/10 text-success";
+const accent = "bg-accent-soft text-accent-text";
+
+export const BUILTIN_TEMPLATES: Choice[] = [
 	{
 		value: "builtin:blank",
 		label: "Blank note",
 		description: "Just write",
+		group: "Start",
 		Icon: NoteIcon,
-		color: "bg-fill text-label-secondary",
+		color: calm,
 	},
 	{
 		value: "builtin:checklist",
 		label: "Checklist",
-		description: "Keep track",
+		description: "Keep track of tasks",
+		group: "Start",
 		Icon: CheckListIcon,
-		color: "bg-success/10 text-success",
+		color: green,
+	},
+	{
+		value: "builtin:shopping",
+		label: "Shopping list",
+		description: "Groceries and household",
+		group: "Start",
+		Icon: CheckListIcon,
+		color: green,
+	},
+	{
+		value: "builtin:weekly",
+		label: "Weekly plan",
+		description: "Top three and each day",
+		group: "Plan",
+		Icon: CalendarIcon,
+		color: accent,
+	},
+	{
+		value: "builtin:goals",
+		label: "Goals",
+		description: "This year and this month",
+		group: "Plan",
+		Icon: StarIcon,
+		color: accent,
+	},
+	{
+		value: "builtin:project",
+		label: "Project plan",
+		description: "Milestones, tasks, risks",
+		group: "Plan",
+		Icon: ClockIcon,
+		color: accent,
 	},
 	{
 		value: "builtin:meeting",
 		label: "Meeting notes",
-		description: "Agenda & notes",
+		description: "Agenda, notes, next steps",
+		group: "Work",
 		Icon: CalendarIcon,
-		color: "bg-accent-soft text-accent-text",
+		color: calm,
+	},
+	{
+		value: "builtin:study",
+		label: "Study notes",
+		description: "Ideas, questions, summary",
+		group: "Work",
+		Icon: BookIcon,
+		color: calm,
+	},
+	{
+		value: "builtin:budget",
+		label: "Monthly budget",
+		description: "Income and spending tables",
+		group: "Life",
+		Icon: WalletIcon,
+		color: green,
+	},
+	{
+		value: "builtin:trip",
+		label: "Trip plan",
+		description: "Days, bookings, packing",
+		group: "Life",
+		Icon: GlobeIcon,
+		color: accent,
+	},
+	{
+		value: "builtin:recipe",
+		label: "Recipe",
+		description: "Ingredients and method",
+		group: "Life",
+		Icon: HomeIcon,
+		color: accent,
+	},
+	{
+		value: "builtin:journal",
+		label: "Journal entry",
+		description: "Feelings, the day, gratitude",
+		group: "Life",
+		Icon: JournalIcon,
+		color: accent,
 	},
 ];
 
-/** The template board, using only templates the notebook can actually create. */
-export function TemplatePicker({
-	parentId = null,
+function Card({
+	choice,
+	busy,
+	onUse,
 }: {
-	parentId?: string | null;
+	choice: {
+		label: string;
+		description: string;
+		Icon: Choice["Icon"];
+		color: string;
+	};
+	busy: boolean;
+	onUse: () => void;
 }) {
+	const { Icon } = choice;
+	return (
+		<button
+			type="button"
+			disabled={busy}
+			onClick={onUse}
+			className="group flex min-w-0 flex-col items-start gap-3 rounded-2xl border border-separator/60 bg-paper p-4 text-start transition-[border-color,transform] hover:border-accent/50 active:scale-[0.985] disabled:opacity-60"
+		>
+			<span
+				className={cn(
+					"grid size-9 place-items-center rounded-xl",
+					choice.color,
+				)}
+			>
+				<Icon className="size-4.5" />
+			</span>
+			<span className="grid min-w-0 gap-0.5">
+				<Text as="span" size="footnote" weight="semibold" className="truncate">
+					{choice.label}
+				</Text>
+				<Text
+					as="span"
+					size="caption2"
+					tone="secondary"
+					className="line-clamp-2"
+				>
+					{choice.description}
+				</Text>
+			</span>
+		</button>
+	);
+}
+
+/** The Templates page: pick a use case and a new note starts from it. A plain new note is its own action. */
+export function TemplatesPage() {
 	const { artifacts, createFromTemplate } = useArtifacts();
 	const navigate = useNavigate();
-	const [open, setOpen] = useState(false);
 	const [query, setQuery] = useState("");
-	const [selected, setSelected] = useState("builtin:blank");
-	const matches = (label: string) =>
-		label.toLowerCase().includes(query.toLowerCase());
-	const builtins = BUILTIN_TEMPLATES.filter((choice) => matches(choice.label));
+	const matches = (text: string) =>
+		text.toLowerCase().includes(query.trim().toLowerCase());
 	const saved = artifacts.filter(
 		(note) => note.isTemplate && !note.sensitive && matches(note.name),
 	);
-	const selectedLabel =
-		BUILTIN_TEMPLATES.find((choice) => choice.value === selected)?.label ??
-		artifacts.find((note) => note.id === selected)?.name;
-	const create = async () => {
+	const groups = ["Start", "Plan", "Work", "Life"]
+		.map((group) => ({
+			group,
+			items: BUILTIN_TEMPLATES.filter(
+				(choice) =>
+					choice.group === group &&
+					choice.value !== "builtin:blank" &&
+					(matches(choice.label) || matches(choice.description)),
+			),
+		}))
+		.filter((entry) => entry.items.length > 0);
+
+	const use = async (templateId: string) => {
 		try {
 			const item = await createFromTemplate.mutateAsync({
-				templateId: selected,
-				parentId,
+				templateId,
+				parentId: null,
 			});
-			setOpen(false);
 			void navigate({ to: "/note/$id", params: { id: item.id } });
 		} catch {
-			/* The mutation keeps its error in the picker. */
+			/* The error shows under the search field. */
 		}
 	};
+
 	return (
-		<Dialog
-			open={open}
-			onOpenChange={({ open }) => {
-				if (!createFromTemplate.isPending) setOpen(open);
-			}}
-		>
-			<SidebarMenuButton
-				size="sm"
-				render={<button type="button" />}
-				className="text-start"
-				icon={<NoteIcon className="size-4" />}
-				onClick={() => {
-					setQuery("");
-					setSelected("builtin:blank");
-					createFromTemplate.reset();
-					setOpen(true);
-				}}
-			>
-				Templates
-			</SidebarMenuButton>
-			<DialogContent className="w-md! max-w-[calc(100vw-2rem)]! gap-4! rounded-2xl! p-5!">
-				<DialogHeader className="gap-1!">
-					<DialogTitle>New note</DialogTitle>
-					<DialogDescription>
-						Choose a starting point. Make it your own.
-					</DialogDescription>
-				</DialogHeader>
-				<SearchField
-					aria-label="Find a template"
-					placeholder="Find a template…"
-					value={query}
-					onChange={(event) => setQuery(event.target.value)}
-					className="h-8! rounded-lg!"
-				/>
-				<div className="flex max-h-[min(24rem,55vh)] flex-col gap-4 overflow-y-auto p-0.5">
-					{builtins.length > 0 && (
-						<div className="grid grid-cols-3 gap-2">
-							{builtins.map(({ value, label, description, Icon, color }) => (
-								<Button
-									key={value}
-									variant="ghost"
-									aria-pressed={selected === value}
-									disabled={createFromTemplate.isPending}
-									className={cn(
-										"h-auto! min-w-0 flex-col! gap-1! whitespace-normal! rounded-xl! border border-separator/60 bg-paper! px-2! py-4! text-center! font-normal! transition-[border-color,box-shadow]",
-										selected === value
-											? "border-accent! ring-1 ring-accent shadow-sm"
-											: "hover:border-accent/40",
-									)}
-									onClick={() => setSelected(value)}
-								>
-									<span
-										className={cn(
-											"mb-2 grid size-11 place-items-center rounded-full",
-											color,
-										)}
-									>
-										<Icon className="size-5" />
-									</span>
-									<Text as="span" size="footnote" weight="semibold">
-										{label}
-									</Text>
-									<Text as="span" size="caption2" tone="secondary">
-										{description}
-									</Text>
-								</Button>
-							))}
-						</div>
-					)}
-					{saved.length > 0 && (
-						<section aria-label="Your templates" className="grid gap-2">
-							<Text size="caption" tone="secondary" weight="medium">
-								Your templates
-							</Text>
-							<div className="grid grid-cols-2 gap-2">
-								{saved.map((note) => (
-									<Button
-										key={note.id}
-										variant="ghost"
-										aria-pressed={selected === note.id}
-										disabled={createFromTemplate.isPending}
-										className={cn(
-											"h-auto! min-w-0 flex-col! items-start! gap-1! whitespace-normal! rounded-xl! border border-separator/60 bg-paper! p-3! text-start! font-normal!",
-											selected === note.id &&
-												"border-accent! ring-1 ring-accent",
-										)}
-										onClick={() => setSelected(note.id)}
-									>
-										<NoteIcon className="mb-1 size-4 text-accent" />
-										<Text
-											as="span"
-											size="footnote"
-											weight="medium"
-											className="max-w-full truncate"
-										>
-											{note.name}
-										</Text>
-										<Text
-											as="span"
-											size="caption2"
-											tone="secondary"
-											className="line-clamp-2"
-										>
-											{previewOf(note.text) || "Your starting point"}
-										</Text>
-									</Button>
-								))}
-							</div>
-						</section>
-					)}
-					{builtins.length === 0 && saved.length === 0 && (
-						<Text size="caption" tone="secondary" className="py-6 text-center">
-							No matching templates.
-						</Text>
-					)}
-				</div>
-				{createFromTemplate.isError && (
-					<Text role="alert" size="caption" tone="danger">
-						{messageOf(createFromTemplate.error)}
+		<div className="mx-auto grid w-full max-w-3xl gap-6 px-5 pt-4 pb-12">
+			<div className="grid gap-1">
+				<Text size="callout" tone="secondary">
+					Start from a ready-made page. Everything in it is yours to change.
+				</Text>
+			</div>
+			<SearchField
+				aria-label="Find a template"
+				placeholder="Find a template…"
+				value={query}
+				onChange={(event) => setQuery(event.target.value)}
+				className="h-9! rounded-xl!"
+			/>
+			{createFromTemplate.isError && (
+				<Text role="alert" size="caption" tone="danger">
+					{messageOf(createFromTemplate.error)}
+				</Text>
+			)}
+			{saved.length > 0 && (
+				<section aria-label="Your templates" className="grid gap-3">
+					<Text size="subheadline" weight="semibold">
+						Yours
 					</Text>
-				)}
-				<div className="flex items-center justify-between gap-3 border-t border-separator/50 pt-3">
-					<Text size="caption2" tone="secondary" className="min-w-0 truncate">
-						{selectedLabel ? `${selectedLabel} selected` : "Choose a template"}
+					<div className="grid grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] gap-3">
+						{saved.map((note) => (
+							<Card
+								key={note.id}
+								busy={createFromTemplate.isPending}
+								onUse={() => void use(note.id)}
+								choice={{
+									label: note.name,
+									description: previewOf(note.text) || "Your starting point",
+									Icon: NoteIcon,
+									color: "bg-accent-soft text-accent-text",
+								}}
+							/>
+						))}
+					</div>
+				</section>
+			)}
+			{groups.map(({ group, items }) => (
+				<section key={group} aria-label={group} className="grid gap-3">
+					<Text size="subheadline" weight="semibold">
+						{
+							{
+								Start: "Lists",
+								Plan: "Planning",
+								Work: "Work and study",
+								Life: "Everyday life",
+							}[group]
+						}
 					</Text>
-					<Button
-						size="sm"
-						className="shrink-0 rounded-full! px-4!"
-						disabled={createFromTemplate.isPending || !selectedLabel}
-						onClick={() => void create()}
-					>
-						<PlusIcon className="size-3.5" />
-						{createFromTemplate.isPending ? "Creating…" : "Create note"}
-					</Button>
-				</div>
-			</DialogContent>
-		</Dialog>
+					<div className="grid grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] gap-3">
+						{items.map((choice) => (
+							<Card
+								key={choice.value}
+								choice={choice}
+								busy={createFromTemplate.isPending}
+								onUse={() => void use(choice.value)}
+							/>
+						))}
+					</div>
+				</section>
+			))}
+			{groups.length === 0 && saved.length === 0 && (
+				<Text size="caption" tone="secondary" className="py-6 text-center">
+					No matching templates.
+				</Text>
+			)}
+		</div>
 	);
 }

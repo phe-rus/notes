@@ -18,7 +18,6 @@ import {
 	refreshAfterExternalEdit,
 	trailOf,
 } from "@/features/notebooks/notebook";
-import { NotebookDeleteDialog } from "@/features/notebooks/notebook-delete-dialog";
 import { NotebookLibrary } from "@/features/notebooks/notebook-library";
 import { NotebookPageHeader } from "@/features/notebooks/notebook-page-header";
 import { useNotebook } from "@/features/notebooks/notebook-state";
@@ -259,8 +258,6 @@ export function NotebookSidebar({ children }: PropsWithChildren) {
 					onCreate={() => notebook.create(null)}
 				/>
 			)}
-
-			<NotebookDeleteDialog notebook={notebook} />
 		</WindowFrame>
 	);
 }

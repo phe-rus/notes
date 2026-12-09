@@ -15,6 +15,7 @@ import { Route as NotesGraphRouteImport } from './routes/_notes/graph'
 import { Route as NotesInboxRouteImport } from './routes/_notes/inbox'
 import { Route as NotesSearchRouteImport } from './routes/_notes/search'
 import { Route as NotesTagsRouteImport } from './routes/_notes/tags'
+import { Route as NotesTemplatesRouteImport } from './routes/_notes/templates'
 import { Route as NotesTrashRouteImport } from './routes/_notes/trash'
 import { Route as ProtectedUnlockRouteImport } from './routes/_protected/unlock'
 import { Route as ProtectedWelcomeRouteImport } from './routes/_protected/welcome'
@@ -56,6 +57,11 @@ const NotesSearchRoute = NotesSearchRouteImport.update({
 const NotesTagsRoute = NotesTagsRouteImport.update({
   id: '/tags',
   path: '/tags',
+  getParentRoute: () => NotesRouteRoute,
+} as any)
+const NotesTemplatesRoute = NotesTemplatesRouteImport.update({
+  id: '/templates',
+  path: '/templates',
   getParentRoute: () => NotesRouteRoute,
 } as any)
 const NotesTrashRoute = NotesTrashRouteImport.update({
@@ -130,6 +136,7 @@ export interface FileRoutesByFullPath {
   '/inbox': typeof NotesInboxRoute
   '/search': typeof NotesSearchRoute
   '/tags': typeof NotesTagsRoute
+  '/templates': typeof NotesTemplatesRoute
   '/trash': typeof NotesTrashRoute
   '/unlock': typeof ProtectedUnlockRoute
   '/welcome': typeof ProtectedWelcomeRoute
@@ -149,6 +156,7 @@ export interface FileRoutesByTo {
   '/inbox': typeof NotesInboxRoute
   '/search': typeof NotesSearchRoute
   '/tags': typeof NotesTagsRoute
+  '/templates': typeof NotesTemplatesRoute
   '/trash': typeof NotesTrashRoute
   '/unlock': typeof ProtectedUnlockRoute
   '/welcome': typeof ProtectedWelcomeRoute
@@ -171,6 +179,7 @@ export interface FileRoutesById {
   '/_notes/inbox': typeof NotesInboxRoute
   '/_notes/search': typeof NotesSearchRoute
   '/_notes/tags': typeof NotesTagsRoute
+  '/_notes/templates': typeof NotesTemplatesRoute
   '/_notes/trash': typeof NotesTrashRoute
   '/_protected/unlock': typeof ProtectedUnlockRoute
   '/_protected/welcome': typeof ProtectedWelcomeRoute
@@ -194,6 +203,7 @@ export interface FileRouteTypes {
     | '/inbox'
     | '/search'
     | '/tags'
+    | '/templates'
     | '/trash'
     | '/unlock'
     | '/welcome'
@@ -213,6 +223,7 @@ export interface FileRouteTypes {
     | '/inbox'
     | '/search'
     | '/tags'
+    | '/templates'
     | '/trash'
     | '/unlock'
     | '/welcome'
@@ -234,6 +245,7 @@ export interface FileRouteTypes {
     | '/_notes/inbox'
     | '/_notes/search'
     | '/_notes/tags'
+    | '/_notes/templates'
     | '/_notes/trash'
     | '/_protected/unlock'
     | '/_protected/welcome'
@@ -298,6 +310,13 @@ declare module '@tanstack/react-router' {
       path: '/tags'
       fullPath: '/tags'
       preLoaderRoute: typeof NotesTagsRouteImport
+      parentRoute: typeof NotesRouteRoute
+    }
+    '/_notes/templates': {
+      id: '/_notes/templates'
+      path: '/templates'
+      fullPath: '/templates'
+      preLoaderRoute: typeof NotesTemplatesRouteImport
       parentRoute: typeof NotesRouteRoute
     }
     '/_notes/trash': {
@@ -399,6 +418,7 @@ interface NotesRouteRouteChildren {
   NotesInboxRoute: typeof NotesInboxRoute
   NotesSearchRoute: typeof NotesSearchRoute
   NotesTagsRoute: typeof NotesTagsRoute
+  NotesTemplatesRoute: typeof NotesTemplatesRoute
   NotesTrashRoute: typeof NotesTrashRoute
   NotesIndexRoute: typeof NotesIndexRoute
   NotesBooksLibraryRoute: typeof NotesBooksLibraryRoute
@@ -418,6 +438,7 @@ const NotesRouteRouteChildren: NotesRouteRouteChildren = {
   NotesInboxRoute: NotesInboxRoute,
   NotesSearchRoute: NotesSearchRoute,
   NotesTagsRoute: NotesTagsRoute,
+  NotesTemplatesRoute: NotesTemplatesRoute,
   NotesTrashRoute: NotesTrashRoute,
   NotesIndexRoute: NotesIndexRoute,
   NotesBooksLibraryRoute: NotesBooksLibraryRoute,

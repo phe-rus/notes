@@ -4,6 +4,7 @@ import { ChevronRightIcon } from "@passui/icons/chevron-right";
 import { EditIcon } from "@passui/icons/edit";
 import { FolderAddIcon } from "@passui/icons/folder-add";
 import { LibraryIcon } from "@passui/icons/library";
+import { NoteIcon } from "@passui/icons/note";
 import { SearchIcon } from "@passui/icons/search";
 import { SettingsIcon } from "@passui/icons/settings";
 import { SidebarIcon } from "@passui/icons/sidebar";
@@ -30,7 +31,6 @@ import type { TabId } from "@/features/notebooks/notebook-tabs";
 import { NotebookTags } from "@/features/notebooks/notebook-tags";
 import { NotebookTree } from "@/features/notebooks/notebook-tree";
 import { useSide } from "./side";
-import { TemplatePicker } from "./template-picker";
 
 type Props = {
 	notebook: Notebook;
@@ -151,7 +151,13 @@ export function NotebookLibrary({ notebook, tab, onHide }: Props) {
 									</SidebarMenuButton>
 								</SidebarMenuItem>
 								<SidebarMenuItem>
-									<TemplatePicker />
+									<SidebarMenuButton
+										size="sm"
+										icon={<NoteIcon className="size-4" />}
+										render={<Link to="/templates" />}
+									>
+										Templates
+									</SidebarMenuButton>
 								</SidebarMenuItem>
 							</SidebarMenu>
 						</SidebarGroup>

@@ -157,6 +157,7 @@ const DayCell = memo(function DayCell({
 		<button
 			type="button"
 			onClick={(event) => onSelect(day, event.currentTarget)}
+			data-day={day}
 			onDoubleClick={() => onOpen(day)}
 			aria-pressed={selected}
 			aria-label={`${new Date(day).toDateString()}${events.length ? `, ${events.length} ${events.length === 1 ? "event" : "events"}` : ""}`}
@@ -256,12 +257,14 @@ const MiniMonth = memo(function MiniMonth({
 	today,
 	weekStart,
 	busy,
+	dense = false,
 	onOpen,
 }: {
 	index: number;
 	today: number;
 	weekStart: number;
 	busy: Set<string>;
+	dense?: boolean;
 	onOpen: (index: number, anchor: HTMLElement) => void;
 }) {
 	const month = index % 12;
@@ -275,11 +278,13 @@ const MiniMonth = memo(function MiniMonth({
 		<button
 			type="button"
 			onClick={(event) => onOpen(index, event.currentTarget)}
+			data-mm={index}
 			className="flex flex-col gap-1.5 rounded-xl p-1 text-start outline-none transition-colors focus-visible:ring-2 focus-visible:ring-accent/40"
 		>
 			<span
 				className={cn(
-					"text-subheadline font-semibold tracking-tight",
+					"font-semibold tracking-tight",
+					dense ? "text-footnote" : "text-subheadline",
 					index === monthIndexOf(today) && "text-accent-text",
 				)}
 			>
@@ -303,6 +308,7 @@ const MiniMonth = memo(function MiniMonth({
 					return (
 						<span
 							key={day}
+							data-today={day === today ? "" : undefined}
 							className={cn(
 								"relative mx-auto flex aspect-square size-full max-h-5 max-w-5 items-center justify-center rounded-full text-caption2 tabular-nums",
 								day === today && "bg-accent font-semibold text-on-accent",
@@ -320,102 +326,101 @@ const MiniMonth = memo(function MiniMonth({
 	);
 });
 
-/** A year as a thumbnail drawn from dates, for the Years view. */
-const FIG = "\u2007";
-/** Width of one character in a thumbnail row; a row is set to exactly seven cells of it. */
-const PITCH = 4.6;
-
-const YearPreview = memo(function YearPreview({
+/** One year of mini months. Far from the screen it is only its heading and a gap of the same height, so decades scroll without drawing every day. */
+const YearSection = memo(function YearSection({
 	year,
 	today,
 	weekStart,
+	busy,
+	dense,
+	root,
+	eager,
+	height,
+	onHeight,
+	onOpen,
+	onOpenYear,
 }: {
 	year: number;
 	today: number;
 	weekStart: number;
+	busy: Set<string>;
+	dense: boolean;
+	root: HTMLElement | null;
+	eager: boolean;
+	height: number | undefined;
+	onHeight: (height: number) => void;
+	onOpen: (index: number, anchor: HTMLElement) => void;
+	onOpenYear: (year: number, anchor: HTMLElement) => void;
 }) {
-	// A year is seventy-odd text lines, one per week, not a node per day: this view is drawn by the
-	// dozens, and a node per day froze the window. Figure spaces keep the columns aligned.
-	return (
-		<svg aria-hidden="true" viewBox="0 0 300 340" className="block w-full">
-			{Array.from({ length: 12 }, (_, month) => {
-				const first = new Date(year, month, 1).getTime();
-				const lead = (new Date(first).getDay() - weekStart + 7) % 7;
-				const rows: string[] = [];
-				let mark: { row: number; col: number } | null = null;
-				for (let row = 0; row < 6; row++) {
-					const cells: string[] = [];
-					for (let col = 0; col < 7; col++) {
-						const day = addDays(first, row * 7 + col - lead);
-						const inMonth = new Date(day).getMonth() === month;
-						if (inMonth && day === today) mark = { row, col };
-						cells.push(
-							inMonth
-								? String(new Date(day).getDate()).padStart(2, FIG)
-								: FIG + FIG,
-						);
-					}
-					rows.push(cells.join(FIG));
-				}
+	const ref = useRef<HTMLElement>(null);
+	const [near, setNear] = useState(eager);
 
-				return (
-					<g
-						key={month}
-						transform={`translate(${(month % 3) * 104} ${Math.floor(month / 3) * 84})`}
-					>
-						<text
-							x="0"
-							y="11"
-							fill="var(--color-accent-text)"
-							style={{ fontSize: 10 }}
-							fontWeight="600"
-						>
-							{new Date(first).toLocaleDateString("en-US", { month: "short" })}
-						</text>
-						{mark && (
-							<circle
-								cx={mark.col * 3 * PITCH + PITCH}
-								cy={mark.row * 10 + 24.5}
-								r="6"
-								fill="var(--color-accent)"
-							/>
-						)}
-						{rows.map((row, i) =>
-							row.trim() === "" ? null : (
-								<text
-									// biome-ignore lint/suspicious/noArrayIndexKey: rows are positional
-									key={i}
-									x="0"
-									y={i * 10 + 27}
-									textLength={20 * PITCH}
-									lengthAdjust="spacing"
-									xmlSpace="preserve"
-									style={{
-										fontSize: 8,
-										whiteSpace: "pre",
-										fontVariantNumeric: "tabular-nums",
-									}}
-									fill="currentColor"
-								>
-									{row}
-								</text>
-							),
-						)}
-						{mark && (
-							<text
-								x={mark.col * 3 * PITCH + PITCH}
-								y={mark.row * 10 + 27}
-								textAnchor="middle"
-								style={{ fontSize: 8, fontWeight: 600 }}
-								fill="var(--color-on-accent)"
-							>
-								{new Date(today).getDate()}
-							</text>
-						)}
-					</g>
-				);
-			})}
-		</svg>
+	useEffect(() => {
+		const element = ref.current;
+		if (!element || !root) return;
+		const watch = new IntersectionObserver(
+			([entry]) => setNear(entry.isIntersecting),
+			{ root, rootMargin: "70% 0px" },
+		);
+		watch.observe(element);
+
+		return () => watch.disconnect();
+	}, [root]);
+
+	useEffect(() => {
+		const element = ref.current;
+		if (!element || !near) return;
+		const size = new ResizeObserver(() => onHeight(element.offsetHeight));
+		size.observe(element);
+
+		return () => size.disconnect();
+	}, [near, onHeight]);
+
+	return (
+		<section
+			ref={ref}
+			aria-label={String(year)}
+			style={near || !height ? undefined : { height }}
+			className={cn("flex flex-col", dense ? "gap-2 pb-6" : "gap-4 pb-10")}
+		>
+			<h3 data-year={year} className="pt-4 pb-1">
+				<button
+					type="button"
+					onClick={(event) => onOpenYear(year, event.currentTarget)}
+					className={cn(
+						"rounded-lg font-bold tracking-tight tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-accent/40",
+						dense ? "text-title3" : "text-title2",
+						year === new Date(today).getFullYear()
+							? "text-accent-text"
+							: "text-label",
+					)}
+				>
+					{year}
+				</button>
+			</h3>
+			{near && (
+				<div
+					className={cn(
+						"grid gap-y-5",
+						dense
+							? "grid-cols-3 gap-x-2 @min-[600px]:grid-cols-4 lg:grid-cols-6"
+							: "grid-cols-3 gap-x-3 lg:grid-cols-4",
+					)}
+				>
+					{Array.from({ length: 12 }, (_, m) => (
+						<MiniMonth
+							key={m}
+							index={year * 12 + m}
+							today={today}
+							weekStart={weekStart}
+							busy={busy}
+							dense={dense}
+							onOpen={onOpen}
+						/>
+					))}
+				</div>
+			)}
+		</section>
 	);
 });
 
@@ -815,10 +820,18 @@ export function UpcomingPage() {
 			view: "day",
 			selected: day,
 			visible: monthIndexOf(day),
-			zoom: { dir: "in", origin: "50% 35%" },
+			zoom: { dir: "in", origin: "target" },
 		});
 	}, []);
-	const scroller = useRef<HTMLDivElement>(null);
+	const scroller = useRef<HTMLDivElement | null>(null);
+	/** The scrolling list as state too, so each year can watch whether it is near the screen. */
+	const [root, setRoot] = useState<HTMLElement | null>(null);
+	const attach = useCallback((element: HTMLDivElement | null) => {
+		scroller.current = element;
+		setRoot(element);
+	}, []);
+	/** What one year measures at each zoom level, so the years not drawn keep their place. */
+	const [heights, setHeights] = useState<{ year?: number; years?: number }>({});
 	const stage = useRef<HTMLDivElement>(null);
 	/** Where the clicked day sits in the page, so the panel opens beside it and never over it. */
 	const [anchor, setAnchor] = useState<{
@@ -881,7 +894,7 @@ export function UpcomingPage() {
 				? `[data-month="${index}"]`
 				: within === "year"
 					? `[data-year="${Math.floor(index / 12)}"]`
-					: `[data-yr="${Math.floor(index / 12)}"]`;
+					: `[data-year="${Math.floor(index / 12)}"]`;
 		const heading = list?.querySelector<HTMLElement>(selector);
 		if (!list || !heading) return;
 		const offset =
@@ -902,7 +915,7 @@ export function UpcomingPage() {
 			visible: monthIndexOf(at),
 			zoom: {
 				dir: depth[next] > depth[calendarAtom.get().view] ? "in" : "out",
-				origin: "50% 35%",
+				origin: "target",
 			},
 		});
 	};
@@ -914,7 +927,7 @@ export function UpcomingPage() {
 		const origin =
 			box && at
 				? `${((at.left + at.width / 2 - box.left) / box.width) * 100}% ${((at.top + at.height / 2 - box.top) / box.height) * 100}%`
-				: "50% 35%";
+				: "target";
 		setCalendar({
 			view: next,
 			visible: index,
@@ -956,13 +969,41 @@ export function UpcomingPage() {
 		return () => window.removeEventListener("keydown", onKey);
 	}, []);
 
+	/** Puts the shown month on screen (centred in the year views) and, when the zoom has no tapped thing to grow from, grows it out of today's day. */
+	const aim = (retarget: boolean) => {
+		const list = scroller.current;
+		if (!list) return;
+		const at = calendarAtom.get().visible ?? todayIndex;
+		goTo(at, false);
+		const month = list.querySelector<HTMLElement>(`[data-mm="${at}"]`);
+		if (month && view !== "month") {
+			const rect = month.getBoundingClientRect();
+			const box = list.getBoundingClientRect();
+			list.scrollTop += rect.top + rect.height / 2 - (box.top + box.height / 2);
+		}
+		const zoom = calendarAtom.get().zoom;
+		if (!retarget || zoom?.origin !== "target") return;
+		const target =
+			view === "month"
+				? list.querySelector<HTMLElement>(
+						`[data-day="${calendarAtom.get().selected ?? today}"]`,
+					)
+				: (month?.querySelector<HTMLElement>("[data-today]") ?? month);
+		if (!target) return;
+		const rect = target.getBoundingClientRect();
+		const box = list.getBoundingClientRect();
+		setCalendar({
+			zoom: {
+				...zoom,
+				origin: `${rect.left + rect.width / 2 - box.left}px ${rect.top + rect.height / 2 - box.top}px`,
+			},
+		});
+	};
+
 	// Each zoom level starts at the month or year being shown; the page settles once it has grown in.
 	useLayoutEffect(() => {
-		goTo(calendarAtom.get().visible ?? todayIndex, false);
-		const settle = setTimeout(
-			() => goTo(calendarAtom.get().visible ?? todayIndex, false),
-			view === "month" ? 700 : 150,
-		);
+		aim(true);
+		const settle = setTimeout(() => aim(false), view === "month" ? 700 : 150);
 		calendarControls.setView = (next) => setView(next);
 		calendarControls.today = () => {
 			setCalendar({ selected: today, visible: todayIndex });
@@ -987,6 +1028,11 @@ export function UpcomingPage() {
 		return () => clearTimeout(settle);
 	}, [view]);
 
+	// Once a year's real height is known the gaps for the others are exact, so land on the right year again.
+	useLayoutEffect(() => {
+		if (view === "year" || view === "years") aim(false);
+	}, [heights.year, heights.years]);
+
 	const frame = useRef(0);
 	/** Reading positions on every scroll event forces layout each time; once a frame is plenty. */
 	const onScroll = () => {
@@ -1002,8 +1048,7 @@ export function UpcomingPage() {
 		// The panel is pinned to the day that was clicked, so scrolling the months away closes it.
 		if (calendarAtom.get().panel) setCalendar({ panel: false });
 		const top = element.getBoundingClientRect().top + 60;
-		if (view === "years") return;
-		if (view === "year") {
+		if (view === "year" || view === "years") {
 			let year = Math.floor(months[0] / 12);
 			for (const heading of element.querySelectorAll<HTMLElement>(
 				"[data-year]",
@@ -1038,12 +1083,35 @@ export function UpcomingPage() {
 		return Array.from({ length: 7 }, (_, i) => addDays(first, i));
 	}, [selected, weekStart]);
 	const busy = useMemo(() => new Set(byDay.keys()), [byDay]);
-	// Years are cheap thumbnails, so decades scroll; the year view draws every day, so it stays near.
+	// Every year is in the list; only the ones near the screen draw their days.
 	const thisYear = new Date(today).getFullYear();
-	const reach = view === "years" ? 6 : 2;
-	const years = Array.from(
-		{ length: reach * 2 + 1 },
-		(_, i) => thisYear - reach + i,
+	const years = useMemo(
+		() => Array.from({ length: 121 }, (_, i) => thisYear - 60 + i),
+		[thisYear],
+	);
+	const eagerYear = Math.floor((calendarAtom.get().visible ?? todayIndex) / 12);
+	const yearKey = view === "years" ? "years" : "year";
+	const reportHeight = useCallback(
+		(height: number) =>
+			setHeights((prev) =>
+				Math.abs((prev[yearKey] ?? 0) - height) < 2
+					? prev
+					: { ...prev, [yearKey]: height },
+			),
+		[yearKey],
+	);
+	const openMonth = useCallback(
+		(index: number, anchor: HTMLElement) => zoomTo("month", index, anchor),
+		[],
+	);
+	const openYear = useCallback(
+		(year: number, anchor: HTMLElement) =>
+			zoomTo(
+				"year",
+				year * 12 + ((calendarAtom.get().visible ?? todayIndex) % 12),
+				anchor,
+			),
+		[todayIndex],
 	);
 	const zoom = useCalendar().zoom;
 	const names = Array.from({ length: 7 }, (_, i) =>
@@ -1092,9 +1160,12 @@ export function UpcomingPage() {
 					{view !== "day" && view !== "week" && (
 						<div
 							key={view}
-							ref={scroller}
+							ref={attach}
 							onScroll={onScroll}
-							style={{ transformOrigin: zoom?.origin ?? "50% 35%" }}
+							style={{
+								transformOrigin:
+									!zoom || zoom.origin === "target" ? "50% 35%" : zoom.origin,
+							}}
 							className={cn(
 								"min-h-0 grow overflow-y-auto px-4 [overflow-anchor:none] md:px-6",
 								zoom &&
@@ -1103,79 +1174,22 @@ export function UpcomingPage() {
 										: "animate-[calendar-zoom-in_260ms_ease-out]"),
 							)}
 						>
-							{view === "years" && (
-								<div className="grid grid-cols-2 gap-x-5 gap-y-6 py-2 @min-[600px]:grid-cols-3 lg:grid-cols-4">
-									{years.map((year) => (
-										<button
-											type="button"
-											key={year}
-											data-yr={year}
-											// Only the tiles on screen are laid out; the rest wait until they scroll near.
-											style={{
-												contentVisibility: "auto",
-												containIntrinsicSize: "auto 17rem",
-											}}
-											onClick={(event) =>
-												zoomTo(
-													"year",
-													year * 12 +
-														((calendarAtom.get().visible ?? todayIndex) % 12),
-													event.currentTarget,
-												)
-											}
-											className="flex flex-col gap-3 rounded-2xl px-2 py-3 text-start outline-none transition-colors focus-visible:ring-2 focus-visible:ring-accent/40"
-										>
-											<span
-												className={cn(
-													"text-title3 font-semibold tracking-tight tabular-nums",
-													year === new Date(today).getFullYear()
-														? "text-accent-text"
-														: "text-label",
-												)}
-											>
-												{year}
-											</span>
-											<YearPreview
-												year={year}
-												today={today}
-												weekStart={weekStart}
-											/>
-										</button>
-									))}
-								</div>
-							)}
-							{view === "year" &&
+							{(view === "years" || view === "year") &&
 								years.map((year) => (
-									<section
+									<YearSection
 										key={year}
-										aria-label={String(year)}
-										className="flex flex-col gap-4 pb-10"
-									>
-										<h3
-											data-year={year}
-											className={cn(
-												"pt-4 pb-1 text-title2 font-bold tracking-tight tabular-nums",
-												year === new Date(today).getFullYear() &&
-													"text-accent-text",
-											)}
-										>
-											{year}
-										</h3>
-										<div className="grid grid-cols-3 gap-x-3 gap-y-5 lg:grid-cols-4">
-											{Array.from({ length: 12 }, (_, m) => (
-												<MiniMonth
-													key={m}
-													index={year * 12 + m}
-													today={today}
-													weekStart={weekStart}
-													busy={busy}
-													onOpen={(index, anchor) =>
-														zoomTo("month", index, anchor)
-													}
-												/>
-											))}
-										</div>
-									</section>
+										year={year}
+										today={today}
+										weekStart={weekStart}
+										busy={busy}
+										dense={view === "years"}
+										root={root}
+										eager={Math.abs(year - eagerYear) <= 1}
+										height={heights[yearKey]}
+										onHeight={reportHeight}
+										onOpen={openMonth}
+										onOpenYear={openYear}
+									/>
 								))}
 							{view === "month" &&
 								months.map((index) => (

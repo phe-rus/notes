@@ -11,7 +11,6 @@ import { CheckListIcon } from "@passui/icons/check-list";
 import { ClockIcon } from "@passui/icons/clock";
 import { CodeIcon } from "@passui/icons/code";
 import { GridIcon } from "@passui/icons/grid";
-import { HeadingIcon } from "@passui/icons/heading";
 import { ImageIcon } from "@passui/icons/image";
 import { InfoIcon } from "@passui/icons/info";
 import { LinkIcon } from "@passui/icons/link";
@@ -66,6 +65,13 @@ class SlashOption extends MenuOption {
 		super(label);
 	}
 }
+
+/** "H" with its level set low, the way the headings read in TipTap's menu. */
+const level = (n: number) => (
+	<span className="text-[0.8125rem] leading-none font-semibold tracking-tight">
+		H<span className="align-baseline text-[0.625rem] font-medium">{n}</span>
+	</span>
+);
 
 const block = (type: BlockType) => (editor: LexicalEditor) =>
 	setBlockType(editor, type);
@@ -172,7 +178,7 @@ const COMMANDS = [
 				hint,
 				`heading ${words}`,
 				"Text",
-				<HeadingIcon />,
+				level(Number(label.slice(-1))),
 				block(type),
 				type === "heading4" || type === "heading5" || type === "heading6",
 			),
@@ -198,7 +204,7 @@ const COMMANDS = [
 		"A list in order",
 		"ol numbers",
 		"Lists",
-		<ListIcon />,
+		<span className="text-[0.75rem] leading-none font-semibold">1.</span>,
 		block("number"),
 	),
 	new SlashOption(
@@ -551,6 +557,52 @@ function slashTrigger(text: string) {
 	};
 }
 
+/**
+ * The "/" you typed sits in a soft chip, and says "Filter…" until there is a
+ * word to filter by, like TipTap's. It is drawn over the text (not part of the
+ * note) at the rectangle the typeahead already tracks.
+ */
+function SlashChip({ query }: { query: string }) {
+	// The typeahead's own anchor sits under the line; the chip wants the "/word" itself.
+	const caret = window.getSelection();
+	const node = caret?.anchorNode;
+	if (!caret || !node || node.nodeType !== Node.TEXT_NODE) return null;
+	const end = caret.anchorOffset;
+	const start = Math.max(0, end - (query.length + 1));
+	const range = document.createRange();
+	range.setStart(node, start);
+	range.setEnd(node, end);
+	const rect = range.getBoundingClientRect();
+	const text = node.parentElement;
+	const font = text ? getComputedStyle(text) : null;
+	if (rect.width === 0 && rect.height === 0) return null;
+
+	return createPortal(
+		<div
+			aria-hidden
+			className="pointer-events-none fixed z-40 flex items-center rounded bg-fill/60"
+			style={{
+				left: rect.left - 3,
+				top: rect.top - 1,
+				height: rect.height + 2,
+				width: rect.width + 6 + (query ? 0 : 52),
+				fontFamily: font?.fontFamily,
+				fontSize: font?.fontSize,
+			}}
+		>
+			{!query && (
+				<span
+					className="text-label-tertiary absolute"
+					style={{ left: rect.width + 3 }}
+				>
+					Filter…
+				</span>
+			)}
+		</div>,
+		document.body,
+	);
+}
+
 /** The list that opens when you type "/" at the start of a line. */
 export function SlashPlugin() {
 	const [editor] = useLexicalComposerContext();
@@ -579,8 +631,10 @@ export function SlashPlugin() {
 				_anchor,
 				{ selectedIndex, selectOptionAndCleanUp, setHighlightedIndex },
 			) =>
-				_anchor.current
-					? createPortal(
+				_anchor.current ? (
+					<>
+						<SlashChip query={query} />
+						{createPortal(
 							<SlashMenu
 								options={options}
 								selectedIndex={selectedIndex}
@@ -588,8 +642,9 @@ export function SlashPlugin() {
 								onHover={setHighlightedIndex}
 							/>,
 							document.body,
-						)
-					: null
+						)}
+					</>
+				) : null
 			}
 		/>
 	);

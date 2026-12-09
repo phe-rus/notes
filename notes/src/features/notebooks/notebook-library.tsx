@@ -163,7 +163,7 @@ function NotebookLibraryView({ notebook, tab, onHide }: Props) {
 										}
 										render={<Link to="/upcoming" />}
 									>
-										Upcoming
+										Calendar
 									</SidebarMenuButton>
 								</SidebarMenuItem>
 								<SidebarMenuItem>

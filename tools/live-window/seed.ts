@@ -27,13 +27,13 @@ async function walk(dir: string, rel: string, parentId: string | null) {
 		const full = join(dir, entry);
 		if (statSync(full).isDirectory()) {
 			const f = await run(`return await invoke("create_artifact",{name:${JSON.stringify(entry)},kind:"folder",parentId:${JSON.stringify(parentId)}})`);
-			await walk(full, `${rel}/${entry}`, f.id);
+			await walk(full, `${rel}/${entry.replace(/[\\/:*?"<>|]/g, "-")}`, f.id);
 		} else if (entry.endsWith(".md")) {
 			const content = readFileSync(full, "utf8");
 			const title = content.split("\n")[0].replace(/^# /, "").trim();
 			const n = await run(`return await invoke("create_artifact",{name:${JSON.stringify(title)},kind:"file",parentId:${JSON.stringify(parentId)}})`);
 			await run(`return await invoke("update_artifact_body",{id:${JSON.stringify(n.id)},body:${JSON.stringify(plain(title))},text:${JSON.stringify(title)}})`);
-			pending.push({ rel: `${rel}/${title}.md`, content });
+			pending.push({ rel: `${rel}/${title.replace(/[\\/:*?"<>|]/g, "-")}.md`, content });
 		}
 	}
 }

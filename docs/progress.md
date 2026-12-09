@@ -58,3 +58,9 @@ Owner's task: empty the scratch notebook, fill it as real people would use it, a
 - Then: look at each persona in the window, write per-persona verdict and gaps below, commit.
 
 ### Findings (fill in per persona)
+
+**Seeder built**: `bun tools/live-window/seed.ts [Persona]` loads `tools/live-window/personas/<Persona>/**/*.md` into the live scratch notebook (creates folders/notes via commands, then the mirror importer reads the markdown). After seeding, reload the window (`location.reload()`), because raw commands bypass the query cache. Delete all first with `invoke("delete_artifact",{id})` per top-level item; args are top-level, not under `args`.
+
+**1. Office worker (seeded: minutes, weekly to-do, budget, receipts, debts, bills, trip, bookings; viewed 2026-12-09)**
+- Works: folders with note previews, tags (#budget, #debts...), table with auto "At a glance" totals (Planned 2,790,000 / Spent 2,308,500, correct), checklists, breadcrumb.
+- Gaps: dates are plain text, so no reminders or calendar anywhere (to-do "Friday", bill "due 15 Dec", flight 16 Jan never notify or show on a calendar); the glance band shows "465,000.0 average" (average of a money column is noise, and the ".0" is odd); no per-person debt total, no overdue marker on unpaid bills; receipts are text only (photo attach exists via image blocks but nothing links a receipt to a payment); no minutes template with attendees and actions rolled up across notes.

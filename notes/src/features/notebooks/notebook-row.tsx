@@ -131,7 +131,7 @@ export function NotebookRow({
 										as="span"
 										size="caption2"
 										tone="secondary"
-										className="shrink-0 whitespace-nowrap group-hover/row:hidden group-has-focus-visible/row:hidden group-has-data-[state=open]/row:hidden max-md:group-hover/row:inline"
+										className="shrink-0 whitespace-nowrap max-md:me-15 group-hover/row:hidden group-has-focus-visible/row:hidden group-has-data-[state=open]/row:hidden max-md:group-hover/row:inline"
 									>
 										{/* A folder says how many notes it holds; a note says when it changed. */}
 										{isFolder

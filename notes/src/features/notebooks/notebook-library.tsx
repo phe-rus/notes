@@ -242,7 +242,7 @@ export function NotebookLibrary({ notebook, tab, onHide }: Props) {
 /** A keyboard shortcut shown at the end of an action, in the platform's own symbols. */
 function Shortcut({ keys }: { keys: string[] }) {
 	return (
-		<KbdGroup className="gap-0.5">
+		<KbdGroup className="gap-0.5 max-md:hidden">
 			{keys.map((key, index) => (
 				<Kbd
 					key={key}

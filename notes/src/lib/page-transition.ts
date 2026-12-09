@@ -146,8 +146,15 @@ function motionFor(from: string, to: string, page: HTMLElement): Motion | null {
 	};
 }
 
-/** Animates the page surface whenever the route changes section. Runs before paint, so the final page is never seen first. */
-export function usePageMotion(page: RefObject<HTMLElement | null>) {
+/**
+ * Animates the page surface whenever the route changes section. Runs before paint,
+ * so the final page is never seen first. On a phone the page and the library take
+ * turns filling the screen; when the page is the one hidden, the library moves instead.
+ */
+export function usePageMotion(
+	page: RefObject<HTMLElement | null>,
+	library?: RefObject<HTMLElement | null>,
+) {
 	const pathname = useRouterState({ select: (s) => s.location.pathname });
 	const previous = useRef<string | null>(null);
 	const running = useRef<Animation | null>(null);
@@ -155,10 +162,13 @@ export function usePageMotion(page: RefObject<HTMLElement | null>) {
 	useLayoutEffect(() => {
 		const before = previous.current;
 		previous.current = pathname;
-		const surface = page.current;
+		const shown = (el: HTMLElement | null | undefined) =>
+			el ? el.getBoundingClientRect().width > 0 : false;
+		const surface = shown(page.current) ? page.current : library?.current;
 		if (
 			before === null ||
 			!surface ||
+			!shown(surface) ||
 			window.matchMedia("(prefers-reduced-motion: reduce)").matches
 		)
 			return;
@@ -172,5 +182,5 @@ export function usePageMotion(page: RefObject<HTMLElement | null>) {
 		animation.onfinish = animation.oncancel = () => {
 			if (running.current === animation) running.current = null;
 		};
-	}, [pathname, page]);
+	}, [pathname, page, library]);
 }

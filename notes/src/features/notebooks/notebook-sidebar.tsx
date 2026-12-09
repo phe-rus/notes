@@ -108,7 +108,8 @@ export function NotebookSidebar({ children }: PropsWithChildren) {
 	}, [notebook.create, navigate, setLibraryHidden]);
 
 	const page = useRef<HTMLElement>(null);
-	usePageMotion(page);
+	const library = useRef<HTMLElement>(null);
+	usePageMotion(page, library);
 
 	// A book's page names the book and goes back to the Library, like a note goes back to its folder.
 	const bookId = (
@@ -140,6 +141,7 @@ export function NotebookSidebar({ children }: PropsWithChildren) {
 	return (
 		<WindowFrame>
 			<aside
+				ref={library}
 				aria-label="Notebook"
 				className={cn(
 					"shrink-0 overflow-hidden select-none md:transition-[width] md:duration-(--spring-smooth-duration) md:ease-(--spring-smooth) motion-reduce:transition-none",

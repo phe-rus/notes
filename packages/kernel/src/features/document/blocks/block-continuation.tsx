@@ -4,6 +4,7 @@ import { $isTableNode } from "@lexical/table";
 import { $createParagraphNode, $isDecoratorNode, RootNode } from "lexical";
 import { useEffect } from "react";
 import { $isPenNode } from "./pen/pen-node";
+import { $isToggleNode } from "./toggle-node";
 
 export function BlockContinuationPlugin() {
 	const [editor] = useLexicalComposerContext();
@@ -16,7 +17,8 @@ export function BlockContinuationPlugin() {
 				if (
 					$isTableNode(block) ||
 					$isListNode(block) ||
-					$isDecoratorNode(block)
+					$isDecoratorNode(block) ||
+					$isToggleNode(block)
 				) {
 					const paragraph = $createParagraphNode();
 					if ($isPenNode(last)) last.insertBefore(paragraph);

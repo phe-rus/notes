@@ -48,6 +48,7 @@ import { INSERT_IMAGE_GRID_COMMAND } from "./blocks/image-grid-node";
 import { INSERT_INK_COMMAND } from "./blocks/ink/ink-node";
 import { INSERT_LINK_CARD_COMMAND } from "./blocks/link-card-node";
 import { OPEN_NOTE_REFERENCE_COMMAND } from "./blocks/note-reference";
+import { INSERT_TOGGLE_COMMAND } from "./blocks/toggle-plugin";
 
 import { type BlockType, setBlockType } from "./document";
 
@@ -182,6 +183,30 @@ const COMMANDS = [
 				block(type),
 				type === "heading4" || type === "heading5" || type === "heading6",
 			),
+	),
+	new SlashOption(
+		"Emoji",
+		"Pick an emoji by name",
+		"smiley face reaction",
+		"Insert",
+		<span className="text-[0.9rem] leading-none">☺</span>,
+		(e) => e.update(() => $insertNodes([$createTextNode(":")])),
+	),
+	new SlashOption(
+		"Mention",
+		"Point at a note or a date",
+		"at note link person date",
+		"Insert",
+		<span className="text-[0.9rem] leading-none font-medium">@</span>,
+		(e) => e.update(() => $insertNodes([$createTextNode("@")])),
+	),
+	new SlashOption(
+		"Toggle",
+		"A line that hides what is under it",
+		"collapse fold expand details accordion",
+		"Lists",
+		<span className="text-[0.7rem] leading-none">▸</span>,
+		(e) => e.dispatchCommand(INSERT_TOGGLE_COMMAND, undefined),
 	),
 	new SlashOption(
 		"Checklist",
@@ -379,7 +404,7 @@ const GROUPS = ["Style", "Insert", "Media"];
 
 const MEDIA = new Set(["Image", "Gallery", "Drawing", "Link preview"]);
 const STYLE = (label: string) =>
-	/^(Text|Heading \d|Checklist|Bulleted list|Numbered list|Quote|Code block|Inline code|Callout|Tip|Warning)$/.test(
+	/^(Text|Toggle|Heading \d|Checklist|Bulleted list|Numbered list|Quote|Code block|Inline code|Callout|Tip|Warning)$/.test(
 		label,
 	);
 for (const option of COMMANDS) {

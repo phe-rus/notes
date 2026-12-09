@@ -11,12 +11,16 @@ import {
 } from "@lexical/list";
 import {
 	CHECK_LIST,
+	type ElementTransformer,
 	HEADING,
 	type TextFormatTransformer,
 	TRANSFORMERS,
 	type Transformer,
 } from "@lexical/markdown";
-import { HorizontalRuleNode } from "@lexical/react/LexicalHorizontalRuleNode";
+import {
+	$isHorizontalRuleNode,
+	HorizontalRuleNode,
+} from "@lexical/react/LexicalHorizontalRuleNode";
 import {
 	$createHeadingNode,
 	$createQuoteNode,
@@ -43,6 +47,11 @@ import { InkNode } from "./blocks/ink/ink-node";
 import { LinkCardNode } from "./blocks/link-card-node";
 import { NoteReferenceNode } from "./blocks/note-reference";
 import { PenNode } from "./blocks/pen/pen-node";
+import {
+	ToggleContentNode,
+	ToggleNode,
+	ToggleTitleNode,
+} from "./blocks/toggle-node";
 
 /**
  * A note's `body` is a string in storage. A block note keeps its Lexical state
@@ -77,6 +86,9 @@ export const editorNodes: Array<Klass<LexicalNode>> = [
 	LinkCardNode,
 	NoteReferenceNode,
 	CalloutNode,
+	ToggleNode,
+	ToggleTitleNode,
+	ToggleContentNode,
 ];
 
 /** `==text==` highlights, with the markdown shortcuts typed inline. */
@@ -89,9 +101,24 @@ const HIGHLIGHT: TextFormatTransformer = {
  * Like Apple Notes, a typed "#" never makes a heading: the first line is the
  * title, and headings are styles you pick. "#word" stays text, and is a tag.
  */
+/** Three dashes (or stars, or underscores) alone on a line make a divider. */
+const DIVIDER: ElementTransformer = {
+	dependencies: [HorizontalRuleNode],
+	export: (node) => ($isHorizontalRuleNode(node) ? "---" : null),
+	regExp: /^(---|\*\*\*|___)\s?$/,
+	replace: (parent, _children, _match, isImport) => {
+		const rule = new HorizontalRuleNode();
+		if (isImport || parent.getNextSibling() !== null) parent.replace(rule);
+		else parent.insertBefore(rule);
+		rule.selectNext();
+	},
+	type: "element",
+};
+
 export const markdownTransformers: Transformer[] = [
 	CHECK_LIST,
 	HIGHLIGHT,
+	DIVIDER,
 	...TRANSFORMERS.filter((transformer) => transformer !== HEADING),
 ];
 
@@ -272,6 +299,15 @@ function linesOf(body: string) {
 	return blocks.flatMap((block, index) => {
 		// What was written with the Pen is not text.
 		if (block.type === "pen-layer") return [];
+		if (block.type === "toggle") {
+			// The title is a line of its own, and what folds under it follows.
+			const [title, content] = block.children ?? [];
+
+			return [
+				textOfNode(title ?? {}),
+				...(content?.children ?? []).map((child) => textOfNode(child)),
+			];
+		}
 		if (block.type === "list") {
 			const items = block.children ?? [];
 

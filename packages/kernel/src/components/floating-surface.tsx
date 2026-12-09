@@ -9,10 +9,10 @@ type Props = ComponentProps<typeof motion.div> & {
 };
 
 /**
- * A capsule in the sidebar's tone, so it reads as its own surface over the page
- * and never as the page's colour: blurred, a hairline rim, one soft shadow.
- * Tool bars and the handwriting bar are all this. It arrives and leaves with
- * the surface motion; put it inside an AnimatePresence.
+ * A raised bar over the page: a solid surface with a hairline and one soft
+ * shadow, the same card the slash menu is. No blur, no glass. Tool bars all
+ * use it; it arrives and leaves with the surface motion, so put it inside an
+ * AnimatePresence.
  */
 export function FloatingSurface({
 	from = "below",
@@ -23,8 +23,8 @@ export function FloatingSurface({
 		<motion.div
 			{...surfaceMotion(from)}
 			className={cn(
-				"rounded-full bg-sidebar/90 p-1.5 backdrop-blur-xl backdrop-saturate-150",
-				"shadow-[inset_0_0_0_0.5px_color-mix(in_srgb,var(--color-separator)_80%,transparent),0_4px_16px_-6px_rgb(0_0_0/0.16)]",
+				"rounded-full border border-separator/70 bg-elevated p-1.5",
+				"shadow-[0_8px_24px_-8px_rgb(17_24_39/0.12),0_2px_6px_-2px_rgb(17_24_39/0.08)]",
 				className,
 			)}
 			{...props}

@@ -1,6 +1,10 @@
 import { useLexicalComposerContext } from "@lexical/react/LexicalComposerContext";
 import { DraggableBlockPlugin_EXPERIMENTAL } from "@lexical/react/LexicalDraggableBlockPlugin";
+import { ArrowDownIcon } from "@passui/icons/arrow-down";
+import { ArrowUpIcon } from "@passui/icons/arrow-up";
+import { CopyIcon } from "@passui/icons/copy";
 import { DragHandleIcon } from "@passui/icons/drag-handle";
+import { DuplicateIcon } from "@passui/icons/duplicate";
 import { PlusIcon } from "@passui/icons/plus";
 import { TrashIcon } from "@passui/icons/trash";
 import {
@@ -19,12 +23,13 @@ import {
 	$getNearestNodeFromDOMNode,
 	$isElementNode,
 	$isTextNode,
+	$parseSerializedNode,
 	type LexicalNode,
 } from "lexical";
 import { type PointerEvent, useRef, useState } from "react";
 import { type BlockType, setBlockType } from "./document";
 
-const TURN_INTO: Array<[string, BlockType]> = [
+export const TURN_INTO: Array<[string, BlockType]> = [
 	["Text", "body"],
 	["Title", "title"],
 	["Heading", "heading"],
@@ -177,6 +182,46 @@ export function DragHandlePlugin({ anchor }: { anchor: HTMLElement }) {
 		);
 	};
 
+	/** The block under the grip as a top-level block, and where it sits (the first one is the note's name). */
+	const topOf = (node: LexicalNode) => {
+		const top = node.getTopLevelElement() ?? node;
+
+		return { top, index: top.getIndexWithinParent() };
+	};
+
+	const duplicate = () =>
+		onBlock((node) => {
+			const { top, index } = topOf(node);
+			if (index === 0) return;
+			const json = editor.getEditorState().toJSON().root.children[index];
+			if (json) top.insertAfter($parseSerializedNode(json));
+		}, false);
+
+	const moveUp = () =>
+		onBlock((node) => {
+			const { top } = topOf(node);
+			const before = top.getPreviousSibling();
+			// Never above the first block, the note's name.
+			if (before && before.getIndexWithinParent() > 0) before.insertBefore(top);
+		}, false);
+
+	const moveDown = () =>
+		onBlock((node) => {
+			const { top, index } = topOf(node);
+			if (index === 0) return;
+			top.getNextSibling()?.insertAfter(top);
+		}, false);
+
+	const copyText = () => {
+		const target = menuBlock.current ?? block;
+		if (!target) return;
+		editor.getEditorState().read(() => {
+			const node = $getNearestNodeFromDOMNode(target);
+			const text = node ? topOf(node).top.getTextContent() : "";
+			if (text) void navigator.clipboard?.writeText(text);
+		});
+	};
+
 	/** Notion's +: an empty line under this block, with "/" typed so the menu opens right there. */
 	const addBelow = () => {
 		const target = block;
@@ -268,6 +313,39 @@ export function DragHandlePlugin({ anchor }: { anchor: HTMLElement }) {
 									))}
 								</DropdownMenuSubContent>
 							</DropdownMenuSub>
+							<DropdownMenuSeparator />
+							<DropdownMenuItem
+								value="duplicate"
+								className="gap-2 [&_svg]:size-4"
+								onSelect={duplicate}
+							>
+								<DuplicateIcon />
+								Duplicate
+							</DropdownMenuItem>
+							<DropdownMenuItem
+								value="copy"
+								className="gap-2 [&_svg]:size-4"
+								onSelect={copyText}
+							>
+								<CopyIcon />
+								Copy text
+							</DropdownMenuItem>
+							<DropdownMenuItem
+								value="up"
+								className="gap-2 [&_svg]:size-4"
+								onSelect={moveUp}
+							>
+								<ArrowUpIcon />
+								Move up
+							</DropdownMenuItem>
+							<DropdownMenuItem
+								value="down"
+								className="gap-2 [&_svg]:size-4"
+								onSelect={moveDown}
+							>
+								<ArrowDownIcon />
+								Move down
+							</DropdownMenuItem>
 							<DropdownMenuSeparator />
 							<DropdownMenuItem
 								value="delete"

@@ -52,6 +52,7 @@ import { FormulaAssist } from "./blocks/table/formula-assist";
 import { NumericCellsPlugin, TagHuePlugin } from "./blocks/table/numeric-cells";
 import { TableGripsPlugin } from "./blocks/table/table-grips";
 import { TableResizePlugin } from "./blocks/table/table-resize";
+import { TogglePlugin } from "./blocks/toggle-plugin";
 import { CalculationPlugin } from "./calculation-plugin";
 import { CalloutPlugin } from "./callout-plugin";
 import { CodeBlockPlugin } from "./code-block-plugin";
@@ -65,8 +66,10 @@ import {
 import { DragHandlePlugin } from "./drag-handle";
 import { editorTheme } from "./editor-theme";
 import { FloatingToolbar } from "./floating-toolbar";
+import { LineHintPlugin } from "./line-hint-plugin";
 import { LinkPastePlugin } from "./link-paste-plugin";
 import { type NoteSaving, SavePlugin } from "./save-plugin";
+import { ShortcutsPlugin } from "./shortcuts-plugin";
 import { SlashPlugin } from "./slash-plugin";
 import { EmojiPlugin, MentionPlugin } from "./suggest-plugins";
 import { WritingTools } from "./toolbar";
@@ -302,6 +305,9 @@ export function NoteEditor({
 						</div>
 					</div>
 					<SlashPlugin />
+					<LineHintPlugin />
+					<ShortcutsPlugin />
+					<TogglePlugin />
 					<EmojiPlugin />
 					<MentionPlugin />
 					<SavePlugin id={id} name={name} {...saving} />

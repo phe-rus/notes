@@ -181,3 +181,104 @@
 	color: var(--color-label-tertiary);
 	pointer-events: none;
 }
+
+/* Text and background colours for selected words, named so they follow light and dark. */
+:root {
+	--note-text-gray: #787774;
+	--note-text-brown: #976d57;
+	--note-text-orange: #cc772f;
+	--note-text-yellow: #b08a1a;
+	--note-text-green: #548164;
+	--note-text-blue: #487ca5;
+	--note-text-purple: #8a67ab;
+	--note-text-pink: #b35488;
+	--note-text-red: #c4554d;
+	--note-bg-gray: rgb(120 119 116 / 0.16);
+	--note-bg-brown: rgb(151 109 87 / 0.18);
+	--note-bg-orange: rgb(204 119 47 / 0.18);
+	--note-bg-yellow: rgb(236 189 54 / 0.28);
+	--note-bg-green: rgb(84 129 100 / 0.2);
+	--note-bg-blue: rgb(72 124 165 / 0.2);
+	--note-bg-purple: rgb(138 103 171 / 0.2);
+	--note-bg-pink: rgb(179 84 136 / 0.2);
+	--note-bg-red: rgb(196 85 77 / 0.2);
+}
+
+:root[data-theme="dark"] {
+	--note-text-gray: #9b9a97;
+	--note-text-brown: #bf9f8d;
+	--note-text-orange: #e0903f;
+	--note-text-yellow: #d9b441;
+	--note-text-green: #6fae85;
+	--note-text-blue: #6ea6d4;
+	--note-text-purple: #b394d4;
+	--note-text-pink: #d97bb0;
+	--note-text-red: #e27a72;
+}
+
+@media (prefers-color-scheme: dark) {
+	:root:not([data-theme="light"]) {
+		--note-text-gray: #9b9a97;
+		--note-text-brown: #bf9f8d;
+		--note-text-orange: #e0903f;
+		--note-text-yellow: #d9b441;
+		--note-text-green: #6fae85;
+		--note-text-blue: #6ea6d4;
+		--note-text-purple: #b394d4;
+		--note-text-pink: #d97bb0;
+		--note-text-red: #e27a72;
+	}
+}
+
+/* The line the caret is on, when it is empty, says what to type (Notion and TipTap do too). */
+[data-line-hint]::before {
+	content: attr(data-line-hint);
+	float: left;
+	height: 0;
+	color: var(--color-label-tertiary);
+	pointer-events: none;
+}
+
+/* Toggles: an arrow, a title line, and content that folds away. */
+.note-toggle-title {
+	position: relative;
+	padding-inline-start: 1.5rem;
+}
+
+.note-toggle-title::before {
+	content: "";
+	position: absolute;
+	inset-inline-start: 0.4rem;
+	top: calc(var(--note-leading, 1.75) * 0.5em - 0.28em);
+	width: 0;
+	height: 0;
+	border-block: 0.28em solid transparent;
+	border-inline-start: 0.45em solid var(--color-label-secondary);
+	transition: transform 160ms var(--ease-standard, ease);
+	cursor: pointer;
+}
+
+.note-toggle[data-open="true"] > .note-toggle-title::before {
+	transform: rotate(90deg);
+}
+
+.note-toggle-title:has(> br:only-child)::after {
+	content: "Toggle";
+	position: absolute;
+	inset-inline-start: 1.5rem;
+	top: 0;
+	color: var(--color-label-tertiary);
+	pointer-events: none;
+}
+
+.note-toggle-content {
+	display: flex;
+	flex-direction: column;
+	gap: var(--gap);
+	padding-inline-start: 1.5rem;
+	margin-top: 0.15rem;
+}
+
+.note-toggle[data-open="false"] > .note-toggle-content {
+	display: none;
+}

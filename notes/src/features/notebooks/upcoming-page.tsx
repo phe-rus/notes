@@ -1121,12 +1121,54 @@ export function UpcomingPage() {
 				(event.touches[0].clientY + event.touches[1].clientY) / 2,
 			);
 		};
-		element.addEventListener("wheel", onWheel, { passive: false });
+		// WebKit reports a pinch as gesture events and would zoom the whole page; take it over.
+		let scaled = false;
+		const onGestureStart = (event: globalThis.Event) => {
+			event.preventDefault();
+			scaled = false;
+		};
+		const onGestureChange = (event: globalThis.Event) => {
+			event.preventDefault();
+			const scale = (event as globalThis.Event & { scale: number }).scale;
+			if (scaled || (scale < 1.25 && scale > 0.8)) return;
+			scaled = true;
+			const at = event as globalThis.Event & {
+				clientX?: number;
+				clientY?: number;
+			};
+			step(
+				scale > 1 ? "in" : "out",
+				at.clientX ?? window.innerWidth / 2,
+				at.clientY ?? window.innerHeight / 2,
+			);
+		};
+		const keepPage = (event: KeyboardEvent) => {
+			// Ctrl and + / - / 0 would zoom the whole window too.
+			if (
+				(event.ctrlKey || event.metaKey) &&
+				["+", "=", "-", "_", "0"].includes(event.key)
+			)
+				event.preventDefault();
+		};
+		window.addEventListener("wheel", onWheel, {
+			passive: false,
+			capture: true,
+		});
+		window.addEventListener("gesturestart", onGestureStart, { passive: false });
+		window.addEventListener("gesturechange", onGestureChange, {
+			passive: false,
+		});
+		window.addEventListener("gestureend", onGestureStart, { passive: false });
+		window.addEventListener("keydown", keepPage);
 		element.addEventListener("touchstart", onStart, { passive: true });
 		element.addEventListener("touchmove", onMove, { passive: true });
 
 		return () => {
-			element.removeEventListener("wheel", onWheel);
+			window.removeEventListener("wheel", onWheel, { capture: true });
+			window.removeEventListener("gesturestart", onGestureStart);
+			window.removeEventListener("gesturechange", onGestureChange);
+			window.removeEventListener("gestureend", onGestureStart);
+			window.removeEventListener("keydown", keepPage);
 			element.removeEventListener("touchstart", onStart);
 			element.removeEventListener("touchmove", onMove);
 		};

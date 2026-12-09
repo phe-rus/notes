@@ -10,13 +10,12 @@ import { cn } from "@passui/react/cn";
 import { Separator } from "@passui/react/separator";
 import { SwatchPicker } from "@passui/react/swatch-picker";
 import { Toggle } from "@passui/react/toggle";
-import { ToggleGroup, ToggleGroupItem } from "@passui/react/toggle-group";
 import { $getNodeByKey, type NodeKey, UNDO_COMMAND } from "lexical";
-import { AnimatePresence } from "motion/react";
+import { AnimatePresence, motion } from "motion/react";
 import { type PointerEvent, useEffect, useRef, useState } from "react";
-import { FloatingSurface } from "../../../../components/floating-surface";
 import { IconButton } from "../../../../components/icon-button";
 import { useScale } from "../../../../hooks/use-scale";
+import { surfaceMotion } from "../../../../utils/motion";
 import { holdInkOpen } from "./ink-activity";
 import {
 	INK_WIDTH,
@@ -296,13 +295,13 @@ export function InkBlock({
 		>
 			<AnimatePresence>
 				{editable && active && (
-					<FloatingSurface
+					<motion.div
 						key="tools"
-						from="above"
+						{...surfaceMotion("above")}
 						role="toolbar"
 						aria-label="Handwriting tools"
 						// Stays in reach above a long page, under the top bar.
-						className="sticky top-[calc(env(safe-area-inset-top)+64px)] z-5 flex max-w-full items-center gap-0.5 self-start overflow-x-auto bg-elevated backdrop-blur-none backdrop-saturate-100 shadow-[0_2px_10px_-4px_rgb(0_0_0/0.2)] [scrollbar-width:none]"
+						className="sticky top-[calc(env(safe-area-inset-top)+64px)] z-5 flex max-w-full items-center gap-1 self-stretch overflow-x-auto rounded-t-[14px] border border-b-0 border-separator bg-paper p-1.5 -mb-1.5 [scrollbar-width:none]"
 					>
 						{choosingColor ? (
 							// The colours take the palette's place until one is picked.
@@ -321,21 +320,18 @@ export function InkBlock({
 							/>
 						) : (
 							<>
-								<ToggleGroup
-									aria-label="Tool"
-									size={scale.toggle}
-									className={scale.glyph}
-									value={[tool]}
-									onValueChange={([next]) => {
-										if (next) pick(() => setTool(next as Tool));
-									}}
-								>
-									{tools.map(({ id, label, Icon }) => (
-										<ToggleGroupItem key={id} value={id} aria-label={label}>
-											<Icon />
-										</ToggleGroupItem>
-									))}
-								</ToggleGroup>
+								{tools.map(({ id, label, Icon }) => (
+									<Toggle
+										key={id}
+										size={scale.toggle}
+										className={scale.glyph}
+										aria-label={label}
+										pressed={tool === id}
+										onPressedChange={() => pick(() => setTool(id))}
+									>
+										<Icon />
+									</Toggle>
+								))}
 								<Separator orientation="vertical" className="h-5" />
 								<IconButton
 									tier="canvas"
@@ -379,15 +375,23 @@ export function InkBlock({
 								</Button>
 							</>
 						)}
-					</FloatingSurface>
+					</motion.div>
 				)}
 			</AnimatePresence>
 			<div
 				ref={surface}
-				className={cn("note-ink-surface", editable && `is-${tool}`)}
+				className={cn(
+					"note-ink-surface",
+					editable && `is-${tool}`,
+					editable && active && "rounded-t-none",
+				)}
 				// Fingers scroll the page unless they're drawing.
 				style={{
 					touchAction: editable && active && fingerDraws ? "none" : "pan-y",
+					// Joined to the tools above it, so the two read as one page.
+					...(editable && active
+						? { borderTopLeftRadius: 0, borderTopRightRadius: 0 }
+						: {}),
 				}}
 				onPointerDown={onPointerDown}
 				onPointerMove={onPointerMove}

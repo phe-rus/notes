@@ -9,10 +9,17 @@ import {
 } from "@passui/react/empty";
 import { Text } from "@passui/react/text";
 import { Link } from "@tanstack/react-router";
-import { type Dated, upcomingOf } from "@/features/notebooks/dates";
+import {
+	type Dated,
+	type OpenTask,
+	upcomingOf,
+} from "@/features/notebooks/dates";
 import { useArtifacts } from "@/features/notebooks/notebook";
 
 const DAY = 86_400_000;
+
+/** A dated item, or a to-do with no day. */
+type Row = OpenTask & Partial<Dated>;
 
 /** "Today", "Tomorrow", "Fri 13 Dec", or how long ago it was. */
 export function whenLabel(day: number, now: number) {
@@ -48,11 +55,12 @@ export function UpcomingPage() {
 	const { artifacts } = useArtifacts();
 	const now = Date.now();
 	const upcoming = upcomingOf(artifacts, now);
-	const groups: [string, Dated[], boolean][] = [
+	const groups: [string, Row[], boolean][] = [
 		["Overdue", upcoming.overdue, true],
 		["Today", upcoming.today, false],
 		["This week", upcoming.week, false],
 		["Later", upcoming.later, false],
+		["To do", upcoming.open.slice(0, 40), false],
 	];
 	const empty = groups.every(([, items]) => items.length === 0);
 
@@ -137,7 +145,7 @@ export function UpcomingPage() {
 													late && "text-danger",
 												)}
 											>
-												{whenLabel(item.day, now)}
+												{item.day === undefined ? "" : whenLabel(item.day, now)}
 												{item.time ? ` · ${item.time}` : ""}
 											</Text>
 										</Link>

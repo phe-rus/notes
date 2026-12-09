@@ -13,7 +13,12 @@ export type Dated = {
 	time: string | null;
 };
 
+/** An unchecked to-do with no day on it. */
+export type OpenTask = Pick<Dated, "key" | "noteId" | "noteName" | "label">;
+
 export type Upcoming = {
+	/** Open to-dos from every note that have no day, in note order. */
+	open: OpenTask[];
 	overdue: Dated[];
 	today: Dated[];
 	week: Dated[];
@@ -204,6 +209,37 @@ export function datedIn(note: Artifact, now: number): Dated[] {
 	return found;
 }
 
+/** Unchecked to-dos with no day: the notebook's plain task list. */
+export function openTasksIn(note: Artifact, now: number): OpenTask[] {
+	if (
+		note.truncated ||
+		note.sensitive ||
+		note.kind === "folder" ||
+		note.isTemplate
+	)
+		return [];
+	const tasks: OpenTask[] = [];
+	let headingDay: number | null = null;
+	note.text.split("\n").forEach((line, index) => {
+		if (index === 0) return;
+		const row = parseLine(line);
+		if (row.kind === "heading") {
+			headingDay = WEEKDAY.test(row.text) ? dayIn(row.text, now) : null;
+		} else if (row.kind === "check" && !row.done && row.text.trim()) {
+			if (headingDay === null && dayIn(row.text, now) === null) {
+				tasks.push({
+					key: `${note.id}:${index}`,
+					noteId: note.id,
+					noteName: note.name,
+					label: row.text.trim(),
+				});
+			}
+		}
+	});
+
+	return tasks;
+}
+
 /** Every dated thing in the notebook, grouped by how near it is. */
 export function upcomingOf(notes: Artifact[], now: number): Upcoming {
 	const today = midnight(now);
@@ -214,6 +250,7 @@ export function upcomingOf(notes: Artifact[], now: number): Upcoming {
 		);
 
 	return {
+		open: notes.flatMap((note) => openTasksIn(note, now)),
 		overdue: all.filter((d) => d.day < today),
 		today: all.filter((d) => d.day === today),
 		week: all.filter((d) => d.day > today && d.day < today + 7 * DAY),

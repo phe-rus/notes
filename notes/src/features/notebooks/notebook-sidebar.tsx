@@ -63,6 +63,10 @@ export function NotebookSidebar({ children }: PropsWithChildren) {
 			.querySelector('aside[aria-label="Notebook"]')
 			?.toggleAttribute("inert", hidden);
 	}, []);
+	const hideLibrary = useCallback(
+		() => setLibraryHidden(true),
+		[setLibraryHidden],
+	);
 	useEffect(
 		() => () => document.documentElement.removeAttribute("data-library-hidden"),
 		[],
@@ -150,11 +154,7 @@ export function NotebookSidebar({ children }: PropsWithChildren) {
 					!atFront && "max-md:hidden",
 				)}
 			>
-				<NotebookLibrary
-					notebook={notebook}
-					tab={tab}
-					onHide={() => setLibraryHidden(true)}
-				/>
+				<NotebookLibrary notebook={notebook} tab={tab} onHide={hideLibrary} />
 			</aside>
 
 			<main

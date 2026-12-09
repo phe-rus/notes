@@ -22,6 +22,7 @@ import {
 } from "@passui/react/sidebar";
 import { Text } from "@passui/react/text";
 import { Link, useCanGoBack, useRouter } from "@tanstack/react-router";
+import { memo } from "react";
 import { useScrollFade } from "@/components/use-scroll-fade";
 import { WindowControls } from "@/components/window-controls";
 import { BooksSidebar } from "@/features/books/books-sidebar";
@@ -43,7 +44,7 @@ type Props = {
  * The Library: the column beside the page with the actions, the notebook
  * tree, recents and settings. The design's left rail.
  */
-export function NotebookLibrary({ notebook, tab, onHide }: Props) {
+function NotebookLibraryView({ notebook, tab, onHide }: Props) {
 	const fade = useScrollFade();
 	const router = useRouter();
 	const canGoBack = useCanGoBack();
@@ -244,6 +245,8 @@ export function NotebookLibrary({ notebook, tab, onHide }: Props) {
 		</div>
 	);
 }
+
+export const NotebookLibrary = memo(NotebookLibraryView);
 
 /** A keyboard shortcut shown at the end of an action, in the platform's own symbols. */
 function Shortcut({ keys }: { keys: string[] }) {

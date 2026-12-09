@@ -302,7 +302,7 @@ export function InkBlock({
 						role="toolbar"
 						aria-label="Handwriting tools"
 						// Stays in reach above a long page, under the top bar.
-						className="sticky top-[calc(env(safe-area-inset-top)+64px)] z-5 flex max-w-full items-center gap-0.5 self-start overflow-x-auto [scrollbar-width:none]"
+						className="sticky top-[calc(env(safe-area-inset-top)+64px)] z-5 flex max-w-full items-center gap-0.5 self-start overflow-x-auto bg-elevated backdrop-blur-none backdrop-saturate-100 shadow-[0_2px_10px_-4px_rgb(0_0_0/0.2)] [scrollbar-width:none]"
 					>
 						{choosingColor ? (
 							// The colours take the palette's place until one is picked.

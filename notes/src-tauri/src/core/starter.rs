@@ -32,6 +32,21 @@ pub(crate) const TEMPLATE_KINDS: &[&str] = &[
     "trip",
     "recipe",
     "journal",
+    "minutes",
+    "bills",
+    "debts",
+    "client",
+    "jobcard",
+    "stock",
+    "sales",
+    "scorecard",
+    "leave",
+    "fieldlog",
+    "chapter",
+    "storyboard",
+    "character",
+    "homework",
+    "occurrence",
 ];
 
 pub(crate) fn template(kind: &str) -> Result<(String, String, String), Error> {
@@ -195,6 +210,182 @@ pub(crate) fn template(kind: &str) -> Result<(String, String, String), Error> {
                 Block::Checks(&[(false, "")]),
                 Block::Heading("Why they matter"),
                 Block::Para(""),
+            ],
+        ),
+        "minutes" => (
+            "Meeting minutes",
+            vec![
+                Block::Title("Meeting minutes"),
+                Block::Para("Date, time and who was present"),
+                Block::Heading("Decisions"),
+                Block::Bullets(&["", ""]),
+                Block::Heading("Actions"),
+                Block::Checks(&[(false, "Name: what, by Friday")]),
+                Block::Heading("Next meeting"),
+                Block::Para(""),
+            ],
+        ),
+        "bills" => (
+            "Bills and payments",
+            vec![
+                Block::Title("Bills and payments"),
+                Block::Table(&[
+                    &["Bill", "Due", "Amount", "Paid"],
+                    &["", "", "", "no"],
+                    &["", "", "", "no"],
+                    &["", "", "", "no"],
+                ]),
+                Block::Para("Keep the confirmation message for each payment."),
+            ],
+        ),
+        "debts" => (
+            "Who owes who",
+            vec![
+                Block::Title("Who owes who"),
+                Block::Heading("I owe"),
+                Block::Checks(&[(false, "Name 0, by 20 Dec")]),
+                Block::Heading("Owed to me"),
+                Block::Checks(&[(false, "Name 0")]),
+            ],
+        ),
+        "client" => (
+            "Client file",
+            vec![
+                Block::Title("Client file"),
+                Block::Para("Name, phone, fitting and collection dates"),
+                Block::Heading("Measurements"),
+                Block::Table(&[&["Part", "Size"], &["Bust", ""], &["Waist", ""], &["Hip", ""], &["Length", ""]]),
+                Block::Heading("Price"),
+                Block::Table(&[&["Item", "Amount", "Paid"], &["Total", "", ""], &["Deposit", "", "yes"]]),
+                Block::Para(""),
+            ],
+        ),
+        "jobcard" => (
+            "Job card",
+            vec![
+                Block::Title("Job card"),
+                Block::Para("Vehicle, owner and phone, date in, promised for"),
+                Block::Heading("Complaints"),
+                Block::Bullets(&["", ""]),
+                Block::Heading("Work done"),
+                Block::Checks(&[(false, ""), (false, "")]),
+                Block::Heading("Parts and cost"),
+                Block::Table(&[&["Part", "Cost"], &["", ""], &["Labour", ""]]),
+            ],
+        ),
+        "stock" => (
+            "Stock list",
+            vec![
+                Block::Title("Stock list"),
+                Block::Table(&[
+                    &["Item", "In stock", "Reorder at", "Buy price", "Sell price"],
+                    &["", "", "", "", ""],
+                    &["", "", "", "", ""],
+                    &["", "", "", "", ""],
+                ]),
+                Block::Para("Items under their reorder level are flagged above."),
+            ],
+        ),
+        "sales" => (
+            "Daily sales",
+            vec![
+                Block::Title("Daily sales"),
+                Block::Table(&[
+                    &["Day", "Cash", "Mobile money", "Total"],
+                    &["Mon", "", "", ""],
+                    &["Tue", "", "", ""],
+                    &["Wed", "", "", ""],
+                ]),
+            ],
+        ),
+        "scorecard" => (
+            "Interview scorecard",
+            vec![
+                Block::Title("Interview scorecard"),
+                Block::Para("Role and date"),
+                Block::Table(&[
+                    &["Candidate", "Technical", "Communication", "Culture fit"],
+                    &["", "", "", ""],
+                    &["", "", "", ""],
+                ]),
+                Block::Heading("Next steps"),
+                Block::Checks(&[(false, "Reference checks")]),
+            ],
+        ),
+        "leave" => (
+            "Leave tracker",
+            vec![
+                Block::Title("Leave tracker"),
+                Block::Table(&[
+                    &["Staff", "Entitled", "Taken", "Balance"],
+                    &["", "21", "", ""],
+                    &["", "21", "", ""],
+                ]),
+            ],
+        ),
+        "fieldlog" => (
+            "Interview log",
+            vec![
+                Block::Title("Interview log"),
+                Block::Table(&[
+                    &["ID", "Site", "Length", "Consent", "Transcribed"],
+                    &["P01", "", "", "", "no"],
+                    &["P02", "", "", "", "no"],
+                ]),
+                Block::Para("Anonymise names before sharing."),
+            ],
+        ),
+        "chapter" => (
+            "Chapter",
+            vec![
+                Block::Title("Chapter"),
+                Block::Para(""),
+                Block::Heading("Scene notes"),
+                Block::Checks(&[(false, ""), (false, "")]),
+            ],
+        ),
+        "storyboard" => (
+            "Storyboard",
+            vec![
+                Block::Title("Storyboard"),
+                Block::Table(&[
+                    &["Page", "Panels", "Beat"],
+                    &["1", "", ""],
+                    &["2", "", ""],
+                    &["3", "", ""],
+                ]),
+                Block::Heading("Deadlines"),
+                Block::Checks(&[(false, "Pencils by 12 Dec"), (false, "Inks by 16 Dec")]),
+            ],
+        ),
+        "character" => (
+            "Character sheet",
+            vec![
+                Block::Title("Character sheet"),
+                Block::Table(&[
+                    &["Name", "Role", "Age", "Secret"],
+                    &["", "", "", ""],
+                ]),
+                Block::Heading("Look and voice"),
+                Block::Para(""),
+            ],
+        ),
+        "homework" => (
+            "Homework",
+            vec![
+                Block::Title("Homework"),
+                Block::Checks(&[(false, "Maths, page 10"), (false, "Reading, 20 minutes"), (false, "Bring PE kit on Thursday")]),
+                Block::Para(""),
+            ],
+        ),
+        "occurrence" => (
+            "Occurrence book",
+            vec![
+                Block::Title("Occurrence book"),
+                Block::Para("Date and officers on duty"),
+                Block::Bullets(&["06:00 Duty commenced", ""]),
+                Block::Heading("Follow up"),
+                Block::Checks(&[(false, "")]),
             ],
         ),
         "blank" => ("Untitled", vec![Block::Title(""), Block::Para("")]),

@@ -22,6 +22,21 @@ export const BUILTIN_TEMPLATES = [
 	{ value: "builtin:trip", label: "Trip plan" },
 	{ value: "builtin:recipe", label: "Recipe" },
 	{ value: "builtin:journal", label: "Journal entry" },
+	{ value: "builtin:minutes", label: "Meeting minutes" },
+	{ value: "builtin:bills", label: "Bills and payments" },
+	{ value: "builtin:debts", label: "Who owes who" },
+	{ value: "builtin:client", label: "Client file" },
+	{ value: "builtin:jobcard", label: "Job card" },
+	{ value: "builtin:stock", label: "Stock list" },
+	{ value: "builtin:sales", label: "Daily sales" },
+	{ value: "builtin:scorecard", label: "Interview scorecard" },
+	{ value: "builtin:leave", label: "Leave tracker" },
+	{ value: "builtin:fieldlog", label: "Interview log" },
+	{ value: "builtin:chapter", label: "Chapter" },
+	{ value: "builtin:storyboard", label: "Storyboard" },
+	{ value: "builtin:character", label: "Character sheet" },
+	{ value: "builtin:homework", label: "Homework" },
+	{ value: "builtin:occurrence", label: "Occurrence book" },
 ];
 
 const builtinsQuery = queryOptions({

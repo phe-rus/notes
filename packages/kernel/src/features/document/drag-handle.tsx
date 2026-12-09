@@ -1,6 +1,7 @@
 import { useLexicalComposerContext } from "@lexical/react/LexicalComposerContext";
 import { DraggableBlockPlugin_EXPERIMENTAL } from "@lexical/react/LexicalDraggableBlockPlugin";
 import { DragHandleIcon } from "@passui/icons/drag-handle";
+import { PlusIcon } from "@passui/icons/plus";
 import { TrashIcon } from "@passui/icons/trash";
 import {
 	DropdownMenu,
@@ -13,6 +14,8 @@ import {
 	DropdownMenuTrigger,
 } from "@passui/react/dropdown-menu";
 import {
+	$createParagraphNode,
+	$createTextNode,
 	$getNearestNodeFromDOMNode,
 	$isElementNode,
 	$isTextNode,
@@ -75,6 +78,8 @@ export function DragHandlePlugin({ anchor }: { anchor: HTMLElement }) {
 
 	const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
 		const root = editor.getRootElement();
+		// The + beside the grip is a plain button, never a drag.
+		if ((event.target as Element).closest("[data-add-block]")) return;
 		// The first block is the note's name: it stays where it is.
 		if (
 			event.button !== 0 ||
@@ -169,6 +174,24 @@ export function DragHandlePlugin({ anchor }: { anchor: HTMLElement }) {
 		);
 	};
 
+	/** Notion's +: an empty line under this block, with "/" typed so the menu opens right there. */
+	const addBelow = () => {
+		const target = block;
+		if (!target) return;
+		editor.update(
+			() => {
+				const node = $getNearestNodeFromDOMNode(target)?.getTopLevelElement();
+				if (!node) return;
+				const line = $createParagraphNode();
+				line.append($createTextNode("/"));
+				node.insertAfter(line);
+				line.selectEnd();
+			},
+			{ discrete: true },
+		);
+		editor.focus();
+	};
+
 	return (
 		<DraggableBlockPlugin_EXPERIMENTAL
 			anchorElem={anchor}
@@ -184,7 +207,7 @@ export function DragHandlePlugin({ anchor }: { anchor: HTMLElement }) {
 					ref={menuRef}
 					data-drag-handle
 					data-menu-open={menuOpen || undefined}
-					className="absolute top-0 left-0 cursor-grab touch-none opacity-0 will-change-transform select-none active:cursor-grabbing data-menu-open:flex!"
+					className="absolute top-0 left-0 -ml-6 flex items-center cursor-grab touch-none opacity-0 will-change-transform select-none active:cursor-grabbing data-menu-open:flex!"
 					onMouseDown={(event) => event.preventDefault()}
 					onPointerDown={onPointerDown}
 					onPointerMove={onPointerMove}
@@ -196,6 +219,15 @@ export function DragHandlePlugin({ anchor }: { anchor: HTMLElement }) {
 						event.stopPropagation();
 					}}
 				>
+					<button
+						type="button"
+						data-add-block
+						aria-label="Add a block below"
+						className="grid size-6 cursor-pointer place-items-center rounded-md text-label-tertiary outline-none transition-colors hover:bg-fill hover:text-label"
+						onClick={addBelow}
+					>
+						<PlusIcon className="size-4" />
+					</button>
 					<DropdownMenu
 						placement="bottom-start"
 						onOpenChange={({ open }) => {

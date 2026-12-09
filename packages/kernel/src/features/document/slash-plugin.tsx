@@ -1,3 +1,4 @@
+import { $createCodeNode } from "@lexical/code";
 import { useLexicalComposerContext } from "@lexical/react/LexicalComposerContext";
 import { INSERT_HORIZONTAL_RULE_COMMAND } from "@lexical/react/LexicalHorizontalRuleNode";
 import {
@@ -5,8 +6,11 @@ import {
 	MenuOption,
 	useBasicTypeaheadTriggerMatch,
 } from "@lexical/react/LexicalTypeaheadMenuPlugin";
+import { $setBlocksType } from "@lexical/selection";
 import { INSERT_TABLE_COMMAND } from "@lexical/table";
+import { CalendarIcon } from "@passui/icons/calendar";
 import { CheckListIcon } from "@passui/icons/check-list";
+import { ClockIcon } from "@passui/icons/clock";
 import { CodeIcon } from "@passui/icons/code";
 import { GridIcon } from "@passui/icons/grid";
 import { HeadingIcon } from "@passui/icons/heading";
@@ -16,12 +20,20 @@ import { LinkIcon } from "@passui/icons/link";
 import { ListIcon } from "@passui/icons/list";
 import { MinusSignIcon } from "@passui/icons/minus-sign";
 import { ParagraphIcon } from "@passui/icons/paragraph";
+import { PenIcon } from "@passui/icons/pen";
 import { QuoteIcon } from "@passui/icons/quote";
+import { TagIcon } from "@passui/icons/tag";
 import { TextFontIcon } from "@passui/icons/text-font";
 import { Button } from "@passui/react/button";
 import { cn } from "@passui/react/cn";
 import { Text } from "@passui/react/text";
-import type { LexicalEditor } from "lexical";
+import {
+	$createTextNode,
+	$getSelection,
+	$insertNodes,
+	$isRangeSelection,
+	type LexicalEditor,
+} from "lexical";
 import { motion } from "motion/react";
 import {
 	type CSSProperties,
@@ -34,7 +46,9 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { surfaceMotion } from "../../utils/motion";
+import { $createCalloutNode, type CalloutTone } from "./blocks/callout-node";
 import { INSERT_IMAGE_GRID_COMMAND } from "./blocks/image-grid-node";
+import { INSERT_INK_COMMAND } from "./blocks/ink/ink-node";
 import { OPEN_NOTE_REFERENCE_COMMAND } from "./blocks/note-reference";
 
 import { type BlockType, setBlockType } from "./document";
@@ -54,6 +68,71 @@ class SlashOption extends MenuOption {
 
 const block = (type: BlockType) => (editor: LexicalEditor) =>
 	setBlockType(editor, type);
+
+/** Turns the line into a callout of one tone. */
+const callout = (tone: CalloutTone) => (editor: LexicalEditor) =>
+	editor.update(() => {
+		const selection = $getSelection();
+		if ($isRangeSelection(selection)) {
+			$setBlocksType(selection, () => $createCalloutNode(tone));
+		}
+	});
+
+/** Turns the line into a code block already set to a language. */
+const codeIn = (language: string) => (editor: LexicalEditor) =>
+	editor.update(() => {
+		const selection = $getSelection();
+		if ($isRangeSelection(selection)) {
+			$setBlocksType(selection, () => $createCodeNode(language));
+		}
+	});
+
+const table = (rows: number, columns: number) => (editor: LexicalEditor) =>
+	editor.dispatchCommand(INSERT_TABLE_COMMAND, {
+		rows: String(rows),
+		columns: String(columns),
+		includeHeaders: { rows: true, columns: false },
+	});
+
+const MONTH_NAMES = [
+	"Jan",
+	"Feb",
+	"Mar",
+	"Apr",
+	"May",
+	"Jun",
+	"Jul",
+	"Aug",
+	"Sep",
+	"Oct",
+	"Nov",
+	"Dec",
+];
+
+/** Writes a date as "9 Dec 2026": plain text, so the Calendar reads it like any date typed by hand. */
+const dateText = (daysAway: number) => (editor: LexicalEditor) => {
+	const day = new Date();
+	day.setDate(day.getDate() + daysAway);
+	editor.update(() => {
+		$insertNodes([
+			$createTextNode(
+				`${day.getDate()} ${MONTH_NAMES[day.getMonth()]} ${day.getFullYear()}`,
+			),
+		]);
+	});
+};
+
+const nowText = (editor: LexicalEditor) =>
+	editor.update(() => {
+		const now = new Date();
+		const pad = (n: number) => String(n).padStart(2, "0");
+		$insertNodes([
+			$createTextNode(`${pad(now.getHours())}:${pad(now.getMinutes())}`),
+		]);
+	});
+
+const typeText = (text: string) => (editor: LexicalEditor) =>
+	editor.update(() => $insertNodes([$createTextNode(text)]));
 
 /** What the "/" menu offers, in groups. Each replaces the typed "/…" with a block. */
 const COMMANDS = [
@@ -163,14 +242,6 @@ const COMMANDS = [
 			}),
 	),
 	new SlashOption(
-		"Callout",
-		"Make a point stand out",
-		"note tip warning highlight box info aside",
-		"Blocks",
-		<InfoIcon />,
-		block("callout"),
-	),
-	new SlashOption(
 		"Quote",
 		"Set a passage apart",
 		"blockquote",
@@ -194,10 +265,141 @@ const COMMANDS = [
 		<MinusSignIcon />,
 		(e) => e.dispatchCommand(INSERT_HORIZONTAL_RULE_COMMAND, undefined),
 	),
+	new SlashOption(
+		"Callout",
+		"A shaded box for a remark",
+		"callout note info aside highlight box",
+		"Callouts",
+		<InfoIcon />,
+		callout("note"),
+	),
+	new SlashOption(
+		"Tip",
+		"A green box for good advice",
+		"callout tip success hint idea green",
+		"Callouts",
+		<InfoIcon />,
+		callout("tip"),
+	),
+	new SlashOption(
+		"Warning",
+		"An orange box for what must not be missed",
+		"callout warning caution danger careful orange",
+		"Callouts",
+		<InfoIcon />,
+		callout("warning"),
+	),
+	...(
+		[
+			["JavaScript", "javascript", "js node"],
+			["TypeScript", "typescript", "ts"],
+			["Python", "python", "py"],
+			["Rust", "rust", "rs"],
+			["JSON", "json", "data"],
+			["SQL", "sql", "query database"],
+			["HTML", "markup", "web page xml"],
+			["CSS", "css", "style sheet"],
+		] as const
+	).map(
+		([label, language, words]) =>
+			new SlashOption(
+				`Code: ${label}`,
+				`A ${label} snippet, coloured`,
+				`code snippet ${language} ${words}`,
+				"Code",
+				<CodeIcon />,
+				codeIn(language),
+			),
+	),
+	new SlashOption(
+		"Table 2 columns",
+		"Two columns, three rows",
+		"table grid pair two",
+		"Tables",
+		<GridIcon />,
+		table(3, 2),
+	),
+	new SlashOption(
+		"Table 4 columns",
+		"Four columns, four rows",
+		"table grid wide four schedule",
+		"Tables",
+		<GridIcon />,
+		table(4, 4),
+	),
+	new SlashOption(
+		"Table 5 columns",
+		"Five columns, five rows",
+		"table grid week timetable five",
+		"Tables",
+		<GridIcon />,
+		table(5, 5),
+	),
+	new SlashOption(
+		"Drawing",
+		"Sketch with a pen",
+		"draw sketch ink pen handwriting doodle diagram",
+		"Media",
+		<PenIcon />,
+		(e) => e.dispatchCommand(INSERT_INK_COMMAND, undefined),
+	),
+	new SlashOption(
+		"Today",
+		"Write today's date",
+		"date now today calendar",
+		"Dates",
+		<CalendarIcon />,
+		dateText(0),
+	),
+	new SlashOption(
+		"Tomorrow",
+		"Write tomorrow's date",
+		"date tomorrow calendar",
+		"Dates",
+		<CalendarIcon />,
+		dateText(1),
+	),
+	new SlashOption(
+		"Next week",
+		"Write the date a week from now",
+		"date week seven days later calendar",
+		"Dates",
+		<CalendarIcon />,
+		dateText(7),
+	),
+	new SlashOption(
+		"Time now",
+		"Write the time",
+		"clock hour minute now",
+		"Dates",
+		<ClockIcon />,
+		nowText,
+	),
+	new SlashOption(
+		"Tag",
+		"Start a #tag",
+		"hashtag label topic",
+		"Insert",
+		<TagIcon />,
+		typeText("#"),
+	),
 ];
 
-const MENU_WIDTH = 240;
-const MENU_MAX = 320;
+/** Groups in the order the menu lists them, whatever order they were written in. */
+const GROUPS = [
+	"Insert",
+	"Text",
+	"Lists",
+	"Blocks",
+	"Callouts",
+	"Code",
+	"Tables",
+	"Media",
+	"Dates",
+];
+
+const MENU_WIDTH = 288;
+const MENU_MAX = 400;
 const GAP = 8;
 
 /**
@@ -268,7 +470,7 @@ function SlashMenu({
 			{...surfaceMotion(from)}
 			exit={undefined}
 			style={place}
-			className="fixed z-50 w-60 max-w-[calc(100vw-1rem)] overflow-hidden rounded-xl border border-separator bg-elevated shadow-floating"
+			className="fixed z-50 w-72 max-w-[calc(100vw-1rem)] overflow-hidden rounded-xl border border-separator bg-elevated shadow-floating"
 		>
 			<div
 				style={{ maxHeight: place.maxHeight }}
@@ -328,8 +530,16 @@ function SlashMenu({
 								>
 									{option.glyph}
 								</span>
-								<Text as="span" size="footnote">
+								<Text as="span" size="footnote" className="shrink-0">
 									{option.label}
+								</Text>
+								<Text
+									as="span"
+									size="caption2"
+									tone="tertiary"
+									className="ms-auto truncate ps-2"
+								>
+									{option.hint}
 								</Text>
 							</Button>
 						</Fragment>
@@ -360,7 +570,7 @@ export function SlashPlugin() {
 
 		return COMMANDS.filter((option) =>
 			`${option.label} ${option.words}`.toLowerCase().includes(needle),
-		);
+		).sort((a, b) => GROUPS.indexOf(a.group) - GROUPS.indexOf(b.group));
 	}, [query]);
 
 	return (

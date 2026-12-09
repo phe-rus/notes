@@ -68,6 +68,7 @@ import { FloatingToolbar } from "./floating-toolbar";
 import { LinkPastePlugin } from "./link-paste-plugin";
 import { type NoteSaving, SavePlugin } from "./save-plugin";
 import { SlashPlugin } from "./slash-plugin";
+import { EmojiPlugin, MentionPlugin } from "./suggest-plugins";
 import { WritingTools } from "./toolbar";
 import { typographyStyle, useTypography } from "./typography";
 
@@ -301,6 +302,8 @@ export function NoteEditor({
 						</div>
 					</div>
 					<SlashPlugin />
+					<EmojiPlugin />
+					<MentionPlugin />
 					<SavePlugin id={id} name={name} {...saving} />
 					{page && <DragHandlePlugin anchor={page} />}
 					{page && <PenPlugin anchor={page} />}

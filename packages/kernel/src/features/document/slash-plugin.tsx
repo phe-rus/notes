@@ -392,7 +392,7 @@ const GAP = 8;
  * Beside the caret, read live: under it when there is room, above it when
  * there isn't, kept inside the window and never taller than the space it has.
  */
-function placeBesideCaret(): CSSProperties {
+export function placeBesideCaret(): CSSProperties {
 	const selection = window.getSelection();
 	const range = selection?.rangeCount ? selection.getRangeAt(0) : null;
 	const node = range?.startContainer;

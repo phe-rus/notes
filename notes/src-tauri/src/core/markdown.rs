@@ -181,8 +181,9 @@ pub fn read(source: &str) -> Option<Imported> {
                         parts
                     })
                     .collect();
-                let lang = if language.is_empty() { "plain" } else { language.as_str() };
-                nodes.push(element("code", json!({"language": lang}), kids));
+                // No language written means the editor reads it from the code.
+                let extra = if language.is_empty() { json!({}) } else { json!({"language": language}) };
+                nodes.push(element("code", extra, kids));
                 lines.push(format!("```{language}"));
                 lines.extend(code.iter().cloned());
                 lines.push("```".to_owned());
@@ -270,7 +271,7 @@ pub fn read(source: &str) -> Option<Imported> {
         lines.extend(code.iter().cloned());
         nodes.push(element(
             "code",
-            json!({"language": if language.is_empty() { "plain" } else { language.as_str() }}),
+            if language.is_empty() { json!({}) } else { json!({"language": language}) },
             code.iter().enumerate().flat_map(|(i, text)| {
                 let mut parts = Vec::new();
                 if i > 0 {

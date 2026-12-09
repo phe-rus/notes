@@ -7,6 +7,7 @@ pub mod mirror;
 pub mod model;
 #[allow(dead_code)] // same
 pub mod notebook;
+pub mod preview;
 pub mod search;
 pub mod starter;
 pub mod startup;

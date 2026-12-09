@@ -86,6 +86,15 @@ export function InsertTools({
 				<DropdownMenuItem onSelect={() => setBlockType(editor, "subheading")}>
 					<HeadingIcon /> Subheading
 				</DropdownMenuItem>
+				<DropdownMenuItem onSelect={() => setBlockType(editor, "heading4")}>
+					<HeadingIcon /> Heading 4
+				</DropdownMenuItem>
+				<DropdownMenuItem onSelect={() => setBlockType(editor, "heading5")}>
+					<HeadingIcon /> Heading 5
+				</DropdownMenuItem>
+				<DropdownMenuItem onSelect={() => setBlockType(editor, "heading6")}>
+					<HeadingIcon /> Heading 6
+				</DropdownMenuItem>
 				<DropdownMenuItem onSelect={() => setBlockType(editor, "quote")}>
 					<QuoteIcon /> Quote
 				</DropdownMenuItem>

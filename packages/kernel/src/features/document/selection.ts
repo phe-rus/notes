@@ -70,7 +70,15 @@ function $read(): SelectionState | null {
 			type === "check" ? "check" : type === "number" ? "number" : "bullet";
 	} else if ($isHeadingNode(element)) {
 		const tag = element.getTag();
-		block = tag === "h1" ? "title" : tag === "h2" ? "heading" : "subheading";
+		const levels = {
+			h1: "title",
+			h2: "heading",
+			h3: "subheading",
+			h4: "heading4",
+			h5: "heading5",
+			h6: "heading6",
+		} as const;
+		block = levels[tag];
 	} else if ($isQuoteNode(element)) {
 		block = "quote";
 	} else if ($isCodeNode(element)) {

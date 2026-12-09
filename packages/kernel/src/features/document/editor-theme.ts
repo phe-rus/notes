@@ -58,8 +58,11 @@ export const editorTheme: EditorThemeClasses = {
 		h1: "not-first:mt-(--gap) first:has-[>br:only-child]:before:pointer-events-none first:has-[>br:only-child]:before:float-left first:has-[>br:only-child]:before:h-0 first:has-[>br:only-child]:before:text-label-tertiary first:has-[>br:only-child]:before:content-['Untitled']",
 		h2: "not-first:mt-[calc(var(--gap)*0.5)]",
 		h3: "not-first:mt-[calc(var(--gap)*0.5)]",
+		h4: "not-first:mt-[calc(var(--gap)*0.5)]",
+		h5: "not-first:mt-[calc(var(--gap)*0.5)]",
+		h6: "not-first:mt-[calc(var(--gap)*0.5)]",
 	},
-	code: "code-block relative block overflow-x-auto whitespace-pre rounded-xl bg-fill px-4 pt-9 pb-3 font-mono text-sm! leading-6",
+	code: "code-block relative block overflow-x-auto whitespace-pre rounded-xl bg-fill pt-9 pr-4 pb-3 pl-14 font-mono text-sm! leading-6",
 	codeHighlight: {
 		comment: "text-label-tertiary",
 		prolog: "text-label-tertiary",

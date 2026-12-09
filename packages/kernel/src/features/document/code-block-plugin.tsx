@@ -1,8 +1,9 @@
-import { $isCodeNode } from "@lexical/code";
-import { registerCodeHighlighting } from "@lexical/code-prism";
+import { $isCodeNode, CodeNode } from "@lexical/code";
+import { PrismTokenizer, registerCodeHighlighting } from "@lexical/code-prism";
 import { useLexicalComposerContext } from "@lexical/react/LexicalComposerContext";
 import { $getNearestNodeFromDOMNode } from "lexical";
 import { useEffect } from "react";
+import { detectLanguage } from "../../utils/detect-language";
 
 /** Languages a code block's label cycles through; "markup" is HTML. */
 const LANGUAGES = [
@@ -26,7 +27,46 @@ const LANGUAGES = [
 export function CodeBlockPlugin() {
 	const [editor] = useLexicalComposerContext();
 
-	useEffect(() => registerCodeHighlighting(editor), [editor]);
+	// No default language: a block with none is read for what it is, and
+	// coloured as that, whether or not its label has caught up yet.
+	useEffect(
+		() =>
+			registerCodeHighlighting(editor, {
+				...PrismTokenizer,
+				defaultLanguage: null,
+				$tokenize(node, language) {
+					const lang =
+						language ?? detectLanguage(node.getTextContent().slice(0, 4000));
+
+					return PrismTokenizer.$tokenize.call(
+						{ ...PrismTokenizer, defaultLanguage: null },
+						node,
+						lang ?? undefined,
+					);
+				},
+			}),
+		[editor],
+	);
+
+	// Code is code: the language is read from what is written, and kept up to
+	// date as you type, until you pick one yourself from the label.
+	useEffect(() => {
+		const detected = new Map<string, string>();
+
+		return editor.registerNodeTransform(CodeNode, (node) => {
+			const key = node.getKey();
+			const current = node.getLanguage();
+			if (current && current !== detected.get(key)) return;
+			const found = detectLanguage(node.getTextContent().slice(0, 4000));
+			if (found && found !== current) {
+				node.setLanguage(found);
+				detected.set(key, found);
+			} else if (!found && current && current === detected.get(key)) {
+				node.setLanguage(undefined);
+				detected.delete(key);
+			}
+		});
+	}, [editor]);
 
 	useEffect(() => {
 		const root = editor.getRootElement();
@@ -38,7 +78,7 @@ export function CodeBlockPlugin() {
 			if (!block) return;
 			const rect = block.getBoundingClientRect();
 			if (event.clientY - rect.top > 32) return;
-			if (rect.right - event.clientX < 80) {
+			if (rect.right - event.clientX < 64) {
 				let text = "";
 				editor.read(() => {
 					const node = $getNearestNodeFromDOMNode(block);
@@ -47,7 +87,7 @@ export function CodeBlockPlugin() {
 				void navigator.clipboard?.writeText(text);
 				block.dataset.copied = "";
 				window.setTimeout(() => delete block.dataset.copied, 1500);
-			} else if (event.clientX - rect.left < 120) {
+			} else if (rect.right - event.clientX < 170) {
 				editor.update(() => {
 					const node = $getNearestNodeFromDOMNode(block);
 					if (!$isCodeNode(node)) return;

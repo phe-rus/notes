@@ -29,6 +29,7 @@ hmac = "0.13.0"
 sha2 = "0.11.3"
 zeroize = { version = "1.9.2", features = ["derive"] }
 base64 = "0.23.1"
+reqwest = { version = "0.13", default-features = false, features = ["rustls", "gzip"] }
 getrandom = "0.4.3"
 argon2 = "0.6.0"
 bip39 = "3.0.0"

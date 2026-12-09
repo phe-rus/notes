@@ -1,10 +1,8 @@
-import { $createCodeNode } from "@lexical/code";
 import { useLexicalComposerContext } from "@lexical/react/LexicalComposerContext";
 import { INSERT_HORIZONTAL_RULE_COMMAND } from "@lexical/react/LexicalHorizontalRuleNode";
 import {
 	LexicalTypeaheadMenuPlugin,
 	MenuOption,
-	useBasicTypeaheadTriggerMatch,
 } from "@lexical/react/LexicalTypeaheadMenuPlugin";
 import { $setBlocksType } from "@lexical/selection";
 import { INSERT_TABLE_COMMAND } from "@lexical/table";
@@ -23,7 +21,6 @@ import { ParagraphIcon } from "@passui/icons/paragraph";
 import { PenIcon } from "@passui/icons/pen";
 import { QuoteIcon } from "@passui/icons/quote";
 import { TagIcon } from "@passui/icons/tag";
-import { TextFontIcon } from "@passui/icons/text-font";
 import { Button } from "@passui/react/button";
 import { cn } from "@passui/react/cn";
 import { Text } from "@passui/react/text";
@@ -32,6 +29,7 @@ import {
 	$getSelection,
 	$insertNodes,
 	$isRangeSelection,
+	FORMAT_TEXT_COMMAND,
 	type LexicalEditor,
 } from "lexical";
 import { motion } from "motion/react";
@@ -61,6 +59,8 @@ class SlashOption extends MenuOption {
 		readonly group: string,
 		readonly glyph: ReactNode,
 		readonly run: (editor: LexicalEditor) => void,
+		/** Found only by searching for it, so the plain list stays short. */
+		readonly rare = false,
 	) {
 		super(label);
 	}
@@ -75,15 +75,6 @@ const callout = (tone: CalloutTone) => (editor: LexicalEditor) =>
 		const selection = $getSelection();
 		if ($isRangeSelection(selection)) {
 			$setBlocksType(selection, () => $createCalloutNode(tone));
-		}
-	});
-
-/** Turns the line into a code block already set to a language. */
-const codeIn = (language: string) => (editor: LexicalEditor) =>
-	editor.update(() => {
-		const selection = $getSelection();
-		if ($isRangeSelection(selection)) {
-			$setBlocksType(selection, () => $createCodeNode(language));
 		}
 	});
 
@@ -164,29 +155,26 @@ const COMMANDS = [
 		<ParagraphIcon />,
 		block("body"),
 	),
-	new SlashOption(
-		"Title",
-		"Big heading",
-		"h1 heading",
-		"Text",
-		<TextFontIcon />,
-		block("title"),
-	),
-	new SlashOption(
-		"Heading",
-		"Section heading",
-		"h2",
-		"Text",
-		<HeadingIcon />,
-		block("heading"),
-	),
-	new SlashOption(
-		"Subheading",
-		"Smaller heading",
-		"h3",
-		"Text",
-		<HeadingIcon />,
-		block("subheading"),
+	...(
+		[
+			["Heading 1", "Biggest section title", "title h1", "title"],
+			["Heading 2", "Section heading", "h2 section", "heading"],
+			["Heading 3", "Subsection heading", "h3 subheading", "subheading"],
+			["Heading 4", "Small heading", "h4", "heading4"],
+			["Heading 5", "Smaller heading", "h5", "heading5"],
+			["Heading 6", "Smallest heading", "h6", "heading6"],
+		] as const
+	).map(
+		([label, hint, words, type]) =>
+			new SlashOption(
+				label,
+				hint,
+				`heading ${words}`,
+				"Text",
+				<HeadingIcon />,
+				block(type),
+				type === "heading4" || type === "heading5" || type === "heading6",
+			),
 	),
 	new SlashOption(
 		"Checklist",
@@ -250,14 +238,6 @@ const COMMANDS = [
 		block("quote"),
 	),
 	new SlashOption(
-		"Code",
-		"Monospaced block",
-		"snippet",
-		"Blocks",
-		<CodeIcon />,
-		block("code"),
-	),
-	new SlashOption(
 		"Divider",
 		"A thin line",
 		"rule hr line",
@@ -289,27 +269,21 @@ const COMMANDS = [
 		<InfoIcon />,
 		callout("warning"),
 	),
-	...(
-		[
-			["JavaScript", "javascript", "js node"],
-			["TypeScript", "typescript", "ts"],
-			["Python", "python", "py"],
-			["Rust", "rust", "rs"],
-			["JSON", "json", "data"],
-			["SQL", "sql", "query database"],
-			["HTML", "markup", "web page xml"],
-			["CSS", "css", "style sheet"],
-		] as const
-	).map(
-		([label, language, words]) =>
-			new SlashOption(
-				`Code: ${label}`,
-				`A ${label} snippet, coloured`,
-				`code snippet ${language} ${words}`,
-				"Code",
-				<CodeIcon />,
-				codeIn(language),
-			),
+	new SlashOption(
+		"Code block",
+		"Code with line numbers and colours",
+		"code snippet program script programming syntax",
+		"Code",
+		<CodeIcon />,
+		block("code"),
+	),
+	new SlashOption(
+		"Inline code",
+		"Monospaced words inside a line",
+		"code mono monospace inline keyboard command",
+		"Code",
+		<CodeIcon />,
+		(e) => e.dispatchCommand(FORMAT_TEXT_COMMAND, "code"),
 	),
 	new SlashOption(
 		"Table 2 columns",
@@ -398,7 +372,7 @@ const GROUPS = [
 	"Dates",
 ];
 
-const MENU_WIDTH = 288;
+const MENU_WIDTH = 320;
 const MENU_MAX = 400;
 const GAP = 8;
 
@@ -440,13 +414,11 @@ function SlashMenu({
 	selectedIndex,
 	onPick,
 	onHover,
-	query,
 }: {
 	options: SlashOption[];
 	selectedIndex: number | null;
 	onPick: (option: SlashOption) => void;
 	onHover: (index: number) => void;
-	query: string;
 }) {
 	// Placed once as it opens, so it does not hop while you type.
 	const [place] = useState(placeBesideCaret);
@@ -470,7 +442,7 @@ function SlashMenu({
 			{...surfaceMotion(from)}
 			exit={undefined}
 			style={place}
-			className="fixed z-50 w-72 max-w-[calc(100vw-1rem)] overflow-hidden rounded-xl border border-separator bg-elevated shadow-floating"
+			className="fixed z-50 w-80 max-w-[calc(100vw-1rem)] overflow-hidden rounded-xl border border-separator bg-elevated shadow-floating"
 		>
 			<div
 				style={{ maxHeight: place.maxHeight }}
@@ -494,16 +466,6 @@ function SlashMenu({
 					)}
 					{options.map((option, index) => (
 						<Fragment key={option.key}>
-							{options[index - 1]?.group !== option.group && (
-								<Text
-									as="span"
-									size="caption"
-									tone="secondary"
-									className="block px-2 pt-2 pb-1"
-								>
-									{option.group}
-								</Text>
-							)}
 							<Button
 								ref={(element: HTMLButtonElement | null) =>
 									option.setRefElement(element)
@@ -520,62 +482,79 @@ function SlashMenu({
 								onPointerMove={() => onHover(index)}
 								size="xs"
 								className={cn(
-									"h-8 w-full justify-start gap-2 rounded-md px-2 text-start font-normal active:scale-100",
+									"h-auto w-full justify-start gap-3 rounded-lg px-2 py-1.5 text-start font-normal active:scale-100",
 									index === selectedIndex && "bg-fill",
 								)}
 							>
 								<span
 									aria-hidden
-									className="grid size-4 shrink-0 place-items-center text-label-secondary [&_svg]:size-3.5"
+									className="grid size-9 shrink-0 place-items-center rounded-lg border border-separator/60 bg-paper text-label-secondary [&_svg]:size-4"
 								>
 									{option.glyph}
 								</span>
-								<Text as="span" size="footnote" className="shrink-0">
-									{option.label}
-								</Text>
-								<Text
-									as="span"
-									size="caption2"
-									tone="tertiary"
-									className="ms-auto truncate ps-2"
-								>
-									{option.hint}
-								</Text>
+								<span className="flex min-w-0 flex-col items-start">
+									<Text as="span" size="footnote" weight="medium">
+										{option.label}
+									</Text>
+									<Text
+										as="span"
+										size="caption"
+										tone="secondary"
+										className="max-w-full truncate"
+									>
+										{option.hint}
+									</Text>
+								</span>
 							</Button>
 						</Fragment>
 					))}
-				</div>
-				<div className="flex shrink-0 justify-between border-t border-separator/60 px-3 py-1.5">
-					<Text as="span" size="caption2" tone="secondary">
-						↑ ↓ navigate · ↵ insert
-					</Text>
-					{query && (
-						<Text as="span" size="caption" tone="tertiary" className="ms-auto">
-							{options.length} found
-						</Text>
-					)}
 				</div>
 			</div>
 		</motion.div>
 	);
 }
 
+const matches = (option: SlashOption, needle: string) =>
+	`${option.label} ${option.words}`.toLowerCase().includes(needle);
+
+/**
+ * "/" after a space or at the start of a line opens the list, and words with
+ * spaces in them ("/heading 1") keep it open for as long as something matches.
+ */
+function slashTrigger(text: string) {
+	const found = /(^|\s|\()(\/([^/\n]{0,30}))$/.exec(text);
+	if (!found) return null;
+	const query = found[3];
+	if (query.startsWith(" ")) return null;
+	if (
+		/\s/.test(query) &&
+		!COMMANDS.some((option) => matches(option, query.trim().toLowerCase()))
+	) {
+		return null;
+	}
+
+	return {
+		leadOffset: found.index + found[1].length,
+		matchingString: query,
+		replaceableString: found[2],
+	};
+}
+
 /** The list that opens when you type "/" at the start of a line. */
 export function SlashPlugin() {
 	const [editor] = useLexicalComposerContext();
 	const [query, setQuery] = useState("");
-	const trigger = useBasicTypeaheadTriggerMatch("/", { minLength: 0 });
 	const options = useMemo(() => {
 		const needle = query.trim().toLowerCase();
 
-		return COMMANDS.filter((option) =>
-			`${option.label} ${option.words}`.toLowerCase().includes(needle),
+		return COMMANDS.filter(
+			(option) => (needle || !option.rare) && matches(option, needle),
 		).sort((a, b) => GROUPS.indexOf(a.group) - GROUPS.indexOf(b.group));
 	}, [query]);
 
 	return (
 		<LexicalTypeaheadMenuPlugin<SlashOption>
-			triggerFn={trigger}
+			triggerFn={slashTrigger}
 			onQueryChange={(text) => setQuery(text ?? "")}
 			options={options}
 			onSelectOption={(option, nodeToRemove, closeMenu) => {
@@ -593,7 +572,6 @@ export function SlashPlugin() {
 					? createPortal(
 							<SlashMenu
 								options={options}
-								query={query}
 								selectedIndex={selectedIndex}
 								onPick={selectOptionAndCleanUp}
 								onHover={setHighlightedIndex}

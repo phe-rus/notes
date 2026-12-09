@@ -94,6 +94,7 @@ pub fn run() {
             commands::artifact::save_blob,
             commands::artifact::pick_images,
             commands::artifact::load_blob,
+            commands::artifact::fetch_link_preview,
             commands::artifact::sync_from_files,
             commands::history::list_versions,
             commands::history::read_version,

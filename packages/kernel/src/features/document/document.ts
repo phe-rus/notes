@@ -99,6 +99,9 @@ export type BlockType =
 	| "title"
 	| "heading"
 	| "subheading"
+	| "heading4"
+	| "heading5"
+	| "heading6"
 	| "body"
 	| "quote"
 	| "callout"
@@ -138,6 +141,12 @@ export function setBlockType(
 					return $createHeadingNode("h2");
 				case "subheading":
 					return $createHeadingNode("h3");
+				case "heading4":
+					return $createHeadingNode("h4");
+				case "heading5":
+					return $createHeadingNode("h5");
+				case "heading6":
+					return $createHeadingNode("h6");
 				case "quote":
 					return $createQuoteNode();
 				case "callout":

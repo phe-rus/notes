@@ -234,3 +234,36 @@ pub async fn pick_images(app: tauri::AppHandle, multiple: bool) -> Result<Vec<Pi
     .await
     .map_err(|error| Error::Io(error.to_string()))?
 }
+
+/// What a page says about itself, and where its picture was kept.
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LinkPreview {
+    title: String,
+    description: String,
+    site: String,
+    image_blob: Option<String>,
+    image_mime: Option<String>,
+}
+
+/// Fetches one link's preview. The window calls this only when the person asks
+/// for it on a link; the picture is kept as a blob like any other image.
+#[tauri::command]
+pub async fn fetch_link_preview(
+    state: State<'_, AppState>,
+    url: String,
+) -> Result<LinkPreview, Error> {
+    let fetched = crate::core::preview::fetch(&url).await.map_err(Error::Io)?;
+    let image_blob = match fetched.image {
+        Some(bytes) => unlocked(&state)?.save_blob(&bytes).ok(),
+        None => None,
+    };
+
+    Ok(LinkPreview {
+        title: fetched.meta.title,
+        description: fetched.meta.description,
+        site: fetched.meta.site,
+        image_mime: image_blob.as_ref().map(|_| "image/jpeg".to_owned()),
+        image_blob,
+    })
+}

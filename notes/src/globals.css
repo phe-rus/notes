@@ -71,30 +71,43 @@ body {
 	touch-action: pan-x pan-y;
 }
 
-/* Code blocks: language label top left, Copy top right (the editor reads the clicks). */
-.code-block::before,
+/* Code blocks, like an editor: line numbers down the left, the detected language and Copy at the top right (the editor reads the clicks). */
+.code-block {
+	padding-inline-start: 3.5rem;
+}
+.code-block::before {
+	content: attr(data-gutter);
+	position: absolute;
+	inset-inline-start: 0;
+	top: 2.25rem;
+	width: 2.75rem;
+	padding-inline-end: 0.75rem;
+	text-align: end;
+	white-space: pre;
+	font-size: 0.8125rem;
+	line-height: 1.5rem;
+	color: var(--color-label-tertiary);
+	opacity: 0.7;
+	pointer-events: none;
+	user-select: none;
+}
 .code-block::after {
+	content: attr(data-language) "   Copy";
 	position: absolute;
 	top: 0.5rem;
+	inset-inline-end: 1rem;
 	font-family: var(--font-sans, system-ui);
 	font-size: 0.6875rem;
 	font-weight: 600;
 	letter-spacing: 0.02em;
+	text-transform: uppercase;
+	white-space: pre;
 	color: var(--color-label-tertiary);
 	cursor: pointer;
 	user-select: none;
 }
-.code-block::before {
-	content: attr(data-language);
-	inset-inline-start: 1rem;
-	text-transform: uppercase;
-}
-.code-block:not([data-language])::before {
-	content: "plain";
-}
-.code-block::after {
+.code-block:not([data-language])::after {
 	content: "Copy";
-	inset-inline-end: 1rem;
 }
 .code-block[data-copied]::after {
 	content: "Copied";

@@ -40,8 +40,8 @@ import { INSERT_AUDIO_COMMAND } from "./blocks/audio-node";
 import { INSERT_IMAGE_GRID_COMMAND } from "./blocks/image-grid-node";
 import type { ImagePayload } from "./blocks/image-node";
 import { useInkOpen } from "./blocks/ink/ink-activity";
-import { INSERT_INK_COMMAND } from "./blocks/ink/ink-node";
 import { INSERT_LINK_CARD_COMMAND } from "./blocks/link-card-node";
+import { setPenMode, usePenMode } from "./blocks/pen/pen-mode";
 import { sanitizeUrl, setBlockType } from "./document";
 import { FormatPanel } from "./format-panel";
 import { useSelectionState } from "./selection";
@@ -76,7 +76,9 @@ async function shrink(file: File) {
 export function WritingTools() {
 	const [editor] = useLexicalComposerContext();
 	const scale = useScale("tool");
-	const drawing = useInkOpen();
+	const penOn = usePenMode();
+	// While a drawing is open, or the pen is on, their own tools take the bar's place.
+	const drawing = useInkOpen() || penOn;
 	const on = useSelectionState();
 	// Tooltips clear the context row when it is open above the tools.
 	const context = on.link
@@ -443,11 +445,10 @@ export function WritingTools() {
 							<IconButton
 								tipOffset={tip}
 								tier="tool"
-								label="Markup"
+								label="Pen"
 								className={LENS}
-								onClick={() =>
-									editor.dispatchCommand(INSERT_INK_COMMAND, undefined)
-								}
+								aria-pressed={penOn}
+								onClick={() => setPenMode(!penOn)}
 							>
 								<PenIcon />
 							</IconButton>

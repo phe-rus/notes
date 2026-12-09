@@ -42,6 +42,7 @@ import { ImageNode } from "./blocks/image-node";
 import { InkNode } from "./blocks/ink/ink-node";
 import { LinkCardNode } from "./blocks/link-card-node";
 import { NoteReferenceNode } from "./blocks/note-reference";
+import { PenNode } from "./blocks/pen/pen-node";
 
 /**
  * A note's `body` is a string in storage. A block note keeps its Lexical state
@@ -71,6 +72,7 @@ export const editorNodes: Array<Klass<LexicalNode>> = [
 	ImageNode,
 	ImageGridNode,
 	InkNode,
+	PenNode,
 	AudioNode,
 	LinkCardNode,
 	NoteReferenceNode,
@@ -268,6 +270,8 @@ function linesOf(body: string) {
 	// Light markers keep a list a list in the saved text: "- [ ] ", "- [x] ", "- ",
 	// "1. " and "## ". Cards and the readable file read them; the title is never marked.
 	return blocks.flatMap((block, index) => {
+		// What was written with the Pen is not text.
+		if (block.type === "pen-layer") return [];
 		if (block.type === "list") {
 			const items = block.children ?? [];
 

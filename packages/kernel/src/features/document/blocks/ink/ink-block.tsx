@@ -41,7 +41,7 @@ const tools: Array<{ id: Tool; label: string; Icon: typeof PenIcon }> = [
 ];
 
 /** The same colours the strokes use, as the picker wants them. */
-const swatchColors: Record<InkColor, string> = {
+export const swatchColors: Record<InkColor, string> = {
 	ink: "var(--color-label)",
 	blue: "#2f6fdf",
 	red: "#d6453d",
@@ -49,7 +49,7 @@ const swatchColors: Record<InkColor, string> = {
 	yellow: "#f2c230",
 };
 
-const swatches = inkColors.map((value) => ({
+export const swatches = inkColors.map((value) => ({
 	value,
 	label: inkColorLabels[value],
 	color: swatchColors[value],
@@ -59,6 +59,7 @@ const swatches = inkColors.map((value) => ({
 const PEN_SEEN = "notables:pen-seen";
 const GROW_MARGIN = 80;
 const GROW_STEP = 240;
+const INK_MIN_HEIGHT = 120;
 const ERASER_RADIUS = 14;
 
 let insertedAt = 0;
@@ -280,6 +281,15 @@ export function InkBlock({
 			if ($isInkNode(node)) node.setInk(strokes, height + GROW_STEP);
 		});
 
+	// Room can be given back, down to the lowest line written (and a small page).
+	const floor = Math.max(INK_MIN_HEIGHT, inkBottom(strokes) + GROW_MARGIN);
+	const lessRoom = () =>
+		editor.update(() => {
+			const node = $getNodeByKey(nodeKey);
+			if ($isInkNode(node))
+				node.setInk(strokes, Math.max(floor, height - GROW_STEP));
+		});
+
 	const visible = erased.size
 		? strokes.filter((_, index) => !erased.has(index))
 		: strokes;
@@ -406,14 +416,19 @@ export function InkBlock({
 				)}
 			</div>
 			{editable && active && (
-				<Button
-					variant="ghost"
-					size={scale.text}
-					onClick={addRoom}
-					className="self-center"
-				>
-					More room
-				</Button>
+				<div className="flex items-center justify-center gap-1">
+					<Button
+						variant="ghost"
+						size={scale.text}
+						onClick={lessRoom}
+						disabled={height <= floor}
+					>
+						Less room
+					</Button>
+					<Button variant="ghost" size={scale.text} onClick={addRoom}>
+						More room
+					</Button>
+				</div>
 			)}
 		</div>
 	);

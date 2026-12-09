@@ -47,6 +47,7 @@ import {
 	NoteReferencesContext,
 	type ReferenceTarget,
 } from "./blocks/note-reference";
+import { PenPlugin } from "./blocks/pen/pen-plugin";
 import { FormulaAssist } from "./blocks/table/formula-assist";
 import { NumericCellsPlugin, TagHuePlugin } from "./blocks/table/numeric-cells";
 import { TableGripsPlugin } from "./blocks/table/table-grips";
@@ -302,6 +303,7 @@ export function NoteEditor({
 					<SlashPlugin />
 					<SavePlugin id={id} name={name} {...saving} />
 					{page && <DragHandlePlugin anchor={page} />}
+					{page && <PenPlugin anchor={page} />}
 					<FloatingToolbar />
 					<WritingTools />
 				</LexicalComposer>

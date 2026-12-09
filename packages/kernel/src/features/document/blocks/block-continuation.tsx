@@ -3,18 +3,24 @@ import { useLexicalComposerContext } from "@lexical/react/LexicalComposerContext
 import { $isTableNode } from "@lexical/table";
 import { $createParagraphNode, $isDecoratorNode, RootNode } from "lexical";
 import { useEffect } from "react";
+import { $isPenNode } from "./pen/pen-node";
 
 export function BlockContinuationPlugin() {
 	const [editor] = useLexicalComposerContext();
 	useEffect(
 		() =>
 			editor.registerNodeTransform(RootNode, (root) => {
+				// The Pen's hidden layer always sits last; the line to carry on in goes before it.
+				const last = root.getLastChild();
+				const block = $isPenNode(last) ? last.getPreviousSibling() : last;
 				if (
-					$isTableNode(root.getLastChild()) ||
-					$isListNode(root.getLastChild()) ||
-					$isDecoratorNode(root.getLastChild())
+					$isTableNode(block) ||
+					$isListNode(block) ||
+					$isDecoratorNode(block)
 				) {
-					root.append($createParagraphNode());
+					const paragraph = $createParagraphNode();
+					if ($isPenNode(last)) last.insertBefore(paragraph);
+					else root.append(paragraph);
 				}
 			}),
 		[editor],

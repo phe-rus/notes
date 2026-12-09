@@ -1,0 +1,191 @@
+import { IconButton } from "@notables/kernel/components/icon-button";
+import { ChevronLeftIcon } from "@passui/icons/chevron-left";
+import { ChevronRightIcon } from "@passui/icons/chevron-right";
+import { Input } from "@passui/react/input";
+import {
+	Popover,
+	PopoverContent,
+	PopoverTitle,
+	PopoverTrigger,
+} from "@passui/react/popover";
+import { Text } from "@passui/react/text";
+import { useNavigate } from "@tanstack/react-router";
+import { useState } from "react";
+import { calendarControls, useCalendar } from "./calendar-state";
+import { dayIn } from "./dates";
+import { useArtifacts } from "./notebook";
+
+const textNode = (value: string) => ({
+	type: "text",
+	text: value,
+	detail: 0,
+	format: 0,
+	mode: "normal",
+	style: "",
+	version: 1,
+});
+const block = (type: string, extra: object, children: unknown[]) => ({
+	type,
+	children,
+	direction: "ltr",
+	format: "",
+	indent: 0,
+	version: 1,
+	...extra,
+});
+
+/** "Lunch with Grace tomorrow 12:30" becomes a note with one dated to-do, in a Calendar folder. */
+function QuickAdd({ picked, close }: { picked: number; close: () => void }) {
+	const { artifacts, create, updateBody } = useArtifacts();
+	const navigate = useNavigate();
+	const [text, setText] = useState("");
+	const [busy, setBusy] = useState(false);
+
+	const add = async () => {
+		const typed = text.trim();
+		if (!typed || busy) return;
+		setBusy(true);
+		try {
+			const when = dayIn(typed, Date.now()) ?? picked;
+			const date = new Date(when).toLocaleDateString("en-GB", {
+				day: "numeric",
+				month: "short",
+				year: "numeric",
+			});
+			// Relative words would mean something else tomorrow, so the day is written out.
+			const title =
+				typed
+					.replace(
+						/\b(today|tomorrow|monday|tuesday|wednesday|thursday|friday|saturday|sunday|mon|tue|thu|fri)\b/gi,
+						"",
+					)
+					.replace(/\s+/g, " ")
+					.trim() || typed;
+			const line = `${title} ${date}`;
+			const folder =
+				artifacts.find(
+					(a) => a.kind === "folder" && a.name === "Calendar" && !a.parentId,
+				) ??
+				(await create.mutateAsync({
+					name: "Calendar",
+					kind: "folder",
+					parentId: null,
+				}));
+			const note = await create.mutateAsync({
+				name: title,
+				kind: "file",
+				parentId: folder.id,
+			});
+			const body = {
+				root: block("root", {}, [
+					block("heading", { tag: "h1" }, [textNode(title)]),
+					block("list", { listType: "check", start: 1, tag: "ul" }, [
+						block("listitem", { checked: false, value: 1 }, [textNode(line)]),
+					]),
+				]),
+			};
+			await updateBody.mutateAsync({
+				id: note.id,
+				body: JSON.stringify(body),
+				text: `${title}\n- [ ] ${line}`,
+			});
+			setText("");
+			close();
+			void navigate({ to: "/upcoming" });
+		} finally {
+			setBusy(false);
+		}
+	};
+
+	return (
+		<form
+			className="grid gap-2"
+			onSubmit={(event) => {
+				event.preventDefault();
+				void add();
+			}}
+		>
+			<PopoverTitle className="text-subheadline! font-semibold!">
+				New event
+			</PopoverTitle>
+			<Input
+				autoFocus
+				aria-label="New event"
+				placeholder="Lunch with Grace tomorrow 12:30"
+				value={text}
+				onChange={(event) => setText(event.target.value)}
+			/>
+			<Text size="caption" tone="secondary">
+				Type what and when. It is saved as a to-do in a Calendar folder.
+			</Text>
+		</form>
+	);
+}
+
+/** Today, the month arrows and New event, in the page header like the other screens' tools. */
+export function CalendarHeaderTools() {
+	const { selected, view, visible } = useCalendar();
+	const [open, setOpen] = useState(false);
+	const year = Math.floor((visible ?? 0) / 12);
+
+	return (
+		<>
+			{view !== "years" && (
+				<button
+					type="button"
+					onClick={() => calendarControls.zoomOut()}
+					className="flex items-center gap-0.5 rounded-full py-1 ps-1 pe-2.5 text-subheadline font-medium text-accent-text transition-colors hover:bg-fill/60"
+				>
+					<ChevronLeftIcon className="size-4.5" aria-hidden />
+					{view === "month" ? year : "Years"}
+				</button>
+			)}
+			<button
+				type="button"
+				onClick={() => calendarControls.today()}
+				className="rounded-full px-3 py-1 text-subheadline font-medium text-accent-text transition-colors hover:bg-fill/60"
+			>
+				Today
+			</button>
+			{view !== "years" && (
+				<>
+					<IconButton
+						label={view === "month" ? "Previous month" : "Previous year"}
+						onClick={() => calendarControls.step(-1)}
+					>
+						<ChevronLeftIcon />
+					</IconButton>
+					<IconButton
+						label={view === "month" ? "Next month" : "Next year"}
+						onClick={() => calendarControls.step(1)}
+					>
+						<ChevronRightIcon />
+					</IconButton>
+				</>
+			)}
+			<Popover
+				placement="bottom-end"
+				open={open}
+				onOpenChange={(details) => setOpen(details.open)}
+			>
+				<PopoverTrigger
+					render={
+						<button
+							type="button"
+							aria-label="New event"
+							className="grid size-8 place-items-center rounded-full text-accent-text hover:bg-fill/60"
+						/>
+					}
+				>
+					<span className="text-xl leading-none">+</span>
+				</PopoverTrigger>
+				<PopoverContent className="grid w-80! max-w-[calc(100vw-2rem)] gap-2 rounded-lg! p-3! [--squircle-radius:0.5rem]!">
+					<QuickAdd
+						picked={selected ?? Date.now()}
+						close={() => setOpen(false)}
+					/>
+				</PopoverContent>
+			</Popover>
+		</>
+	);
+}

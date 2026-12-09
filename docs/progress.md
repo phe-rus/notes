@@ -104,3 +104,10 @@ Owner's task: empty the scratch notebook, fill it as real people would use it, a
 - School kid: a child-friendly mode (big type, picture-first, no jargon).
 - Sidebar: pin favourites (Upcoming helps; 14 top-level folders still scroll).
 - **Upcoming became the Calendar (2026-12-09, owner request).** `upcoming-page.tsx` now uses PassUI's own `Calendar` (month grid, today circled, arrows and year picker) with a dot under every day that has something (accent, red if already late), drawn by a generated style on `[data-day="YYYY-MM-DD"]` because the component has no marker slot. Below it: Overdue, the chosen day's list (default today; "Nothing on this day."), then the "To do" list of undated tasks. Sidebar says Calendar with the same due count; route is still `/upcoming`. Gotcha: the Linux webview reports `navigator.language` as "C", which crashed Calendar ("invalid language tag"); `validLocale()` falls back to en-US. Not done: week/day views, adding an event by tapping a day, editing a date from the page, drag to reschedule.
+
+## Calendar page (2026-12-09) — rebuilt like the old Notables calendar
+- `/upcoming` (sidebar "Calendar") is now continuous scrolling months with tinted pills per day, a 340px right agenda (selected day, Overdue, To do), colours per top folder.
+- Title, Today, back chip (2026 / Years), ‹ ›, and + quick add live in the **page header** (`calendar-header-tools.tsx`), sharing state through `calendar-state.ts` (atom + `calendarControls`). Header title follows the zoom level.
+- Zoom: month → year (12 mini months, dots on busy days) → Years (thumbnails), tap to zoom in, back chip to zoom out; keyframes in `globals.css`.
+- Quick add: "Lunch with Grace tomorrow 12:30" makes a note with an explicit-date check in a "Calendar" folder.
+- Known small thing: Years view can highlight the previous year after fast zoom; not yet fixed. Not built: week/day views, holidays, event editing.

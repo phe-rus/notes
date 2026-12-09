@@ -11,6 +11,11 @@ import {
 } from "react";
 import { WindowFrame } from "@/components/window-frame";
 import { BookActions } from "@/features/books/book-actions";
+import { CalendarHeaderTools } from "@/features/notebooks/calendar-header-tools";
+import {
+	calendarTitle,
+	useCalendar,
+} from "@/features/notebooks/calendar-state";
 import { DatabaseHeaderTools } from "@/features/notebooks/database-header-tools";
 import { upcomingOf } from "@/features/notebooks/dates";
 import { externalEdits } from "@/features/notebooks/external";
@@ -58,7 +63,11 @@ export function NotebookSidebar({ children }: PropsWithChildren) {
 	const leafMatch = useMatches().at(-1);
 	const leaf = leafMatch?.staticData;
 	const tagParam = (leafMatch?.params as { tag?: string } | undefined)?.tag;
-	const pageTitle = leaf?.title ?? (tagParam ? `#${tagParam}` : undefined);
+	const { visible: calendarMonth, view: calendarView } = useCalendar();
+	const pageTitle =
+		leaf?.title === "Calendar" && calendarMonth !== null
+			? calendarTitle(calendarView, calendarMonth)
+			: (leaf?.title ?? (tagParam ? `#${tagParam}` : undefined));
 	const showList = leaf?.list === true;
 	const [tab, setTab] = useState<TabId>("workspace");
 	// This is window presentation, not notebook state: leave the editor and tree mounted.
@@ -194,7 +203,9 @@ export function NotebookSidebar({ children }: PropsWithChildren) {
 					<NotebookPageHeader
 						title={title}
 						actions={
-							leaf?.title === "Graph" ? (
+							leaf?.title === "Calendar" ? (
+								<CalendarHeaderTools />
+							) : leaf?.title === "Graph" ? (
 								<GraphHeaderTools />
 							) : leaf?.title === "Recently deleted" ? (
 								<TrashHeaderTools />

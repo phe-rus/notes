@@ -13,6 +13,7 @@ import { WindowFrame } from "@/components/window-frame";
 import { BookActions } from "@/features/books/book-actions";
 import { CalendarHeaderTools } from "@/features/notebooks/calendar-header-tools";
 import {
+	calendarControls,
 	calendarTitle,
 	useCalendar,
 } from "@/features/notebooks/calendar-state";
@@ -63,10 +64,14 @@ export function NotebookSidebar({ children }: PropsWithChildren) {
 	const leafMatch = useMatches().at(-1);
 	const leaf = leafMatch?.staticData;
 	const tagParam = (leafMatch?.params as { tag?: string } | undefined)?.tag;
-	const { visible: calendarMonth, view: calendarView } = useCalendar();
+	const {
+		visible: calendarMonth,
+		view: calendarView,
+		selected: calendarDay,
+	} = useCalendar();
 	const pageTitle =
 		leaf?.title === "Calendar" && calendarMonth !== null
-			? calendarTitle(calendarView, calendarMonth)
+			? calendarTitle(calendarView, calendarMonth, calendarDay)
 			: (leaf?.title ?? (tagParam ? `#${tagParam}` : undefined));
 	const showList = leaf?.list === true;
 	const [tab, setTab] = useState<TabId>("workspace");
@@ -202,6 +207,11 @@ export function NotebookSidebar({ children }: PropsWithChildren) {
 				<div className="relative flex min-h-0 min-w-0 grow flex-col">
 					<NotebookPageHeader
 						title={title}
+						onTitle={
+							leaf?.title === "Calendar" && calendarView !== "years"
+								? () => calendarControls.zoomOut()
+								: undefined
+						}
 						actions={
 							leaf?.title === "Calendar" ? (
 								<CalendarHeaderTools />

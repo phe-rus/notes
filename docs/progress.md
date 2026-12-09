@@ -111,3 +111,4 @@ Owner's task: empty the scratch notebook, fill it as real people would use it, a
 - Zoom: month → year (12 mini months, dots on busy days) → Years (thumbnails), tap to zoom in, back chip to zoom out; keyframes in `globals.css`.
 - Quick add: "Lunch with Grace tomorrow 12:30" makes a note with an explicit-date check in a "Calendar" folder.
 - Known small thing: Years view can highlight the previous year after fast zoom; not yet fixed. Not built: week/day views, holidays, event editing.
+- Day and Week views added (Apple-style time grid: all-day row, hour grid, now line, overlapping events side by side). No tab control: double-click a day, or the Day / Week chips in the agenda panel, or keys d/w/m/y. Header title is the way out (click it to zoom out), ‹ › step by day/week/month/year. Events with no time show as all-day; with none timed in the range the columns just list them.

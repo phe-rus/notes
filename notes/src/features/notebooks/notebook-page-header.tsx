@@ -35,6 +35,8 @@ type Props = {
 	onShowLibrary: () => void;
 	history?: ReactNode;
 	actions?: ReactNode;
+	/** Makes the title a button, like the calendar's, where it steps out a level. */
+	onTitle?: () => void;
 };
 
 /** The bar above the page: says what is open, or the app name when nothing is. */
@@ -49,6 +51,7 @@ export function NotebookPageHeader({
 	onShowLibrary,
 	history,
 	actions,
+	onTitle,
 }: Props) {
 	return (
 		<header
@@ -121,7 +124,17 @@ export function NotebookPageHeader({
 						truncate
 						data-tauri-drag-region
 					>
-						{title ?? "Notables"}
+						{onTitle ? (
+							<button
+								type="button"
+								onClick={onTitle}
+								className="truncate rounded-lg px-1.5 py-0.5 -mx-1.5 text-start transition-colors hover:bg-fill/60"
+							>
+								{title}
+							</button>
+						) : (
+							(title ?? "Notables")
+						)}
 					</Text>
 				</span>
 			)}

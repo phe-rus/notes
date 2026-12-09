@@ -124,22 +124,11 @@ function QuickAdd({ picked, close }: { picked: number; close: () => void }) {
 
 /** Today, the month arrows and New event, in the page header like the other screens' tools. */
 export function CalendarHeaderTools() {
-	const { selected, view, visible } = useCalendar();
+	const { selected, view } = useCalendar();
 	const [open, setOpen] = useState(false);
-	const year = Math.floor((visible ?? 0) / 12);
 
 	return (
 		<>
-			{view !== "years" && (
-				<button
-					type="button"
-					onClick={() => calendarControls.zoomOut()}
-					className="flex items-center gap-0.5 rounded-full py-1 ps-1 pe-2.5 text-subheadline font-medium text-accent-text transition-colors hover:bg-fill/60"
-				>
-					<ChevronLeftIcon className="size-4.5" aria-hidden />
-					{view === "month" ? year : "Years"}
-				</button>
-			)}
 			<button
 				type="button"
 				onClick={() => calendarControls.today()}
@@ -150,13 +139,13 @@ export function CalendarHeaderTools() {
 			{view !== "years" && (
 				<>
 					<IconButton
-						label={view === "month" ? "Previous month" : "Previous year"}
+						label={`Previous ${{ month: "month", year: "year", week: "week", day: "day", years: "year" }[view]}`}
 						onClick={() => calendarControls.step(-1)}
 					>
 						<ChevronLeftIcon />
 					</IconButton>
 					<IconButton
-						label={view === "month" ? "Next month" : "Next year"}
+						label={`Next ${{ month: "month", year: "year", week: "week", day: "day", years: "year" }[view]}`}
 						onClick={() => calendarControls.step(1)}
 					>
 						<ChevronRightIcon />

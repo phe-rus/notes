@@ -3,7 +3,14 @@ import { CalendarCheckIcon } from "@passui/icons/calendar-check";
 import { cn } from "@passui/react/cn";
 import { Text } from "@passui/react/text";
 import { Link } from "@tanstack/react-router";
-import { memo, useLayoutEffect, useMemo, useRef } from "react";
+import {
+	memo,
+	useEffect,
+	useLayoutEffect,
+	useMemo,
+	useRef,
+	useState,
+} from "react";
 import {
 	type CalendarView,
 	calendarAtom,
@@ -129,12 +136,14 @@ function DayCell({
 	selected,
 	events,
 	onSelect,
+	onOpen,
 }: {
 	day: number;
 	today: boolean;
 	selected: boolean;
 	events: Event[];
 	onSelect: () => void;
+	onOpen: () => void;
 }) {
 	const extra = events.length - MAX_PILLS;
 
@@ -142,6 +151,7 @@ function DayCell({
 		<button
 			type="button"
 			onClick={onSelect}
+			onDoubleClick={onOpen}
 			aria-pressed={selected}
 			aria-label={`${new Date(day).toDateString()}${events.length ? `, ${events.length} ${events.length === 1 ? "event" : "events"}` : ""}`}
 			className={cn(
@@ -374,6 +384,230 @@ const YearPreview = memo(function YearPreview({
 	);
 });
 
+const HOUR = 56;
+const GUTTER = 52;
+
+/** Days as columns of hours, as in Apple's Day and Week views: all-day things on top, timed ones placed by their hour. */
+function TimeGrid({
+	days,
+	today,
+	selected,
+	byDay,
+	onDay,
+}: {
+	days: number[];
+	today: number;
+	selected: number;
+	byDay: Map<string, Event[]>;
+	onDay: (day: number) => void;
+}) {
+	const scroller = useRef<HTMLDivElement>(null);
+	const [now, setNow] = useState(() => new Date());
+	useEffect(() => {
+		const timer = setInterval(() => setNow(new Date()), 60_000);
+
+		return () => clearInterval(timer);
+	}, []);
+	const first = days[0];
+	// Open an hour before now on today, otherwise at the working day.
+	useLayoutEffect(() => {
+		// Open an hour above the day's first timed event; with none, an hour before now.
+		const starts = days.flatMap((day) =>
+			(byDay.get(keyOf(day)) ?? [])
+				.filter((e) => e.time)
+				.map((e) => Number((e.time as string).split(":")[0])),
+		);
+		const hour = starts.length
+			? Math.max(0, Math.min(...starts) - 1)
+			: days.includes(today)
+				? Math.max(0, now.getHours() - 1)
+				: 7;
+		scroller.current?.scrollTo({ top: Math.max(0, hour * HOUR - 14) });
+	}, [first]);
+	const allDay = days.map((day) =>
+		(byDay.get(keyOf(day)) ?? []).filter((e) => !e.time),
+	);
+	const hasTimed = days.some((day) =>
+		(byDay.get(keyOf(day)) ?? []).some((e) => e.time),
+	);
+	const minutes = (time: string) => {
+		const [h, m] = time.split(":").map(Number);
+
+		return h * 60 + m;
+	};
+	const hourName = (hour: number) =>
+		new Date(2000, 0, 1, hour).toLocaleTimeString("en-US", { hour: "numeric" });
+
+	return (
+		<div className="flex min-h-0 grow flex-col">
+			<div className="flex border-b border-separator/60 px-4 md:px-6">
+				<span style={{ width: GUTTER }} className="shrink-0" />
+				{days.map((day) => (
+					<button
+						type="button"
+						key={day}
+						onClick={() => onDay(day)}
+						className="flex min-w-0 flex-1 flex-col items-center gap-0.5 pb-1.5"
+					>
+						<span className="text-caption2 font-semibold tracking-wide text-label-tertiary uppercase">
+							{new Date(day).toLocaleDateString("en-US", { weekday: "short" })}
+						</span>
+						<span
+							className={cn(
+								"flex size-8 items-center justify-center rounded-full text-title3 tabular-nums",
+								day === today
+									? "bg-accent font-semibold text-on-accent"
+									: day === selected && days.length > 1
+										? "bg-fill font-semibold"
+										: "text-label",
+							)}
+						>
+							{new Date(day).getDate()}
+						</span>
+					</button>
+				))}
+			</div>
+			<div
+				className={cn(
+					"flex min-h-0 overflow-y-auto border-b border-separator/60 px-4 md:px-6",
+					hasTimed ? "shrink-0" : "grow",
+				)}
+			>
+				<span
+					style={{ width: GUTTER }}
+					className="shrink-0 pt-2 pr-2 text-end text-caption2 text-label-tertiary"
+				>
+					{hasTimed ? "all-day" : ""}
+				</span>
+				{allDay.map((list, i) => (
+					<div
+						key={days[i]}
+						className="flex min-w-0 flex-1 flex-col gap-1 border-s border-separator/50 px-1 py-2"
+					>
+						{(hasTimed && days.length > 1 ? list.slice(0, 3) : list).map(
+							(event) => (
+								<Link
+									key={event.key}
+									to="/note/$id"
+									params={{ id: event.noteId }}
+									className="rounded-md px-2 py-1 text-caption leading-snug font-medium"
+									style={{
+										background: `color-mix(in srgb, ${event.color} 16%, transparent)`,
+										borderInlineStart: `3px solid ${event.color}`,
+										color: `color-mix(in srgb, ${event.color} 75%, var(--color-label))`,
+									}}
+								>
+									<span
+										className={
+											hasTimed && days.length > 1
+												? "block truncate"
+												: "line-clamp-3"
+										}
+									>
+										{event.label}
+									</span>
+								</Link>
+							),
+						)}
+						{hasTimed && days.length > 1 && list.length > 3 && (
+							<span className="px-2 text-caption2 text-label-tertiary">
+								{list.length - 3} more
+							</span>
+						)}
+					</div>
+				))}
+			</div>
+			{hasTimed && (
+				<div
+					ref={scroller}
+					className="min-h-0 grow overflow-y-auto px-4 md:px-6"
+				>
+					<div className="relative flex" style={{ height: HOUR * 24 }}>
+						<div style={{ width: GUTTER }} className="relative shrink-0">
+							{Array.from({ length: 23 }, (_, i) => (
+								<span
+									key={i}
+									style={{ top: (i + 1) * HOUR - 7 }}
+									className="absolute right-2 text-caption2 text-label-tertiary tabular-nums"
+								>
+									{hourName(i + 1)}
+								</span>
+							))}
+						</div>
+						<div className="relative flex min-w-0 grow">
+							{Array.from({ length: 24 }, (_, i) => (
+								<span
+									key={i}
+									style={{ top: i * HOUR }}
+									className="pointer-events-none absolute inset-x-0 border-t border-separator/50"
+								/>
+							))}
+							{days.map((day) => {
+								const timed = (byDay.get(keyOf(day)) ?? [])
+									.filter((e) => e.time)
+									.map((e) => ({ e, start: minutes(e.time ?? "00:00") }))
+									.sort((a, b) => a.start - b.start);
+								// Overlapping events go side by side: each takes the first lane that is free.
+								const ends: number[] = [];
+								const placed = timed.map(({ e, start }) => {
+									let lane = ends.findIndex((end) => end <= start);
+									if (lane < 0) lane = ends.length;
+									ends[lane] = start + 60;
+
+									return { e, start, lane };
+								});
+								const lanes = Math.max(1, ends.length);
+
+								return (
+									<div
+										key={day}
+										className="relative min-w-0 flex-1 border-s border-separator/50"
+									>
+										{day === today && (
+											<span
+												style={{
+													top:
+														((now.getHours() * 60 + now.getMinutes()) / 60) *
+														HOUR,
+												}}
+												className="pointer-events-none absolute inset-x-0 z-10 h-px bg-danger"
+											>
+												<span className="absolute -start-1 -top-[3px] size-[7px] rounded-full bg-danger" />
+											</span>
+										)}
+										{placed.map(({ e, start, lane }) => (
+											<Link
+												key={e.key}
+												to="/note/$id"
+												params={{ id: e.noteId }}
+												style={{
+													top: (start / 60) * HOUR + 1,
+													height: HOUR - 3,
+													left: `${(lane / lanes) * 100}%`,
+													width: `calc(${100 / lanes}% - 2px)`,
+													background: `color-mix(in srgb, ${e.color} 18%, var(--color-paper))`,
+													borderInlineStart: `3px solid ${e.color}`,
+													color: `color-mix(in srgb, ${e.color} 75%, var(--color-label))`,
+												}}
+												className="absolute overflow-hidden rounded-md px-1.5 py-0.5 text-[11.5px] leading-[15px] font-medium"
+											>
+												<span className="block truncate">{e.label}</span>
+												<span className="block truncate opacity-75">
+													{clock(e.time ?? "00:00")}
+												</span>
+											</Link>
+										))}
+									</div>
+								);
+							})}
+						</div>
+					</div>
+				</div>
+			)}
+		</div>
+	);
+}
+
 /**
  * The notebook's calendar, as the old Notables drew it: months one after
  * another, each under its name, a pill per event inside its day, and the
@@ -447,6 +681,21 @@ export function UpcomingPage() {
 		});
 	};
 
+	const depth = { years: 0, year: 1, month: 2, week: 3, day: 4 };
+	/** Switches level, keeping the chosen day; the header's Day/Week/Month/Year control calls this. */
+	const setView = (next: CalendarView, day?: number) => {
+		const at = day ?? calendarAtom.get().selected ?? today;
+		setCalendar({
+			view: next,
+			selected: next === "year" || next === "years" ? at : at,
+			visible: monthIndexOf(at),
+			zoom: {
+				dir: depth[next] > depth[calendarAtom.get().view] ? "in" : "out",
+				origin: "50% 35%",
+			},
+		});
+	};
+
 	/** Zooms to another level, growing out of the thing that was tapped. */
 	const zoomTo = (next: CalendarView, index: number, anchor?: HTMLElement) => {
 		const box = scroller.current?.getBoundingClientRect();
@@ -477,6 +726,25 @@ export function UpcomingPage() {
 			setCalendar({ visible: null, selected: null, view: "month", zoom: null });
 	}, [todayIndex, today]);
 
+	// The old calendar's keys: d, w, m, y.
+	useEffect(() => {
+		const onKey = (event: KeyboardEvent) => {
+			const target = event.target as HTMLElement;
+			if (event.metaKey || event.ctrlKey || event.altKey) return;
+			if (target.closest("input, textarea, [contenteditable]")) return;
+			const next = (
+				{ d: "day", w: "week", m: "month", y: "year" } as Record<
+					string,
+					CalendarView
+				>
+			)[event.key];
+			if (next) setView(next);
+		};
+		window.addEventListener("keydown", onKey);
+
+		return () => window.removeEventListener("keydown", onKey);
+	}, []);
+
 	// Each zoom level starts at the month or year being shown; the page settles once it has grown in.
 	useLayoutEffect(() => {
 		goTo(calendarAtom.get().visible ?? todayIndex, false);
@@ -484,17 +752,25 @@ export function UpcomingPage() {
 			() => goTo(calendarAtom.get().visible ?? todayIndex, false),
 			view === "month" ? 700 : 150,
 		);
+		calendarControls.setView = (next) => setView(next);
 		calendarControls.today = () => {
 			setCalendar({ selected: today, visible: todayIndex });
 			goTo(todayIndex, true);
 		};
 		calendarControls.step = (n) => {
 			const at = calendarAtom.get().visible ?? todayIndex;
-			goTo(view === "month" ? at + n : at + n * 12, true);
+			if (view === "day" || view === "week") {
+				const next = addDays(
+					calendarAtom.get().selected ?? today,
+					n * (view === "week" ? 7 : 1),
+				);
+				setCalendar({ selected: next, visible: monthIndexOf(next) });
+			} else goTo(view === "month" ? at + n : at + n * 12, true);
 		};
 		calendarControls.zoomOut = () => {
 			const at = calendarAtom.get().visible ?? todayIndex;
-			if (view === "month") zoomTo("year", at);
+			if (view === "day" || view === "week") zoomTo("month", at);
+			else if (view === "month") zoomTo("year", at);
 			else if (view === "year") zoomTo("years", at);
 		};
 		return () => clearTimeout(settle);
@@ -531,6 +807,14 @@ export function UpcomingPage() {
 			setCalendar({ visible: current });
 	};
 
+	const weekDays = useMemo(() => {
+		const first = addDays(
+			selected,
+			-((new Date(selected).getDay() - weekStart + 7) % 7),
+		);
+
+		return Array.from({ length: 7 }, (_, i) => addDays(first, i));
+	}, [selected, weekStart]);
 	const busy = useMemo(() => new Set(byDay.keys()), [byDay]);
 	const years = Array.from(
 		{
@@ -560,6 +844,19 @@ export function UpcomingPage() {
 		<section aria-label="Calendar" className="flex h-full min-h-0 flex-col">
 			<div className="flex min-h-0 grow flex-col md:flex-row">
 				<div className="flex min-h-0 min-w-0 grow flex-col">
+					{(view === "day" || view === "week") && (
+						<TimeGrid
+							key={view}
+							days={view === "day" ? [selected] : weekDays}
+							today={today}
+							selected={selected}
+							byDay={byDay}
+							onDay={(day) => {
+								setSelected(day);
+								if (view === "week") setView("day", day);
+							}}
+						/>
+					)}
 					{view === "month" && (
 						<div className="grid grid-cols-7 border-b border-separator/60 px-4 pb-1.5 md:px-6">
 							{names.map((name) => (
@@ -572,147 +869,158 @@ export function UpcomingPage() {
 							))}
 						</div>
 					)}
-					<div
-						key={view}
-						ref={scroller}
-						onScroll={onScroll}
-						style={{ transformOrigin: zoom?.origin ?? "50% 35%" }}
-						className={cn(
-							"min-h-0 grow overflow-y-auto px-4 [overflow-anchor:none] md:px-6",
-							zoom &&
-								(zoom.dir === "out"
-									? "animate-[calendar-zoom-out_260ms_ease-out]"
-									: "animate-[calendar-zoom-in_260ms_ease-out]"),
-						)}
-					>
-						{view === "years" && (
-							<div className="grid grid-cols-2 gap-x-5 gap-y-6 py-2 @min-[600px]:grid-cols-3 lg:grid-cols-4">
-								{years.map((year) => (
-									<button
-										type="button"
-										key={year}
-										data-yr={year}
-										onClick={(event) =>
-											zoomTo(
-												"year",
-												year * 12 +
-													((calendarAtom.get().visible ?? todayIndex) % 12),
-												event.currentTarget,
-											)
-										}
-										className={cn(
-											"flex flex-col gap-3 rounded-2xl px-2 py-3 text-start transition-colors hover:bg-fill/40",
-											year ===
-												Math.floor(
-													(calendarAtom.get().visible ?? todayIndex) / 12,
-												) && "bg-fill/30",
-										)}
-									>
-										<span
+					{view !== "day" && view !== "week" && (
+						<div
+							key={view}
+							ref={scroller}
+							onScroll={onScroll}
+							style={{ transformOrigin: zoom?.origin ?? "50% 35%" }}
+							className={cn(
+								"min-h-0 grow overflow-y-auto px-4 [overflow-anchor:none] md:px-6",
+								zoom &&
+									(zoom.dir === "out"
+										? "animate-[calendar-zoom-out_260ms_ease-out]"
+										: "animate-[calendar-zoom-in_260ms_ease-out]"),
+							)}
+						>
+							{view === "years" && (
+								<div className="grid grid-cols-2 gap-x-5 gap-y-6 py-2 @min-[600px]:grid-cols-3 lg:grid-cols-4">
+									{years.map((year) => (
+										<button
+											type="button"
+											key={year}
+											data-yr={year}
+											onClick={(event) =>
+												zoomTo(
+													"year",
+													year * 12 +
+														((calendarAtom.get().visible ?? todayIndex) % 12),
+													event.currentTarget,
+												)
+											}
 											className={cn(
-												"text-title3 font-semibold tracking-tight tabular-nums",
-												year === new Date(today).getFullYear()
-													? "text-accent-text"
-													: "text-label",
+												"flex flex-col gap-3 rounded-2xl px-2 py-3 text-start transition-colors hover:bg-fill/40",
+												year ===
+													Math.floor(
+														(calendarAtom.get().visible ?? todayIndex) / 12,
+													) && "bg-fill/30",
+											)}
+										>
+											<span
+												className={cn(
+													"text-title3 font-semibold tracking-tight tabular-nums",
+													year === new Date(today).getFullYear()
+														? "text-accent-text"
+														: "text-label",
+												)}
+											>
+												{year}
+											</span>
+											<YearPreview
+												year={year}
+												today={today}
+												weekStart={weekStart}
+											/>
+										</button>
+									))}
+								</div>
+							)}
+							{view === "year" &&
+								years.map((year) => (
+									<section
+										key={year}
+										aria-label={String(year)}
+										className="flex flex-col gap-4 pb-10"
+									>
+										<h3
+											data-year={year}
+											className={cn(
+												"pt-4 pb-1 text-title2 font-bold tracking-tight tabular-nums",
+												year === new Date(today).getFullYear() &&
+													"text-accent-text",
 											)}
 										>
 											{year}
-										</span>
-										<YearPreview
-											year={year}
-											today={today}
-											weekStart={weekStart}
-										/>
-									</button>
-								))}
-							</div>
-						)}
-						{view === "year" &&
-							years.map((year) => (
-								<section
-									key={year}
-									aria-label={String(year)}
-									className="flex flex-col gap-4 pb-10"
-								>
-									<h3
-										data-year={year}
-										className={cn(
-											"pt-4 pb-1 text-title2 font-bold tracking-tight tabular-nums",
-											year === new Date(today).getFullYear() &&
-												"text-accent-text",
-										)}
-									>
-										{year}
-									</h3>
-									<div className="grid grid-cols-3 gap-x-3 gap-y-5 lg:grid-cols-4">
-										{Array.from({ length: 12 }, (_, m) => (
-											<MiniMonth
-												key={m}
-												index={year * 12 + m}
-												today={today}
-												weekStart={weekStart}
-												busy={busy}
-												onOpen={(index, anchor) =>
-													zoomTo("month", index, anchor)
-												}
-											/>
-										))}
-									</div>
-								</section>
-							))}
-						{view === "month" &&
-							months.map((index) => {
-								const month = index % 12;
-
-								return (
-									<section
-										key={index}
-										aria-label={new Date(monthStart(index)).toLocaleDateString(
-											"en-US",
-											{ month: "long", year: "numeric" },
-										)}
-										className="pb-2"
-									>
-										<h3
-											data-month={index}
-											className={cn(
-												"pt-4 pb-1.5 text-title3 font-bold tracking-tight md:text-title2",
-												index === todayIndex && "text-accent-text",
-											)}
-										>
-											{new Date(monthStart(index)).toLocaleDateString("en-US", {
-												month: "long",
-												...(Math.floor(index / 12) !==
-												new Date(today).getFullYear()
-													? { year: "numeric" }
-													: {}),
-											})}
 										</h3>
-										{weeksOf(index, weekStart).map((week) => (
-											<div
-												key={week[0]}
-												className="grid min-h-[92px] grid-cols-7 border-t border-separator/60"
-											>
-												{week.map((day) =>
-													new Date(day).getMonth() === month ? (
-														<DayCell
-															key={day}
-															day={day}
-															today={day === today}
-															selected={day === selected}
-															events={byDay.get(keyOf(day)) ?? []}
-															onSelect={() => setSelected(day)}
-														/>
-													) : (
-														<span key={day} />
-													),
-												)}
-											</div>
-										))}
+										<div className="grid grid-cols-3 gap-x-3 gap-y-5 lg:grid-cols-4">
+											{Array.from({ length: 12 }, (_, m) => (
+												<MiniMonth
+													key={m}
+													index={year * 12 + m}
+													today={today}
+													weekStart={weekStart}
+													busy={busy}
+													onOpen={(index, anchor) =>
+														zoomTo("month", index, anchor)
+													}
+												/>
+											))}
+										</div>
 									</section>
-								);
-							})}
-					</div>
+								))}
+							{view === "month" &&
+								months.map((index) => {
+									const month = index % 12;
+
+									return (
+										<section
+											key={index}
+											aria-label={new Date(
+												monthStart(index),
+											).toLocaleDateString("en-US", {
+												month: "long",
+												year: "numeric",
+											})}
+											className="pb-2"
+										>
+											<h3
+												data-month={index}
+												className={cn(
+													"pt-4 pb-1.5 text-title3 font-bold tracking-tight md:text-title2",
+													index === todayIndex && "text-accent-text",
+												)}
+											>
+												{new Date(monthStart(index)).toLocaleDateString(
+													"en-US",
+													{
+														month: "long",
+														...(Math.floor(index / 12) !==
+														new Date(today).getFullYear()
+															? { year: "numeric" }
+															: {}),
+													},
+												)}
+											</h3>
+											{weeksOf(index, weekStart).map((week) => (
+												<div
+													key={week[0]}
+													className="grid min-h-[92px] grid-cols-7 border-t border-separator/60"
+												>
+													{week.map((day) =>
+														new Date(day).getMonth() === month ? (
+															<DayCell
+																key={day}
+																day={day}
+																today={day === today}
+																selected={day === selected}
+																events={byDay.get(keyOf(day)) ?? []}
+																onSelect={() => setSelected(day)}
+																onOpen={() => {
+																	setSelected(day);
+																	setView("day", day);
+																}}
+															/>
+														) : (
+															<span key={day} />
+														),
+													)}
+												</div>
+											))}
+										</section>
+									);
+								})}
+						</div>
+					)}
 				</div>
 
 				{view === "month" && (
@@ -738,6 +1046,18 @@ export function UpcomingPage() {
 										year: "numeric",
 									})}
 								</Text>
+								<span className="mt-1 flex gap-1">
+									{(["day", "week"] as const).map((next) => (
+										<button
+											type="button"
+											key={next}
+											onClick={() => setView(next)}
+											className="rounded-full bg-fill/60 px-2.5 py-0.5 text-caption font-medium text-accent-text transition-colors hover:bg-fill"
+										>
+											{next === "day" ? "Day" : "Week"}
+										</button>
+									))}
+								</span>
 							</div>
 							{dayEvents.length === 0 ? (
 								<div className="rounded-3xl bg-fill/40 px-4 py-4">

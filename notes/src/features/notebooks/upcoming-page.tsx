@@ -1052,6 +1052,86 @@ export function UpcomingPage() {
 		if (view === "year" || view === "years") aim(false);
 	}, [heights.year, heights.years]);
 
+	/** Pinch or Ctrl+wheel: out goes up a level; in goes into whatever is under the pointer. */
+	const pinch = useRef((_dir: "in" | "out", _x: number, _y: number) => {});
+	pinch.current = (dir, x, y) => {
+		if (dir === "out") return calendarControls.zoomOut();
+		const under = document.elementFromPoint(x, y);
+		const at = calendarAtom.get().visible ?? todayIndex;
+		if (view === "years") {
+			const tile = under?.closest<HTMLElement>("[data-yr]");
+			const year = tile ? Number(tile.dataset.yr) : Math.floor(at / 12);
+			zoomTo("year", year * 12 + (at % 12), tile ?? undefined);
+		} else if (view === "month") {
+			const cell = under?.closest<HTMLElement>("[data-day]");
+			open(
+				cell
+					? Number(cell.dataset.day)
+					: (calendarAtom.get().selected ?? today),
+			);
+		} else if (view === "year") {
+			const month = under?.closest<HTMLElement>("[data-mm]");
+			zoomTo(
+				"month",
+				month ? Number(month.dataset.mm) : at,
+				month ?? undefined,
+			);
+		}
+	};
+	useEffect(() => {
+		const element = stage.current;
+		if (!element) return;
+		let last = 0;
+		let sum = 0;
+		const step = (dir: "in" | "out", x: number, y: number) => {
+			const now = performance.now();
+			if (now - last < 450) return;
+			last = now;
+			sum = 0;
+			pinch.current(dir, x, y);
+		};
+		// A trackpad pinch arrives as Ctrl+wheel, and so does Ctrl+mouse wheel.
+		const onWheel = (event: WheelEvent) => {
+			if (!event.ctrlKey) return;
+			event.preventDefault();
+			sum += event.deltaY;
+			if (Math.abs(sum) < 30) return;
+			step(sum < 0 ? "in" : "out", event.clientX, event.clientY);
+		};
+		let start = 0;
+		let done = false;
+		const gap = (event: TouchEvent) =>
+			Math.hypot(
+				event.touches[0].clientX - event.touches[1].clientX,
+				event.touches[0].clientY - event.touches[1].clientY,
+			);
+		const onStart = (event: TouchEvent) => {
+			if (event.touches.length !== 2) return;
+			start = gap(event);
+			done = false;
+		};
+		const onMove = (event: TouchEvent) => {
+			if (event.touches.length !== 2 || done || !start) return;
+			const ratio = gap(event) / start;
+			if (ratio < 1.25 && ratio > 0.8) return;
+			done = true;
+			step(
+				ratio > 1 ? "in" : "out",
+				(event.touches[0].clientX + event.touches[1].clientX) / 2,
+				(event.touches[0].clientY + event.touches[1].clientY) / 2,
+			);
+		};
+		element.addEventListener("wheel", onWheel, { passive: false });
+		element.addEventListener("touchstart", onStart, { passive: true });
+		element.addEventListener("touchmove", onMove, { passive: true });
+
+		return () => {
+			element.removeEventListener("wheel", onWheel);
+			element.removeEventListener("touchstart", onStart);
+			element.removeEventListener("touchmove", onMove);
+		};
+	}, []);
+
 	const frame = useRef(0);
 	/** Reading positions on every scroll event forces layout each time; once a frame is plenty. */
 	const onScroll = () => {
@@ -1163,7 +1243,11 @@ export function UpcomingPage() {
 
 	return (
 		<section aria-label="Calendar" className="flex h-full min-h-0 flex-col">
-			<div ref={stage} className="relative flex min-h-0 grow flex-col">
+			<div
+				ref={stage}
+				style={{ touchAction: "pan-x pan-y" }}
+				className="relative flex min-h-0 grow flex-col"
+			>
 				<div className="flex min-h-0 min-w-0 grow flex-col">
 					{(view === "day" || view === "week") && (
 						<TimeGrid

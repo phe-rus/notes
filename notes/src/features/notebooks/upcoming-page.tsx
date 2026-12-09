@@ -1,5 +1,7 @@
+import { IconButton } from "@notables/kernel/components/icon-button";
 import { AlarmIcon } from "@passui/icons/alarm";
 import { CalendarCheckIcon } from "@passui/icons/calendar-check";
+import { CloseIcon } from "@passui/icons/close";
 import { cn } from "@passui/react/cn";
 import { Text } from "@passui/react/text";
 import { Link } from "@tanstack/react-router";
@@ -162,7 +164,7 @@ function DayCell({
 		>
 			<span
 				className={cn(
-					"flex size-7 items-center justify-center self-end rounded-full text-footnote tabular-nums",
+					"flex size-[1.8em] items-center justify-center self-end rounded-full text-subheadline tabular-nums",
 					today
 						? "bg-accent font-semibold text-on-accent"
 						: selected
@@ -469,7 +471,7 @@ function TimeGrid({
 						</span>
 						<span
 							className={cn(
-								"flex size-8 items-center justify-center rounded-full text-title3 tabular-nums",
+								"flex size-[1.7em] items-center justify-center rounded-full text-title3 tabular-nums",
 								day === today
 									? "bg-accent font-semibold text-on-accent"
 									: day === selected && days.length > 1
@@ -903,7 +905,7 @@ export function UpcomingPage() {
 
 	return (
 		<section aria-label="Calendar" className="flex h-full min-h-0 flex-col">
-			<div className="flex min-h-0 grow flex-col md:flex-row">
+			<div className="relative flex min-h-0 grow flex-col">
 				<div className="flex min-h-0 min-w-0 grow flex-col">
 					{(view === "day" || view === "week") && (
 						<TimeGrid
@@ -1065,7 +1067,9 @@ export function UpcomingPage() {
 																today={day === today}
 																selected={day === selected}
 																events={byDay.get(keyOf(day)) ?? []}
-																onSelect={() => setSelected(day)}
+																onSelect={() =>
+																	setCalendar({ selected: day, panel: true })
+																}
 																onOpen={() => {
 																	setSelected(day);
 																	setView("day", day);
@@ -1087,8 +1091,15 @@ export function UpcomingPage() {
 				{view === "month" && panel && (
 					<aside
 						aria-label="Day"
-						className="mx-3 mb-3 flex min-h-0 flex-col gap-5 overflow-y-auto rounded-2xl bg-fill/35 p-4 shadow-[0_8px_30px_-8px_rgb(0_0_0/0.16)] ring-1 ring-separator/50 md:ms-0 md:w-72 md:shrink-0"
+						className="absolute end-3 top-9 bottom-3 z-20 flex w-72 max-w-[calc(100%-1.5rem)] flex-col gap-5 overflow-y-auto rounded-2xl bg-paper p-4 shadow-[0_12px_40px_-8px_rgb(0_0_0/0.28)] ring-1 ring-separator/60"
 					>
+						<IconButton
+							label="Close"
+							className="absolute! end-3! top-3! z-10 size-7! rounded-full bg-fill!"
+							onClick={() => setCalendar({ panel: false })}
+						>
+							<CloseIcon />
+						</IconButton>
 						<section className="flex flex-col gap-2">
 							<div className="flex flex-col">
 								<Text

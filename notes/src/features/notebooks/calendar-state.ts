@@ -20,7 +20,7 @@ export const calendarAtom = createAtom<CalendarState>({
 	view: "month",
 	visible: null,
 	selected: null,
-	panel: true,
+	panel: false,
 	zoom: null,
 });
 export const useCalendar = () => useSelector(calendarAtom);

@@ -56,6 +56,8 @@ type Loan = {
 type Context = {
 	/** Loan terms written on a line above, for a bare "monthly payment =" line. */
 	loan?: Loan;
+	/** VAT in percent: "VAT 18%" on a line above, else 18. */
+	vat?: number;
 	vars: Array<{ name: string; value: Value }>;
 	rates: Map<string, number>;
 	codes: string[];
@@ -404,6 +406,137 @@ function rateHint(e: RateError): string {
 	return `Add a rate, like 1 ${a} = 3,700 ${b}`;
 }
 
+// ── shop and ledger helpers ─────────────────────────────────────────────
+
+const VAT_LINE = /^\s*vat(?:\s+rate)?\s*[:=]?\s*(\d+(?:\.\d+)?)\s*%/i;
+const MOVES =
+	/^\s*(.+?)\s+(owes|owe|borrowed|took|paid back|repaid|paid|pays)\s+(.+?)\s*$/i;
+const PAYS = /^(?:paid back|repaid|paid|pays)$/i;
+
+const pct = (n: number) => `${Number(n.toFixed(1))}%`;
+
+/** An amount typed as people write it ("UGX 45,000", "5k"), or null. */
+function amountOf(text: string, ctx: Context): Value | null {
+	try {
+		return (
+			plainAmount(text.replace(/,(?=\d{3})/g, ""), ctx) ??
+			plainAmount(text, ctx)
+		);
+	} catch {
+		return null;
+	}
+}
+
+/** What each person owes from lines such as "Mama Sarah owes 45,000" and "Mama Sarah paid 20,000". */
+function ledger(above: string[], ctx: Context) {
+	const owed = new Map<string, { name: string; value: Value }>();
+	for (const line of above) {
+		const m = line.match(MOVES);
+		if (!m || /[=:\d]/.test(m[1])) continue;
+		const amount = amountOf(m[3], ctx);
+		if (!amount) continue;
+		const key = m[1].trim().toLowerCase();
+		const before = owed.get(key);
+		const value = before
+			? add(ctx, before.value, amount, PAYS.test(m[2]) ? -1 : 1)
+			: { n: PAYS.test(m[2]) ? -amount.n : amount.n, cur: amount.cur };
+		owed.set(key, { name: m[1].trim(), value });
+	}
+
+	return owed;
+}
+
+/** VAT, margin and per-person balances; null when the line is none of them. */
+function helpers(
+	body: string,
+	ctx: Context,
+	above: string[],
+): Calculation | null {
+	const vat = (ctx.vat ?? 18) / 100;
+
+	// "vat on 500,000" is the tax alone.
+	let m = body.match(/^vat\s+(?:on|of)\s+(.+)$/i);
+	if (m) {
+		const base = amountOf(m[1], ctx);
+		return base ? { text: show({ n: base.n * vat, cur: base.cur }) } : null;
+	}
+	// "500,000 + vat" is the price with the tax added.
+	m = body.match(/^(.+?)\s*(?:\+|plus|with)\s*vat$/i);
+	if (m) {
+		const base = amountOf(m[1], ctx);
+		return base
+			? { text: show({ n: base.n * (1 + vat), cur: base.cur }) }
+			: null;
+	}
+	// "590,000 incl vat" splits a price that already has the tax in it.
+	m = body.match(/^(.+?)\s+(?:incl\.?|including|inc)\s+vat$/i);
+	if (m) {
+		const gross = amountOf(m[1], ctx);
+		if (!gross) return null;
+		const net = gross.n / (1 + vat);
+		return {
+			text: `${show({ n: net, cur: gross.cur })} + ${show({ n: gross.n - net, cur: gross.cur })} VAT`,
+		};
+	}
+	// "margin cost 800 price 1000" (or "price 1000 cost 800").
+	m =
+		body.match(
+			/^(?:margin|profit)\s+(?:on\s+)?cost\s+(.+?)\s+(?:price|sell(?:ing)?)\s+(.+)$/i,
+		) ??
+		body.match(
+			/^(?:margin|profit)\s+(?:on\s+)?(?:price|sell(?:ing)?)\s+(.+?)\s+cost\s+(.+)$/i,
+		);
+	if (m) {
+		const [one, two] = [amountOf(m[1], ctx), amountOf(m[2], ctx)];
+		if (!one || !two) return null;
+		const reversed = /^(?:margin|profit)\s+(?:on\s+)?(?:price|sell)/i.test(
+			body,
+		);
+		const cost = reversed ? two : one;
+		const price = reversed ? one : two;
+		if (cost.n <= 0 || price.n <= 0) return null;
+		const profit = price.n - cost.n;
+
+		return {
+			text: `${pct((profit / price.n) * 100)} margin, ${pct((profit / cost.n) * 100)} markup, profit ${show({ n: profit, cur: price.cur ?? cost.cur })}`,
+		};
+	}
+	// "price at 25% margin on 800" finds the selling price.
+	m = body.match(
+		/^(?:price|sell)\s+(?:at\s+)?(\d+(?:\.\d+)?)\s*%\s*(margin|markup)\s+(?:on\s+)?(.+)$/i,
+	);
+	if (m) {
+		const cost = amountOf(m[3], ctx);
+		const rate = Number(m[1]) / 100;
+		if (!cost || (m[2].toLowerCase() === "margin" && rate >= 1)) return null;
+		const price =
+			m[2].toLowerCase() === "margin"
+				? cost.n / (1 - rate)
+				: cost.n * (1 + rate);
+
+		return { text: show({ n: Math.round(price * 100) / 100, cur: cost.cur }) };
+	}
+	// "Mama Sarah owes =", "balance Mama Sarah =", "who owes =".
+	if (/^(?:who owes|debts|debtors)$/i.test(body)) {
+		const all = [...ledger(above, ctx).values()].filter((p) => p.value.n !== 0);
+		return all.length
+			? { text: all.map((p) => `${p.name} ${show(p.value)}`).join(", ") }
+			: { hint: "Nobody owes anything above" };
+	}
+	m =
+		body.match(/^(?:balance|owing)\s+(?:of\s+|for\s+|from\s+)?(.+)$/i) ??
+		body.match(/^(?:owed by|owing from)\s+(.+)$/i) ??
+		body.match(/^(.+?)\s+(?:balance|owes|still owes|owing)$/i);
+	if (m && !/\d/.test(m[1])) {
+		const person = ledger(above, ctx).get(m[1].trim().toLowerCase());
+		if (!person) return { hint: `No debts for ${m[1].trim()} above` };
+
+		return { text: show(person.value) };
+	}
+
+	return null;
+}
+
 /** Everything a line can be asked: finance, a running total, or the tail "12 * 4". */
 function evaluateLine(
 	text: string,
@@ -419,6 +552,10 @@ function evaluateLine(
 			into = c;
 			body = body.slice(0, to.index).trim();
 		}
+	}
+	if (!into) {
+		const helped = helpers(body, ctx, above);
+		if (helped) return helped;
 	}
 	const s = normalize(body, ctx);
 	let rate: RateError | null = null;
@@ -515,6 +652,10 @@ const KEYWORDS = /^(?:sum|total|rate|payments?|interest)$/i;
 function context(lines: string[]): Context {
 	const ctx: Context = { vars: [], rates: new Map(), codes: [...KNOWN] };
 	for (const line of lines) readRate(line, ctx);
+	for (const line of lines) {
+		const vat = line.match(VAT_LINE);
+		if (vat) ctx.vat = Number(vat[1]);
+	}
 	lines.forEach((line, i) => {
 		if (RATE.test(line)) return;
 		const m = line.match(NAMED);

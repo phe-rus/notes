@@ -4,6 +4,7 @@ import { Text } from "@passui/react/text";
 import {
 	budgetOf,
 	countdownOf,
+	flagsOf,
 	gridOf,
 	totalsOf,
 } from "@/features/notebooks/note-text";
@@ -118,8 +119,10 @@ export function NoteSummary({ note }: { note: Artifact }) {
 		);
 	}
 
-	const totals = totalsOf(gridOf(note.text) ?? []);
-	if (totals.length > 0) {
+	const grid = gridOf(note.text) ?? [];
+	const totals = totalsOf(grid);
+	const flags = flagsOf(grid);
+	if (totals.length > 0 || flags.length > 0) {
 		const show = (n: number, decimals: number) =>
 			n.toLocaleString("en-US", {
 				minimumFractionDigits: decimals,
@@ -136,7 +139,7 @@ export function NoteSummary({ note }: { note: Artifact }) {
 						At a glance
 					</Text>
 					<Text as="span" size="caption2" tone="tertiary">
-						Column totals
+						{totals.length > 0 ? "Column totals" : "Needs attention"}
 					</Text>
 				</div>
 				<div className="grid grid-cols-[repeat(auto-fit,minmax(7rem,1fr))] gap-y-3 px-1 py-3">
@@ -154,19 +157,33 @@ export function NoteSummary({ note }: { note: Artifact }) {
 								weight="medium"
 								className="truncate tabular-nums tracking-tight"
 							>
-								{show(column.sum, column.decimals)}
+								{show(
+									column.value,
+									column.mode === "average"
+										? Math.min(column.decimals, 1)
+										: column.decimals,
+								)}
 							</Text>
-							<Text
-								as="span"
-								size="caption2"
-								tone="tertiary"
-								className="tabular-nums"
-							>
-								{show(column.average, Math.max(column.decimals, 1))} average
-							</Text>
+							{column.mode === "average" && (
+								<Text as="span" size="caption2" tone="tertiary">
+									average
+								</Text>
+							)}
 						</div>
 					))}
 				</div>
+				{flags.length > 0 && (
+					<ul className="grid gap-1 border-t border-separator/60 px-4 py-2.5">
+						{flags.map((flag) => (
+							<li key={flag.label} className="flex gap-2 text-footnote">
+								<span className="font-medium text-danger">{flag.label}</span>
+								<span className="min-w-0 truncate text-label-secondary">
+									{flag.items.join(", ")}
+								</span>
+							</li>
+						))}
+					</ul>
+				)}
 			</Card>
 		);
 	}

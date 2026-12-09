@@ -221,32 +221,146 @@ export function gridOf(text: string): string[][] | null {
 
 export type ColumnTotal = {
 	label: string;
-	sum: number;
-	average: number;
+	/** A column that adds up shows its sum; a column of scores shows its average. */
+	mode: "sum" | "average";
+	value: number;
 	decimals: number;
 };
 
-/** The numeric columns of a grid (header row first): each with its sum and average. */
+/** Columns whose numbers are one thing each (a price, a level, an age), so adding them up means nothing. */
+const NOT_ADDITIVE =
+	/price|rate|reorder|minimum|\bmin\b|\bmax\b|level|\bage\b|size|year|^#$|\bid\b|^no\.?$|^total$|%|per |each|unit|length|\bkg\b|number/i;
+/** Columns of marks or ratings, where the average is the useful figure. */
+const SCORE_LIKE = /score|rating|grade|mark|technical|communication|culture/i;
+
+const PAIRS: [RegExp, RegExp, string][] = [
+	[/planned|budget|expected|target/i, /spent|actual/i, "Left"],
+	[/\bdue\b|owed|price|fee|billed|invoice/i, /paid|received/i, "Outstanding"],
+];
+
+const asNumber = (cell: string | undefined) =>
+	(cell ?? "").replace(/[,$€£]/g, "");
+const isNumber = (cell: string) => /^-?\d+(\.\d+)?$/.test(cell);
+
+/** The numeric columns of a grid (header row first) that are worth adding up, plus what is left when a plan meets what was spent. */
 export function totalsOf(rows: string[][]): ColumnTotal[] {
 	const [header, ...everyRow] = rows;
 	// A row of its own totals is not counted again.
 	const body = everyRow.filter((row) => !/^total/i.test(row[0] ?? ""));
 	if (!header || body.length === 0) return [];
 
-	return header.flatMap((label, column) => {
-		const cells = body.map((row) => row[column]?.replace(/[,$€£]/g, "") ?? "");
-		if (!cells.every((cell) => /^-?\d+(\.\d+)?$/.test(cell))) return [];
-		const values = cells.map(Number);
+	const columns = header.flatMap((label, column) => {
+		const cells = body.map((row) => asNumber(row[column]));
+		if (!cells.every(isNumber)) return [];
 		const decimals = Math.max(
 			...cells.map((cell) => cell.split(".")[1]?.length ?? 0),
 		);
-		// Sum in the written units, so sorting decimal amounts cannot change a rounded average.
+		// Sum in the written units, so decimal amounts never drift.
 		const scale = 10 ** decimals;
 		const sum =
-			values.reduce((total, n) => total + Math.round(n * scale), 0) / scale;
+			cells.reduce(
+				(total, cell) => total + Math.round(Number(cell) * scale),
+				0,
+			) / scale;
 
-		return [{ label, sum, average: sum / values.length, decimals }];
+		return [{ label, column, sum, count: cells.length, decimals }];
 	});
+
+	const shown: ColumnTotal[] = [];
+	for (const c of columns) {
+		if (SCORE_LIKE.test(c.label)) {
+			shown.push({
+				label: c.label,
+				mode: "average",
+				value: c.sum / c.count,
+				decimals: c.decimals,
+			});
+		} else if (!NOT_ADDITIVE.test(c.label)) {
+			shown.push({
+				label: c.label,
+				mode: "sum",
+				value: c.sum,
+				decimals: c.decimals,
+			});
+		}
+	}
+	for (const [plan, done, name] of PAIRS) {
+		const a = columns.find((c) => plan.test(c.label));
+		const b = columns.find((c) => done.test(c.label));
+		if (a && b && a !== b) {
+			const decimals = Math.max(a.decimals, b.decimals);
+			const scale = 10 ** decimals;
+			shown.push({
+				label: name,
+				mode: "sum",
+				value: Math.round(a.sum * scale - b.sum * scale) / scale,
+				decimals,
+			});
+			break;
+		}
+	}
+
+	// A yes/no "Paid" column beside an amount: what is still to pay.
+	const paidAt = header.findIndex((h) => /^(paid|settled)$/i.test(h));
+	const amount = columns.find(
+		(c) =>
+			/amount|cost|bill|fee|balance|owed/i.test(c.label) &&
+			!NOT_ADDITIVE.test(c.label),
+	);
+	if (paidAt >= 0 && amount && !shown.some((c) => c.label === "Outstanding")) {
+		const open = body.filter((row) => /^(no|false)$/i.test(row[paidAt] ?? ""));
+		const decimals = amount.decimals;
+		const scale = 10 ** decimals;
+		const value =
+			open.reduce(
+				(n, row) =>
+					n + Math.round(Number(asNumber(row[amount.column])) * scale),
+				0,
+			) / scale;
+		if (open.length > 0)
+			shown.push({ label: "Still to pay", mode: "sum", value, decimals });
+	}
+
+	return shown;
+}
+
+export type GridFlag = { label: string; items: string[] };
+
+/** Rows that need attention: stock at or under its reorder level, and rows still marked "no" in a yes/no column. */
+export function flagsOf(rows: string[][]): GridFlag[] {
+	const [header, ...body] = rows;
+	if (!header || body.length === 0) return [];
+	const flags: GridFlag[] = [];
+	const name = (row: string[]) => row[0] ?? "";
+
+	const stock = header.findIndex((h) =>
+		/stock|\bqty\b|quantity|on hand/i.test(h),
+	);
+	const reorder = header.findIndex((h) => /reorder|minimum|\bmin\b/i.test(h));
+	if (stock >= 0 && reorder >= 0) {
+		const low = body.filter((row) => {
+			const have = asNumber(row[stock]);
+			const need = asNumber(row[reorder]);
+			return isNumber(have) && isNumber(need) && Number(have) < Number(need);
+		});
+		if (low.length > 0)
+			flags.push({ label: "Low stock", items: low.map(name) });
+	}
+
+	header.forEach((label, column) => {
+		if (column === 0) return;
+		const cells = body.map((row) => (row[column] ?? "").toLowerCase());
+		if (!cells.every((cell) => /^(yes|no|true|false)$/.test(cell))) return;
+		const open = body.filter((_, i) => /^(no|false)$/.test(cells[i] ?? ""));
+		if (open.length > 0) {
+			flags.push({
+				label: `Not ${label.toLowerCase()}`,
+				items: open.map(name),
+			});
+		}
+	});
+
+	return flags;
 }
 
 /** Every #tag written in the notes with the notes that carry it: most used first, then by name. */

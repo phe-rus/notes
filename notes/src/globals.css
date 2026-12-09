@@ -64,3 +64,9 @@ html[data-theme="dark"] {
 		}
 	}
 }
+
+/* No page pinch-zoom anywhere; scrolling still works. */
+html,
+body {
+	touch-action: pan-x pan-y;
+}

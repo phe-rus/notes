@@ -5,7 +5,7 @@ import ReactDOM from "react-dom/client";
 import { QueryProvider } from "@/components/query-provider";
 import { watchPageOrigin } from "@/lib/page-transition";
 import { getContext } from "@/lib/query-client";
-import { watchWindow } from "@/lib/window";
+import { lockZoom, watchWindow } from "@/lib/window";
 import { routeTree } from "./routeTree.gen";
 
 export function getRouter() {
@@ -52,6 +52,7 @@ declare module "@tanstack/react-router" {
 const rootElement = document?.getElementById("root");
 if (rootElement && !rootElement?.innerHTML) {
 	const root = ReactDOM.createRoot(rootElement);
+	lockZoom();
 	void watchWindow();
 	watchPageOrigin();
 

@@ -1,3 +1,4 @@
+import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { isDesktopApp } from "@/lib/platform";
 
@@ -19,4 +20,45 @@ export async function watchWindow() {
 
 	await sync();
 	await win.onResized(sync);
+}
+
+/**
+ * The app is a window, not a web page: Ctrl+wheel, a trackpad pinch, Ctrl and + / - / 0,
+ * and Safari-style gestures must not scale the whole page. Screens that want a pinch for
+ * themselves (the calendar) listen for it; this only stops the page from zooming.
+ * If the webview scaled anyway, it is put back to 100%.
+ */
+export function lockZoom() {
+	const stop = (event: Event) => event.preventDefault();
+	window.addEventListener(
+		"wheel",
+		(event) => {
+			if (event.ctrlKey) event.preventDefault();
+		},
+		{ passive: false, capture: true },
+	);
+	for (const name of ["gesturestart", "gesturechange", "gestureend"]) {
+		window.addEventListener(name, stop, { passive: false });
+	}
+	window.addEventListener("keydown", (event) => {
+		if (
+			(event.ctrlKey || event.metaKey) &&
+			["+", "=", "-", "_", "0"].includes(event.key)
+		) {
+			event.preventDefault();
+		}
+	});
+
+	if (!isDesktopApp()) return;
+	const ratio = window.devicePixelRatio;
+	const restore = () => {
+		if (
+			window.devicePixelRatio !== ratio ||
+			(window.visualViewport?.scale ?? 1) !== 1
+		) {
+			void getCurrentWebview().setZoom(1);
+		}
+	};
+	window.addEventListener("resize", restore);
+	window.visualViewport?.addEventListener("resize", restore);
 }

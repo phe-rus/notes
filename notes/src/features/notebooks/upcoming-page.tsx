@@ -326,6 +326,144 @@ const MiniMonth = memo(function MiniMonth({
 	);
 });
 
+/** A year as a thumbnail drawn from dates rather than a captured image, as the old Notables did. */
+const YearThumb = memo(function YearThumb({
+	year,
+	today,
+	weekStart,
+}: {
+	year: number;
+	today: number;
+	weekStart: number;
+}) {
+	const now = new Date(today);
+	const names = Array.from({ length: 12 }, (_, m) =>
+		new Date(year, m, 1).toLocaleDateString("en-US", { month: "short" }),
+	);
+
+	return (
+		<svg
+			aria-hidden="true"
+			viewBox="0 0 300 340"
+			className="block w-full"
+			fontFamily="inherit"
+		>
+			{names.map((name, month) => {
+				const lead = (new Date(year, month, 1).getDay() - weekStart + 7) % 7;
+				const length = new Date(year, month + 1, 0).getDate();
+				const isToday = now.getFullYear() === year && now.getMonth() === month;
+
+				return (
+					<g
+						key={name}
+						transform={`translate(${(month % 3) * 104} ${Math.floor(month / 3) * 84})`}
+					>
+						<text
+							x="0"
+							y="11"
+							fill="var(--color-accent-text)"
+							style={{ fontSize: 10 }}
+							fontWeight="600"
+						>
+							{name}
+						</text>
+						{Array.from({ length }, (_, i) => {
+							const at = i + lead;
+							const dx = (at % 7) * 12 + 5;
+							const dy = Math.floor(at / 7) * 10 + 27;
+							const mark = isToday && now.getDate() === i + 1;
+
+							return (
+								<g key={i}>
+									{mark && (
+										<circle
+											cx={dx}
+											cy={dy - 2.5}
+											r="6"
+											fill="var(--color-accent)"
+										/>
+									)}
+									<text
+										x={dx}
+										y={dy}
+										textAnchor="middle"
+										style={{ fontSize: 8 }}
+										fill={mark ? "var(--color-on-accent)" : "currentColor"}
+									>
+										{i + 1}
+									</text>
+								</g>
+							);
+						})}
+					</g>
+				);
+			})}
+		</svg>
+	);
+});
+
+/** One year card in the Years view; the thumbnail is only drawn once the card is near the screen, the card keeps its size without it. */
+const YearCard = memo(function YearCard({
+	year,
+	current,
+	selected,
+	today,
+	weekStart,
+	root,
+	onOpen,
+}: {
+	year: number;
+	current: boolean;
+	selected: boolean;
+	today: number;
+	weekStart: number;
+	root: HTMLElement | null;
+	onOpen: (year: number, anchor: HTMLElement) => void;
+}) {
+	const ref = useRef<HTMLButtonElement>(null);
+	const [near, setNear] = useState(false);
+
+	useEffect(() => {
+		const element = ref.current;
+		if (!element || !root) return;
+		const watch = new IntersectionObserver(
+			([entry]) => setNear(entry.isIntersecting),
+			{ root, rootMargin: "10% 0px" },
+		);
+		watch.observe(element);
+
+		return () => watch.disconnect();
+	}, [root]);
+
+	return (
+		<button
+			ref={ref}
+			type="button"
+			data-yr={year}
+			aria-label={String(year)}
+			aria-current={current ? "date" : undefined}
+			aria-pressed={selected}
+			onClick={(event) => onOpen(year, event.currentTarget)}
+			className={cn(
+				"flex min-w-0 flex-col gap-3 rounded-2xl px-2 py-3 text-start outline-none transition-colors hover:bg-fill/40 focus-visible:ring-2 focus-visible:ring-accent/40",
+				selected && "bg-fill/30",
+			)}
+		>
+			<span
+				className={cn(
+					"text-title3 font-semibold tracking-tight tabular-nums",
+					current ? "text-accent-text" : "text-label",
+				)}
+			>
+				{year}
+			</span>
+			<span className="block aspect-[300/340] w-full">
+				{near && <YearThumb year={year} today={today} weekStart={weekStart} />}
+			</span>
+		</button>
+	);
+});
+
 /** One year of mini months. Far from the screen it is only its heading and a gap of the same height, so decades scroll without drawing every day. */
 const YearSection = memo(function YearSection({
 	year,
@@ -970,9 +1108,12 @@ export function UpcomingPage() {
 	}, []);
 
 	/** Puts the shown month on screen (centred in the year views) and, when the zoom has no tapped thing to grow from, grows it out of today's day. */
+	/** Until this time, scroll positions come from landing, not from the reader, so they must not move the shown month. */
+	const settling = useRef(0);
 	const aim = (retarget: boolean) => {
 		const list = scroller.current;
 		if (!list) return;
+		settling.current = performance.now() + 500;
 		const at = calendarAtom.get().visible ?? todayIndex;
 		if (view === "years") {
 			// Years is a picker of year numbers: centre the current one and grow out of it.
@@ -1188,6 +1329,7 @@ export function UpcomingPage() {
 		if (!element) return;
 		// The panel is pinned to the day that was clicked, so scrolling the months away closes it.
 		if (calendarAtom.get().panel) setCalendar({ panel: false });
+		if (performance.now() < settling.current) return;
 		const top = element.getBoundingClientRect().top + 60;
 		if (view === "years") return;
 		if (view === "year") {
@@ -1230,19 +1372,6 @@ export function UpcomingPage() {
 	const years = useMemo(
 		() => Array.from({ length: 121 }, (_, i) => thisYear - 60 + i),
 		[thisYear],
-	);
-	const decades = useMemo(() => {
-		const groups = new Map<number, number[]>();
-		for (const year of years) {
-			const decade = Math.floor(year / 10) * 10;
-			groups.set(decade, [...(groups.get(decade) ?? []), year]);
-		}
-
-		return [...groups].map(([decade, list]) => ({ decade, list }));
-	}, [years]);
-	const busyYears = useMemo(
-		() => new Set(events.map((event) => new Date(event.day).getFullYear())),
-		[events],
 	);
 	const eagerYear = Math.floor((calendarAtom.get().visible ?? todayIndex) / 12);
 	const yearKey = view === "years" ? "years" : "year";
@@ -1326,48 +1455,29 @@ export function UpcomingPage() {
 									!zoom || zoom.origin === "target" ? "50% 35%" : zoom.origin,
 							}}
 							className={cn(
-								"min-h-0 grow overflow-y-auto px-4 [overflow-anchor:none] md:px-6",
+								"@container/years min-h-0 grow overflow-y-auto px-4 [overflow-anchor:none] md:px-6",
 								zoom &&
 									(zoom.dir === "out"
 										? "animate-[calendar-zoom-out_260ms_ease-out]"
 										: "animate-[calendar-zoom-in_260ms_ease-out]"),
 							)}
 						>
-							{view === "years" &&
-								decades.map(({ decade, list }) => (
-									<section
-										key={decade}
-										aria-label={`${decade}s`}
-										className="flex flex-col gap-3 pb-8"
-									>
-										<h3 className="pt-4 text-title3 font-bold tracking-tight text-label-secondary tabular-nums">
-											{decade}s
-										</h3>
-										<div className="grid grid-cols-3 gap-3 md:grid-cols-5">
-											{list.map((year) => (
-												<button
-													type="button"
-													key={year}
-													data-yr={year}
-													onClick={(event) =>
-														openYear(year, event.currentTarget)
-													}
-													className={cn(
-														"relative flex h-16 items-center justify-center rounded-2xl text-title2 font-semibold tracking-tight tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-accent/40",
-														year === thisYear
-															? "bg-accent text-on-accent"
-															: "text-label",
-													)}
-												>
-													{year}
-													{busyYears.has(year) && year !== thisYear && (
-														<span className="absolute bottom-2 size-1 rounded-full bg-label-tertiary" />
-													)}
-												</button>
-											))}
-										</div>
-									</section>
-								))}
+							{view === "years" && (
+								<div className="grid grid-cols-2 gap-x-5 gap-y-6 py-4 @min-[600px]/years:grid-cols-3 @min-[980px]/years:grid-cols-4">
+									{years.map((year) => (
+										<YearCard
+											key={year}
+											year={year}
+											current={year === thisYear}
+											selected={year === eagerYear}
+											today={today}
+											weekStart={weekStart}
+											root={root}
+											onOpen={openYear}
+										/>
+									))}
+								</div>
+							)}
 							{view === "year" &&
 								years.map((year) => (
 									<YearSection

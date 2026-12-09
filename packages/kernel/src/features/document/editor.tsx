@@ -52,6 +52,7 @@ import { NumericCellsPlugin, TagHuePlugin } from "./blocks/table/numeric-cells";
 import { TableGripsPlugin } from "./blocks/table/table-grips";
 import { TableResizePlugin } from "./blocks/table/table-resize";
 import { CalculationPlugin } from "./calculation-plugin";
+import { CodeBlockPlugin } from "./code-block-plugin";
 import {
 	editorNodes,
 	initialState,
@@ -270,6 +271,7 @@ export function NoteEditor({
 					<OutlinePlugin onReady={onAddHeadingReady} />
 					<NoteReferencePlugin />
 					<CalculationPlugin />
+					<CodeBlockPlugin />
 					{/* The page scrolls above the tools, so an open context row never covers a cell. */}
 					<div
 						data-note-scroll

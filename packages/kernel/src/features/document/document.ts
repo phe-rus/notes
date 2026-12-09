@@ -1,4 +1,4 @@
-import { $createCodeNode, CodeNode } from "@lexical/code";
+import { $createCodeNode, CodeHighlightNode, CodeNode } from "@lexical/code";
 import { HashtagNode } from "@lexical/hashtag";
 import { AutoLinkNode, LinkNode } from "@lexical/link";
 import {
@@ -59,6 +59,7 @@ export const editorNodes: Array<Klass<LexicalNode>> = [
 	ListNode,
 	ListItemNode,
 	CodeNode,
+	CodeHighlightNode,
 	LinkNode,
 	AutoLinkNode,
 	HashtagNode,

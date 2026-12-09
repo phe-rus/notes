@@ -70,3 +70,33 @@ html,
 body {
 	touch-action: pan-x pan-y;
 }
+
+/* Code blocks: language label top left, Copy top right (the editor reads the clicks). */
+.code-block::before,
+.code-block::after {
+	position: absolute;
+	top: 0.5rem;
+	font-family: var(--font-sans, system-ui);
+	font-size: 0.6875rem;
+	font-weight: 600;
+	letter-spacing: 0.02em;
+	color: var(--color-label-tertiary);
+	cursor: pointer;
+	user-select: none;
+}
+.code-block::before {
+	content: attr(data-language);
+	inset-inline-start: 1rem;
+	text-transform: uppercase;
+}
+.code-block:not([data-language])::before {
+	content: "plain";
+}
+.code-block::after {
+	content: "Copy";
+	inset-inline-end: 1rem;
+}
+.code-block[data-copied]::after {
+	content: "Copied";
+	color: var(--color-accent-text);
+}

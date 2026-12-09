@@ -1,17 +1,13 @@
 import { IconButton } from "@notables/kernel/components/icon-button";
 import { ChevronLeftIcon } from "@passui/icons/chevron-left";
 import { ChevronRightIcon } from "@passui/icons/chevron-right";
+import { SidebarIcon } from "@passui/icons/sidebar";
 import { Input } from "@passui/react/input";
-import {
-	Popover,
-	PopoverContent,
-	PopoverTitle,
-	PopoverTrigger,
-} from "@passui/react/popover";
+import { Popover, PopoverContent, PopoverTrigger } from "@passui/react/popover";
 import { Text } from "@passui/react/text";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
-import { calendarControls, useCalendar } from "./calendar-state";
+import { calendarControls, setCalendar, useCalendar } from "./calendar-state";
 import { dayIn } from "./dates";
 import { useArtifacts } from "./notebook";
 
@@ -35,7 +31,16 @@ const block = (type: string, extra: object, children: unknown[]) => ({
 });
 
 /** "Lunch with Grace tomorrow 12:30" becomes a note with one dated to-do, in a Calendar folder. */
-function QuickAdd({ picked, close }: { picked: number; close: () => void }) {
+export function QuickAdd({
+	picked,
+	time,
+	close,
+}: {
+	picked: number;
+	/** A time chosen by clicking the grid, "14:30"; typed times win. */
+	time?: string;
+	close: () => void;
+}) {
 	const { artifacts, create, updateBody } = useArtifacts();
 	const navigate = useNavigate();
 	const [text, setText] = useState("");
@@ -61,7 +66,8 @@ function QuickAdd({ picked, close }: { picked: number; close: () => void }) {
 					)
 					.replace(/\s+/g, " ")
 					.trim() || typed;
-			const line = `${title} ${date}`;
+			const clock = time && !/\d{1,2}:\d{2}/.test(typed) ? ` ${time}` : "";
+			const line = `${title}${clock} ${date}`;
 			const folder =
 				artifacts.find(
 					(a) => a.kind === "folder" && a.name === "Calendar" && !a.parentId,
@@ -105,9 +111,9 @@ function QuickAdd({ picked, close }: { picked: number; close: () => void }) {
 				void add();
 			}}
 		>
-			<PopoverTitle className="text-subheadline! font-semibold!">
-				New event
-			</PopoverTitle>
+			<Text size="subheadline" weight="semibold">
+				New event{time ? ` at ${time}` : ""}
+			</Text>
 			<Input
 				autoFocus
 				aria-label="New event"
@@ -124,11 +130,20 @@ function QuickAdd({ picked, close }: { picked: number; close: () => void }) {
 
 /** Today, the month arrows and New event, in the page header like the other screens' tools. */
 export function CalendarHeaderTools() {
-	const { selected, view } = useCalendar();
+	const { selected, view, panel } = useCalendar();
 	const [open, setOpen] = useState(false);
 
 	return (
 		<>
+			{view === "month" && (
+				<IconButton
+					label={panel ? "Hide day panel" : "Show day panel"}
+					aria-pressed={panel}
+					onClick={() => setCalendar({ panel: !panel })}
+				>
+					<SidebarIcon className="-scale-x-100" />
+				</IconButton>
+			)}
 			<button
 				type="button"
 				onClick={() => calendarControls.today()}

@@ -11,6 +11,7 @@ import {
 	useRef,
 	useState,
 } from "react";
+import { QuickAdd } from "@/features/notebooks/calendar-header-tools";
 import {
 	type CalendarView,
 	calendarAtom,
@@ -208,14 +209,14 @@ function AgendaRow({ event }: { event: Event }) {
 			className="group flex min-w-0 items-center gap-3 rounded-lg py-1.5 hover:bg-fill/40"
 		>
 			<span
-				className="h-10 w-[3px] shrink-0 rounded-full"
+				className="h-8 w-[3px] shrink-0 rounded-full"
 				style={{ background: event.color }}
 			/>
 			<span className="flex min-w-0 grow flex-col">
-				<Text as="span" size="subheadline" weight="medium" truncate dir="auto">
+				<Text as="span" size="footnote" weight="medium" truncate dir="auto">
 					{event.label}
 				</Text>
-				<Text as="span" size="caption" tone="secondary" truncate>
+				<Text as="span" size="caption2" tone="secondary" truncate>
 					{event.time ? `${clock(event.time)} · ` : "All day · "}
 					{event.noteName}
 				</Text>
@@ -231,12 +232,12 @@ function TaskRow({ task }: { task: OpenTask }) {
 			params={{ id: task.noteId }}
 			className="flex min-w-0 items-center gap-3 rounded-lg py-1.5 hover:bg-fill/40"
 		>
-			<span className="size-[22px] shrink-0 rounded-full border-2 border-warning/80" />
+			<span className="size-[18px] shrink-0 rounded-full border-[1.5px] border-warning/80" />
 			<span className="flex min-w-0 grow flex-col">
-				<Text as="span" size="subheadline" truncate dir="auto">
+				<Text as="span" size="footnote" truncate dir="auto">
 					{task.label}
 				</Text>
-				<Text as="span" size="caption" tone="secondary" truncate>
+				<Text as="span" size="caption2" tone="secondary" truncate>
 					{task.noteName}
 				</Text>
 			</span>
@@ -402,6 +403,13 @@ function TimeGrid({
 	onDay: (day: number) => void;
 }) {
 	const scroller = useRef<HTMLDivElement>(null);
+	/** A time clicked on the grid, waiting for a name. */
+	const [draft, setDraft] = useState<{
+		day: number;
+		time: string;
+		x: number;
+		y: number;
+	} | null>(null);
 	const [now, setNow] = useState(() => new Date());
 	useEffect(() => {
 		const timer = setInterval(() => setNow(new Date()), 60_000);
@@ -562,7 +570,50 @@ function TimeGrid({
 									<div
 										key={day}
 										className="relative min-w-0 flex-1 border-s border-separator/50"
+										onClick={(event) => {
+											if (event.target !== event.currentTarget) return;
+											const box = event.currentTarget.getBoundingClientRect();
+											const minutesAt =
+												Math.floor(((event.clientY - box.top) / HOUR) * 2) * 30;
+											setDraft({
+												day,
+												time: `${String(Math.floor(minutesAt / 60)).padStart(2, "0")}:${String(minutesAt % 60).padStart(2, "0")}`,
+												x:
+													event.clientX -
+													box.left +
+													event.currentTarget.offsetLeft,
+												y: (minutesAt / 60) * HOUR,
+											});
+										}}
 									>
+										{draft?.day === day && (
+											<>
+												<span
+													style={{
+														top: (minutes(draft.time) / 60) * HOUR + 1,
+														height: HOUR / 2 - 2,
+													}}
+													className="pointer-events-none absolute inset-x-0.5 rounded-md bg-accent/20"
+												/>
+												<div
+													style={{
+														top: Math.min(draft.y + HOUR / 2, HOUR * 24 - 150),
+														left: Math.min(6, 0),
+													}}
+													className="absolute z-20 w-72 rounded-xl bg-paper p-3 shadow-lg ring-1 ring-separator/60"
+													onClick={(event) => event.stopPropagation()}
+													onKeyDown={(event) => {
+														if (event.key === "Escape") setDraft(null);
+													}}
+												>
+													<QuickAdd
+														picked={day}
+														time={draft.time}
+														close={() => setDraft(null)}
+													/>
+												</div>
+											</>
+										)}
 										{day === today && (
 											<span
 												style={{
@@ -619,7 +670,7 @@ export function UpcomingPage() {
 	const today = startOfDay(now);
 	const weekStart = firstWeekday();
 	const upcoming = upcomingOf(artifacts, now);
-	const { selected: chosen, view } = useCalendar();
+	const { selected: chosen, view, panel } = useCalendar();
 	const selected = chosen ?? today;
 	const setSelected = (day: number) => setCalendar({ selected: day });
 	const scroller = useRef<HTMLDivElement>(null);
@@ -1023,22 +1074,22 @@ export function UpcomingPage() {
 					)}
 				</div>
 
-				{view === "month" && (
+				{view === "month" && panel && (
 					<aside
 						aria-label="Day"
-						className="flex min-h-0 flex-col gap-6 overflow-y-auto border-t border-separator/60 px-4 py-4 md:w-[340px] md:shrink-0 md:border-t-0 md:border-s md:px-5"
+						className="mx-3 mb-3 flex min-h-0 flex-col gap-5 overflow-y-auto rounded-2xl bg-fill/35 p-4 shadow-[0_8px_30px_-8px_rgb(0_0_0/0.16)] ring-1 ring-separator/50 md:ms-0 md:w-[288px] md:shrink-0"
 					>
 						<section className="flex flex-col gap-2">
 							<div className="flex flex-col">
 								<Text
 									as="h2"
-									size="body"
+									size="subheadline"
 									weight="semibold"
 									className="tracking-tight"
 								>
 									{heading}
 								</Text>
-								<Text size="footnote" tone="secondary">
+								<Text size="caption" tone="secondary">
 									{new Date(selected).toLocaleDateString("en-US", {
 										weekday: "long",
 										month: "long",
@@ -1052,7 +1103,7 @@ export function UpcomingPage() {
 											type="button"
 											key={next}
 											onClick={() => setView(next)}
-											className="rounded-full bg-fill/60 px-2.5 py-0.5 text-caption font-medium text-accent-text transition-colors hover:bg-fill"
+											className="rounded-full bg-fill/60 px-2 py-px text-caption2 font-medium text-accent-text transition-colors hover:bg-fill"
 										>
 											{next === "day" ? "Day" : "Week"}
 										</button>
@@ -1060,8 +1111,8 @@ export function UpcomingPage() {
 								</span>
 							</div>
 							{dayEvents.length === 0 ? (
-								<div className="rounded-3xl bg-fill/40 px-4 py-4">
-									<Text size="subheadline" tone="secondary">
+								<div className="rounded-xl bg-fill/40 px-3 py-3">
+									<Text size="footnote" tone="secondary">
 										Nothing planned.
 									</Text>
 								</div>

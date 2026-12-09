@@ -9,6 +9,8 @@ export type CalendarState = {
 	visible: number | null;
 	/** The chosen day, at local midnight; null until the page opens. */
 	selected: number | null;
+	/** Whether the floating day panel is showing; the header's button toggles it. */
+	panel: boolean;
 	/** Which way the last zoom went, and where from, so the new view grows out of what was tapped. */
 	zoom: { dir: "in" | "out"; origin: string } | null;
 };
@@ -18,6 +20,7 @@ export const calendarAtom = createAtom<CalendarState>({
 	view: "month",
 	visible: null,
 	selected: null,
+	panel: true,
 	zoom: null,
 });
 export const useCalendar = () => useSelector(calendarAtom);

@@ -396,3 +396,11 @@
 		display: none;
 	}
 }
+
+/* Find in note: every match, and the one the arrows are on. */
+::highlight(find-match) {
+	background-color: color-mix(in oklab, #f5b400 32%, transparent);
+}
+::highlight(find-current) {
+	background-color: color-mix(in oklab, #f08a00 62%, transparent);
+}

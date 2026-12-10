@@ -203,6 +203,14 @@ pub fn create_from_template(
     Ok(item)
 }
 
+#[tauri::command]
+pub fn duplicate_artifact(state: State<AppState>, id: String) -> Result<Artifact, Error> {
+    let mut items = unlocked(&state)?;
+    let item = items.duplicate(&id)?;
+    items.sync_mirror();
+    Ok(item)
+}
+
 #[derive(serde::Serialize)]
 pub struct BuiltinTemplate {
     id: String,

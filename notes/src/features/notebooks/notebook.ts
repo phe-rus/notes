@@ -8,9 +8,9 @@ import {
 import { useSelector } from "@tanstack/react-store";
 import { useMemo } from "react";
 import { z } from "zod";
+import { preferences } from "@/features/settings/preferences";
 import { invokeCommand } from "@/lib/platform";
 import { noteFlushers } from "./note-lifecycle";
-import { preferences } from "@/features/settings/preferences";
 import { hiddenTitle, revealedSensitiveNote } from "./sensitive";
 
 /**
@@ -217,6 +217,15 @@ export function useArtifacts() {
 		},
 		onSuccess,
 	});
+	const duplicate = useMutation({
+		mutationFn: async (id: string) => {
+			await noteFlushers.get(id)?.();
+			return artifactSchema.parse(
+				await invokeCommand("duplicate_artifact", { args: { id } }),
+			);
+		},
+		onSuccess,
+	});
 	const setPinned = useMutation({
 		mutationFn: (args: { id: string; pinned: boolean }) =>
 			invokeCommand("set_pinned", { args }),
@@ -318,6 +327,7 @@ export function useArtifacts() {
 		artifacts,
 		create,
 		createFromTemplate,
+		duplicate,
 		setTemplate,
 		setPinned,
 		setSensitive,

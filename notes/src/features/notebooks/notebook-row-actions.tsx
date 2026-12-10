@@ -5,22 +5,22 @@ import { PlusIcon } from "@passui/icons/plus";
 import { RenameIcon } from "@passui/icons/rename";
 import { TrashIcon } from "@passui/icons/trash";
 import { Button } from "@passui/react/button";
+import { Dialog, DialogContent, DialogTitle } from "@passui/react/dialog";
 import {
 	DropdownMenu,
 	DropdownMenuContent,
 	DropdownMenuItem,
 	DropdownMenuTrigger,
 } from "@passui/react/dropdown-menu";
-import { Dialog, DialogContent, DialogTitle } from "@passui/react/dialog";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { BookSetup } from "@/features/books/book-setup";
 import { ALL_NOTES_ID, type Artifact } from "@/features/notebooks/notebook";
 import type { Notebook } from "@/features/notebooks/notebook-state";
-import { DatabaseSettings } from "./database";
 import { checkLock, lockStateQuery } from "@/features/security/lock";
 import { UnlockPad } from "@/features/security/unlock-pad";
+import { DatabaseSettings } from "./database";
 import { saveNoteAsPdf } from "./note-pdf";
 
 type Props = {
@@ -124,6 +124,16 @@ export function NotebookRowActions({ notebook, artifact, onAdd }: Props) {
 								}}
 							>
 								New from this template
+							</DropdownMenuItem>
+						)}
+						{artifact.kind === "file" && !artifact.sensitive && (
+							<DropdownMenuItem
+								value="duplicate"
+								onSelect={() => {
+									void notebook.duplicate(id);
+								}}
+							>
+								Duplicate
 							</DropdownMenuItem>
 						)}
 						{artifact.kind === "file" && (

@@ -80,6 +80,19 @@ const descendants = (id: string) => {
 };
 
 export const browserCommands: Record<string, (args: Args) => unknown> = {
+	duplicate_artifact({ id }) {
+		guard(id);
+		const source = find(id);
+		if (source.kind !== "file") throw new Error("Only notes can be duplicated");
+		const artifact: Item = {
+			...structuredClone(source),
+			id: `artifact-${next++}`,
+			name: `${source.name} copy`,
+			pinned: false,
+		};
+		items.push(artifact);
+		return artifact;
+	},
 	set_look({ id, icon, cover }) {
 		guard(id);
 		const artifact = find(id);

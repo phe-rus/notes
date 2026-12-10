@@ -717,6 +717,35 @@ impl Artifacts {
         self.commit(item)
     }
 
+    /// A copy of a note beside the original: same body and look, named "… copy", not pinned or a template.
+    pub fn duplicate(&mut self, id: &str) -> Result<Artifact, Error> {
+        let source = self.get(id)?.clone();
+        if source.kind != Kind::File || source.sensitive {
+            return Err(Error::Protected);
+        }
+        let item = Artifact {
+            id: self.new_id()?,
+            name: format!("{} copy", source.name),
+            kind: Kind::File,
+            position: self.position_in(source.parent_id.as_deref(), None, "")?,
+            parent_id: source.parent_id.clone(),
+            updated_at: now(),
+            body: source.body,
+            text: source.text,
+            database: None,
+            book: None,
+            props: source.props,
+            is_template: false,
+            pinned: false,
+            sensitive: false,
+            links: source.links,
+            history: Default::default(),
+            trashed_at: None,
+            trash_batch_id: None,
+        };
+        self.commit(item)
+    }
+
     pub fn from_template(
         &mut self,
         template_id: &str,

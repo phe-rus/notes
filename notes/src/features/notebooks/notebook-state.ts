@@ -25,6 +25,7 @@ export function useNotebook() {
 		artifacts,
 		create,
 		createFromTemplate,
+		duplicate,
 		setTemplate,
 		setPinned,
 		setSensitive,
@@ -140,6 +141,10 @@ export function useNotebook() {
 				attempt(() => setPinned.mutateAsync({ id, pinned })),
 			setTemplate: (id: string, template: boolean) =>
 				attempt(() => setTemplate.mutateAsync({ id, template })),
+			async duplicate(id: string) {
+				const item = await attempt(() => duplicate.mutateAsync(id));
+				if (item) void navigate({ to: "/note/$id", params: { id: item.id } });
+			},
 			async useTemplate(id: string, parentId: string | null) {
 				const item = await attempt(() =>
 					createFromTemplate.mutateAsync({ templateId: id, parentId }),

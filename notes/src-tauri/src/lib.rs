@@ -122,6 +122,7 @@ pub fn run() {
             commands::notebook::set_property,
             commands::notebook::set_word_goal,
             commands::notebook::set_look,
+            commands::notebook::duplicate_artifact,
             commands::notebook::book_set,
             commands::notebook::chapter_set,
             commands::notebook::reading_state_get,

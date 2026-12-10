@@ -69,6 +69,7 @@ import {
 } from "./document";
 import { DragHandlePlugin } from "./drag-handle";
 import { editorTheme } from "./editor-theme";
+import { FindPlugin } from "./find-plugin";
 import { FloatingToolbar } from "./floating-toolbar";
 import { LineHintPlugin } from "./line-hint-plugin";
 import { LinkHoverPlugin } from "./link-hover-plugin";
@@ -300,6 +301,7 @@ export function NoteEditor({
 					<CodeBlockPlugin />
 					<CalloutPlugin />
 					<LinkPastePlugin />
+					<FindPlugin />
 					{/* The page scrolls above the tools, so an open context row never covers a cell. */}
 					<div
 						data-note-scroll

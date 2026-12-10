@@ -11,11 +11,13 @@ import {
 	DropdownMenuItem,
 	DropdownMenuTrigger,
 } from "@passui/react/dropdown-menu";
+import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { BookSetup } from "@/features/books/book-setup";
 import { ALL_NOTES_ID, type Artifact } from "@/features/notebooks/notebook";
 import type { Notebook } from "@/features/notebooks/notebook-state";
 import { DatabaseSettings } from "./database";
+import { saveNoteAsPdf } from "./note-pdf";
 
 type Props = {
 	notebook: Notebook;
@@ -28,6 +30,7 @@ type Props = {
 export function NotebookRowActions({ notebook, artifact, onAdd }: Props) {
 	const [databaseOpen, setDatabaseOpen] = useState(false);
 	const [bookOpen, setBookOpen] = useState(false);
+	const navigate = useNavigate();
 	const { id, name } = artifact;
 	const fixed = id === ALL_NOTES_ID;
 
@@ -103,6 +106,18 @@ export function NotebookRowActions({ notebook, artifact, onAdd }: Props) {
 								}}
 							>
 								New from this template
+							</DropdownMenuItem>
+						)}
+						{artifact.kind === "file" && (
+							<DropdownMenuItem
+								value="pdf"
+								onSelect={() => {
+									void saveNoteAsPdf(name, () =>
+										navigate({ to: "/note/$id", params: { id } }),
+									);
+								}}
+							>
+								Save as PDF…
 							</DropdownMenuItem>
 						)}
 						<DropdownMenuItem

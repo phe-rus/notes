@@ -73,6 +73,8 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             greet,
             commands::crypto::crypto_status,
+            commands::export::choose_pdf_path,
+            commands::export::export_pdf,
             commands::crypto::retry_keychain,
             commands::crypto::restore_with_phrase,
             commands::crypto::reveal_recovery_words,

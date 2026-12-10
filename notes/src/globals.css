@@ -158,3 +158,57 @@ body {
 .callout[data-tone="warning"]::before {
 	content: "!";
 }
+
+/* Print and "Save as PDF": only the note itself, on the full page, at its real length. */
+@media print {
+	@page {
+		margin: 18mm 16mm;
+	}
+	body * {
+		visibility: hidden;
+	}
+	[data-lexical-editor],
+	[data-lexical-editor] * {
+		visibility: visible;
+	}
+	/* Every box that holds the note stops clipping and fixing its height, so it runs over pages. */
+	*:has(> [data-lexical-editor]),
+	*:has([data-lexical-editor]) {
+		position: static !important;
+		overflow: visible !important;
+		height: auto !important;
+		max-height: none !important;
+		transform: none !important;
+		container-type: normal !important;
+	}
+	html,
+	body {
+		background: white !important;
+		height: auto !important;
+		overflow: visible !important;
+	}
+	[data-lexical-editor] {
+		position: absolute !important;
+		inset: 0 auto auto 0 !important;
+		width: 100% !important;
+		max-width: none !important;
+		padding: 0 !important;
+		color: black;
+	}
+	[data-lexical-editor] h1,
+	[data-lexical-editor] h2,
+	[data-lexical-editor] h3 {
+		break-after: avoid;
+	}
+	[data-lexical-editor] table,
+	[data-lexical-editor] pre,
+	[data-lexical-editor] img,
+	[data-lexical-editor] .callout {
+		break-inside: avoid;
+	}
+	[data-drag-handle],
+	[data-lexical-editor] [data-foldable]::before,
+	nav[aria-label="Contents"] {
+		display: none !important;
+	}
+}

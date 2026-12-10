@@ -67,6 +67,7 @@ import { DragHandlePlugin } from "./drag-handle";
 import { editorTheme } from "./editor-theme";
 import { FloatingToolbar } from "./floating-toolbar";
 import { LineHintPlugin } from "./line-hint-plugin";
+import { LinkHoverPlugin } from "./link-hover-plugin";
 import { LinkPastePlugin } from "./link-paste-plugin";
 import { type NoteSaving, SavePlugin } from "./save-plugin";
 import { ShortcutsPlugin } from "./shortcuts-plugin";
@@ -263,6 +264,7 @@ export function NoteEditor({
 					<CheckListPlugin />
 					<LinkPlugin validateUrl={(url) => sanitizeUrl(url) !== null} />
 					<ClickableLinkPlugin newTab />
+					<LinkHoverPlugin />
 					<HorizontalRulePlugin />
 					<TabIndentationPlugin />
 					<TablePlugin

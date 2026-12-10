@@ -297,3 +297,6 @@ Owner's task: empty the scratch notebook, fill it as real people would use it, a
 - The signing key is made on first use and kept on this device (`seal.key` in the app config folder, mode 0600). The Issued-by ID is a fingerprint of its public key, which also travels inside the seal. A different device signs with a different ID.
 - Checked: code and ID show on the paper, the code changes with the contents and the ID stays; the PDF prints the QR solid black.
 - Not built: a way to scan or type a code back and see "valid / changed" (the seal format and public key are ready for it), a hidden watermark, a public verify page, backing up or moving the key to another device (a lost key means a new ID). Not checked: a camera scan of the printed QR (no decoder here), the receipt paper.
+
+## Paper as a side pane (2026-12-10)
+- The Paper view is no longer a dialog: **Paper** in the invoice bar opens it as a pane to the right of the note (`paper-pane.tsx`, `paperOpen` atom, mounted in `notebook-sidebar.tsx`, hidden below `md`), **Hide paper** closes it. The note stays editable beside it. Look, type and accent choices are plain flat buttons (no glass segmented control). "Your business" swaps the pane to the business form. Print and PDF are unchanged.

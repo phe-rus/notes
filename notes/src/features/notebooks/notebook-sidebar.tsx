@@ -41,6 +41,8 @@ import { usePageMotion } from "@/lib/page-transition";
 import { invokeCommand } from "@/lib/platform";
 import { GalleryArrangement } from "./gallery-arrangement";
 import { NoteHistory } from "./note-history";
+import { readPaper } from "./paper-model";
+import { PaperPane, paperOpen } from "./paper-pane";
 
 /** The launch reminder shows once, however often the window remounts. */
 let announced = false;
@@ -179,6 +181,8 @@ export function NotebookSidebar({ children }: PropsWithChildren) {
 			: undefined;
 
 	const note = byId.get(selectedId ?? "");
+	const paperShown = useSelector(paperOpen);
+	const paperDoc = note ? readPaper(note) : null;
 	const folder = byId.get(note?.parentId ?? folderId ?? "");
 	const listFolderId = folderId ?? ALL_NOTES_ID;
 	// A list page is named by its folder, or by its own title (Tags), or is "All notes".
@@ -295,13 +299,20 @@ export function NotebookSidebar({ children }: PropsWithChildren) {
 						onShowLibrary={() => setLibraryHidden(false)}
 					/>
 					{/* The page runs up under the glass header, so it makes room for it at the top. */}
-					<div
-						className={cn(
-							"min-h-0 grow",
-							note ? "overflow-hidden" : "overflow-y-auto pt-12",
+					<div className="flex min-h-0 grow">
+						<div
+							className={cn(
+								"min-h-0 min-w-0 grow",
+								note ? "overflow-hidden" : "overflow-y-auto pt-12",
+							)}
+						>
+							{children}
+						</div>
+						{note && paperDoc && paperShown === note.id && (
+							<div className="hidden min-h-0 w-[min(48%,560px)] shrink-0 pt-12 md:block">
+								<PaperPane note={note} doc={paperDoc} />
+							</div>
 						)}
-					>
-						{children}
 					</div>
 				</div>
 			</main>

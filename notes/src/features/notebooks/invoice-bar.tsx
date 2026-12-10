@@ -1,7 +1,7 @@
 import { Button } from "@passui/react/button";
 import { Text } from "@passui/react/text";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useSelector } from "@tanstack/react-store";
 import { invokeCommand } from "@/lib/platform";
 import {
 	formatAmount,
@@ -10,8 +10,8 @@ import {
 	isPaid,
 } from "./client-balance";
 import { type Artifact, refreshNotebook } from "./notebook";
-import { PaperDialog } from "./paper-dialog";
 import { readPaper } from "./paper-model";
+import { paperOpen } from "./paper-pane";
 
 /** Above an invoice: who it is for, what it asks, and whether it has been paid. */
 export function InvoiceBar({ note }: { note: Artifact }) {
@@ -21,7 +21,7 @@ export function InvoiceBar({ note }: { note: Artifact }) {
 			invokeCommand("set_invoice_paid", { args: { id: note.id, paid } }),
 		onSuccess: () => refreshNotebook(client),
 	});
-	const [paper, setPaper] = useState(false);
+	const open = useSelector(paperOpen) === note.id;
 	const doc = readPaper(note);
 	if (!doc) return null;
 	const paid = isPaid(note);
@@ -41,8 +41,13 @@ export function InvoiceBar({ note }: { note: Artifact }) {
 				</Text>
 			</span>
 			<span className="flex shrink-0 items-center gap-1">
-				<Button variant="ghost" size="sm" onClick={() => setPaper(true)}>
-					Paper
+				<Button
+					variant="ghost"
+					size="sm"
+					aria-pressed={open}
+					onClick={() => paperOpen.set(open ? null : note.id)}
+				>
+					{open ? "Hide paper" : "Paper"}
 				</Button>
 				{isInvoice(note) && (
 					<Button
@@ -55,9 +60,6 @@ export function InvoiceBar({ note }: { note: Artifact }) {
 					</Button>
 				)}
 			</span>
-			{paper && (
-				<PaperDialog note={note} doc={doc} onClose={() => setPaper(false)} />
-			)}
 		</div>
 	);
 }

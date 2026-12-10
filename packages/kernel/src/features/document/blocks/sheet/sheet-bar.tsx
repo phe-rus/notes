@@ -21,7 +21,7 @@ import {
 	FUNCTION_HELP,
 	type FunctionHelp,
 } from "../../../../utils/sheet-help";
-import type { Align, NumberFormat, SheetCell } from "./sheet-model";
+import type { Align, ChartKind, NumberFormat, SheetCell } from "./sheet-model";
 
 /** The word being typed at the caret, and the functions that start with it. */
 export function suggestionsFor(text: string, caret: number) {
@@ -207,6 +207,8 @@ export type SheetActions = {
 	undo: () => void;
 	redo: () => void;
 	maximize?: () => void;
+	panel: (which: "rules" | "list") => void;
+	chart: (kind: ChartKind) => void;
 };
 
 /** Formats, alignment, colour, sort and the row and column menu. */
@@ -407,6 +409,40 @@ export function SheetToolbar({
 					<DropdownMenuSeparator />
 					<DropdownMenuItem onSelect={actions.freeze}>
 						{frozen ? "Unfreeze the top row" : "Freeze the top row"}
+					</DropdownMenuItem>
+				</DropdownMenuContent>
+			</DropdownMenu>
+			<DropdownMenu placement="bottom-start">
+				<DropdownMenuTrigger
+					render={
+						<Button
+							variant="ghost"
+							size="sm"
+							className="h-7! px-2! text-footnote!"
+							onMouseDown={keep}
+						/>
+					}
+				>
+					Insights
+				</DropdownMenuTrigger>
+				<DropdownMenuContent>
+					<DropdownMenuLabel>Selected cells</DropdownMenuLabel>
+					<DropdownMenuItem onSelect={() => actions.panel("rules")}>
+						Highlight cells by a rule…
+					</DropdownMenuItem>
+					<DropdownMenuItem onSelect={() => actions.panel("list")}>
+						Drop-down list…
+					</DropdownMenuItem>
+					<DropdownMenuSeparator />
+					<DropdownMenuLabel>Chart the selection</DropdownMenuLabel>
+					<DropdownMenuItem onSelect={() => actions.chart("bar")}>
+						Bar chart
+					</DropdownMenuItem>
+					<DropdownMenuItem onSelect={() => actions.chart("line")}>
+						Line chart
+					</DropdownMenuItem>
+					<DropdownMenuItem onSelect={() => actions.chart("pie")}>
+						Pie chart
 					</DropdownMenuItem>
 				</DropdownMenuContent>
 			</DropdownMenu>

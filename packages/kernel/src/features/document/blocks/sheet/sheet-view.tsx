@@ -24,9 +24,12 @@ import {
 	SheetToolbar,
 	suggestionsFor,
 } from "./sheet-bar";
+import { SheetChart } from "./sheet-chart";
 import {
 	addressOf,
 	autoSumRange,
+	type ChartKind,
+	chartData,
 	clearRange,
 	closeFormula,
 	DEFAULT_WIDTH,
@@ -38,16 +41,19 @@ import {
 	inRange,
 	insertLines,
 	letters,
+	listAt,
 	MAX_COLS,
 	MAX_ROWS,
 	moveFormula,
 	type Pos,
+	parseAddress,
 	pasteGrid,
 	type Range,
 	ROW_HEIGHT,
 	rangeLabel,
 	rangeOf,
 	removeLines,
+	ruleStyle,
 	type Sheet,
 	type SheetCell,
 	type SheetData,
@@ -57,6 +63,7 @@ import {
 	withCell,
 } from "./sheet-model";
 import { $isSheetNode } from "./sheet-node";
+import { ListPanel, RulesPanel } from "./sheet-panels";
 
 const HEAD_H = 26;
 const ROWNUM_W = 46;
@@ -160,6 +167,8 @@ export function SheetGrid({
 	const [view, setView] = useState({ top: 0, height: 400 });
 	const [filling, setFilling] = useState<Range | null>(null);
 	const [renaming, setRenaming] = useState<number | null>(null);
+	const [panel, setPanel] = useState<"rules" | "list" | null>(null);
+	const [picker, setPicker] = useState<Pos | null>(null);
 	const wrap = useRef<HTMLDivElement>(null);
 	const scroller = useRef<HTMLDivElement>(null);
 	const field = useRef<HTMLInputElement | null>(null);
@@ -362,6 +371,35 @@ export function SheetGrid({
 		undo: () => hostRef.current.undo(),
 		redo: () => hostRef.current.redo(),
 		maximize: onMaximize,
+		panel: (which: "rules" | "list") => setPanel(which),
+		chart: (kind: ChartKind) => {
+			const { range: r, sheet: s } = live.current;
+			// One cell selected: chart the whole block of data around it, from the top-left.
+			const used = Object.keys(s.cells)
+				.map((a) => parseAddress(a))
+				.filter((p): p is Pos => p !== null);
+			const single = r.r0 === r.r1 && r.c0 === r.c1;
+			const range: Range = single
+				? {
+						r0: 0,
+						c0: 0,
+						r1: Math.max(0, ...used.map((p) => p.row)),
+						c1: Math.max(0, ...used.map((p) => p.col)),
+					}
+				: r;
+			setSheet((current) => ({
+				...current,
+				charts: [
+					...(current.charts ?? []),
+					{
+						id: `chart-${Date.now()}`,
+						kind,
+						title: rangeLabel(range),
+						...range,
+					},
+				],
+			}));
+		},
 	};
 	const act = useRef(actions);
 	act.current = actions;
@@ -385,6 +423,13 @@ export function SheetGrid({
 
 		const keydown = (event: KeyboardEvent) => {
 			event.stopPropagation();
+			// Typing in the rule panel, the sheet name or a chart title is not typing in a cell.
+			if (
+				(event.target as HTMLElement).closest(
+					"[data-sheet-panel], [role=tablist]",
+				)
+			)
+				return;
 			const s = live.current;
 			const mod = event.metaKey || event.ctrlKey;
 			const typing = s.edit;
@@ -746,6 +791,8 @@ export function SheetGrid({
 			(cell?.format && cell.format !== "text" && cell.format !== "auto");
 		const align = cell?.align ?? (numeric && !isError ? "right" : "left");
 		const stuck = c < sheet.frozenCols;
+		const marked = ruleStyle(sheet.rules, r, c, text);
+		const choices = isActive && !editing ? listAt(sheet.lists, r, c) : null;
 
 		return (
 			<div
@@ -769,13 +816,31 @@ export function SheetGrid({
 					textAlign: align,
 					fontWeight: cell?.bold ? 600 : undefined,
 					fontStyle: cell?.italic ? "italic" : undefined,
-					color: isError ? undefined : cell?.color,
+					color: isError ? undefined : (marked?.color ?? cell?.color),
 					background:
-						cell?.fill && !(inside && !isActive) ? cell.fill : undefined,
+						(marked?.fill ?? cell?.fill) && !(inside && !isActive)
+							? (marked?.fill ?? cell?.fill)
+							: undefined,
 					left: stuck ? frozenLeft(c) : undefined,
 				}}
 			>
 				{editing ? null : text}
+				{choices && (
+					<button
+						type="button"
+						aria-label="Choose from the list"
+						onMouseDown={(event) => {
+							event.preventDefault();
+							event.stopPropagation();
+							setPicker((now) => (now ? null : { row: r, col: c }));
+						}}
+						className="absolute inset-y-0.5 right-0.5 z-20 grid w-5 place-items-center rounded bg-paper/90 text-label-secondary hover:bg-fill"
+					>
+						<span aria-hidden className="text-[9px]">
+							▼
+						</span>
+					</button>
+				)}
 				{isActive && (
 					<span
 						aria-hidden
@@ -1068,6 +1133,35 @@ export function SheetGrid({
 					</div>
 					{frozenRows.map((r) => renderRow(r, true))}
 					{rowsToDraw.map((r) => renderRow(r, false))}
+					{picker && listAt(sheet.lists, picker.row, picker.col) && (
+						<ul
+							role="listbox"
+							className="absolute z-40 m-0 min-w-32 list-none rounded-lg border border-separator bg-paper py-1 text-footnote shadow-lg"
+							style={{
+								top: HEAD_H + (picker.row + 1) * ROW_HEIGHT,
+								left: ROWNUM_W + (offsets.list[picker.col] ?? 0),
+							}}
+						>
+							{listAt(sheet.lists, picker.row, picker.col)?.map((item) => (
+								<li key={item} role="option" aria-selected={false}>
+									<button
+										type="button"
+										onMouseDown={(event) => {
+											event.preventDefault();
+											setSheet((s) =>
+												withCell(s, picker.row, picker.col, { v: item }),
+											);
+											setPicker(null);
+											refocus();
+										}}
+										className="block w-full px-3 py-1 text-start hover:bg-fill"
+									>
+										{item}
+									</button>
+								</li>
+							))}
+						</ul>
+					)}
 					{filling && (
 						<div
 							aria-hidden
@@ -1086,6 +1180,103 @@ export function SheetGrid({
 				</div>
 			</div>
 
+			{panel === "rules" && (
+				<RulesPanel
+					range={range}
+					rules={sheet.rules ?? []}
+					onChange={(rules) => setSheet((s) => ({ ...s, rules }))}
+					onClose={() => {
+						setPanel(null);
+						refocus();
+					}}
+				/>
+			)}
+			{panel === "list" && (
+				<ListPanel
+					range={range}
+					current={
+						sheet.lists?.find(
+							(l) =>
+								l.r0 === range.r0 &&
+								l.c0 === range.c0 &&
+								l.r1 === range.r1 &&
+								l.c1 === range.c1,
+						) ?? null
+					}
+					onApply={(items) =>
+						setSheet((s) => {
+							const rest = (s.lists ?? []).filter(
+								(l) =>
+									!(
+										l.r0 === range.r0 &&
+										l.c0 === range.c0 &&
+										l.r1 === range.r1 &&
+										l.c1 === range.c1
+									),
+							);
+
+							return {
+								...s,
+								lists: items ? [...rest, { ...range, items }] : rest,
+							};
+						})
+					}
+					onClose={() => {
+						setPanel(null);
+						refocus();
+					}}
+				/>
+			)}
+			{(sheet.charts?.length ?? 0) > 0 && (
+				<div
+					data-sheet-panel
+					className="flex h-60 shrink-0 gap-3 overflow-x-auto border-t border-separator/60 bg-fill/30 p-2"
+				>
+					{sheet.charts?.map((chart) => (
+						<figure
+							key={chart.id}
+							className="flex h-full w-[22rem] shrink-0 flex-col rounded-xl border border-separator/70 bg-paper p-2"
+						>
+							<figcaption className="flex items-center gap-1 text-caption text-label-secondary">
+								<input
+									aria-label="Chart title"
+									value={chart.title}
+									onChange={(event) =>
+										setSheet((s) => ({
+											...s,
+											charts: s.charts?.map((x) =>
+												x.id === chart.id
+													? { ...x, title: event.target.value }
+													: x,
+											),
+										}))
+									}
+									className="min-w-0 grow bg-transparent font-medium outline-none"
+								/>
+								<button
+									type="button"
+									aria-label="Remove chart"
+									onClick={() =>
+										setSheet((s) => ({
+											...s,
+											charts: s.charts?.filter((x) => x.id !== chart.id),
+										}))
+									}
+									className="grid size-5 place-items-center rounded hover:bg-fill"
+								>
+									×
+								</button>
+							</figcaption>
+							<div className="min-h-0 grow">
+								<SheetChart
+									kind={chart.kind}
+									data={chartData(chart, computed)}
+								/>
+							</div>
+						</figure>
+					))}
+				</div>
+			)}
 			<div
 				role="tablist"
 				aria-label="Sheets"

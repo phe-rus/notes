@@ -1,3 +1,5 @@
+import { readNumber } from "../../../../utils/sheet";
+
 /**
  * A spreadsheet's data. Cells are sparse, keyed by their address ("B7"), and
  * hold what was typed: a value or a formula. What a formula works out to is
@@ -40,6 +42,10 @@ export type Sheet = {
 	/** How many top rows and left columns stay in view while scrolling. */
 	frozenRows: number;
 	frozenCols: number;
+	/** Highlight rules, drop-down lists and charts; most sheets have none. */
+	rules?: FormatRule[];
+	lists?: ListRule[];
+	charts?: ChartSpec[];
 };
 
 export type SheetData = { sheets: Sheet[]; active: number };
@@ -557,4 +563,144 @@ export function closeFormula(text: string): string {
 	}
 
 	return `${text}${quoted ? '"' : ""}${")".repeat(open)}`;
+}
+
+// ------------------------------------------------- highlight rules, lists, charts
+
+export type RuleTest =
+	| "gt"
+	| "lt"
+	| "eq"
+	| "ne"
+	| "between"
+	| "contains"
+	| "empty";
+
+/** Colours a range when its cells pass a test: "greater than 100", "contains late", … */
+export type FormatRule = Range & {
+	test: RuleTest;
+	a: string;
+	b?: string;
+	fill: string;
+	color: string;
+};
+
+/** A drop-down of fixed choices on a range of cells. */
+export type ListRule = Range & { items: string[] };
+
+export type ChartKind = "bar" | "line" | "pie";
+export type ChartSpec = {
+	id: string;
+	kind: ChartKind;
+	title: string;
+} & Range;
+
+export const RULE_TESTS: { value: RuleTest; label: string }[] = [
+	{ value: "gt", label: "is greater than" },
+	{ value: "lt", label: "is less than" },
+	{ value: "eq", label: "is equal to" },
+	{ value: "ne", label: "is not equal to" },
+	{ value: "between", label: "is between" },
+	{ value: "contains", label: "contains" },
+	{ value: "empty", label: "is empty" },
+];
+
+export const RULE_COLOURS = [
+	{ name: "Red", fill: "#fbd5d5", color: "#9b1c1c" },
+	{ name: "Yellow", fill: "#fdf1b8", color: "#7a5a00" },
+	{ name: "Green", fill: "#d3f0d8", color: "#1b6b34" },
+	{ name: "Blue", fill: "#d5e6fb", color: "#1d4f91" },
+	{ name: "Grey", fill: "#e6e3de", color: "#444444" },
+];
+
+const inside = (range: Range, r: number, c: number) =>
+	r >= range.r0 && r <= range.r1 && c >= range.c0 && c <= range.c1;
+
+/** Whether a rule's test passes for what a cell shows. */
+export function ruleHit(rule: FormatRule, shown: string): boolean {
+	const text = shown.trim();
+	if (rule.test === "empty") return text === "";
+	if (text === "") return false;
+	if (rule.test === "contains")
+		return rule.a !== "" && text.toLowerCase().includes(rule.a.toLowerCase());
+	const n = readNumber(text);
+	const a = readNumber(rule.a);
+	if (rule.test === "between") {
+		const b = readNumber(rule.b ?? "");
+		if (n === null || a === null || b === null) return false;
+
+		return n >= Math.min(a, b) && n <= Math.max(a, b);
+	}
+	if (n !== null && a !== null) {
+		if (rule.test === "gt") return n > a;
+		if (rule.test === "lt") return n < a;
+		if (rule.test === "eq") return n === a;
+
+		return n !== a;
+	}
+	const same = text.toLowerCase() === rule.a.trim().toLowerCase();
+	if (rule.test === "eq") return same;
+	if (rule.test === "ne") return !same;
+
+	return false;
+}
+
+/** The colours a cell takes from the highlight rules; the first rule that passes wins. */
+export function ruleStyle(
+	rules: FormatRule[] | undefined,
+	r: number,
+	c: number,
+	shown: string,
+) {
+	if (!rules?.length) return null;
+	for (const rule of rules)
+		if (inside(rule, r, c) && ruleHit(rule, shown))
+			return { fill: rule.fill, color: rule.color };
+
+	return null;
+}
+
+/** The choices a cell offers, if it is in a drop-down range. */
+export function listAt(lists: ListRule[] | undefined, r: number, c: number) {
+	return lists?.find((list) => inside(list, r, c))?.items ?? null;
+}
+
+/** What a chart draws: labels, and one or more series of numbers. */
+export type ChartData = {
+	labels: string[];
+	series: { name: string; values: number[] }[];
+};
+
+/**
+ * Reads a chart's range: a first column of text is the labels, a first row of
+ * text names the series, and every other column of numbers is a series.
+ */
+export function chartData(
+	range: Range,
+	valueAt: (r: number, c: number) => string,
+): ChartData {
+	const isNumber = (text: string) => readNumber(text.trim()) !== null;
+	const firstIsLabels =
+		range.c1 > range.c0 &&
+		Array.from({ length: range.r1 - range.r0 + 1 }, (_, i) =>
+			valueAt(range.r0 + i, range.c0),
+		).some((t) => t.trim() !== "" && !isNumber(t));
+	const from = firstIsLabels ? range.c0 + 1 : range.c0;
+	const named = Array.from({ length: range.c1 - from + 1 }, (_, i) =>
+		valueAt(range.r0, from + i),
+	).every((t) => t.trim() === "" || !isNumber(t));
+	const top = named ? range.r0 + 1 : range.r0;
+	const labels: string[] = [];
+	for (let r = top; r <= range.r1; r++)
+		labels.push(firstIsLabels ? valueAt(r, range.c0) : String(r - top + 1));
+	const series = Array.from({ length: range.c1 - from + 1 }, (_, i) => {
+		const c = from + i;
+
+		return {
+			name: named ? valueAt(range.r0, c) || letters(c) : letters(c),
+			values: labels.map((_, k) => readNumber(valueAt(top + k, c).trim()) ?? 0),
+		};
+	});
+
+	return { labels, series };
 }

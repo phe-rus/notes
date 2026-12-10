@@ -571,3 +571,62 @@ export function findEmoji(query: string, limit = 12): Emoji[] {
 
 	return [...starts, ...contains].slice(0, limit);
 }
+
+/** The five skin tone modifiers; tone 0 is the plain yellow one. */
+const TONES = ["", "\u{1F3FB}", "\u{1F3FC}", "\u{1F3FD}", "\u{1F3FE}", "\u{1F3FF}"];
+
+/** Dot colours for the tone row, in the same order as the modifiers. */
+export const TONE_COLORS = [
+	"#FFC83D",
+	"#FADCBC",
+	"#E0BB95",
+	"#BF8F68",
+	"#9B643D",
+	"#594539",
+];
+
+const BASE = /^\p{Emoji_Modifier_Base}️?$/u;
+
+/** Hands and people take a tone; faces, objects and joined sequences do not. */
+export function takesTone(glyph: string) {
+	return BASE.test(glyph);
+}
+
+export function withTone(glyph: string, tone: number) {
+	if (!tone || !takesTone(glyph)) return glyph;
+
+	return glyph.replace("️", "") + (TONES[tone] ?? "");
+}
+
+const TONE_KEY = "notables.emoji-tone";
+const RECENT_KEY = "notables.emoji-recent";
+
+export function loadTone() {
+	const tone = Number(localStorage.getItem(TONE_KEY));
+
+	return tone >= 0 && tone <= 5 ? tone : 0;
+}
+
+export function saveTone(tone: number) {
+	localStorage.setItem(TONE_KEY, String(tone));
+}
+
+/** The last emoji picked, newest first (always the plain glyph, so a tone change applies to them too). */
+export function recentEmoji(): Emoji[] {
+	try {
+		const glyphs: string[] = JSON.parse(localStorage.getItem(RECENT_KEY) ?? "[]");
+
+		return glyphs
+			.map((glyph) => EMOJI.find((emoji) => emoji.glyph === glyph))
+			.filter((emoji): emoji is Emoji => Boolean(emoji));
+	} catch {
+		return [];
+	}
+}
+
+export function rememberEmoji(glyph: string) {
+	const glyphs = recentEmoji()
+		.map((emoji) => emoji.glyph)
+		.filter((known) => known !== glyph);
+	localStorage.setItem(RECENT_KEY, JSON.stringify([glyph, ...glyphs].slice(0, 8)));
+}

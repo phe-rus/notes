@@ -20,7 +20,16 @@ import {
 	useState,
 } from "react";
 import { createPortal } from "react-dom";
-import { findEmoji } from "../../utils/emoji";
+import {
+	findEmoji,
+	loadTone,
+	recentEmoji,
+	rememberEmoji,
+	saveTone,
+	TONE_COLORS,
+	takesTone,
+	withTone,
+} from "../../utils/emoji";
 import { surfaceMotion } from "../../utils/motion";
 import {
 	NoteReferenceNode,
@@ -48,7 +57,9 @@ function SuggestionMenu({
 	label,
 	onPick,
 	onHover,
+	tones,
 }: {
+	tones?: { value: number; onPick: (tone: number) => void };
 	options: Suggestion[];
 	selectedIndex: number | null;
 	label: string;
@@ -135,13 +146,36 @@ function SuggestionMenu({
 					);
 				})}
 			</div>
+			{tones && (
+				<div
+					role="radiogroup"
+					aria-label="Skin tone"
+					className="flex items-center justify-between border-t border-separator/70 px-3.5 py-2"
+				>
+					{TONE_COLORS.map((color, tone) => (
+						<button
+							key={color}
+							type="button"
+							role="radio"
+							aria-checked={tone === tones.value}
+							onMouseDown={(event) => event.preventDefault()}
+							onClick={() => tones.onPick(tone)}
+							style={{ backgroundColor: color }}
+							className={cn(
+								"size-4 rounded-full outline-offset-2 transition-transform active:scale-90",
+								tone === tones.value && "outline-2 outline-label-tertiary",
+							)}
+						/>
+					))}
+				</div>
+			)}
 		</motion.div>
 	);
 }
 
 /** ":" and a word, after a space or at the start of a line: ":smi" offers smiling faces. */
 function emojiTrigger(text: string) {
-	const found = /(^|\s|\()(:([a-z0-9_+-]{2,20}))$/i.exec(text);
+	const found = /(^|\s|\()(:([a-z0-9_+-]{0,20}))$/i.exec(text);
 	if (!found) return null;
 
 	return {
@@ -155,19 +189,36 @@ function emojiTrigger(text: string) {
 export function EmojiPlugin() {
 	const [editor] = useLexicalComposerContext();
 	const [query, setQuery] = useState("");
-	const options = useMemo(
+	const [tone, setTone] = useState(loadTone);
+	const [recent, setRecent] = useState(recentEmoji);
+	const options = useMemo(() => {
+		const plain = query.trim() === "";
+		const known = recent.map((emoji) => emoji.glyph);
+		const found = plain
+			? recent
+			: findEmoji(query).sort(
+					(a, b) =>
+						Number(known.includes(b.glyph)) - Number(known.includes(a.glyph)),
+				);
+
+		return found.map((emoji) => {
+			const glyph = withTone(emoji.glyph, tone);
+
+			return new Suggestion(
+				emoji.name,
+				glyph,
+				plain ? "Recent" : "",
+				() => glyph,
+				glyph,
+			);
+		});
+	}, [query, tone, recent]);
+	const toneable = useMemo(
 		() =>
-			findEmoji(query).map(
-				(emoji) =>
-					new Suggestion(
-						emoji.name,
-						emoji.glyph,
-						"",
-						() => emoji.glyph,
-						emoji.glyph,
-					),
+			(query.trim() === "" ? recent : findEmoji(query)).some((emoji) =>
+				takesTone(emoji.glyph),
 			),
-		[query],
+		[query, recent],
 	);
 
 	return (
@@ -180,6 +231,12 @@ export function EmojiPlugin() {
 					nodeToRemove?.remove();
 					$insertNodes([$createTextNode(option.insert ?? "")]);
 				});
+				const plain = (option.insert ?? "").replace(/[\u{1F3FB}-\u{1F3FF}]/u, "");
+				const base = recentEmoji().concat(findEmoji(option.label, 40)).find(
+					(emoji) => emoji.name === option.label,
+				);
+				rememberEmoji(base?.glyph ?? plain);
+				setRecent(recentEmoji());
 				closeMenu();
 			}}
 			menuRenderFn={(
@@ -192,6 +249,17 @@ export function EmojiPlugin() {
 								options={options}
 								selectedIndex={selectedIndex}
 								label="Emoji"
+								tones={
+									toneable
+										? {
+												value: tone,
+												onPick: (next) => {
+													setTone(next);
+													saveTone(next);
+												},
+											}
+										: undefined
+								}
 								onPick={selectOptionAndCleanUp}
 								onHover={setHighlightedIndex}
 							/>,

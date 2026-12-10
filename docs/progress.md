@@ -261,3 +261,6 @@ Owner's task: empty the scratch notebook, fill it as real people would use it, a
 - Caveat: the note's saved body (sealed in the notebook) still holds the value; only text copies are masked.
 - The empty Add icon / Add cover row no longer takes space; it appears over the empty edge above the title on hover.
 - After kernel changes the dev server can serve a stale copy: touch `notes/vite.config.ts` to restart it.
+
+## Print (2026-12-10)
+- Row menu "Print…" and Ctrl+P (when a note is open) open the system print dialog (`print_note` in `commands/export.rs`, WebKitGTK `PrintOperation::run_dialog`, A4); pick a printer or "Print to File". Print and Save as PDF share the print stylesheet in `globals.css`, now with firm table lines for paper. Checked: Receipt exported to a one-page PDF with title, table lines and totals, nothing else. Not checked: the print dialog itself (native, cannot be driven), receipt-roll paper sizes, Ctrl+P, other platforms ("not built for this platform yet"). Hidden text prints as dots unless revealed.

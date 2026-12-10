@@ -22,6 +22,7 @@ import { DatabaseHeaderTools } from "@/features/notebooks/database-header-tools"
 import { upcomingOf } from "@/features/notebooks/dates";
 import { externalEdits } from "@/features/notebooks/external";
 import { GraphHeaderTools } from "@/features/notebooks/graph-header-tools";
+import { printNote } from "@/features/notebooks/note-pdf";
 import {
 	ALL_NOTES_ID,
 	refreshAfterExternalEdit,
@@ -123,6 +124,8 @@ export function NotebookSidebar({ children }: PropsWithChildren) {
 				);
 			else if (key === "n") void notebook.create(null);
 			else if (key === "k") void navigate({ to: "/search" });
+			else if (key === "p" && document.querySelector("[data-lexical-editor]"))
+				void printNote();
 			else if (sideAtom.get() === "books" && BOOKS_KEYS[key])
 				void navigate({ to: BOOKS_KEYS[key] });
 			else return;

@@ -80,6 +80,7 @@ pub fn run() {
             commands::lock::clear_lock,
             commands::export::choose_pdf_path,
             commands::export::export_pdf,
+            commands::export::print_note,
             commands::crypto::retry_keychain,
             commands::crypto::restore_with_phrase,
             commands::crypto::reveal_recovery_words,

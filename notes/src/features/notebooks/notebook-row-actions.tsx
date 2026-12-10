@@ -21,7 +21,7 @@ import type { Notebook } from "@/features/notebooks/notebook-state";
 import { checkLock, lockStateQuery } from "@/features/security/lock";
 import { UnlockPad } from "@/features/security/unlock-pad";
 import { DatabaseSettings } from "./database";
-import { saveNoteAsPdf } from "./note-pdf";
+import { printNote, saveNoteAsPdf } from "./note-pdf";
 import { SmartFolderDialog, smartQuery } from "./smart-folder";
 
 type Props = {
@@ -158,6 +158,18 @@ export function NotebookRowActions({ notebook, artifact, onAdd }: Props) {
 								}}
 							>
 								Save as PDF…
+							</DropdownMenuItem>
+						)}
+						{artifact.kind === "file" && (
+							<DropdownMenuItem
+								value="print"
+								onSelect={() => {
+									void printNote(() =>
+										navigate({ to: "/note/$id", params: { id } }),
+									);
+								}}
+							>
+								Print…
 							</DropdownMenuItem>
 						)}
 						<DropdownMenuItem

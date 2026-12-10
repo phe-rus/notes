@@ -96,3 +96,33 @@ pub async fn export_pdf(window: tauri::WebviewWindow, path: String) -> Result<()
         ))
     }
 }
+
+/// Opens the system print dialog for the window's page: pick a printer (a receipt printer, say)
+/// or "Print to File". The page's print stylesheet keeps only the note.
+#[tauri::command]
+pub async fn print_note(window: tauri::WebviewWindow) -> Result<(), Error> {
+    #[cfg(target_os = "linux")]
+    {
+        use webkit2gtk::PrintOperationExt;
+
+        window
+            .with_webview(move |webview| {
+                let view = webview.inner();
+                let operation = webkit2gtk::PrintOperation::new(&view);
+                let setup = gtk::PageSetup::new();
+                setup.set_paper_size(&gtk::PaperSize::new(Some("iso_a4")));
+                operation.set_page_setup(&setup);
+                operation.run_dialog(None::<&gtk::Window>);
+            })
+            .map_err(|error| Error::Io(error.to_string()))?;
+
+        return Ok(());
+    }
+
+    #[cfg(not(target_os = "linux"))]
+    {
+        let _ = window;
+
+        Err(Error::Io("printing is not built for this platform yet".into()))
+    }
+}

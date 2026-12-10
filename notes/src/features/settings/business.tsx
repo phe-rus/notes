@@ -12,7 +12,7 @@ import { Text } from "@passui/react/text";
 import { useSelector } from "@tanstack/react-store";
 import { useRef, useState } from "react";
 import { shrinkLogo } from "./logo";
-import { preferences, setPreference } from "./preferences";
+import { type Client, preferences, setPreference } from "./preferences";
 import { GROUP } from "./rows";
 
 /** Your business: the header and numbering new receipts and invoices start with. */
@@ -41,6 +41,7 @@ export function Business() {
 					onSave={(text) => setPreference("businessContact", text)}
 				/>
 			</ItemGroup>
+			<Clients />
 			<ItemGroup
 				size="sm"
 				title="Numbering"
@@ -193,5 +194,80 @@ function LogoRow() {
 				)}
 			</ItemActions>
 		</Item>
+	);
+}
+
+/** People you bill: asked for when a new invoice or receipt is made, so their name lands on it. */
+function Clients() {
+	const { clients } = useSelector(preferences);
+	const name = useRef<HTMLInputElement>(null);
+	const details = useRef<HTMLInputElement>(null);
+	const save = (next: Client[]) => setPreference("clients", next);
+	const add = () => {
+		const who = name.current?.value.trim() ?? "";
+		if (!who || clients.length >= 200) return;
+		save([
+			...clients,
+			{
+				id: crypto.randomUUID().slice(0, 12),
+				name: who,
+				details: details.current?.value.trim() ?? "",
+			},
+		]);
+		if (name.current) name.current.value = "";
+		if (details.current) details.current.value = "";
+		name.current?.focus();
+	};
+
+	return (
+		<ItemGroup
+			size="sm"
+			title="Clients"
+			className={GROUP}
+			footer="When you make an invoice or receipt, you pick who it is for and their name is filled in."
+		>
+			{clients.map((client) => (
+				<Item key={client.id}>
+					<ItemContent>
+						<ItemTitle>{client.name}</ItemTitle>
+						{client.details && (
+							<ItemDescription>{client.details}</ItemDescription>
+						)}
+					</ItemContent>
+					<ItemActions>
+						<Button
+							variant="ghost"
+							size="sm"
+							aria-label={`Remove ${client.name}`}
+							onClick={() => save(clients.filter((c) => c.id !== client.id))}
+						>
+							Remove
+						</Button>
+					</ItemActions>
+				</Item>
+			))}
+			<Item>
+				<ItemContent className="gap-2">
+					<Input
+						ref={name}
+						aria-label="Client name"
+						placeholder="Name"
+						maxLength={80}
+					/>
+					<Input
+						ref={details}
+						aria-label="Client phone and address"
+						placeholder="Phone and address"
+						maxLength={160}
+						onKeyDown={(event) => event.key === "Enter" && add()}
+					/>
+				</ItemContent>
+				<ItemActions>
+					<Button size="sm" onClick={add}>
+						Add
+					</Button>
+				</ItemActions>
+			</Item>
+		</ItemGroup>
 	);
 }

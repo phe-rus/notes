@@ -1,10 +1,35 @@
-import { preferences, setPreference } from "@/features/settings/preferences";
+import { createAtom } from "@tanstack/react-store";
+import {
+	type Client,
+	preferences,
+	setPreference,
+} from "@/features/settings/preferences";
+
+/** Set while a new invoice or receipt waits to know who it is for; `ClientChooser` answers it. */
+export const clientRequest = createAtom<{
+	resolve: (client: Client | null) => void;
+} | null>(null);
+
+/** Asks who the document is for. Resolves at once with null when no clients are saved. */
+export function chooseClient(templateId: string): Promise<Client | null> {
+	if (!LINES[templateId as keyof typeof LINES]) return Promise.resolve(null);
+	if (preferences.get().clients.length === 0) return Promise.resolve(null);
+
+	return new Promise((resolve) => {
+		clientRequest.set({
+			resolve: (client) => {
+				clientRequest.set(null);
+				resolve(client);
+			},
+		});
+	});
+}
 
 const LINES = {
 	"builtin:receipt": {
 		numbered: "Receipt no. 001 · Date · Received from",
-		make: (n: string, date: string) =>
-			`Receipt no. ${n} · ${date} · Received from`,
+		make: (n: string, date: string, client: Client | null) =>
+			`Receipt no. ${n} · ${date} · Received from${client ? ` ${client.name}` : ""}`,
 		counter: "receiptNext",
 	},
 	"builtin:invoice": {
@@ -21,7 +46,10 @@ const PLACEHOLDER = "Business name, phone and address";
  * Settings, the next number (001, 002 ...) and today's date. Other templates get nothing.
  * `used` is called once the note exists, so the number is only spent on a real note.
  */
-export function fillFor(templateId: string): {
+export function fillFor(
+	templateId: string,
+	client: Client | null = null,
+): {
 	fill: [string, string][];
 	used: () => void;
 } {
@@ -37,7 +65,14 @@ export function fillFor(templateId: string): {
 	const header = [settings.businessName.trim(), settings.businessContact.trim()]
 		.filter(Boolean)
 		.join(" · ");
-	const fill: [string, string][] = [[line.numbered, line.make(number, date)]];
+	const fill: [string, string][] = [
+		[line.numbered, line.make(number, date, client)],
+	];
+	if (client && templateId === "builtin:invoice")
+		fill.push([
+			"Client name, phone and address",
+			[client.name, client.details].filter(Boolean).join(" · "),
+		]);
 	if (header) fill.push([PLACEHOLDER, header]);
 	if (settings.businessLogo) fill.push(["@logo", settings.businessLogo]);
 

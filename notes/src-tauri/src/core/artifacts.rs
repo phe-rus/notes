@@ -1360,7 +1360,7 @@ fn with_logo(body: &str, logo: &str) -> Option<String> {
         1,
         serde_json::json!({
             "type": "image", "version": 1, "src": logo, "alt": "Logo", "blobId": "",
-            "mime": mime, "caption": "", "width": 25
+            "mime": mime, "caption": "", "width": 25, "align": "start"
         }),
     );
     serde_json::to_string(&json).ok()

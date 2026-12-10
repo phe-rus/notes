@@ -10,7 +10,7 @@ import { useMemo } from "react";
 import { z } from "zod";
 import { preferences } from "@/features/settings/preferences";
 import { invokeCommand } from "@/lib/platform";
-import { fillFor } from "./business";
+import { chooseClient, fillFor } from "./business";
 import { noteFlushers } from "./note-lifecycle";
 import { hiddenTitle, revealedSensitiveNote } from "./sensitive";
 
@@ -239,7 +239,8 @@ export function useArtifacts() {
 			parentId: string | null;
 		}) => {
 			await noteFlushers.get(args.templateId)?.();
-			const { fill, used } = fillFor(args.templateId);
+			const client = await chooseClient(args.templateId);
+			const { fill, used } = fillFor(args.templateId, client);
 			const made = artifactSchema.parse(
 				await invokeCommand("create_from_template", {
 					args: { ...args, fill },

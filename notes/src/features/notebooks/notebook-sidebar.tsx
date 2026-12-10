@@ -18,6 +18,7 @@ import {
 	calendarTitle,
 	useCalendar,
 } from "@/features/notebooks/calendar-state";
+import { ClientChooser } from "@/features/notebooks/client-chooser";
 import { DatabaseHeaderTools } from "@/features/notebooks/database-header-tools";
 import { upcomingOf } from "@/features/notebooks/dates";
 import { externalEdits } from "@/features/notebooks/external";
@@ -189,6 +190,7 @@ export function NotebookSidebar({ children }: PropsWithChildren) {
 
 	return (
 		<WindowFrame>
+			<ClientChooser />
 			<aside
 				ref={library}
 				aria-label="Notebook"

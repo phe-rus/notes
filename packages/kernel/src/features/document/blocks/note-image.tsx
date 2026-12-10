@@ -2,6 +2,7 @@ import { useLexicalComposerContext } from "@lexical/react/LexicalComposerContext
 import { ImageIcon } from "@passui/icons/image";
 import { MoreIcon } from "@passui/icons/more";
 import { Button } from "@passui/react/button";
+import { cn } from "@passui/react/cn";
 import {
 	DropdownMenu,
 	DropdownMenuContent,
@@ -39,6 +40,7 @@ export function NoteImage({
 	mime = "",
 	caption = "",
 	width = 100,
+	align,
 	framed = false,
 	onChange,
 	onRemove,
@@ -113,7 +115,10 @@ export function NoteImage({
 		<figure
 			ref={figure}
 			contentEditable={false}
-			className="group/image relative mx-auto max-w-full"
+			className={cn(
+				"group/image relative max-w-full",
+				align === "start" ? "me-auto" : "mx-auto",
+			)}
 			style={{
 				width: framed ? "100%" : `${preview ?? width}%`,
 				height: framed ? "100%" : undefined,

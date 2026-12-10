@@ -1,5 +1,7 @@
 import { createAtom } from "@tanstack/react-store";
 
+export type Client = { id: string; name: string; details: string };
+
 type Preferences = {
 	backlinks: boolean;
 	/** System notifications for what is coming up, while the app is running. */
@@ -15,6 +17,8 @@ type Preferences = {
 	businessContact: string;
 	/** A small picture (PNG data URL) placed under the title of new receipts and invoices. */
 	businessLogo: string;
+	/** People you bill or give receipts to, picked when a new invoice or receipt is made. */
+	clients: Client[];
 	/** The number the next receipt or invoice gets. */
 	receiptNext: number;
 	invoiceNext: number;
@@ -30,6 +34,7 @@ const defaults: Preferences = {
 	businessName: "",
 	businessContact: "",
 	businessLogo: "",
+	clients: [],
 	receiptNext: 1,
 	invoiceNext: 1,
 };
@@ -58,6 +63,23 @@ function read(): Preferences {
 				saved.businessLogo.length <= 190_000
 					? saved.businessLogo
 					: "",
+			clients: Array.isArray(saved.clients)
+				? saved.clients
+						.filter(
+							(c: unknown): c is Client =>
+								typeof c === "object" &&
+								c !== null &&
+								typeof (c as Client).id === "string" &&
+								typeof (c as Client).name === "string" &&
+								typeof (c as Client).details === "string",
+						)
+						.slice(0, 200)
+						.map((c: Client) => ({
+							id: c.id.slice(0, 40),
+							name: c.name.slice(0, 80),
+							details: c.details.slice(0, 160),
+						}))
+				: [],
 			receiptNext: count(saved.receiptNext),
 			invoiceNext: count(saved.invoiceNext),
 			galleryOrder: saved.galleryOrder === "newest" ? "newest" : "manual",

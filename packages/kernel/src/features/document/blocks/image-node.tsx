@@ -17,6 +17,8 @@ export type ImagePayload = {
 	caption?: string;
 	width?: number;
 	aspectRatio?: number;
+	/** "start" keeps a narrow picture at the left edge (a letterhead logo); otherwise centred. */
+	align?: "start";
 };
 
 type SerializedImageNode = Spread<ImagePayload, SerializedLexicalNode>;
@@ -32,6 +34,7 @@ export class ImageNode extends DecoratorNode<ReactNode> {
 	__mime: string;
 	__caption = "";
 	__width = 100;
+	__align: "start" | "" = "";
 
 	static getType() {
 		return "image";
@@ -46,6 +49,7 @@ export class ImageNode extends DecoratorNode<ReactNode> {
 		);
 		copy.__caption = node.__caption;
 		copy.__width = node.__width;
+		copy.__align = node.__align;
 		return copy;
 	}
 	static importJSON(json: SerializedImageNode) {
@@ -56,6 +60,7 @@ export class ImageNode extends DecoratorNode<ReactNode> {
 			json.mime ?? "",
 		);
 		node.__caption = json.caption ?? "";
+		node.__align = json.align === "start" ? "start" : "";
 		node.__width = Number.isFinite(json.width)
 			? Math.max(20, Math.min(100, json.width ?? 100))
 			: 100;
@@ -94,6 +99,7 @@ export class ImageNode extends DecoratorNode<ReactNode> {
 			mime: this.__mime,
 			caption: this.__caption,
 			width: this.__width,
+			align: this.__align === "start" ? "start" : undefined,
 		};
 	}
 	createDOM() {
@@ -118,6 +124,7 @@ export class ImageNode extends DecoratorNode<ReactNode> {
 				mime={this.__mime}
 				caption={this.__caption}
 				width={this.__width}
+				align={this.__align === "start" ? "start" : undefined}
 			/>
 		);
 	}

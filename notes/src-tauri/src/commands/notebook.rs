@@ -270,3 +270,20 @@ pub fn builtin_templates() -> Result<Vec<BuiltinTemplate>, Error> {
         })
         .collect()
 }
+
+#[tauri::command]
+pub fn seal_document(
+    state: State<AppState>,
+    summary: String,
+    contents: String,
+) -> Result<crate::core::seal::Sealed, Error> {
+    drop(unlocked(&state)?);
+    if summary.len() > 2000 || contents.len() > 200_000 {
+        return Err(Error::Io("document too large to seal".into()));
+    }
+    let dir = crate::state::held(&state.places)
+        .as_ref()
+        .map(|p| p.config_dir.clone())
+        .ok_or_else(|| Error::Io("no config folder".into()))?;
+    crate::core::seal::seal(&dir, &summary, &contents)
+}

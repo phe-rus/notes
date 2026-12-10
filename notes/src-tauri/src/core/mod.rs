@@ -10,5 +10,6 @@ pub mod model;
 pub mod notebook;
 pub mod preview;
 pub mod search;
+pub mod seal;
 pub mod starter;
 pub mod startup;

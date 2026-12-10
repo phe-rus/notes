@@ -7,6 +7,7 @@ import {
 	useState,
 } from "react";
 import type { PaperDoc, PaperParty, PaperStyle } from "./paper-model";
+import { SealCode, usePaperSeal } from "./paper-seal";
 
 /** A4 at 96 dpi: the paper is laid out at this size, then scaled down to fit its pane. */
 export const PAPER_WIDTH = 794;
@@ -30,6 +31,7 @@ export function InvoicePaper({
 	logo: string;
 }) {
 	const { layout, accent, font } = style;
+	const sealed = usePaperSeal(doc);
 	const isReceipt = doc.kind === "receipt";
 	const title = isReceipt ? "Receipt" : "Invoice";
 	const headline = isReceipt
@@ -204,8 +206,30 @@ export function InvoicePaper({
 				className="mt-auto pt-10 text-center text-[13px]"
 				style={{ color: MUTED }}
 			>
-				<div className="border-t pt-5" style={{ borderColor: RULE }}>
-					Thank you
+				<div
+					className="flex items-center justify-between gap-6 border-t pt-5 text-left"
+					style={{ borderColor: RULE }}
+				>
+					<span className="text-[15px]" style={{ color: INK }}>
+						Thank you
+					</span>
+					{sealed && (
+						<div className="flex items-center gap-4 text-[11px] leading-snug">
+							<div className="text-right">
+								<div className="uppercase tracking-wide">Check code</div>
+								<div
+									className="font-mono text-[15px] font-semibold"
+									style={{ color: INK }}
+								>
+									{sealed.check_code}
+								</div>
+								<div className="mt-1 font-mono">
+									Issued by {sealed.issuer_id}
+								</div>
+							</div>
+							<SealCode sealed={sealed} ink={INK} size={116} />
+						</div>
+					)}
 				</div>
 			</footer>
 		</article>

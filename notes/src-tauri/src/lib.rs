@@ -126,6 +126,7 @@ pub fn run() {
             commands::notebook::set_smart_folder,
             commands::notebook::set_invoice_paid,
             commands::notebook::set_paper_style,
+            commands::notebook::seal_document,
             commands::notebook::duplicate_artifact,
             commands::notebook::book_set,
             commands::notebook::chapter_set,

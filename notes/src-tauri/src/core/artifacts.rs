@@ -652,6 +652,21 @@ impl Artifacts {
         self.commit(row)
     }
 
+    /// Marks an invoice paid or unpaid (only notes made as invoices carry the mark).
+    pub fn set_paid(&mut self, id: &str, paid: bool) -> Result<Artifact, Error> {
+        let mut row = self.get(id)?.clone();
+        if row.props.get("notables:doc").and_then(|v| v.as_str()) != Some("invoice") {
+            return Err(Error::Protected);
+        }
+        if paid {
+            row.props.insert("notables:paid".into(), serde_json::json!("yes"));
+        } else {
+            row.props.remove("notables:paid");
+        }
+        row.updated_at = now();
+        self.commit(row)
+    }
+
     /// A folder's saved search, so it shows the notes that match (like "#bills -paid") as well as its own.
     /// Empty text clears it.
     pub fn set_smart(&mut self, id: &str, query: String) -> Result<Artifact, Error> {
@@ -812,6 +827,17 @@ impl Artifacts {
         }
         let (name, body, text, props) = if let Some(kind) = template_id.strip_prefix("builtin:") {
             let (name, mut body, mut text) = crate::core::starter::template(kind)?;
+            // Who a document is for and what it is, kept as note properties (a few known keys only).
+            let mut props: std::collections::BTreeMap<String, serde_json::Value> = Default::default();
+            for (from, to) in fill {
+                let Some(key) = from.strip_prefix("@prop:") else { continue };
+                if ["notables:doc", "notables:client", "notables:client-name"].contains(&key)
+                    && !to.is_empty()
+                    && to.chars().count() <= 80
+                {
+                    props.insert(key.into(), serde_json::json!(to));
+                }
+            }
             // Placeholder lines (business, number, date) are swapped for the real ones.
             for (from, to) in fill.iter().take(8) {
                 if from.is_empty() || from.starts_with('@') || to.chars().count() > 300 {
@@ -825,7 +851,7 @@ impl Artifacts {
             if let Some((_, logo)) = fill.iter().find(|(from, _)| from == "@logo") {
                 body = with_logo(&body, logo).unwrap_or(body);
             }
-            (name, body, text, Default::default())
+            (name, body, text, props.into_iter().collect())
         } else {
             let source = self.get(template_id)?;
             if !source.is_template || source.sensitive {

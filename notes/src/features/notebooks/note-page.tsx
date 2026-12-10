@@ -11,6 +11,7 @@ import { formatWhen } from "@/lib/format-age";
 import { NoteConnections } from "./connections";
 import { NoteProperties } from "./database";
 import { historyRequested } from "./history";
+import { InvoiceBar } from "./invoice-bar";
 import { noteFlushers, noteHeadingInserters } from "./note-lifecycle";
 import { NoteLook } from "./note-look";
 
@@ -87,6 +88,7 @@ export function NotePage({ note, body, folderName }: Props) {
 								</Text>
 							</div>
 						)}
+						<InvoiceBar note={note} />
 						<NoteSummary note={note} />
 						<NoteProperties
 							note={note}

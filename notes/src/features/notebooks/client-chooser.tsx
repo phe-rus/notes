@@ -9,12 +9,16 @@ import { Text } from "@passui/react/text";
 import { useSelector } from "@tanstack/react-store";
 import { preferences } from "@/features/settings/preferences";
 import { clientRequest } from "./business";
+import { owedByClient, owedLine } from "./client-balance";
+import { useArtifacts } from "./notebook";
 
 /** Asks who a new invoice or receipt is for, from the clients saved in Settings → Business. */
 export function ClientChooser() {
 	const request = useSelector(clientRequest);
 	const { clients } = useSelector(preferences);
+	const { artifacts } = useArtifacts();
 	if (!request) return null;
+	const owed = owedByClient(artifacts);
 
 	return (
 		<Dialog open onOpenChange={({ open }) => !open && request.resolve(null)}>
@@ -33,11 +37,14 @@ export function ClientChooser() {
 						>
 							<span className="flex min-w-0 flex-col">
 								<span className="truncate">{client.name}</span>
-								{client.details && (
-									<Text as="span" size="caption" tone="secondary" truncate>
-										{client.details}
-									</Text>
-								)}
+								<Text as="span" size="caption" tone="secondary" truncate>
+									{[
+										client.details,
+										owed.has(client.id) ? owedLine(owed.get(client.id)) : "",
+									]
+										.filter(Boolean)
+										.join(" · ")}
+								</Text>
 							</span>
 						</Button>
 					))}

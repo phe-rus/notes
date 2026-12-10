@@ -163,6 +163,18 @@ pub fn set_look(
 }
 
 #[tauri::command]
+pub fn set_invoice_paid(
+    state: State<AppState>,
+    id: String,
+    paid: bool,
+) -> Result<Artifact, Error> {
+    let mut items = unlocked(&state)?;
+    let item = items.set_paid(&id, paid)?;
+    items.sync_mirror();
+    Ok(item)
+}
+
+#[tauri::command]
 pub fn set_smart_folder(
     state: State<AppState>,
     id: String,

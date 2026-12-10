@@ -11,6 +11,8 @@ import {
 import { Text } from "@passui/react/text";
 import { useSelector } from "@tanstack/react-store";
 import { useRef, useState } from "react";
+import { owedByClient, owedLine } from "@/features/notebooks/client-balance";
+import { useArtifacts } from "@/features/notebooks/notebook";
 import { shrinkLogo } from "./logo";
 import { type Client, preferences, setPreference } from "./preferences";
 import { GROUP } from "./rows";
@@ -130,7 +132,7 @@ function LogoRow() {
 	const [problem, setProblem] = useState<string | null>(null);
 
 	return (
-		<Item>
+		<Item className="h-auto min-h-14 py-2.5">
 			<ItemContent>
 				<ItemTitle>Logo</ItemTitle>
 				<ItemDescription className="line-clamp-none whitespace-normal">
@@ -200,6 +202,8 @@ function LogoRow() {
 /** People you bill: asked for when a new invoice or receipt is made, so their name lands on it. */
 function Clients() {
 	const { clients } = useSelector(preferences);
+	const { artifacts } = useArtifacts();
+	const owed = owedByClient(artifacts);
 	const name = useRef<HTMLInputElement>(null);
 	const details = useRef<HTMLInputElement>(null);
 	const save = (next: Client[]) => setPreference("clients", next);
@@ -227,12 +231,14 @@ function Clients() {
 			footer="When you make an invoice or receipt, you pick who it is for and their name is filled in."
 		>
 			{clients.map((client) => (
-				<Item key={client.id}>
+				<Item key={client.id} className="h-auto min-h-14 py-2.5">
 					<ItemContent>
 						<ItemTitle>{client.name}</ItemTitle>
-						{client.details && (
-							<ItemDescription>{client.details}</ItemDescription>
-						)}
+						<ItemDescription>
+							{[client.details, owedLine(owed.get(client.id))]
+								.filter(Boolean)
+								.join(" · ")}
+						</ItemDescription>
 					</ItemContent>
 					<ItemActions>
 						<Button
@@ -246,7 +252,7 @@ function Clients() {
 					</ItemActions>
 				</Item>
 			))}
-			<Item>
+			<Item className="h-auto py-2.5">
 				<ItemContent className="gap-2">
 					<Input
 						ref={name}

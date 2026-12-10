@@ -127,6 +127,7 @@ pub fn run() {
             commands::notebook::set_invoice_paid,
             commands::notebook::set_paper_style,
             commands::notebook::seal_document,
+            commands::notebook::check_seal,
             commands::notebook::duplicate_artifact,
             commands::notebook::book_set,
             commands::notebook::chapter_set,

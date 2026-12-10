@@ -11,6 +11,7 @@ import { BusinessForm } from "./business-form";
 import { InvoicePaper, PaperPreview } from "./invoice-paper";
 import { printNote, saveNoteAsPdf } from "./note-pdf";
 import { type Artifact, refreshNotebook } from "./notebook";
+import { PaperCheck } from "./paper-check";
 import {
 	PAPER_ACCENTS,
 	type PaperDoc,
@@ -66,7 +67,7 @@ function Choice<T extends string>({
 export function PaperPane({ note, doc }: { note: Artifact; doc: PaperDoc }) {
 	const client = useQueryClient();
 	const { businessLogo } = useSelector(preferences);
-	const [view, setView] = useState<"paper" | "business">("paper");
+	const [view, setView] = useState<"paper" | "business" | "check">("paper");
 	const [problem, setProblem] = useState<string | null>(null);
 	const style = paperStyleOf(note);
 	const save = useMutation({
@@ -94,9 +95,13 @@ export function PaperPane({ note, doc }: { note: Artifact; doc: PaperDoc }) {
 			<div className="paper-toolbar flex flex-col gap-2 border-b border-separator/50 px-4 py-3">
 				<div className="flex items-center gap-2">
 					<span className="grow text-footnote font-semibold">
-						{view === "paper" ? "Paper" : "Your business"}
+						{view === "paper"
+							? "Paper"
+							: view === "business"
+								? "Your business"
+								: "Check a document"}
 					</span>
-					{view === "business" && (
+					{view !== "paper" && (
 						<Button variant="ghost" size="sm" onClick={() => setView("paper")}>
 							Back to the paper
 						</Button>
@@ -160,6 +165,13 @@ export function PaperPane({ note, doc }: { note: Artifact; doc: PaperDoc }) {
 							>
 								Your business
 							</Button>
+							<Button
+								variant="ghost"
+								size="sm"
+								onClick={() => setView("check")}
+							>
+								Check a document
+							</Button>
 							<span className="grow" />
 							<Button
 								variant="ghost"
@@ -194,6 +206,8 @@ export function PaperPane({ note, doc }: { note: Artifact; doc: PaperDoc }) {
 			<div className="min-h-0 grow overflow-y-auto">
 				{view === "paper" ? (
 					<PaperPreview doc={doc} style={style} logo={businessLogo} />
+				) : view === "check" ? (
+					<PaperCheck />
 				) : (
 					<div className="flex flex-col gap-5 px-4 py-5">
 						<BusinessForm />

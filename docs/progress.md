@@ -300,3 +300,8 @@ Owner's task: empty the scratch notebook, fill it as real people would use it, a
 
 ## Paper as a side pane (2026-12-10)
 - The Paper view is no longer a dialog: **Paper** in the invoice bar opens it as a pane to the right of the note (`paper-pane.tsx`, `paperOpen` atom, mounted in `notebook-sidebar.tsx`, hidden below `md`), **Hide paper** closes it. The note stays editable beside it. Look, type and accent choices are plain flat buttons (no glass segmented control). "Your business" swaps the pane to the business form. Print and PDF are unchanged.
+
+## Check a document (2026-12-10)
+- The Paper pane has a **Check a document** view (`paper-check.tsx`, Rust `check_seal` in `core/seal.rs`). Type the check code from a printed page (case, dashes and look-alike letters I/L/O are forgiven) and it finds the receipt or invoice with that code as it stands today, or says none has it (changed after printing, or not from this notebook). Or paste the text a QR scan reads: it checks the signature, shows number, total, date and issuer ID, says whether this device signed it, and whether a note here still matches it.
+- Checked in the window: typed code matches "Invoice 004 for Mama Sarah"; a wrong code says none; a real seal reads as genuine and "this device signed it, but no note matches now"; a one-character tampered seal is refused.
+- Not built: a camera scanner (pasting the scanned text works), checking documents from another notebook's issuer against a list of trusted issuers, a way to open it without an invoice open.

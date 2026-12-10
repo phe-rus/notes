@@ -287,3 +287,19 @@ pub fn seal_document(
         .ok_or_else(|| Error::Io("no config folder".into()))?;
     crate::core::seal::seal(&dir, &summary, &contents)
 }
+
+#[tauri::command]
+pub fn check_seal(
+    state: State<AppState>,
+    text: String,
+) -> Result<Option<crate::core::seal::Checked>, Error> {
+    drop(unlocked(&state)?);
+    if text.len() > 4000 {
+        return Ok(None);
+    }
+    let dir = crate::state::held(&state.places)
+        .as_ref()
+        .map(|p| p.config_dir.clone())
+        .ok_or_else(|| Error::Io("no config folder".into()))?;
+    Ok(crate::core::seal::check(&dir, &text))
+}

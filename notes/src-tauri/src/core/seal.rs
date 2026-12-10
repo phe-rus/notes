@@ -105,3 +105,50 @@ pub fn seal(config_dir: &Path, summary: &str, contents: &str) -> Result<Sealed, 
         path,
     })
 }
+
+#[derive(Serialize)]
+pub struct Checked {
+    /// The signature is good for what the seal says.
+    pub valid: bool,
+    pub issuer_id: String,
+    /// Signed by this device's key.
+    pub mine: bool,
+    pub check_code: String,
+    /// What the seal states (kind, number, date, total, hash).
+    pub summary: serde_json::Value,
+}
+
+/// Reads a seal back (the text a QR scan gives) and checks its signature.
+pub fn check(config_dir: &Path, text: &str) -> Option<Checked> {
+    use ed25519_dalek::{Signature, Verifier, VerifyingKey};
+    let body = text.trim().strip_prefix("NTSEAL1:")?;
+    let mut parts = body.split('.');
+    let (summary, sig, public) = (parts.next()?, parts.next()?, parts.next()?);
+    if parts.next().is_some() {
+        return None;
+    }
+    let public: [u8; 32] = B64.decode(public).ok()?.try_into().ok()?;
+    let sig: [u8; 64] = B64.decode(sig).ok()?.try_into().ok()?;
+    let key = VerifyingKey::from_bytes(&public).ok()?;
+    let value: serde_json::Value = serde_json::from_slice(&B64.decode(summary).ok()?).ok()?;
+    let valid = key
+        .verify(
+            format!("{DOMAIN}{summary}").as_bytes(),
+            &Signature::from_bytes(&sig),
+        )
+        .is_ok();
+    let mine = std::fs::read(config_dir.join("seal.key"))
+        .ok()
+        .and_then(|b| <[u8; 32]>::try_from(b.as_slice()).ok())
+        .map(|seed| SigningKey::from_bytes(&seed).verifying_key().to_bytes() == public)
+        .unwrap_or(false);
+    Some(Checked {
+        valid,
+        issuer_id: grouped(&crockford(&Sha256::digest(public)[..10])),
+        mine,
+        check_code: grouped(&crockford(
+            &Sha256::digest(format!("check:{}", text.trim()).as_bytes())[..5],
+        )),
+        summary: value,
+    })
+}

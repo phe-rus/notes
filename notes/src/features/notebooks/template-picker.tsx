@@ -1,11 +1,15 @@
 import { Text } from "@passui/react/text";
-import { queryOptions, useQuery } from "@tanstack/react-query";
+import { queryOptions, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { z } from "zod";
 import { messageOf } from "@/features/security/status";
 import { invokeCommand } from "@/lib/platform";
 import { previewOf } from "./note-text";
-import { useArtifacts } from "./notebook";
+import {
+	type PropertyDefinition,
+	refreshNotebook,
+	useArtifacts,
+} from "./notebook";
 import { TemplateCard } from "./notebook-note-card";
 
 /** The templates a notebook always has, for the default-template choice in Settings. */
@@ -40,6 +44,86 @@ export const BUILTIN_TEMPLATES = [
 	{ value: "builtin:occurrence", label: "Occurrence book" },
 ];
 
+type Column = [
+	name: string,
+	kind: PropertyDefinition["kind"],
+	options?: string[],
+];
+
+/** Ready-made databases: a folder whose notes are rows, with its columns already set up. */
+const DATABASE_TEMPLATES: {
+	name: string;
+	description: string;
+	columns: Column[];
+}[] = [
+	{
+		name: "Task tracker",
+		description: "What to do, by when",
+		columns: [
+			["Status", "status", ["To do", "In progress", "Done"]],
+			["Due", "date"],
+			["Priority", "select", ["Low", "Medium", "High"]],
+		],
+	},
+	{
+		name: "Contacts",
+		description: "People and how to reach them",
+		columns: [
+			["Phone", "text"],
+			["Email", "url"],
+			["Company", "text"],
+			["Group", "multiselect", ["Family", "Friends", "Work", "Clients"]],
+		],
+	},
+	{
+		name: "Reading list",
+		description: "Books and articles",
+		columns: [
+			["Author", "text"],
+			["Status", "status", ["To read", "Reading", "Finished"]],
+			["Rating", "number"],
+			["Link", "url"],
+		],
+	},
+	{
+		name: "Expenses",
+		description: "Money out, by category",
+		columns: [
+			["Amount", "number"],
+			["Category", "select", ["Food", "Transport", "Home", "Health", "Other"]],
+			["Date", "date"],
+			["Paid", "checkbox"],
+		],
+	},
+	{
+		name: "Inventory",
+		description: "Stock and where it is",
+		columns: [
+			["In stock", "number"],
+			["Price", "number"],
+			["Place", "text"],
+			["Updated", "edited"],
+		],
+	},
+	{
+		name: "Projects",
+		description: "Work in progress",
+		columns: [
+			["Stage", "status", ["Idea", "Doing", "Done"]],
+			["Owner", "text"],
+			["Deadline", "date"],
+			["Tags", "multiselect", ["Design", "Build", "Review"]],
+		],
+	},
+];
+
+/** The card face of a database: its name over the first columns as a table. */
+const databaseText = (name: string, columns: Column[]) =>
+	`${name}\n| Name | ${columns
+		.slice(0, 2)
+		.map((column) => column[0])
+		.join(" | ")} |\n|  |  |  |\n|  |  |  |`;
+
 const builtinsQuery = queryOptions({
 	queryKey: ["builtin-templates"],
 	staleTime: Number.POSITIVE_INFINITY,
@@ -54,6 +138,41 @@ export function TemplatesPage() {
 	const { artifacts, createFromTemplate } = useArtifacts();
 	const { data: builtins = [] } = useQuery(builtinsQuery);
 	const navigate = useNavigate();
+	const client = useQueryClient();
+	const { create } = useArtifacts();
+	const makeDatabase = async (
+		template: (typeof DATABASE_TEMPLATES)[number],
+	) => {
+		try {
+			const folder = await create.mutateAsync({
+				name: template.name,
+				kind: "folder",
+				parentId: null,
+			});
+			await invokeCommand("configure_database", {
+				args: {
+					id: folder.id,
+					config: {
+						view: "table",
+						sortBy: "name",
+						descending: false,
+						filter: "",
+						enabled: true,
+						properties: template.columns.map(([name, kind, options]) => ({
+							id: crypto.randomUUID(),
+							name,
+							kind,
+							options: options ?? [],
+						})),
+					},
+				},
+			});
+			await refreshNotebook(client);
+			void navigate({ to: "/folder/$id", params: { id: folder.id } });
+		} catch {
+			/* The error shows under the search field. */
+		}
+	};
 	const mine = artifacts.filter((note) => note.isTemplate && !note.sensitive);
 	const ready = builtins;
 
@@ -73,11 +192,34 @@ export function TemplatesPage() {
 
 	return (
 		<div className="grid gap-6 px-5 pt-4 pb-10">
+			{create.isError && (
+				<Text role="alert" size="caption" tone="danger">
+					{messageOf(create.error)}
+				</Text>
+			)}
 			{createFromTemplate.isError && (
 				<Text role="alert" size="caption" tone="danger">
 					{messageOf(createFromTemplate.error)}
 				</Text>
 			)}
+			<section aria-label="Databases" className="grid gap-3">
+				<Text size="footnote" tone="secondary" weight="medium">
+					Databases
+				</Text>
+				<div className={grid}>
+					{DATABASE_TEMPLATES.map((template) => (
+						<TemplateCard
+							key={template.name}
+							name={template.name}
+							text={databaseText(template.name, template.columns)}
+							description={template.description}
+							busy={create.isPending}
+							label={`New database from ${template.name}`}
+							onUse={() => void makeDatabase(template)}
+						/>
+					))}
+				</div>
+			</section>
 			{mine.length > 0 && (
 				<section aria-label="Your templates" className="grid gap-3">
 					<Text size="footnote" tone="secondary" weight="medium">

@@ -8,6 +8,12 @@ pub enum PropertyType {
     Number,
     Date,
     Checkbox,
+    Select,
+    Multiselect,
+    Status,
+    Url,
+    /** When the note last changed; worked out from the note, never stored. */
+    Edited,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -15,6 +21,9 @@ pub struct PropertyDefinition {
     pub id: String,
     pub name: String,
     pub kind: PropertyType,
+    /** The choices of a select, multi-select or status property. */
+    #[serde(default)]
+    pub options: Vec<String>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]

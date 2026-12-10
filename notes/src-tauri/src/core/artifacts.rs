@@ -446,13 +446,24 @@ impl Artifacts {
                     "Each property needs a unique ID and a name.".into(),
                 ));
             }
+            let mut seen = std::collections::HashSet::new();
+            if prop.options.len() > 50
+                || prop
+                    .options
+                    .iter()
+                    .any(|o| o.trim().is_empty() || o.chars().count() > 60 || !seen.insert(o))
+            {
+                return Err(Error::Io(
+                    "Choices must be different, short and not empty.".into(),
+                ));
+            }
             for row in self
                 .items
                 .iter()
                 .filter(|a| a.parent_id.as_deref() == Some(id) && a.trashed_at.is_none())
             {
                 if let Some(value) = row.props.get(&prop.id) {
-                    validate_property(&prop.kind, value)?;
+                    validate_property(prop, value)?;
                 }
             }
         }
@@ -634,7 +645,7 @@ impl Artifacts {
             .iter()
             .find(|p| p.id == key)
             .ok_or(Error::NotFound)?;
-        validate_property(&prop.kind, &value)?;
+        validate_property(prop, &value)?;
         if value.is_null() {
             row.props.remove(key);
         } else {
@@ -1196,14 +1207,26 @@ fn renamed_body(body: &str, name: &str) -> String {
 }
 
 fn validate_property(
-    kind: &crate::core::model::PropertyType,
+    prop: &crate::core::model::PropertyDefinition,
     value: &serde_json::Value,
 ) -> Result<(), Error> {
     use crate::core::model::PropertyType;
     if value.is_null() {
         return Ok(());
     }
-    let valid = match kind {
+    let allowed = |choice: &str| prop.options.is_empty() || prop.options.iter().any(|o| o == choice);
+    let valid = match &prop.kind {
+        PropertyType::Edited => false,
+        PropertyType::Select | PropertyType::Status => value.as_str().is_some_and(allowed),
+        PropertyType::Multiselect => value.as_array().is_some_and(|items| {
+            items.len() <= 50 && items.iter().all(|item| item.as_str().is_some_and(allowed))
+        }),
+        PropertyType::Url => value.as_str().is_some_and(|url| {
+            url.len() <= 2000
+                && ["http://", "https://", "mailto:", "tel:"]
+                    .iter()
+                    .any(|scheme| url.starts_with(scheme))
+        }),
         PropertyType::Text => value.as_str().is_some_and(|v| v.len() <= 10000),
         PropertyType::Number => value.as_f64().is_some_and(f64::is_finite),
         PropertyType::Checkbox => value.is_boolean(),

@@ -320,19 +320,22 @@ export function TemplateCard({
 	text,
 	description,
 	busy,
+	label,
 	onUse,
 }: {
 	name: string;
 	text: string;
 	description?: string;
 	busy: boolean;
+	/** What a screen reader says; defaults to starting a note from it. */
+	label?: string;
 	onUse: () => void;
 }) {
 	return (
 		<button
 			type="button"
 			title={name}
-			aria-label={`New note from ${name}`}
+			aria-label={label ?? `New note from ${name}`}
 			disabled={busy}
 			onClick={onUse}
 			className="group grid grid-cols-1 min-w-0 content-start justify-items-center gap-1 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-accent/70 disabled:opacity-60"

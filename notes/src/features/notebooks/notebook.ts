@@ -24,7 +24,18 @@ export const artifactKindSchema = z.enum(["folder", "file"]);
 export const propertySchema = z.object({
 	id: z.string(),
 	name: z.string(),
-	kind: z.enum(["text", "number", "date", "checkbox"]),
+	kind: z.enum([
+		"text",
+		"number",
+		"date",
+		"checkbox",
+		"select",
+		"multiselect",
+		"status",
+		"url",
+		"edited",
+	]),
+	options: z.array(z.string()).default([]),
 });
 export const databaseSchema = z.object({
 	properties: z.array(propertySchema),
@@ -89,7 +100,13 @@ export const artifactSchema = z.object({
 	props: z
 		.record(
 			z.string(),
-			z.union([z.string(), z.number(), z.boolean(), z.null()]),
+			z.union([
+				z.string(),
+				z.number(),
+				z.boolean(),
+				z.null(),
+				z.array(z.string()),
+			]),
 		)
 		.default({}),
 	isTemplate: z.boolean().default(false),

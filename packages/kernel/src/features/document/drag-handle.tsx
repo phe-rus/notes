@@ -29,7 +29,15 @@ import {
 } from "lexical";
 import { type PointerEvent, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import {
+	$createColumnNode,
+	$createColumnsNode,
+	$isColumnsNode,
+} from "./blocks/columns-node";
 import { type BlockType, setBlockType } from "./document";
+
+/** How close to the page's left or right edge a drop makes a column instead of a line. */
+const SIDE = 56;
 
 /** Block menu panels: tighter corners, and a gap kept from the screen edge when the list is tall. */
 const MENU_PANEL = "max-h-[calc(var(--available-height,24rem)-1rem)]! [--squircle-radius:0.875rem]!";
@@ -109,12 +117,15 @@ export function DragHandlePlugin({ anchor }: { anchor: HTMLElement }) {
 		block: HTMLElement;
 		startY: number;
 		moving: boolean;
-		target: { el: HTMLElement; after: boolean } | null;
+		target: { el: HTMLElement; after: boolean; side?: "left" | "right" } | null;
 	} | null>(null);
 	const justDragged = useRef(false);
 
 	const hideLine = () => {
-		if (lineRef.current) lineRef.current.style.opacity = "0";
+		if (lineRef.current) {
+			lineRef.current.style.opacity = "0";
+			lineRef.current.style.height = "";
+		}
 	};
 
 	const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
@@ -180,9 +191,39 @@ export function DragHandlePlugin({ anchor }: { anchor: HTMLElement }) {
 			}
 		}
 		if (!target) return;
+		// Near the page's left or right edge, over a block: a drop there makes columns (or adds one).
+		const edge = root.getBoundingClientRect();
+		const side =
+			!column && !state.block.classList.contains("note-columns")
+				? event.clientX >= edge.left && event.clientX <= edge.left + SIDE
+					? "left"
+					: event.clientX <= edge.right && event.clientX >= edge.right - SIDE
+						? "right"
+						: undefined
+				: undefined;
+		const under = side
+			? others
+					.slice(1)
+					.find((child) => {
+						const b = child.getBoundingClientRect();
+
+						return event.clientY >= b.top && event.clientY <= b.bottom;
+					})
+			: undefined;
+		const page = anchor.getBoundingClientRect();
+		if (side && under) {
+			state.target = { el: under, after, side };
+			const b = under.getBoundingClientRect();
+			line.style.width = "3px";
+			line.style.height = `${b.height}px`;
+			line.style.transform = `translate(${(side === "left" ? b.left : b.right) - page.left - 1}px, ${b.top - page.top}px)`;
+			line.style.opacity = "1";
+
+			return;
+		}
+		line.style.height = "";
 		state.target = { el: target, after };
 		const box = target.getBoundingClientRect();
-		const page = anchor.getBoundingClientRect();
 		const rootBox = scope.getBoundingClientRect();
 		line.style.width = `${rootBox.width}px`;
 		line.style.transform = `translate(${rootBox.left - page.left}px, ${(after ? box.bottom : box.top) - page.top - 1}px)`;
@@ -200,13 +241,39 @@ export function DragHandlePlugin({ anchor }: { anchor: HTMLElement }) {
 			justDragged.current = false;
 		}, 0);
 		if (!state?.moving || !state.target) return;
-		const { el, after } = state.target;
+		const { el, after, side } = state.target;
 		editor.update(() => {
 			const moved = $getNearestNodeFromDOMNode(
 				state.block,
 			)?.getTopLevelElement();
 			const beside = $getNearestNodeFromDOMNode(el)?.getTopLevelElement();
 			if (!moved || !beside || moved.is(beside)) return;
+			if (side) {
+				// Beside a block: the two become columns; beside a row, it gains one (up to three).
+				if ($isColumnsNode(beside)) {
+					if (beside.getChildrenSize() >= 3) return;
+					const column = $createColumnNode();
+					column.append(moved);
+					if (side === "left") beside.getFirstChild()?.insertBefore(column);
+					else beside.append(column);
+
+					return;
+				}
+				const row = $createColumnsNode();
+				const first = $createColumnNode();
+				const second = $createColumnNode();
+				beside.insertBefore(row);
+				row.append(first, second);
+				if (side === "left") {
+					first.append(moved);
+					second.append(beside);
+				} else {
+					first.append(beside);
+					second.append(moved);
+				}
+
+				return;
+			}
 			if (after) beside.insertAfter(moved);
 			else beside.insertBefore(moved);
 		});

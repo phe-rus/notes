@@ -372,3 +372,27 @@
 .note-columns[data-resizing] > .note-column + .note-column {
 	border-inline-start-color: var(--color-accent);
 }
+
+/* A narrow page stacks the columns instead of squeezing them. */
+[data-lexical-editor] {
+	container-type: inline-size;
+}
+
+@container (max-width: 30rem) {
+	.note-columns {
+		flex-direction: column;
+	}
+
+	.note-column {
+		flex: none !important;
+	}
+
+	.note-column + .note-column {
+		border-inline-start: 0;
+		padding-inline-start: 0;
+	}
+
+	.note-column + .note-column::before {
+		display: none;
+	}
+}

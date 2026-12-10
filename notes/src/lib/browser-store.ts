@@ -12,7 +12,7 @@ type Item = Artifact & { body: string };
 let items: Item[] = [
 	{
 		id: "all",
-		name: "All notes",
+		name: "Home",
 		kind: "folder",
 		parentId: null,
 		updatedAt: Date.now(),

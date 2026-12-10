@@ -311,3 +311,5 @@ Owner's task: empty the scratch notebook, fill it as real people would use it, a
 - The **Notebook** header has a **+** at its far end with a menu (New note, New folder; a child only gets New note). Room is left in that menu for sharing or inviting once notebooks can be shared. Ctrl+N still makes a note.
 - **Check a document** has its own page, `/check` (`routes/_notes/check.tsx`, same `PaperCheck` as in the paper pane); hidden in kid mode.
 - Not done: the Check row is not highlighted while its page is open; the shortcut badge for New note is gone with the row; sharing a notebook is not built so the menu has no such entry.
+
+- "All notes" is now **Home** (house icon in the top list, the page title, and the front page). The Check a document row highlights while its page is open. The search filter keeps its "All notes" wording, since there it means every note rather than the front page.

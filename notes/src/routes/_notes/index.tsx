@@ -10,7 +10,7 @@ import { sideAtom } from "@/features/notebooks/side";
 let launched = false;
 
 export const Route = createFileRoute("/_notes/")({
-	staticData: { title: "All notes", list: true },
+	staticData: { title: "Home", list: true },
 	// Only the first visit in a launch opens on the remembered side; "Notebook" always means notes.
 	beforeLoad: () => {
 		const first = !launched;

@@ -3,8 +3,8 @@ import { CalendarCheckIcon } from "@passui/icons/calendar-check";
 import { ChevronLeftIcon } from "@passui/icons/chevron-left";
 import { ChevronRightIcon } from "@passui/icons/chevron-right";
 import { FileCheckIcon } from "@passui/icons/file-check";
+import { HomeIcon } from "@passui/icons/home";
 import { LibraryIcon } from "@passui/icons/library";
-import { ListIcon } from "@passui/icons/list";
 import { NoteIcon } from "@passui/icons/note";
 import { SearchIcon } from "@passui/icons/search";
 import { SettingsIcon } from "@passui/icons/settings";
@@ -22,7 +22,12 @@ import {
 	SidebarMenuItem,
 } from "@passui/react/sidebar";
 import { Text } from "@passui/react/text";
-import { Link, useCanGoBack, useRouter } from "@tanstack/react-router";
+import {
+	Link,
+	useCanGoBack,
+	useRouter,
+	useRouterState,
+} from "@tanstack/react-router";
 import { memo } from "react";
 import { useScrollFade } from "@/components/use-scroll-fade";
 import { WindowControls } from "@/components/window-controls";
@@ -56,6 +61,9 @@ function NotebookLibraryView({ notebook, tab, onHide }: Props) {
 	const canGoBack = useCanGoBack();
 	const side = useSide();
 	const kid = useKidMode();
+	const pathname = useRouterState({
+		select: (state) => state.location.pathname,
+	});
 
 	return (
 		<div className="flex h-full w-full flex-col px-2 pb-2 md:w-64">
@@ -112,10 +120,10 @@ function NotebookLibraryView({ notebook, tab, onHide }: Props) {
 									<SidebarMenuButton
 										size="sm"
 										isActive={notebook.atFront}
-										icon={<ListIcon className="size-4" />}
+										icon={<HomeIcon className="size-4" />}
 										render={<Link to="/" />}
 									>
-										All notes
+										Home
 									</SidebarMenuButton>
 								</SidebarMenuItem>
 								<SidebarMenuItem>
@@ -173,6 +181,7 @@ function NotebookLibraryView({ notebook, tab, onHide }: Props) {
 									<SidebarMenuItem>
 										<SidebarMenuButton
 											size="sm"
+											isActive={pathname === "/check"}
 											icon={<FileCheckIcon className="size-4" />}
 											render={<Link to="/check" />}
 										>

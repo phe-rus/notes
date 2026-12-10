@@ -122,14 +122,26 @@ export function DragHandlePlugin({ anchor }: { anchor: HTMLElement }) {
 			state.moving = true;
 			justDragged.current = true;
 		}
-		const others = [...root.children].filter(
+		// Over a column the block would land in that column; a row of columns never goes inside one.
+		const column = state.block.classList.contains("note-columns")
+			? undefined
+			: (document
+					.elementsFromPoint(event.clientX, event.clientY)
+					.find(
+						(el): el is HTMLElement =>
+							el instanceof HTMLElement &&
+							el.classList.contains("note-column") &&
+							root.contains(el),
+					) ?? undefined);
+		const scope = column ?? root;
+		const others = [...scope.children].filter(
 			(child): child is HTMLElement =>
 				child instanceof HTMLElement && child !== state.block,
 		);
-		// Never above the first block, the note's name.
+		// Never above the first block of the page, the note's name.
 		let target = others[0];
 		let after = true;
-		for (const child of others.slice(1)) {
+		for (const child of column ? others : others.slice(1)) {
 			const box = child.getBoundingClientRect();
 			target = child;
 			if (event.clientY < box.top + box.height / 2) {
@@ -141,7 +153,7 @@ export function DragHandlePlugin({ anchor }: { anchor: HTMLElement }) {
 		state.target = { el: target, after };
 		const box = target.getBoundingClientRect();
 		const page = anchor.getBoundingClientRect();
-		const rootBox = root.getBoundingClientRect();
+		const rootBox = scope.getBoundingClientRect();
 		line.style.width = `${rootBox.width}px`;
 		line.style.transform = `translate(${rootBox.left - page.left}px, ${(after ? box.bottom : box.top) - page.top - 1}px)`;
 		line.style.opacity = "1";

@@ -349,3 +349,26 @@
 .note-columns:focus-within > .note-column + .note-column {
 	border-inline-start-color: color-mix(in srgb, var(--color-label) 12%, transparent);
 }
+
+/* The edge between two columns is a handle: drag it to trade width. */
+.note-column + .note-column {
+	position: relative;
+}
+
+.note-column + .note-column::before {
+	content: "";
+	position: absolute;
+	inset-block: 0;
+	inset-inline-start: -1.5rem;
+	width: 3rem;
+	cursor: col-resize;
+}
+
+.note-columns[data-resizing] {
+	cursor: col-resize;
+	user-select: none;
+}
+
+.note-columns[data-resizing] > .note-column + .note-column {
+	border-inline-start-color: var(--color-accent);
+}

@@ -13,6 +13,7 @@ import {
 	KEY_ENTER_COMMAND,
 	type LexicalCommand,
 } from "lexical";
+import { $getNearestNodeFromDOMNode } from "lexical";
 import { useEffect } from "react";
 import {
 	$createColumnNode,
@@ -151,6 +152,70 @@ export function ColumnsPlugin() {
 			),
 		[editor],
 	);
+
+	// Drag the edge between two columns: one gives share to the other.
+	useEffect(() => {
+		const root = editor.getRootElement();
+		if (!root) return;
+		const ZONE = 24;
+		const MIN = 96;
+		const down = (event: MouseEvent) => {
+			const column = (event.target as Element).closest<HTMLElement>(
+				".note-column",
+			);
+			const before = column?.previousElementSibling as HTMLElement | null;
+			if (!column || !before || !root.contains(column)) return;
+			const box = column.getBoundingClientRect();
+			if (Math.abs(event.clientX - box.left) > ZONE) return;
+			event.preventDefault();
+			const beforeBox = before.getBoundingClientRect();
+			// A column's own padding is not part of its share.
+			const pad = (el: HTMLElement) => {
+				const style = getComputedStyle(el);
+
+				return (
+					Number.parseFloat(style.paddingInlineStart) +
+					Number.parseFloat(style.borderInlineStartWidth)
+				);
+			};
+			const padBefore = pad(before);
+			const padThis = pad(column);
+			const total = beforeBox.width + box.width - padBefore - padThis;
+			const weights = Number(before.style.flexGrow || 1) + Number(column.style.flexGrow || 1);
+			const startX = event.clientX;
+			const startBefore = beforeBox.width - padBefore;
+			let share = startBefore;
+			const row = column.parentElement;
+			row?.setAttribute("data-resizing", "");
+			const move = (e: MouseEvent) => {
+				share = Math.min(
+					Math.max(startBefore + (e.clientX - startX), MIN),
+					total - MIN,
+				);
+				before.style.flexGrow = String((share / total) * weights);
+				column.style.flexGrow = String(((total - share) / total) * weights);
+			};
+			const up = () => {
+				window.removeEventListener("mousemove", move);
+				window.removeEventListener("mouseup", up);
+				row?.removeAttribute("data-resizing");
+				editor.update(() => {
+					const a = $getNearestNodeFromDOMNode(before);
+					const b = $getNearestNodeFromDOMNode(column);
+					if (!$isColumnNode(a) || !$isColumnNode(b)) return;
+					a.setWidth(Math.round((share / total) * weights * 1000) / 1000);
+					b.setWidth(
+						Math.round(((total - share) / total) * weights * 1000) / 1000,
+					);
+				});
+			};
+			window.addEventListener("mousemove", move);
+			window.addEventListener("mouseup", up);
+		};
+		root.addEventListener("mousedown", down);
+
+		return () => root.removeEventListener("mousedown", down);
+	}, [editor]);
 
 	return null;
 }

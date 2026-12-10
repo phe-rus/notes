@@ -530,7 +530,26 @@ fn document(blocks: &[Block]) -> (String, String) {
                         }],
                     },
                 }));
-                lines.extend(cells.iter().map(|(_, value)| (*value).to_owned()));
+                // Plain text as a grid, so a card can draw the sheet like a table.
+                let spot = |address: &str| {
+                    let col = address
+                        .bytes()
+                        .take_while(u8::is_ascii_alphabetic)
+                        .fold(0, |n, b| n * 26 + (b.to_ascii_uppercase() - b'A') as usize + 1);
+                    let row = address
+                        .trim_start_matches(|c: char| c.is_ascii_alphabetic())
+                        .parse::<usize>()
+                        .unwrap_or(1);
+                    (row.max(1) - 1, col.max(1) - 1)
+                };
+                let height = cells.iter().map(|(a, _)| spot(a).0 + 1).max().unwrap_or(0);
+                let width = cells.iter().map(|(a, _)| spot(a).1 + 1).max().unwrap_or(0);
+                let mut grid = vec![vec![String::new(); width]; height];
+                for (address, value) in cells.iter() {
+                    let (r, c) = spot(address);
+                    grid[r][c] = (*value).to_owned();
+                }
+                lines.extend(grid.iter().map(|row| format!("| {} |", row.join(" | "))));
             }
             Block::Checks(items) => {
                 let rows = items

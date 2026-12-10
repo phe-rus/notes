@@ -158,7 +158,7 @@ function GridFace({ rows }: { rows: string[][] }) {
 						<span
 							key={i}
 							className={cn(
-								"truncate px-1 py-0.5 text-[0.625rem] leading-tight",
+								"min-w-0 truncate px-1 py-0.5 text-[0.5625rem] leading-tight",
 								i > 0 &&
 									/^[-+]?[$€£]?[\d.,]+$/.test(cell) &&
 									"text-end tabular-nums",
@@ -337,18 +337,18 @@ export function TemplateCard({
 			onClick={onUse}
 			className="group grid grid-cols-1 min-w-0 content-start justify-items-center gap-1 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-accent/70 disabled:opacity-60"
 		>
-			<div className="relative mx-auto h-[87px] w-33 min-w-0">
+			<div className="relative mx-auto h-[106px] w-33 min-w-0">
 				<div className="absolute bottom-0 left-0 w-50 origin-bottom-left scale-[0.66]">
-					<NotePreview artifact={{ name, text, sensitive: false }} />
+					<NotePreview artifact={{ name, text, sensitive: false }} tall />
 				</div>
 			</div>
 			<Text
 				as="span"
-				size="footnote"
+				size="caption"
 				weight="medium"
 				truncate
 				dir="auto"
-				className="mt-1 min-w-0 max-w-full"
+				className="mt-1.5 min-w-0 max-w-full"
 			>
 				{name}
 			</Text>
@@ -370,8 +370,11 @@ export function TemplateCard({
 /** Render the same note design before scaling it into a thumbnail. */
 function NotePreview({
 	artifact,
+	tall = false,
 }: {
 	artifact: Pick<Artifact, "name" | "text" | "sensitive">;
+	/** A taller page, for the template thumbnails. */
+	tall?: boolean;
 }) {
 	if (artifact.sensitive) {
 		return (
@@ -392,9 +395,16 @@ function NotePreview({
 	return (
 		<div
 			aria-hidden
-			className="squircle h-33 w-full overflow-hidden bg-surface px-3 pt-3 font-serif text-caption2 leading-snug text-label-secondary shadow-[inset_0_0_0_0.5px_var(--color-glass-rim)] transition-shadow [--squircle-radius:0.625rem] group-hover:shadow-[inset_0_0_0_1px_var(--color-accent)]"
+			className={cn(
+				"squircle w-full overflow-hidden bg-surface px-3.5 pt-3.5 font-serif text-caption2 leading-snug text-label-secondary shadow-[inset_0_0_0_0.5px_var(--color-glass-rim)] transition-shadow [--squircle-radius:0.625rem] group-hover:shadow-[inset_0_0_0_1px_var(--color-accent)]",
+				tall
+					? "h-40 [mask-image:linear-gradient(to_bottom,#000_80%,transparent)]"
+					: "h-33",
+			)}
 		>
-			<span className="mb-1 block truncate font-semibold text-ink">{name}</span>
+			<span className="mb-1.5 block truncate font-semibold text-ink">
+				{name}
+			</span>
 			{budget ? (
 				<BudgetFace budget={budget} />
 			) : countdown ? (
@@ -404,7 +414,7 @@ function NotePreview({
 			) : grid ? (
 				<GridFace rows={grid} />
 			) : (
-				<ul className="grid gap-0.5 [mask-image:linear-gradient(to_bottom,#000_72%,transparent)]">
+				<ul className="m-0 grid list-none gap-1 p-0 [mask-image:linear-gradient(to_bottom,#000_72%,transparent)]">
 					{previewLines(text).map((line, index) => (
 						<li
 							key={index}
@@ -431,14 +441,18 @@ function NotePreview({
 							{line.kind === "bullet" && !line.amount && (
 								<span className="mt-1 size-1 shrink-0 rounded-full bg-label-tertiary" />
 							)}
-							<span
-								className={cn(
-									"truncate",
-									line.kind === "heading" && "font-semibold",
-								)}
-							>
-								{line.text}
-							</span>
+							{line.text ? (
+								<span
+									className={cn(
+										"truncate",
+										line.kind === "heading" && "font-semibold",
+									)}
+								>
+									{line.text}
+								</span>
+							) : (
+								<span className="mt-1 h-1 w-14 rounded-full bg-separator/70" />
+							)}
 							{line.amount && (
 								<span className="ms-auto shrink-0 ps-2 tabular-nums text-ink">
 									{line.amount}

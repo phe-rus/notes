@@ -21,22 +21,46 @@ import { type Artifact, refreshNotebook } from "./notebook";
 
 /** The covers a note can wear: soft colour washes in the notebook's own palette. */
 export const COVERS = [
-	{ id: "rose", name: "Rose", css: "linear-gradient(120deg,#f7d3dc,#e892ab)" },
+	{
+		id: "rose",
+		name: "Rose",
+		css: "radial-gradient(at 12% 15%,#ffc2d4 0,transparent 55%),radial-gradient(at 85% 25%,#ffd9c2 0,transparent 50%),radial-gradient(at 55% 95%,#f6a6c6 0,transparent 55%),#fde4ec",
+	},
 	{
 		id: "peach",
 		name: "Peach",
-		css: "linear-gradient(120deg,#fde3cf,#f2a97c)",
+		css: "radial-gradient(at 12% 15%,#ffd2a8 0,transparent 55%),radial-gradient(at 85% 25%,#ffe7b3 0,transparent 50%),radial-gradient(at 55% 95%,#ffb4a0 0,transparent 55%),#fff0e0",
 	},
-	{ id: "sand", name: "Sand", css: "linear-gradient(120deg,#efe6d6,#cdb98f)" },
-	{ id: "sage", name: "Sage", css: "linear-gradient(120deg,#dbe8d3,#93b585)" },
-	{ id: "sky", name: "Sky", css: "linear-gradient(120deg,#d6e6f8,#86aee0)" },
+	{
+		id: "sand",
+		name: "Sand",
+		css: "radial-gradient(at 12% 15%,#eadcc0 0,transparent 55%),radial-gradient(at 85% 25%,#f6ead2 0,transparent 50%),radial-gradient(at 55% 95%,#d9c5a0 0,transparent 55%),#f4ecdc",
+	},
+	{
+		id: "sage",
+		name: "Sage",
+		css: "radial-gradient(at 12% 15%,#c9e5c4 0,transparent 55%),radial-gradient(at 85% 25%,#e3f1c8 0,transparent 50%),radial-gradient(at 55% 95%,#a6d3c0 0,transparent 55%),#e9f4e4",
+	},
+	{
+		id: "sky",
+		name: "Sky",
+		css: "radial-gradient(at 12% 15%,#b9dcff 0,transparent 55%),radial-gradient(at 85% 25%,#d6e8ff 0,transparent 50%),radial-gradient(at 55% 95%,#a3c8f5 0,transparent 55%),#e3f0ff",
+	},
 	{
 		id: "lilac",
 		name: "Lilac",
-		css: "linear-gradient(120deg,#e4dcf5,#a994d8)",
+		css: "radial-gradient(at 12% 15%,#d9c9ff 0,transparent 55%),radial-gradient(at 85% 25%,#f0c9f0 0,transparent 50%),radial-gradient(at 55% 95%,#b9b4f5 0,transparent 55%),#ece6ff",
 	},
-	{ id: "dusk", name: "Dusk", css: "linear-gradient(120deg,#f0c9c9,#7e6aa8)" },
-	{ id: "ink", name: "Ink", css: "linear-gradient(120deg,#5b5b66,#22222b)" },
+	{
+		id: "dusk",
+		name: "Dusk",
+		css: "radial-gradient(at 12% 15%,#ffb3b3 0,transparent 55%),radial-gradient(at 85% 25%,#c6a8ff 0,transparent 50%),radial-gradient(at 55% 95%,#8fa4ff 0,transparent 55%),#e6d4f4",
+	},
+	{
+		id: "ink",
+		name: "Ink",
+		css: "radial-gradient(at 12% 15%,#5a5f78 0,transparent 55%),radial-gradient(at 85% 25%,#3b3f55 0,transparent 50%),radial-gradient(at 55% 95%,#6b5a78 0,transparent 55%),#262833",
+	},
 ] as const;
 
 const coverCss = (id: string | undefined) =>
@@ -78,7 +102,7 @@ export function NoteLook({ note }: { note: Artifact }) {
 						<button
 							type="button"
 							aria-label="Change the page icon"
-							className="w-fit rounded-xl text-6xl leading-none hover:bg-fill"
+							className="w-fit rounded-xl text-4xl leading-none hover:bg-fill"
 						/>
 					) : (
 						<Button
@@ -195,7 +219,7 @@ export function NoteLook({ note }: { note: Artifact }) {
 		<div className="group/look flex flex-col font-sans">
 			{cover && (
 				<div
-					className="relative -mt-10 ml-[calc(50%-50cqw)] h-48 w-[100cqw]"
+					className="relative -mt-24 ml-[calc(50%-50cqw)] h-56 w-[100cqw]"
 					style={{ background: cover }}
 				>
 					<div className="absolute right-6 bottom-3">{pickCover}</div>
@@ -204,7 +228,7 @@ export function NoteLook({ note }: { note: Artifact }) {
 			<div
 				className={cn(
 					"flex items-end gap-1",
-					cover ? "relative z-10 -mt-9 mb-1" : "mb-1",
+					cover ? "relative z-10 -mt-6 mb-2" : "mb-1",
 				)}
 			>
 				{pickIcon}

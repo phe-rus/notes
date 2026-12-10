@@ -1,9 +1,8 @@
 import { TAG_PILL, tagHue } from "@notables/kernel/utils/tag-hue";
 import { Badge } from "@passui/react/badge";
 import { cn } from "@passui/react/cn";
-import { SidebarGroup } from "@passui/react/sidebar";
-import { Text } from "@passui/react/text";
 import { Link } from "@tanstack/react-router";
+import { NotebookSection } from "@/features/notebooks/notebook-section";
 import type { Notebook } from "@/features/notebooks/notebook-state";
 
 /** Every #tag written in a note, once each, in the order they first appear. */
@@ -18,16 +17,7 @@ export function NotebookTags({ notebook, className }: Props) {
 	const tags = tagsIn(notebook.artifacts.map((artifact) => artifact.tags));
 
 	return (
-		<SidebarGroup className={className}>
-			<Text
-				as="h2"
-				size="caption"
-				tone="secondary"
-				weight="medium"
-				className="sticky top-0 z-10 bg-(--window) py-1 ps-2"
-			>
-				Tags
-			</Text>
+		<NotebookSection id="tags" title="Tags" className={className}>
 			<ul
 				aria-label="Tags"
 				className="m-0 flex list-none flex-wrap gap-1 p-0 ps-1"
@@ -66,6 +56,6 @@ export function NotebookTags({ notebook, className }: Props) {
 					</li>
 				))}
 			</ul>
-		</SidebarGroup>
+		</NotebookSection>
 	);
 }

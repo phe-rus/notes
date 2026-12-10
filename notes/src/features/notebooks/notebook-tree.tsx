@@ -6,11 +6,11 @@ import {
 	DropdownMenuItem,
 	DropdownMenuTrigger,
 } from "@passui/react/dropdown-menu";
-import { SidebarGroup, SidebarMenu } from "@passui/react/sidebar";
-import { Text } from "@passui/react/text";
+import { SidebarMenu } from "@passui/react/sidebar";
 import { useCreateAtom } from "@tanstack/react-store";
 import { NotebookBranch } from "@/features/notebooks/notebook-branch";
 import { useTreeDrag } from "@/features/notebooks/notebook-drag";
+import { NotebookSection } from "@/features/notebooks/notebook-section";
 import type { Notebook } from "@/features/notebooks/notebook-state";
 import { useKidMode } from "@/features/settings/kid-mode";
 
@@ -32,11 +32,11 @@ export function NotebookTree({ notebook, className }: Props) {
 	const dragFor = useTreeDrag(notebook, (id) => toggle(id, true));
 
 	return (
-		<SidebarGroup className={className}>
-			<div className="sticky top-0 z-10 flex items-center justify-between bg-(--window) py-0.5 ps-2">
-				<Text as="h2" size="caption" tone="secondary" weight="medium">
-					Notebook
-				</Text>
+		<NotebookSection
+			id="notebook"
+			title="Notebook"
+			className={className}
+			action={
 				<DropdownMenu placement="bottom-end">
 					<DropdownMenuTrigger
 						render={
@@ -66,7 +66,8 @@ export function NotebookTree({ notebook, className }: Props) {
 						)}
 					</DropdownMenuContent>
 				</DropdownMenu>
-			</div>
+			}
+		>
 			<SidebarMenu>
 				<NotebookBranch
 					notebook={notebook}
@@ -77,6 +78,6 @@ export function NotebookTree({ notebook, className }: Props) {
 					onToggle={toggle}
 				/>
 			</SidebarMenu>
-		</SidebarGroup>
+		</NotebookSection>
 	);
 }

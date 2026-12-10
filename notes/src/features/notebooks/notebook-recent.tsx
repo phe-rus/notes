@@ -1,11 +1,11 @@
 import { NoteIcon } from "@passui/icons/note";
 import {
-	SidebarGroup,
 	SidebarMenu,
 	SidebarMenuButton,
 	SidebarMenuItem,
 } from "@passui/react/sidebar";
 import { Text } from "@passui/react/text";
+import { NotebookSection } from "@/features/notebooks/notebook-section";
 import type { Notebook } from "@/features/notebooks/notebook-state";
 import { formatAge } from "@/lib/format-age";
 
@@ -17,16 +17,7 @@ export function NotebookRecent({ notebook, className }: Props) {
 	if (recent.length === 0) return null;
 
 	return (
-		<SidebarGroup className={className}>
-			<Text
-				as="h2"
-				size="caption"
-				tone="secondary"
-				weight="medium"
-				className="sticky top-0 z-10 bg-(--window) py-1 ps-2"
-			>
-				Recents
-			</Text>
+		<NotebookSection id="recents" title="Recents" className={className}>
 			<SidebarMenu>
 				{recent.map(({ artifact, at }) => (
 					<SidebarMenuItem key={artifact.id}>
@@ -57,6 +48,6 @@ export function NotebookRecent({ notebook, className }: Props) {
 					</SidebarMenuItem>
 				))}
 			</SidebarMenu>
-		</SidebarGroup>
+		</NotebookSection>
 	);
 }

@@ -195,7 +195,7 @@ function NotebookLibraryView({ notebook, tab, onHide }: Props) {
 							ref={fade.ref}
 							style={fade.style}
 							onScroll={fade.onScroll}
-							className="flex min-h-0 grow flex-col gap-4 overflow-y-auto"
+							className="flex min-h-0 grow flex-col gap-1 overflow-y-auto"
 						>
 							<NotebookPinned
 								notebook={notebook}

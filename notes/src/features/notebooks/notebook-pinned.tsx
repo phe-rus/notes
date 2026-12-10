@@ -1,12 +1,11 @@
 import { FolderIcon } from "@passui/icons/folder";
 import { NoteIcon } from "@passui/icons/note";
 import {
-	SidebarGroup,
 	SidebarMenu,
 	SidebarMenuButton,
 	SidebarMenuItem,
 } from "@passui/react/sidebar";
-import { Text } from "@passui/react/text";
+import { NotebookSection } from "@/features/notebooks/notebook-section";
 import type { Notebook } from "@/features/notebooks/notebook-state";
 
 type Props = { notebook: Notebook; className?: string };
@@ -18,16 +17,7 @@ export function NotebookPinned({ notebook, className }: Props) {
 	if (pinned.length === 0) return null;
 
 	return (
-		<SidebarGroup className={className}>
-			<Text
-				as="h2"
-				size="caption"
-				tone="secondary"
-				weight="medium"
-				className="sticky top-0 z-10 bg-(--window) py-1 ps-2"
-			>
-				Pinned
-			</Text>
+		<NotebookSection id="pinned" title="Pinned" className={className}>
 			<SidebarMenu>
 				{pinned.map((item) => (
 					<SidebarMenuItem key={item.id}>
@@ -54,6 +44,6 @@ export function NotebookPinned({ notebook, className }: Props) {
 					</SidebarMenuItem>
 				))}
 			</SidebarMenu>
-		</SidebarGroup>
+		</NotebookSection>
 	);
 }

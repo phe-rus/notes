@@ -18,7 +18,11 @@ export function useScrollFade(size = 20) {
 			size,
 		);
 		// A sticky title at the top stays at full strength; only the rows under it fade.
-		const head = el.querySelector("h2")?.offsetHeight ?? 0;
+		const head =
+			(
+				el.querySelector<HTMLElement>("[data-sticky-head]") ??
+				el.querySelector("h2")
+			)?.offsetHeight ?? 0;
 		el.style.setProperty("--fade-head", `${head}px`);
 		el.style.setProperty("--fade-top", `${Math.max(top, 0)}px`);
 		el.style.setProperty("--fade-bottom", `${Math.max(bottom, 0)}px`);

@@ -313,3 +313,8 @@ Owner's task: empty the scratch notebook, fill it as real people would use it, a
 - Not done: the Check row is not highlighted while its page is open; the shortcut badge for New note is gone with the row; sharing a notebook is not built so the menu has no such entry.
 
 - "All notes" is now **Home** (house icon in the top list, the page title, and the front page). The Check a document row highlights while its page is open. The search filter keeps its "All notes" wording, since there it means every note rather than the front page.
+
+## Collapsible sidebar sections (2026-12-10)
+- Notebook, Recents, Tags and Pinned are one shared `NotebookSection` (`notebook-section.tsx`): press the title (chevron after it) to fold it; the fold is remembered per section (`notables:section-<id>` in local storage). The Notebook **+** menu is its action slot.
+- Fixed the cut-off when scrolling: the scroll fade (`use-scroll-fade.ts`) only knew a bare `h2` as the sticky title, so the taller header got faded; it now reads `[data-sticky-head]`. Folded sections stack close (gap 4px; an open section carries its own bottom space).
+- Checked in the window: fold and expand Notebook and Tags, tight stacking when folded, title crisp while the notebook scrolls under it. Not checked: Recents and Pinned folding, the phone layout.

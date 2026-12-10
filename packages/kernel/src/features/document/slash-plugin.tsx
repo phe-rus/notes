@@ -46,7 +46,6 @@ import { surfaceMotion } from "../../utils/motion";
 import { $createCalloutNode, type CalloutTone } from "./blocks/callout-node";
 import { INSERT_IMAGE_GRID_COMMAND } from "./blocks/image-grid-node";
 import { INSERT_INK_COMMAND } from "./blocks/ink/ink-node";
-import { INSERT_CONTENTS_COMMAND } from "./blocks/contents-node";
 import { INSERT_LINK_CARD_COMMAND } from "./blocks/link-card-node";
 import { OPEN_NOTE_REFERENCE_COMMAND } from "./blocks/note-reference";
 import { INSERT_TOGGLE_COMMAND } from "./blocks/toggle-plugin";
@@ -389,14 +388,6 @@ const COMMANDS = [
 		"Media",
 		<LinkIcon />,
 		(e) => e.dispatchCommand(INSERT_LINK_CARD_COMMAND, { url: "" }),
-	),
-	new SlashOption(
-		"Table of contents",
-		"A list of this note's headings to jump to",
-		"contents outline headings index navigation toc",
-		"Insert",
-		<ListIcon />,
-		(e) => e.dispatchCommand(INSERT_CONTENTS_COMMAND, undefined),
 	),
 	new SlashOption(
 		"Tag",

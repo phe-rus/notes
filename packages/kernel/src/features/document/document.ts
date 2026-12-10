@@ -44,7 +44,6 @@ import { $createCalloutNode, CalloutNode } from "./blocks/callout-node";
 import { ImageGridNode } from "./blocks/image-grid-node";
 import { ImageNode } from "./blocks/image-node";
 import { InkNode } from "./blocks/ink/ink-node";
-import { ContentsNode } from "./blocks/contents-node";
 import { LinkCardNode } from "./blocks/link-card-node";
 import { NoteReferenceNode } from "./blocks/note-reference";
 import { PenNode } from "./blocks/pen/pen-node";
@@ -85,7 +84,6 @@ export const editorNodes: Array<Klass<LexicalNode>> = [
 	PenNode,
 	AudioNode,
 	LinkCardNode,
-	ContentsNode,
 	NoteReferenceNode,
 	CalloutNode,
 	ToggleNode,
@@ -298,7 +296,7 @@ function linesOf(body: string) {
 	// "1. " and "## ". Cards and the readable file read them; the title is never marked.
 	return blocks.flatMap((block, index) => {
 		// What was written with the Pen is not text.
-		if (block.type === "pen-layer" || block.type === "contents") return [];
+		if (block.type === "pen-layer") return [];
 		if (block.type === "toggle") {
 			// The title is a line of its own, and what folds under it follows.
 			const [title, content] = block.children ?? [];

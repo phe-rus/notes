@@ -38,7 +38,7 @@ import {
 import { ImageNode, INSERT_IMAGE_COMMAND } from "./blocks/image-node";
 import { markInkInserted } from "./blocks/ink/ink-block";
 import { $createInkNode, INSERT_INK_COMMAND } from "./blocks/ink/ink-node";
-import { ContentsNode, INSERT_CONTENTS_COMMAND } from "./blocks/contents-node";
+import { ContentsRailPlugin } from "./blocks/contents-rail-plugin";
 import {
 	INSERT_LINK_CARD_COMMAND,
 	LinkCardNode,
@@ -190,15 +190,6 @@ function ImagePlugin() {
 					COMMAND_PRIORITY_EDITOR,
 				),
 				editor.registerCommand(
-					INSERT_CONTENTS_COMMAND,
-					() => {
-						arrive(editor, $insertBlock(new ContentsNode()));
-
-						return true;
-					},
-					COMMAND_PRIORITY_EDITOR,
-				),
-				editor.registerCommand(
 					INSERT_LINK_CARD_COMMAND,
 					({ url }) => {
 						arrive(editor, $insertBlock(new LinkCardNode(url)));
@@ -322,6 +313,7 @@ export function NoteEditor({
 					<ShortcutsPlugin />
 					<TogglePlugin />
 					<HeadingFoldPlugin />
+					<ContentsRailPlugin />
 					<EmojiPlugin />
 					<MentionPlugin />
 					<SavePlugin id={id} name={name} {...saving} />

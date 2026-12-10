@@ -56,6 +56,7 @@ import { FormulaAssist } from "./blocks/table/formula-assist";
 import { NumericCellsPlugin, TagHuePlugin } from "./blocks/table/numeric-cells";
 import { TableGripsPlugin } from "./blocks/table/table-grips";
 import { TableResizePlugin } from "./blocks/table/table-resize";
+import { INSERT_TOC_COMMAND, TocNode } from "./blocks/toc-node";
 import { TogglePlugin } from "./blocks/toggle-plugin";
 import { CalculationPlugin } from "./calculation-plugin";
 import { CalloutPlugin } from "./callout-plugin";
@@ -191,6 +192,15 @@ function ImagePlugin() {
 							editor,
 							$insertBlock(new AudioNode(src, durationMs, "", blobId, mime)),
 						);
+
+						return true;
+					},
+					COMMAND_PRIORITY_EDITOR,
+				),
+				editor.registerCommand(
+					INSERT_TOC_COMMAND,
+					() => {
+						arrive(editor, $insertBlock(new TocNode()));
 
 						return true;
 					},

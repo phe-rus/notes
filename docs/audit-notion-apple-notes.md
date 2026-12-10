@@ -35,7 +35,7 @@ Local-first sealed notebook with readable mirror, history with branches, trash w
 
 ## Recommended order
 
-1. Quick wins in one batch: find in note, duplicate note, page icon and cover, table of contents block, print.
+1. Quick wins in one batch: find in note, duplicate note, page icon and cover, table of contents block, print. (Done 2026-12-10 except print: see docs/progress.md.)
 2. Database properties (select, multi-select, status, URL, created/edited time, formula).
 3. Database views (saved views, sort and filter by property, board, calendar).
 4. Smart folders (a saved search shown as a folder).

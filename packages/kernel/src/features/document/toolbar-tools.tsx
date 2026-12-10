@@ -30,6 +30,7 @@ import {
 import { INDENT_CONTENT_COMMAND, OUTDENT_CONTENT_COMMAND } from "lexical";
 import { IconButton, LENS } from "../../components/icon-button";
 import { INSERT_SHEET_COMMAND } from "./blocks/sheet/sheet-node";
+import { INSERT_TOC_COMMAND } from "./blocks/toc-node";
 import { type BlockType, setBlockType } from "./document";
 
 export function InsertTools({
@@ -79,6 +80,11 @@ export function InsertTools({
 					}
 				>
 					<LayersIcon /> Spreadsheet
+				</DropdownMenuItem>
+				<DropdownMenuItem
+					onSelect={() => editor.dispatchCommand(INSERT_TOC_COMMAND, undefined)}
+				>
+					<ListIcon /> Table of contents
 				</DropdownMenuItem>
 				<DropdownMenuItem
 					onSelect={() =>

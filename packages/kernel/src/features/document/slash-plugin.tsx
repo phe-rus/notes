@@ -52,6 +52,7 @@ import { INSERT_INK_COMMAND } from "./blocks/ink/ink-node";
 import { INSERT_LINK_CARD_COMMAND } from "./blocks/link-card-node";
 import { OPEN_NOTE_REFERENCE_COMMAND } from "./blocks/note-reference";
 import { INSERT_SHEET_COMMAND } from "./blocks/sheet/sheet-node";
+import { INSERT_TOC_COMMAND } from "./blocks/toc-node";
 import { INSERT_TOGGLE_COMMAND } from "./blocks/toggle-plugin";
 
 import { type BlockType, setBlockType } from "./document";
@@ -272,6 +273,14 @@ const COMMANDS = [
 		"Blocks",
 		<LayersIcon />,
 		(e) => e.dispatchCommand(INSERT_SHEET_COMMAND, undefined),
+	),
+	new SlashOption(
+		"Table of contents",
+		"A list of this note's headings",
+		"contents toc outline headings index",
+		"Blocks",
+		<ListIcon />,
+		(e) => e.dispatchCommand(INSERT_TOC_COMMAND, undefined),
 	),
 	new SlashOption(
 		"Quote",

@@ -49,6 +49,7 @@ import { LinkCardNode } from "./blocks/link-card-node";
 import { NoteReferenceNode } from "./blocks/note-reference";
 import { PenNode } from "./blocks/pen/pen-node";
 import { SheetNode } from "./blocks/sheet/sheet-node";
+import { TocNode } from "./blocks/toc-node";
 import {
 	ToggleContentNode,
 	ToggleNode,
@@ -86,6 +87,7 @@ export const editorNodes: Array<Klass<LexicalNode>> = [
 	PenNode,
 	AudioNode,
 	SheetNode,
+	TocNode,
 	LinkCardNode,
 	NoteReferenceNode,
 	CalloutNode,

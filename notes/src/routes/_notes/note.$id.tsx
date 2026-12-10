@@ -1,5 +1,7 @@
 import { useListedArtifacts } from "@/features/notebooks/notebook";
 import { LockIcon } from "@passui/icons/lock";
+import { checkLock, lockStateQuery } from "@/features/security/lock";
+import { UnlockPad } from "@/features/security/unlock-pad";
 import { Button } from "@passui/react/button";
 import {
 	Empty,
@@ -7,7 +9,7 @@ import {
 	EmptyHeader,
 	EmptyTitle,
 } from "@passui/react/empty";
-import { useSuspenseQuery } from "@tanstack/react-query";
+import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { NotePage } from "@/features/notebooks/note-page";
@@ -73,28 +75,58 @@ function NoteAccess({
 		},
 		[note.id],
 	);
-	if (concealed) {
+	if (concealed) return <Concealed note={note} />;
+	return <OpenNote note={note} folderName={folderName} />;
+}
+
+/** A sensitive note, closed: the passcode or password pad when this device has a lock, a plain Reveal when it does not. */
+function Concealed({ note }: { note: Artifact }) {
+	const lock = useQuery(lockStateQuery);
+	const reveal = () => revealedSensitiveNote.set(note.id);
+	if (lock.isPending) return null;
+	if (lock.data?.kind) {
+		const kind = lock.data.kind;
+
 		return (
-			<Empty className="min-h-full px-6 py-20">
-				<LockIcon aria-hidden className="size-7 text-label-secondary" />
-				<EmptyHeader>
-					<EmptyTitle>Sensitive note</EmptyTitle>
-					<EmptyDescription>
-						Hidden from previews, search and readable files. Reveal to read or
-						edit this note.
-					</EmptyDescription>
-				</EmptyHeader>
-				<Button
-					autoFocus
-					variant="secondary"
-					onClick={() => revealedSensitiveNote.set(note.id)}
-				>
-					Reveal
-				</Button>
-			</Empty>
+			<div className="grid min-h-full place-items-center px-6 py-16">
+				<UnlockPad
+					kind={kind}
+					title={kind === "passcode" ? "Enter passcode" : "Enter password"}
+					hint="This note is sensitive"
+					onSubmit={async (secret) => {
+						const { ok, wait } = await checkLock(secret);
+						if (ok) {
+							reveal();
+
+							return null;
+						}
+
+						return wait > 0
+							? `Too many tries. Wait ${wait} seconds.`
+							: kind === "passcode"
+								? "Wrong passcode"
+								: "Wrong password";
+					}}
+				/>
+			</div>
 		);
 	}
-	return <OpenNote note={note} folderName={folderName} />;
+
+	return (
+		<Empty className="min-h-full px-6 py-20">
+			<LockIcon aria-hidden className="size-7 text-label-secondary" />
+			<EmptyHeader>
+				<EmptyTitle>Sensitive note</EmptyTitle>
+				<EmptyDescription>
+					Hidden from previews, search and readable files. Reveal to read or
+					edit this note. Set a passcode in Settings to lock it.
+				</EmptyDescription>
+			</EmptyHeader>
+			<Button autoFocus variant="secondary" onClick={reveal}>
+				Reveal
+			</Button>
+		</Empty>
+	);
 }
 
 function OpenNote({

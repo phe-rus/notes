@@ -632,11 +632,38 @@ impl Artifacts {
         self.commit(item)
     }
 
+    /// Marks a note, or a whole folder: a locked folder makes everything in it sensitive,
+    /// and what is made or moved into it afterwards is too.
     pub fn set_sensitive(&mut self, id: &str, sensitive: bool) -> Result<Artifact, Error> {
-        let mut item = self.get(id)?.clone();
-        if item.kind != Kind::File {
-            return Err(Error::Protected);
+        if self.get(id)?.kind == Kind::File {
+            return self.mark_note(id, sensitive);
         }
+        ensure_editable(id)?;
+        for inside in self.descendants(id).into_iter().skip(1) {
+            if self.get(&inside)?.kind == Kind::File {
+                self.mark_note(&inside, sensitive)?;
+            } else {
+                let mut folder = self.get(&inside)?.clone();
+                folder.sensitive = sensitive;
+                self.commit(folder)?;
+            }
+        }
+        let mut folder = self.get(id)?.clone();
+        folder.sensitive = sensitive;
+        folder.updated_at = now();
+
+        self.commit(folder)
+    }
+
+    /// Whether `parent_id` is a locked folder, so what is put in it is sensitive too.
+    fn locked_parent(&self, parent_id: Option<&str>) -> bool {
+        parent_id
+            .and_then(|id| self.get(id).ok())
+            .is_some_and(|parent| parent.kind == Kind::Folder && parent.sensitive)
+    }
+
+    fn mark_note(&mut self, id: &str, sensitive: bool) -> Result<Artifact, Error> {
+        let mut item = self.get(id)?.clone();
         if let Some(store) = &self.store {
             if store.read_only() {
                 return Err(Error::ReadOnly);
@@ -683,6 +710,7 @@ impl Artifacts {
                 source.props.clone(),
             )
         };
+        let locked = self.locked_parent(parent_id.as_deref());
         let item = Artifact {
             id: self.new_id()?,
             name,
@@ -697,7 +725,7 @@ impl Artifacts {
             props,
             is_template: false,
             pinned: false,
-            sensitive: false,
+            sensitive: locked,
             links: Vec::new(),
             history: Default::default(),
             trashed_at: None,
@@ -767,6 +795,7 @@ impl Artifacts {
             self.ensure_exists(parent_id)?;
         }
         let position = self.position_in(parent_id.as_deref(), None, "")?;
+        let locked = self.locked_parent(parent_id.as_deref());
         let artifact = Artifact {
             id: self.new_id()?,
             name,
@@ -783,7 +812,7 @@ impl Artifacts {
             props: Default::default(),
             is_template: false,
             pinned: false,
-            sensitive: false,
+            sensitive: locked,
             links: Vec::new(),
             history: Default::default(),
         };
@@ -1034,7 +1063,13 @@ impl Artifacts {
         artifact.position = position;
         artifact.updated_at = now();
 
-        self.commit(artifact)
+        let moved = self.commit(artifact)?;
+        // Put into a locked folder, it (and what it holds) becomes sensitive too.
+        if !moved.sensitive && self.locked_parent(moved.parent_id.as_deref()) {
+            return self.set_sensitive(&moved.id, true);
+        }
+
+        Ok(moved)
     }
 
     fn descendants(&self, id: &str) -> Vec<String> {

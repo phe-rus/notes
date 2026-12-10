@@ -8,6 +8,8 @@ import {
 	ItemTitle,
 } from "@passui/react/item";
 import { Switch } from "@passui/react/switch";
+import { LockPanel } from "@/features/security/lock-panel";
+import { lockStateQuery } from "@/features/security/lock";
 import { Text } from "@passui/react/text";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
@@ -153,8 +155,9 @@ function Reveal({ advanced, replaces = false }: RevealProps) {
 /** Where the key lives, and the words that bring the notebook back if the keychain is lost. */
 export function Security() {
 	const { data: made = false } = useQuery(recoveryWordsQueryOptions);
-	const [open, setOpen] = useState<"words" | "phrase" | null>(null);
-	const toggle = (row: "words" | "phrase") => (next: boolean) =>
+	const lock = useQuery(lockStateQuery);
+	const [open, setOpen] = useState<"words" | "phrase" | "lock" | null>(null);
+	const toggle = (row: "words" | "phrase" | "lock") => (next: boolean) =>
 		setOpen(next ? row : null);
 
 	return (
@@ -174,6 +177,20 @@ export function Security() {
 				</ItemActions>
 			</Item>
 			<ReadableFiles />
+			<Item
+				open={open === "lock"}
+				onOpenChange={toggle("lock")}
+				panel={open === "lock" ? <LockPanel /> : null}
+			>
+				<ItemContent>
+					<ItemTitle className="font-normal!">Lock</ItemTitle>
+					<ItemDescription>
+						{lock.data?.kind
+							? `Sensitive notes and locked folders open with a ${lock.data.kind}`
+							: "Not set. Sensitive notes open with one tap"}
+					</ItemDescription>
+				</ItemContent>
+			</Item>
 			<Item
 				open={open === "words"}
 				onOpenChange={toggle("words")}

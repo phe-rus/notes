@@ -11,12 +11,16 @@ import {
 	DropdownMenuItem,
 	DropdownMenuTrigger,
 } from "@passui/react/dropdown-menu";
+import { Dialog, DialogContent, DialogTitle } from "@passui/react/dialog";
+import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { BookSetup } from "@/features/books/book-setup";
 import { ALL_NOTES_ID, type Artifact } from "@/features/notebooks/notebook";
 import type { Notebook } from "@/features/notebooks/notebook-state";
 import { DatabaseSettings } from "./database";
+import { checkLock, lockStateQuery } from "@/features/security/lock";
+import { UnlockPad } from "@/features/security/unlock-pad";
 import { saveNoteAsPdf } from "./note-pdf";
 
 type Props = {
@@ -31,6 +35,8 @@ export function NotebookRowActions({ notebook, artifact, onAdd }: Props) {
 	const [databaseOpen, setDatabaseOpen] = useState(false);
 	const [bookOpen, setBookOpen] = useState(false);
 	const navigate = useNavigate();
+	const lock = useQuery(lockStateQuery);
+	const [unlocking, setUnlocking] = useState(false);
 	const { id, name } = artifact;
 	const fixed = id === ALL_NOTES_ID;
 
@@ -82,6 +88,18 @@ export function NotebookRowActions({ notebook, artifact, onAdd }: Props) {
 								{artifact.sensitive
 									? "Remove sensitive marking"
 									: "Mark sensitive"}
+							</DropdownMenuItem>
+						)}
+						{artifact.kind === "folder" && (
+							<DropdownMenuItem
+								value="lock-folder"
+								disabled={notebook.sensitivePending}
+								onSelect={() => {
+									if (artifact.sensitive && lock.data?.kind) setUnlocking(true);
+									else void notebook.setSensitive(id, !artifact.sensitive);
+								}}
+							>
+								{artifact.sensitive ? "Unlock this folder" : "Lock this folder"}
 							</DropdownMenuItem>
 						)}
 						{artifact.kind === "file" && !artifact.sensitive && (
@@ -176,6 +194,29 @@ export function NotebookRowActions({ notebook, artifact, onAdd }: Props) {
 					folder={artifact}
 					onClose={() => setDatabaseOpen(false)}
 				/>
+			)}
+			{unlocking && lock.data?.kind && (
+				<Dialog open onOpenChange={({ open }) => !open && setUnlocking(false)}>
+					<DialogContent className="max-w-sm">
+						<DialogTitle className="sr-only">Unlock {name}</DialogTitle>
+						<UnlockPad
+							kind={lock.data.kind}
+							title={`Unlock ${name}`}
+							onCancel={() => setUnlocking(false)}
+							onSubmit={async (secret) => {
+								const { ok, wait } = await checkLock(secret);
+								if (!ok)
+									return wait > 0
+										? `Too many tries. Wait ${wait} seconds.`
+										: `Wrong ${lock.data?.kind ?? "code"}`;
+								setUnlocking(false);
+								await notebook.setSensitive(id, false);
+
+								return null;
+							}}
+						/>
+					</DialogContent>
+				</Dialog>
 			)}
 		</div>
 	);

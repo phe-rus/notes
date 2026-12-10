@@ -34,6 +34,8 @@ import type { TabId } from "@/features/notebooks/notebook-tabs";
 import { NotebookTags } from "@/features/notebooks/notebook-tags";
 import { NotebookTree } from "@/features/notebooks/notebook-tree";
 import { useDueCount } from "@/features/notebooks/upcoming-page";
+import { KidExit } from "@/features/settings/kid-exit";
+import { useKidMode } from "@/features/settings/kid-mode";
 import { useSide } from "./side";
 
 type Props = {
@@ -53,6 +55,7 @@ function NotebookLibraryView({ notebook, tab, onHide }: Props) {
 	const router = useRouter();
 	const canGoBack = useCanGoBack();
 	const side = useSide();
+	const kid = useKidMode();
 
 	return (
 		<div className="flex h-full w-full flex-col px-2 pb-2 md:w-64">
@@ -110,7 +113,7 @@ function NotebookLibraryView({ notebook, tab, onHide }: Props) {
 										className="text-start"
 										size="sm"
 										icon={<EditIcon className="size-4" />}
-										badge={<Shortcut keys={["Mod", "N"]} />}
+										badge={kid ? undefined : <Shortcut keys={["Mod", "N"]} />}
 										render={
 											<button
 												type="button"
@@ -121,26 +124,28 @@ function NotebookLibraryView({ notebook, tab, onHide }: Props) {
 										New note
 									</SidebarMenuButton>
 								</SidebarMenuItem>
-								<SidebarMenuItem>
-									<SidebarMenuButton
-										className="text-start"
-										size="sm"
-										icon={<FolderAddIcon className="size-4" />}
-										render={
-											<button
-												type="button"
-												onClick={() => notebook.createFolder(null)}
-											/>
-										}
-									>
-										New folder
-									</SidebarMenuButton>
-								</SidebarMenuItem>
+								{!kid && (
+									<SidebarMenuItem>
+										<SidebarMenuButton
+											className="text-start"
+											size="sm"
+											icon={<FolderAddIcon className="size-4" />}
+											render={
+												<button
+													type="button"
+													onClick={() => notebook.createFolder(null)}
+												/>
+											}
+										>
+											New folder
+										</SidebarMenuButton>
+									</SidebarMenuItem>
+								)}
 								<SidebarMenuItem>
 									<SidebarMenuButton
 										size="sm"
 										icon={<SearchIcon className="size-4" />}
-										badge={<Shortcut keys={["Mod", "K"]} />}
+										badge={kid ? undefined : <Shortcut keys={["Mod", "K"]} />}
 										render={<Link to="/search" />}
 									>
 										Search
@@ -176,15 +181,17 @@ function NotebookLibraryView({ notebook, tab, onHide }: Props) {
 										Books
 									</SidebarMenuButton>
 								</SidebarMenuItem>
-								<SidebarMenuItem>
-									<SidebarMenuButton
-										size="sm"
-										icon={<NoteIcon className="size-4" />}
-										render={<Link to="/templates" />}
-									>
-										Templates
-									</SidebarMenuButton>
-								</SidebarMenuItem>
+								{!kid && (
+									<SidebarMenuItem>
+										<SidebarMenuButton
+											size="sm"
+											icon={<NoteIcon className="size-4" />}
+											render={<Link to="/templates" />}
+										>
+											Templates
+										</SidebarMenuButton>
+									</SidebarMenuItem>
+								)}
 							</SidebarMenu>
 						</SidebarGroup>
 						<div
@@ -205,13 +212,18 @@ function NotebookLibraryView({ notebook, tab, onHide }: Props) {
 								notebook={notebook}
 								className={cn(tab !== "recent" && "max-md:hidden")}
 							/>
-							<NotebookTags
-								notebook={notebook}
-								className={cn(tab !== "workspace" && "max-md:hidden")}
-							/>
+							{!kid && (
+								<NotebookTags
+									notebook={notebook}
+									className={cn(tab !== "workspace" && "max-md:hidden")}
+								/>
+							)}
 
 							<SidebarGroup
-								className={cn(tab !== "workspace" && "max-md:hidden")}
+								className={cn(
+									(tab !== "workspace" || kid) && "max-md:hidden",
+									kid && "hidden",
+								)}
 							>
 								<SidebarMenu>
 									<SidebarMenuItem>
@@ -261,14 +273,18 @@ function NotebookLibraryView({ notebook, tab, onHide }: Props) {
 					>
 						Local
 					</Text>
-					<Link
-						to="/settings/$section"
-						params={{ section: "general" }}
-						aria-label="Settings"
-						className={buttonVariants({ variant: "ghost", size: "icon-xs" })}
-					>
-						<SettingsIcon className="size-4" />
-					</Link>
+					{kid ? (
+						<KidExit />
+					) : (
+						<Link
+							to="/settings/$section"
+							params={{ section: "general" }}
+							aria-label="Settings"
+							className={buttonVariants({ variant: "ghost", size: "icon-xs" })}
+						>
+							<SettingsIcon className="size-4" />
+						</Link>
+					)}
 				</footer>
 			</Sidebar>
 		</div>

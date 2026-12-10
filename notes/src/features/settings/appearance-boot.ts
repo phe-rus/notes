@@ -1,4 +1,5 @@
 import { useLayoutEffect } from "react";
+import { KID_SCALE, kidMode, storeKidMode } from "./kid-mode";
 
 /** Where PassUI's AccentPicker remembers the accent. */
 export const ACCENT_KEY = "passui-accent";
@@ -19,11 +20,22 @@ export function readTextSize(): TextSize {
 	return TEXT_SIZES.find((size) => size.value === saved)?.value ?? "medium";
 }
 
-/** PassUI scales every text style from `--type-scale`, so one number moves the whole interface. */
+/**
+ * PassUI scales every text style from `--type-scale`, so one number moves the whole interface.
+ * Kid mode sets its own bigger scale without touching the saved choice.
+ */
 export function applyTextSize(size: TextSize) {
-	const scale = TEXT_SIZES.find((entry) => entry.value === size)?.scale ?? 1;
+	const scale = kidMode.get()
+		? KID_SCALE
+		: (TEXT_SIZES.find((entry) => entry.value === size)?.scale ?? 1);
 	document.documentElement.style.setProperty("--type-scale", String(scale));
 	localStorage.setItem(TEXT_SIZE_KEY, size);
+}
+
+/** Turns kid mode on or off: the mark on the page, and the scale that goes with it. */
+export function switchKidMode(on: boolean) {
+	storeKidMode(on);
+	applyTextSize(readTextSize());
 }
 
 /**
@@ -36,6 +48,6 @@ export function useAppearanceBoot() {
 		const accent = localStorage.getItem(ACCENT_KEY);
 		if (accent && accent !== "blush")
 			document.documentElement.setAttribute("data-accent", accent);
-		applyTextSize(readTextSize());
+		switchKidMode(kidMode.get());
 	}, []);
 }

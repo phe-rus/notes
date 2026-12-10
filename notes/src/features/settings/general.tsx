@@ -16,6 +16,7 @@ import {
 	useQuery,
 	useQueryClient,
 } from "@tanstack/react-query";
+import { useNavigate } from "@tanstack/react-router";
 import { useSelector } from "@tanstack/react-store";
 import { useState } from "react";
 import {
@@ -25,8 +26,11 @@ import {
 } from "@/features/notebooks/history";
 import { useArtifacts } from "@/features/notebooks/notebook";
 import { BUILTIN_TEMPLATES } from "@/features/notebooks/template-picker";
+import { lockStateQuery } from "@/features/security/lock";
 import { messageOf } from "@/features/security/status";
 import { invokeCommand } from "@/lib/platform";
+import { switchKidMode } from "./appearance-boot";
+import { useKidMode } from "./kid-mode";
 import { preferences, setPreference } from "./preferences";
 
 type StorageUsage = {
@@ -175,6 +179,7 @@ function NotebookDefaults() {
 					</Switch>
 				</ItemContent>
 			</Item>
+			<KidSwitch />
 			<Item>
 				<ItemContent>
 					<Switch
@@ -186,6 +191,36 @@ function NotebookDefaults() {
 				</ItemContent>
 			</Item>
 		</ItemGroup>
+	);
+}
+
+/** Kid mode needs a passcode or password, since that is what lets a grown-up back out. */
+function KidSwitch() {
+	const kid = useKidMode();
+	const lock = useQuery(lockStateQuery);
+	const navigate = useNavigate();
+	const locked = Boolean(lock.data?.kind);
+
+	return (
+		<Item>
+			<ItemContent>
+				<Switch
+					checked={kid}
+					disabled={!locked && !kid}
+					onCheckedChange={(on) => {
+						switchKidMode(on);
+						if (on) void navigate({ to: "/" });
+					}}
+				>
+					Kid mode
+				</Switch>
+				<ItemDescription>
+					{locked
+						? "Big type, only notes, drawings, books and the calendar. Leaving needs your code."
+						: "Set a passcode or password in Security first, so only a grown-up can leave."}
+				</ItemDescription>
+			</ItemContent>
+		</Item>
 	);
 }
 

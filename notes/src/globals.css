@@ -212,3 +212,8 @@ body {
 		display: none !important;
 	}
 }
+
+/* Kid mode: the writing is bigger too, not only the interface around it. */
+html[data-kid] .typeset.typeset-lg {
+	--typeset-size: 1.5rem;
+}

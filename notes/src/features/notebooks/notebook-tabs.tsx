@@ -5,6 +5,7 @@ import { PublicIcon } from "@passui/icons/public";
 import { SettingsIcon } from "@passui/icons/settings";
 import { cn } from "@passui/react/cn";
 import { TabBar, TabBarAction, TabBarItem } from "@passui/react/tab-bar";
+import { useKidMode } from "@/features/settings/kid-mode";
 
 /** On a phone these are the bottom tabs; beside a page every section shows at once. */
 export const TABS = [
@@ -24,6 +25,12 @@ type Props = {
 
 /** Phone only: the sections as tabs, with the add button beside them. */
 export function NotebookTabs({ tab, onTab, onCreate }: Props) {
+	const kid = useKidMode();
+	// A child gets the notes and what is recent; Publications and Settings are grown-up places.
+	const tabs = kid
+		? TABS.filter(({ id }) => id === "workspace" || id === "recent")
+		: TABS;
+
 	return (
 		<div
 			className={cn(
@@ -43,7 +50,7 @@ export function NotebookTabs({ tab, onTab, onCreate }: Props) {
 					/>
 				}
 			>
-				{TABS.map(({ id, label, icon: Icon }) => (
+				{tabs.map(({ id, label, icon: Icon }) => (
 					<TabBarItem
 						key={id}
 						icon={<Icon aria-hidden />}

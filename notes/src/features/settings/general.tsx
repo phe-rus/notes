@@ -25,6 +25,7 @@ import {
 	historyUsageQuery,
 } from "@/features/notebooks/history";
 import { useArtifacts } from "@/features/notebooks/notebook";
+import { allowReminders } from "@/features/notebooks/reminders";
 import { BUILTIN_TEMPLATES } from "@/features/notebooks/template-picker";
 import { lockStateQuery } from "@/features/security/lock";
 import { messageOf } from "@/features/security/status";
@@ -179,6 +180,7 @@ function NotebookDefaults() {
 					</Switch>
 				</ItemContent>
 			</Item>
+			<RemindersSwitch />
 			<KidSwitch />
 			<Item>
 				<ItemContent>
@@ -191,6 +193,38 @@ function NotebookDefaults() {
 				</ItemContent>
 			</Item>
 		</ItemGroup>
+	);
+}
+
+/** Asks the system for permission when turned on; stays off if it is refused. */
+function RemindersSwitch() {
+	const value = useSelector(preferences);
+	const [refused, setRefused] = useState(false);
+
+	return (
+		<Item>
+			<ItemContent>
+				<Switch
+					checked={value.reminders}
+					onCheckedChange={async (on) => {
+						setRefused(false);
+						if (on && !(await allowReminders())) {
+							setRefused(true);
+
+							return;
+						}
+						setPreference("reminders", on);
+					}}
+				>
+					Remind me of what is coming up
+				</Switch>
+				<ItemDescription>
+					{refused
+						? "The system did not allow notifications. Allow them for Notables in its settings."
+						: "A notification ten minutes before a timed event, and one morning summary. They show while Notables is running."}
+				</ItemDescription>
+			</ItemContent>
+		</Item>
 	);
 }
 

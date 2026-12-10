@@ -2,6 +2,7 @@ import { cn } from "@passui/react/cn";
 import { toast } from "@passui/react/toast";
 import { useQueryClient } from "@tanstack/react-query";
 import { useMatches, useNavigate } from "@tanstack/react-router";
+import { useSelector } from "@tanstack/react-store";
 import {
 	type PropsWithChildren,
 	useCallback,
@@ -30,8 +31,10 @@ import { NotebookLibrary } from "@/features/notebooks/notebook-library";
 import { NotebookPageHeader } from "@/features/notebooks/notebook-page-header";
 import { useNotebook } from "@/features/notebooks/notebook-state";
 import { NotebookTabs, type TabId } from "@/features/notebooks/notebook-tabs";
+import { useReminders } from "@/features/notebooks/reminders";
 import { sideAtom } from "@/features/notebooks/side";
 import { TrashHeaderTools } from "@/features/notebooks/trash-header-tools";
+import { preferences } from "@/features/settings/preferences";
 import { usePageMotion } from "@/lib/page-transition";
 import { invokeCommand } from "@/lib/platform";
 import { GalleryArrangement } from "./gallery-arrangement";
@@ -147,6 +150,8 @@ export function NotebookSidebar({ children }: PropsWithChildren) {
 			},
 		);
 	}, [artifacts, navigate]);
+
+	useReminders(artifacts, useSelector(preferences).reminders);
 
 	const page = useRef<HTMLElement>(null);
 	const library = useRef<HTMLElement>(null);

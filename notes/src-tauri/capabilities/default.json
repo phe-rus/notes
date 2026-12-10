@@ -14,6 +14,7 @@
     "core:window:allow-close",
     "core:webview:allow-set-webview-zoom",
     "opener:default",
+    "notification:default",
     "window-state:default"
   ]
 }

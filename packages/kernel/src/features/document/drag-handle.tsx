@@ -1,5 +1,4 @@
 import { useLexicalComposerContext } from "@lexical/react/LexicalComposerContext";
-import { DraggableBlockPlugin_EXPERIMENTAL } from "@lexical/react/LexicalDraggableBlockPlugin";
 import { ArrowDownIcon } from "@passui/icons/arrow-down";
 import { ArrowUpIcon } from "@passui/icons/arrow-up";
 import { CopyIcon } from "@passui/icons/copy";
@@ -22,11 +21,14 @@ import {
 	$createTextNode,
 	$getNearestNodeFromDOMNode,
 	$isElementNode,
+	$isRootNode,
 	$isTextNode,
 	$parseSerializedNode,
 	type LexicalNode,
+	type SerializedLexicalNode,
 } from "lexical";
-import { type PointerEvent, useRef, useState } from "react";
+import { type PointerEvent, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { type BlockType, setBlockType } from "./document";
 
 /** Block menu panels: tighter corners, and a gap kept from the screen edge when the list is tall. */
@@ -47,6 +49,34 @@ export const TURN_INTO: Array<[string, BlockType]> = [
 	["Callout", "callout"],
 	["Code", "code"],
 ];
+
+/** A node and everything under it as plain data, to make a copy of it. */
+function $toJSON(node: LexicalNode): SerializedLexicalNode {
+	const json = node.exportJSON() as SerializedLexicalNode & { children?: unknown[] };
+	if ($isElementNode(node)) json.children = node.getChildren().map($toJSON);
+
+	return json;
+}
+
+/** The block the pointer is beside: one of the page's blocks, or one inside the column it is over. */
+function blockAt(root: HTMLElement, x: number, y: number): HTMLElement | null {
+	const column = [...root.querySelectorAll<HTMLElement>(".note-column")].find(
+		(el) => {
+			const box = el.getBoundingClientRect();
+
+			return x >= box.left && x <= box.right && y >= box.top && y <= box.bottom;
+		},
+	);
+	const list = [...(column ?? root).children].filter(
+		(el): el is HTMLElement => el instanceof HTMLElement,
+	);
+	for (const el of list) {
+		const box = el.getBoundingClientRect();
+		if (y >= box.top - 4 && y <= box.bottom + 4) return el;
+	}
+
+	return null;
+}
 
 /** Selects everything in a block, so a block type applies to all of it (a whole list, not one item). */
 function $selectAll(node: LexicalNode) {
@@ -204,26 +234,29 @@ export function DragHandlePlugin({ anchor }: { anchor: HTMLElement }) {
 		return { top, index: top.getIndexWithinParent() };
 	};
 
+	/** The page's first block is the note's name: it stays put. */
+	const isName = (node: LexicalNode) =>
+		$isRootNode(node.getParent()) && node.getIndexWithinParent() === 0;
+
 	const duplicate = () =>
 		onBlock((node) => {
-			const { top, index } = topOf(node);
-			if (index === 0) return;
-			const json = editor.getEditorState().toJSON().root.children[index];
-			if (json) top.insertAfter($parseSerializedNode(json));
+			const { top } = topOf(node);
+			if (isName(top)) return;
+			top.insertAfter($parseSerializedNode($toJSON(top)));
 		}, false);
 
 	const moveUp = () =>
 		onBlock((node) => {
 			const { top } = topOf(node);
 			const before = top.getPreviousSibling();
-			// Never above the first block, the note's name.
-			if (before && before.getIndexWithinParent() > 0) before.insertBefore(top);
+			// Never above the first block of the page, the note's name.
+			if (before && !isName(before)) before.insertBefore(top);
 		}, false);
 
 	const moveDown = () =>
 		onBlock((node) => {
-			const { top, index } = topOf(node);
-			if (index === 0) return;
+			const { top } = topOf(node);
+			if (isName(top)) return;
 			top.getNextSibling()?.insertAfter(top);
 		}, false);
 
@@ -255,18 +288,54 @@ export function DragHandlePlugin({ anchor }: { anchor: HTMLElement }) {
 		editor.focus();
 	};
 
-	return (
-		<DraggableBlockPlugin_EXPERIMENTAL
-			anchorElem={anchor}
-			menuRef={menuRef}
-			targetLineRef={lineRef}
-			onElementChanged={setBlock}
-			isOnMenu={(element) =>
-				menuOpen || !!element.closest("[data-drag-handle]")
-			}
-			menuComponent={
-				// biome-ignore lint/a11y/noStaticElementInteractions: the grip is dragged with the pointer; its button inside carries the keyboard menu
-				<div
+	// The grip follows the pointer to the block beside it, in a column or out.
+	useEffect(() => {
+		const root = editor.getRootElement();
+		const scroller = anchor.parentElement;
+		if (!root || !scroller) return;
+		const move = (event: MouseEvent) => {
+			const target = event.target;
+			if (!(target instanceof HTMLElement)) return;
+			if (menuOpen || target.closest("[data-drag-handle]")) return;
+			const found = blockAt(root, event.clientX, event.clientY);
+			if (found) setBlock(found);
+		};
+		const leave = () => {
+			if (!menuOpen) setBlock(null);
+		};
+		scroller.addEventListener("mousemove", move);
+		scroller.addEventListener("mouseleave", leave);
+
+		return () => {
+			scroller.removeEventListener("mousemove", move);
+			scroller.removeEventListener("mouseleave", leave);
+		};
+	}, [editor, anchor, menuOpen]);
+
+	// ... and sits left of that block, level with its first line.
+	useEffect(() => {
+		const menu = menuRef.current;
+		if (!menu) return;
+		if (!block) {
+			menu.style.display = "none";
+
+			return;
+		}
+		const box = block.getBoundingClientRect();
+		const page = anchor.getBoundingClientRect();
+		const line = Number.parseInt(getComputedStyle(block).lineHeight, 10);
+		const height = Number.isNaN(line) ? box.height : line;
+		const own = menu.getBoundingClientRect();
+		const top = box.top + (height - (own.height || height)) / 2 - page.top + anchor.scrollTop;
+		const left = box.left - 4 - (own.width || 48) - page.left + 24;
+		menu.style.display = "flex";
+		menu.style.opacity = "1";
+		menu.style.transform = `translate(${left}px, ${top}px)`;
+	}, [block, anchor]);
+
+	return createPortal(
+		<>
+			<div
 					ref={menuRef}
 					data-drag-handle
 					data-menu-open={menuOpen || undefined}
@@ -374,13 +443,11 @@ export function DragHandlePlugin({ anchor }: { anchor: HTMLElement }) {
 						</DropdownMenuContent>
 					</DropdownMenu>
 				</div>
-			}
-			targetLineComponent={
-				<div
+			<div
 					ref={lineRef}
 					className="pointer-events-none absolute top-0 left-0 h-0.5 rounded-full bg-accent opacity-0 will-change-transform"
 				/>
-			}
-		/>
+		</>,
+		anchor,
 	);
 }

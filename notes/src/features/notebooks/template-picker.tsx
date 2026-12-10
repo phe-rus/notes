@@ -11,6 +11,7 @@ import { TemplateCard } from "./notebook-note-card";
 /** The templates a notebook always has, for the default-template choice in Settings. */
 export const BUILTIN_TEMPLATES = [
 	{ value: "builtin:blank", label: "Blank note" },
+	{ value: "builtin:spreadsheet", label: "Spreadsheet" },
 	{ value: "builtin:checklist", label: "Checklist" },
 	{ value: "builtin:shopping", label: "Shopping list" },
 	{ value: "builtin:weekly", label: "Weekly plan" },

@@ -17,6 +17,8 @@ enum Block {
     Checks(&'static [(bool, &'static str)]),
     /// Rows of cells; the first row is the header.
     Table(&'static [&'static [&'static str]]),
+    /// A spreadsheet block: (address, typed value) pairs on one sheet.
+    Sheet(&'static [(&'static str, &'static str)]),
 }
 
 /// The built-in templates, in the order the Templates page shows them.
@@ -47,6 +49,7 @@ pub(crate) const TEMPLATE_KINDS: &[&str] = &[
     "character",
     "homework",
     "occurrence",
+    "spreadsheet",
 ];
 
 pub(crate) fn template(kind: &str) -> Result<(String, String, String), Error> {
@@ -388,6 +391,24 @@ pub(crate) fn template(kind: &str) -> Result<(String, String, String), Error> {
                 Block::Checks(&[(false, "")]),
             ],
         ),
+        "spreadsheet" => (
+            "Spreadsheet",
+            vec![
+                Block::Title("Spreadsheet"),
+                Block::Sheet(&[
+                    ("A1", "Item"),
+                    ("B1", "Qty"),
+                    ("C1", "Price"),
+                    ("D1", "Total"),
+                    ("D2", "=B2*C2"),
+                    ("D3", "=B3*C3"),
+                    ("D4", "=B4*C4"),
+                    ("A6", "Total"),
+                    ("D6", "=SUM(D2:D5)"),
+                ]),
+                Block::Para(""),
+            ],
+        ),
         "blank" => ("Untitled", vec![Block::Title(""), Block::Para("")]),
         _ => return Err(Error::NotFound),
     };
@@ -487,6 +508,29 @@ fn document(blocks: &[Block]) -> (String, String) {
                     rows.iter()
                         .map(|cells| format!("| {} |", cells.join(" | "))),
                 );
+            }
+            Block::Sheet(cells) => {
+                let typed: serde_json::Map<String, Value> = cells
+                    .iter()
+                    .map(|(address, value)| ((*address).to_owned(), json!({ "v": value })))
+                    .collect();
+                nodes.push(json!({
+                    "type": "sheet",
+                    "version": 1,
+                    "data": {
+                        "active": 0,
+                        "sheets": [{
+                            "name": "Sheet 1",
+                            "rows": 60,
+                            "cols": 14,
+                            "cells": typed,
+                            "widths": {},
+                            "frozenRows": 1,
+                            "frozenCols": 0,
+                        }],
+                    },
+                }));
+                lines.extend(cells.iter().map(|(_, value)| (*value).to_owned()));
             }
             Block::Checks(items) => {
                 let rows = items

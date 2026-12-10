@@ -305,7 +305,7 @@ export function NoteEditor({
 					{/* The page scrolls above the tools, so an open context row never covers a cell. */}
 					<div
 						data-note-scroll
-						className="min-h-0 flex-1 overflow-y-auto scroll-pt-16 scroll-pb-32"
+						className="@container min-h-0 flex-1 overflow-y-auto scroll-pt-16 scroll-pb-32"
 					>
 						<div className="mx-auto flex w-full max-w-150 flex-col gap-3 px-6 pt-24 pb-40">
 							{header}

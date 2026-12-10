@@ -78,7 +78,7 @@ export function NoteLook({ note }: { note: Artifact }) {
 						<button
 							type="button"
 							aria-label="Change the page icon"
-							className="w-fit rounded-xl text-5xl leading-none hover:bg-fill"
+							className="w-fit rounded-xl text-6xl leading-none hover:bg-fill"
 						/>
 					) : (
 						<Button
@@ -192,16 +192,21 @@ export function NoteLook({ note }: { note: Artifact }) {
 	);
 
 	return (
-		<div className="group/look flex flex-col gap-1 font-sans">
+		<div className="group/look flex flex-col font-sans">
 			{cover && (
 				<div
-					className="relative -mx-8 -mt-10 mb-1 h-36 rounded-2xl"
+					className="relative -mt-10 ml-[calc(50%-50cqw)] h-48 w-[100cqw]"
 					style={{ background: cover }}
 				>
-					<div className="absolute right-3 bottom-3">{pickCover}</div>
+					<div className="absolute right-6 bottom-3">{pickCover}</div>
 				</div>
 			)}
-			<div className="flex items-center gap-1">
+			<div
+				className={cn(
+					"flex items-end gap-1",
+					cover ? "relative z-10 -mt-9 mb-1" : "mb-1",
+				)}
+			>
 				{pickIcon}
 				{!cover && pickCover}
 			</div>

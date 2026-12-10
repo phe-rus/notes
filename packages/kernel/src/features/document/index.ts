@@ -2,3 +2,4 @@
 
 export { plainText, UNTITLED } from "./document";
 export { NoteEditor } from "./editor";
+export { isSheetBody, SheetPage } from "./blocks/sheet/sheet-page";

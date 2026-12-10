@@ -206,7 +206,7 @@ export type SheetActions = {
 	freeze: () => void;
 	undo: () => void;
 	redo: () => void;
-	maximize: () => void;
+	maximize?: () => void;
 };
 
 /** Formats, alignment, colour, sort and the row and column menu. */
@@ -411,14 +411,16 @@ export function SheetToolbar({
 				</DropdownMenuContent>
 			</DropdownMenu>
 			<span className="grow" />
-			<IconButton
-				label={maximized ? "Close full screen" : "Full screen"}
-				onMouseDown={keep}
-				onClick={actions.maximize}
-				className="size-7!"
-			>
-				<ExpandIcon />
-			</IconButton>
+			{actions.maximize && (
+				<IconButton
+					label={maximized ? "Close full screen" : "Full screen"}
+					onMouseDown={keep}
+					onClick={actions.maximize}
+					className="size-7!"
+				>
+					<ExpandIcon />
+				</IconButton>
+			)}
 		</div>
 	);
 }

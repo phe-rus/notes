@@ -1,4 +1,4 @@
-import { NoteEditor } from "@notables/kernel/document";
+import { isSheetBody, NoteEditor, SheetPage } from "@notables/kernel/document";
 import { FolderIcon } from "@passui/icons/folder";
 import { Text } from "@passui/react/text";
 import { useNavigate } from "@tanstack/react-router";
@@ -27,6 +27,19 @@ export function NotePage({ note, body, folderName }: Props) {
 	// An edit made outside the app gives the page a fresh editor, so it shows the new text.
 	const outside = useSelector(externalEdits);
 	const requested = useSelector(historyRequested);
+
+	// A note that is only a spreadsheet opens as the spreadsheet: the page is the sheet.
+	if (isSheetBody(body))
+		return (
+			<SheetPage
+				key={`${note.id}:${outside}`}
+				body={body}
+				suspended={requested === note.id}
+				onSave={(text, plain) =>
+					updateBody.mutateAsync({ id: note.id, body: text, text: plain })
+				}
+			/>
+		);
 
 	return (
 		<NoteEditor

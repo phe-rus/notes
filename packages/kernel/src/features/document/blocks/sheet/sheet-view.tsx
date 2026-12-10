@@ -4,7 +4,6 @@ import { PlusIcon } from "@passui/icons/plus";
 import { cn } from "@passui/react/cn";
 import {
 	$getNodeByKey,
-	type LexicalEditor,
 	type NodeKey,
 	REDO_COMMAND,
 	UNDO_COMMAND,
@@ -65,17 +64,14 @@ const OVERSCAN = 6;
 
 type Edit = { row: number; col: number; text: string; from: "cell" | "bar" };
 
-/** Updates the sheet block from the latest data, so a quick second edit never works from a stale copy. */
-function change(
-	editor: LexicalEditor,
-	nodeKey: NodeKey,
-	update: (data: SheetData) => SheetData,
-) {
-	editor.update(() => {
-		const node = $getNodeByKey(nodeKey);
-		if ($isSheetNode(node)) node.setData(update(node.getLatest().__data));
-	});
-}
+/** Where a sheet lives and how it is saved: inside a note as a block, or as the whole page of a sheet note. */
+export type SheetHost = {
+	data: SheetData;
+	/** Changes the sheet from its latest data, so a quick second edit never works from a stale copy. */
+	update: (change: (data: SheetData) => SheetData) => void;
+	undo: () => void;
+	redo: () => void;
+};
 
 export function SheetView({
 	nodeKey,
@@ -99,10 +95,20 @@ export function SheetView({
 		return () => window.removeEventListener("keydown", onKey);
 	}, [maximized]);
 
+	const [editor] = useLexicalComposerContext();
+	const host: SheetHost = {
+		data,
+		update: (change) =>
+			editor.update(() => {
+				const node = $getNodeByKey(nodeKey);
+				if ($isSheetNode(node)) node.setData(change(node.getLatest().__data));
+			}),
+		undo: () => editor.dispatchCommand(UNDO_COMMAND, undefined),
+		redo: () => editor.dispatchCommand(REDO_COMMAND, undefined),
+	};
 	const grid = (
-		<Grid
-			nodeKey={nodeKey}
-			data={data}
+		<SheetGrid
+			host={host}
 			maximized={maximized}
 			onMaximize={() => setMaximized((now) => !now)}
 		/>
@@ -131,19 +137,21 @@ export function SheetView({
 	);
 }
 
-function Grid({
-	nodeKey,
-	data,
-	maximized,
+/** The spreadsheet itself: toolbar, formula bar, grid and sheet tabs. It fills whatever holds it. */
+export function SheetGrid({
+	host,
+	maximized = false,
 	onMaximize,
 }: {
-	nodeKey: NodeKey;
-	data: SheetData;
-	maximized: boolean;
-	onMaximize: () => void;
+	host: SheetHost;
+	maximized?: boolean;
+	onMaximize?: () => void;
 }) {
-	const [editor] = useLexicalComposerContext();
+	const { data } = host;
 	const sheet = data.sheets[Math.min(data.active, data.sheets.length - 1)];
+	// The host may be rebuilt every render; the handlers work from the newest one.
+	const hostRef = useRef(host);
+	hostRef.current = host;
 	const [active, setActive] = useState<Pos>({ row: 0, col: 0 });
 	const [anchor, setAnchor] = useState<Pos>({ row: 0, col: 0 });
 	const [edit, setEdit] = useState<Edit | null>(null);
@@ -211,11 +219,11 @@ function Grid({
 
 	const setSheet = useCallback(
 		(update: (current: Sheet) => Sheet) =>
-			change(editor, nodeKey, (d) => ({
+			hostRef.current.update((d) => ({
 				...d,
 				sheets: d.sheets.map((s, i) => (i === d.active ? update(s) : s)),
 			})),
-		[editor, nodeKey],
+		[],
 	);
 
 	const refocus = () =>
@@ -339,8 +347,8 @@ function Grid({
 		},
 		freeze: () =>
 			setSheet((s) => ({ ...s, frozenRows: s.frozenRows > 0 ? 0 : 1 })),
-		undo: () => editor.dispatchCommand(UNDO_COMMAND, undefined),
-		redo: () => editor.dispatchCommand(REDO_COMMAND, undefined),
+		undo: () => hostRef.current.undo(),
+		redo: () => hostRef.current.redo(),
 		maximize: onMaximize,
 	};
 	const act = useRef(actions);
@@ -843,7 +851,7 @@ function Grid({
 	);
 
 	const setData = (update: (d: SheetData) => SheetData) =>
-		change(editor, nodeKey, update);
+		hostRef.current.update(update);
 	const pad = filling ? { top: filling.r0, bottom: filling.r1 } : null;
 	void pad;
 

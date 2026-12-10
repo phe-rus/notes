@@ -39,6 +39,7 @@ export function fillFor(templateId: string): {
 		.join(" · ");
 	const fill: [string, string][] = [[line.numbered, line.make(number, date)]];
 	if (header) fill.push([PLACEHOLDER, header]);
+	if (settings.businessLogo) fill.push(["@logo", settings.businessLogo]);
 
 	return {
 		fill,

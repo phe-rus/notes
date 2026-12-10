@@ -13,6 +13,8 @@ type Preferences = {
 	/** Printed at the top of new receipts and invoices. */
 	businessName: string;
 	businessContact: string;
+	/** A small picture (PNG data URL) placed under the title of new receipts and invoices. */
+	businessLogo: string;
 	/** The number the next receipt or invoice gets. */
 	receiptNext: number;
 	invoiceNext: number;
@@ -27,6 +29,7 @@ const defaults: Preferences = {
 	galleryOrder: "manual",
 	businessName: "",
 	businessContact: "",
+	businessLogo: "",
 	receiptNext: 1,
 	invoiceNext: 1,
 };
@@ -48,6 +51,12 @@ function read(): Preferences {
 			businessContact:
 				typeof saved.businessContact === "string"
 					? saved.businessContact.slice(0, 160)
+					: "",
+			businessLogo:
+				typeof saved.businessLogo === "string" &&
+				saved.businessLogo.startsWith("data:image/png;base64,") &&
+				saved.businessLogo.length <= 190_000
+					? saved.businessLogo
 					: "",
 			receiptNext: count(saved.receiptNext),
 			invoiceNext: count(saved.invoiceNext),

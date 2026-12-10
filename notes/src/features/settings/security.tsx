@@ -8,11 +8,12 @@ import {
 	ItemTitle,
 } from "@passui/react/item";
 import { Switch } from "@passui/react/switch";
-import { LockPanel } from "@/features/security/lock-panel";
-import { lockStateQuery } from "@/features/security/lock";
 import { Text } from "@passui/react/text";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useSelector } from "@tanstack/react-store";
 import { useState } from "react";
+import { lockStateQuery } from "@/features/security/lock";
+import { LockPanel } from "@/features/security/lock-panel";
 import {
 	notebookPrivateQuery,
 	setNotebookPrivate,
@@ -22,6 +23,8 @@ import {
 	recoveryWordsQueryOptions,
 	revealRecoveryWords,
 } from "@/features/security/status";
+import { preferences, setPreference } from "./preferences";
+import { GROUP, SwitchRow } from "./rows";
 
 type RevealProps = {
 	/** The 24 word phrase, which is the key itself, instead of five new words. */
@@ -153,7 +156,26 @@ function Reveal({ advanced, replaces = false }: RevealProps) {
 }
 
 /** Where the key lives, and the words that bring the notebook back if the keychain is lost. */
+/** Security: what is shown in lists, then the lock and the keys. */
 export function Security() {
+	const value = useSelector(preferences);
+
+	return (
+		<>
+			<ItemGroup size="sm" title="Privacy" className={GROUP}>
+				<SwitchRow
+					title="Hide sensitive titles"
+					description="Lists show “Sensitive note” until it is opened and revealed."
+					checked={value.hideSensitiveTitles}
+					onChange={(v) => setPreference("hideSensitiveTitles", v)}
+				/>
+			</ItemGroup>
+			<Encryption />
+		</>
+	);
+}
+
+function Encryption() {
 	const { data: made = false } = useQuery(recoveryWordsQueryOptions);
 	const lock = useQuery(lockStateQuery);
 	const [open, setOpen] = useState<"words" | "phrase" | "lock" | null>(null);

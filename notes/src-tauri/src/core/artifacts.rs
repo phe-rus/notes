@@ -814,12 +814,16 @@ impl Artifacts {
             let (name, mut body, mut text) = crate::core::starter::template(kind)?;
             // Placeholder lines (business, number, date) are swapped for the real ones.
             for (from, to) in fill.iter().take(8) {
-                if from.is_empty() || to.chars().count() > 300 {
+                if from.is_empty() || from.starts_with('@') || to.chars().count() > 300 {
                     continue;
                 }
                 let escaped = serde_json::to_string(to).map_err(|_| Error::Seal)?;
                 body = body.replace(from, &escaped[1..escaped.len() - 1]);
                 text = text.replace(from, to);
+            }
+            // The business logo (a small picture) goes right under the title.
+            if let Some((_, logo)) = fill.iter().find(|(from, _)| from == "@logo") {
+                body = with_logo(&body, logo).unwrap_or(body);
             }
             (name, body, text, Default::default())
         } else {
@@ -1337,3 +1341,27 @@ fn ensure_editable(id: &str) -> Result<(), Error> {
 
 #[cfg(test)]
 mod tests;
+
+/// `body` with a small picture block just after its first block (the title). A logo must be a
+/// PNG or JPEG data URL of at most 200 KB; anything else leaves the note as it was.
+fn with_logo(body: &str, logo: &str) -> Option<String> {
+    let valid = (logo.starts_with("data:image/png;base64,") || logo.starts_with("data:image/jpeg;base64,"))
+        && logo.len() <= 200_000;
+    if !valid {
+        return None;
+    }
+    let mime = logo[5..].split(';').next()?.to_owned();
+    let mut json: serde_json::Value = serde_json::from_str(body).ok()?;
+    let children = json.get_mut("root")?.get_mut("children")?.as_array_mut()?;
+    if children.is_empty() {
+        return None;
+    }
+    children.insert(
+        1,
+        serde_json::json!({
+            "type": "image", "version": 1, "src": logo, "alt": "Logo", "blobId": "",
+            "mime": mime, "caption": "", "width": 25
+        }),
+    );
+    serde_json::to_string(&json).ok()
+}

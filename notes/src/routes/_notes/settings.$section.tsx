@@ -7,22 +7,19 @@ import {
 	EmptyTitle,
 } from "@passui/react/empty";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
+import { About } from "@/features/settings/about";
 import { Appearance } from "@/features/settings/appearance";
+import { Business } from "@/features/settings/business";
 import { General } from "@/features/settings/general";
 import { Language } from "@/features/settings/language";
 import { Reading } from "@/features/settings/reading";
 import { Security } from "@/features/settings/security";
 import {
 	isSettingsSection,
+	SETTINGS_GROUPS,
 	SETTINGS_SECTIONS,
 } from "@/features/settings/settings";
-
-/** The sections under the old list's group headings. */
-const GROUPS = [
-	{ title: "Devices & Sharing", ids: ["sync"] },
-	{ title: "Personalization", ids: ["appearance", "language", "reading"] },
-	{ title: "App & Privacy", ids: ["general", "security"] },
-] as const;
+import { Storage } from "@/features/settings/storage";
 
 export const Route = createFileRoute("/_notes/settings/$section")({
 	staticData: { title: "Settings" },
@@ -66,7 +63,7 @@ function RouteComponent() {
 						</span>
 						<ChevronRightIcon className="size-4 text-label-tertiary" />
 					</Link>
-					{GROUPS.map(({ title, ids }) => (
+					{SETTINGS_GROUPS.map(({ title, ids }) => (
 						<section
 							key={title}
 							aria-label={title}
@@ -120,22 +117,21 @@ function RouteComponent() {
 					{section === "reading" && <Reading />}
 					{section === "security" && <Security />}
 					{section === "general" && <General />}
-					{section !== "appearance" &&
-						section !== "language" &&
-						section !== "reading" &&
-						section !== "general" &&
-						section !== "security" && (
-							<Empty>
-								<EmptyHeader>
-									<EmptyTitle>Your notebook stays on this device</EmptyTitle>
-									<EmptyDescription>
-										Sync between your devices comes with an account. Until then
-										nothing leaves this device, and your notebook is a plain
-										folder you can copy or back up yourself.
-									</EmptyDescription>
-								</EmptyHeader>
-							</Empty>
-						)}
+					{section === "business" && <Business />}
+					{section === "storage" && <Storage />}
+					{section === "about" && <About />}
+					{section === "sync" && (
+						<Empty>
+							<EmptyHeader>
+								<EmptyTitle>Your notebook stays on this device</EmptyTitle>
+								<EmptyDescription>
+									Sync between your devices comes with an account. Until then
+									nothing leaves this device, and your notebook is a plain
+									folder you can copy or back up yourself.
+								</EmptyDescription>
+							</EmptyHeader>
+						</Empty>
+					)}
 				</div>
 			</div>
 		</div>

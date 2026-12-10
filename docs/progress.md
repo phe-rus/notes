@@ -305,3 +305,9 @@ Owner's task: empty the scratch notebook, fill it as real people would use it, a
 - The Paper pane has a **Check a document** view (`paper-check.tsx`, Rust `check_seal` in `core/seal.rs`). Type the check code from a printed page (case, dashes and look-alike letters I/L/O are forgiven) and it finds the receipt or invoice with that code as it stands today, or says none has it (changed after printing, or not from this notebook). Or paste the text a QR scan reads: it checks the signature, shows number, total, date and issuer ID, says whether this device signed it, and whether a note here still matches it.
 - Checked in the window: typed code matches "Invoice 004 for Mama Sarah"; a wrong code says none; a real seal reads as genuine and "this device signed it, but no note matches now"; a one-character tampered seal is refused.
 - Not built: a camera scanner (pasting the scanned text works), checking documents from another notebook's issuer against a list of trusted issuers, a way to open it without an invoice open.
+
+## Sidebar rework: All notes up top, plus menu on Notebook, Check a document (2026-12-10)
+- The top list is now All notes, Search, Calendar, Books, Templates, Check a document. **New note** and **New folder** left it. **All notes** is no longer a row inside the notebook tree (filtered out in `notebook-branch.tsx`); the top row opens the front page.
+- The **Notebook** header has a **+** at its far end with a menu (New note, New folder; a child only gets New note). Room is left in that menu for sharing or inviting once notebooks can be shared. Ctrl+N still makes a note.
+- **Check a document** has its own page, `/check` (`routes/_notes/check.tsx`, same `PaperCheck` as in the paper pane); hidden in kid mode.
+- Not done: the Check row is not highlighted while its page is open; the shortcut badge for New note is gone with the row; sharing a notebook is not built so the menu has no such entry.

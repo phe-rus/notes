@@ -2,9 +2,9 @@ import { IconButton } from "@notables/kernel/components/icon-button";
 import { CalendarCheckIcon } from "@passui/icons/calendar-check";
 import { ChevronLeftIcon } from "@passui/icons/chevron-left";
 import { ChevronRightIcon } from "@passui/icons/chevron-right";
-import { EditIcon } from "@passui/icons/edit";
-import { FolderAddIcon } from "@passui/icons/folder-add";
+import { FileCheckIcon } from "@passui/icons/file-check";
 import { LibraryIcon } from "@passui/icons/library";
+import { ListIcon } from "@passui/icons/list";
 import { NoteIcon } from "@passui/icons/note";
 import { SearchIcon } from "@passui/icons/search";
 import { SettingsIcon } from "@passui/icons/settings";
@@ -110,37 +110,14 @@ function NotebookLibraryView({ notebook, tab, onHide }: Props) {
 							<SidebarMenu>
 								<SidebarMenuItem>
 									<SidebarMenuButton
-										className="text-start"
 										size="sm"
-										icon={<EditIcon className="size-4" />}
-										badge={kid ? undefined : <Shortcut keys={["Mod", "N"]} />}
-										render={
-											<button
-												type="button"
-												onClick={() => notebook.create(null)}
-											/>
-										}
+										isActive={notebook.atFront}
+										icon={<ListIcon className="size-4" />}
+										render={<Link to="/" />}
 									>
-										New note
+										All notes
 									</SidebarMenuButton>
 								</SidebarMenuItem>
-								{!kid && (
-									<SidebarMenuItem>
-										<SidebarMenuButton
-											className="text-start"
-											size="sm"
-											icon={<FolderAddIcon className="size-4" />}
-											render={
-												<button
-													type="button"
-													onClick={() => notebook.createFolder(null)}
-												/>
-											}
-										>
-											New folder
-										</SidebarMenuButton>
-									</SidebarMenuItem>
-								)}
 								<SidebarMenuItem>
 									<SidebarMenuButton
 										size="sm"
@@ -189,6 +166,17 @@ function NotebookLibraryView({ notebook, tab, onHide }: Props) {
 											render={<Link to="/templates" />}
 										>
 											Templates
+										</SidebarMenuButton>
+									</SidebarMenuItem>
+								)}
+								{!kid && (
+									<SidebarMenuItem>
+										<SidebarMenuButton
+											size="sm"
+											icon={<FileCheckIcon className="size-4" />}
+											render={<Link to="/check" />}
+										>
+											Check a document
 										</SidebarMenuButton>
 									</SidebarMenuItem>
 								)}

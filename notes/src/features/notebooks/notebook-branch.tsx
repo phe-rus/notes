@@ -1,3 +1,4 @@
+import { ALL_NOTES_ID } from "@/features/notebooks/notebook";
 import type { useTreeDrag } from "@/features/notebooks/notebook-drag";
 import { NotebookRow } from "@/features/notebooks/notebook-row";
 import type { Notebook } from "@/features/notebooks/notebook-state";
@@ -21,7 +22,11 @@ export function NotebookBranch({
 	dragFor,
 	onToggle,
 }: Props) {
-	return notebook.childrenOf(parentId).map((artifact) => (
+	// "All notes" is a place in the list above the notebook, not a row inside it.
+	const rows = notebook
+		.childrenOf(parentId)
+		.filter((artifact) => artifact.id !== ALL_NOTES_ID);
+	return rows.map((artifact) => (
 		<NotebookRow
 			key={artifact.id}
 			notebook={notebook}

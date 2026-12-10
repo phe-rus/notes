@@ -51,6 +51,7 @@ import {
 	type ReferenceTarget,
 } from "./blocks/note-reference";
 import { PenPlugin } from "./blocks/pen/pen-plugin";
+import { INSERT_SHEET_COMMAND, SheetNode } from "./blocks/sheet/sheet-node";
 import { FormulaAssist } from "./blocks/table/formula-assist";
 import { NumericCellsPlugin, TagHuePlugin } from "./blocks/table/numeric-cells";
 import { TableGripsPlugin } from "./blocks/table/table-grips";
@@ -189,6 +190,15 @@ function ImagePlugin() {
 							editor,
 							$insertBlock(new AudioNode(src, durationMs, "", blobId, mime)),
 						);
+
+						return true;
+					},
+					COMMAND_PRIORITY_EDITOR,
+				),
+				editor.registerCommand(
+					INSERT_SHEET_COMMAND,
+					(data) => {
+						arrive(editor, $insertBlock(new SheetNode(data)));
 
 						return true;
 					},

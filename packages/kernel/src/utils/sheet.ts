@@ -915,3 +915,4 @@ export function computeSheet(grid: string[][]): Array<Array<string | null>> {
 		}),
 	);
 }
+export const readNumber = numberOf;

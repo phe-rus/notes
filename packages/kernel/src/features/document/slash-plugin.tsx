@@ -13,6 +13,7 @@ import { CodeIcon } from "@passui/icons/code";
 import { GridIcon } from "@passui/icons/grid";
 import { ImageIcon } from "@passui/icons/image";
 import { InfoIcon } from "@passui/icons/info";
+import { LayersIcon } from "@passui/icons/layers";
 import { LayoutIcon } from "@passui/icons/layout";
 import { LinkIcon } from "@passui/icons/link";
 import { ListIcon } from "@passui/icons/list";
@@ -45,11 +46,12 @@ import {
 import { createPortal } from "react-dom";
 import { surfaceMotion } from "../../utils/motion";
 import { $createCalloutNode, type CalloutTone } from "./blocks/callout-node";
+import { INSERT_COLUMNS_COMMAND } from "./blocks/columns-plugin";
 import { INSERT_IMAGE_GRID_COMMAND } from "./blocks/image-grid-node";
 import { INSERT_INK_COMMAND } from "./blocks/ink/ink-node";
-import { INSERT_COLUMNS_COMMAND } from "./blocks/columns-plugin";
 import { INSERT_LINK_CARD_COMMAND } from "./blocks/link-card-node";
 import { OPEN_NOTE_REFERENCE_COMMAND } from "./blocks/note-reference";
+import { INSERT_SHEET_COMMAND } from "./blocks/sheet/sheet-node";
 import { INSERT_TOGGLE_COMMAND } from "./blocks/toggle-plugin";
 
 import { type BlockType, setBlockType } from "./document";
@@ -262,6 +264,14 @@ const COMMANDS = [
 				columns: "3",
 				includeHeaders: { rows: true, columns: false },
 			}),
+	),
+	new SlashOption(
+		"Spreadsheet",
+		"Cells with formulas, formats and sheets",
+		"spreadsheet excel sheet cells formulas calculate budget",
+		"Blocks",
+		<LayersIcon />,
+		(e) => e.dispatchCommand(INSERT_SHEET_COMMAND, undefined),
 	),
 	new SlashOption(
 		"Quote",

@@ -10,6 +10,7 @@ import { CopyIcon } from "@passui/icons/copy";
 import { ExternalLinkIcon } from "@passui/icons/external-link";
 import { GridIcon } from "@passui/icons/grid";
 import { HeadingIcon } from "@passui/icons/heading";
+import { LayersIcon } from "@passui/icons/layers";
 import { ListIcon } from "@passui/icons/list";
 import { MinusSignIcon } from "@passui/icons/minus-sign";
 import { ParagraphIcon } from "@passui/icons/paragraph";
@@ -28,6 +29,7 @@ import {
 } from "@passui/react/dropdown-menu";
 import { INDENT_CONTENT_COMMAND, OUTDENT_CONTENT_COMMAND } from "lexical";
 import { IconButton, LENS } from "../../components/icon-button";
+import { INSERT_SHEET_COMMAND } from "./blocks/sheet/sheet-node";
 import { type BlockType, setBlockType } from "./document";
 
 export function InsertTools({
@@ -70,6 +72,13 @@ export function InsertTools({
 					}
 				>
 					<GridIcon /> Table
+				</DropdownMenuItem>
+				<DropdownMenuItem
+					onSelect={() =>
+						editor.dispatchCommand(INSERT_SHEET_COMMAND, undefined)
+					}
+				>
+					<LayersIcon /> Spreadsheet
 				</DropdownMenuItem>
 				<DropdownMenuItem
 					onSelect={() =>

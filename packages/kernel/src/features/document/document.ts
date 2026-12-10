@@ -41,13 +41,14 @@ import {
 } from "lexical";
 import { AudioNode } from "./blocks/audio-node";
 import { $createCalloutNode, CalloutNode } from "./blocks/callout-node";
+import { ColumnNode, ColumnsNode } from "./blocks/columns-node";
 import { ImageGridNode } from "./blocks/image-grid-node";
 import { ImageNode } from "./blocks/image-node";
 import { InkNode } from "./blocks/ink/ink-node";
-import { ColumnNode, ColumnsNode } from "./blocks/columns-node";
 import { LinkCardNode } from "./blocks/link-card-node";
 import { NoteReferenceNode } from "./blocks/note-reference";
 import { PenNode } from "./blocks/pen/pen-node";
+import { SheetNode } from "./blocks/sheet/sheet-node";
 import {
 	ToggleContentNode,
 	ToggleNode,
@@ -84,6 +85,7 @@ export const editorNodes: Array<Klass<LexicalNode>> = [
 	InkNode,
 	PenNode,
 	AudioNode,
+	SheetNode,
 	LinkCardNode,
 	NoteReferenceNode,
 	CalloutNode,

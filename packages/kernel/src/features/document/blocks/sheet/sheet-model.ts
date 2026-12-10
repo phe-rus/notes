@@ -1,0 +1,560 @@
+/**
+ * A spreadsheet's data. Cells are sparse, keyed by their address ("B7"), and
+ * hold what was typed: a value or a formula. What a formula works out to is
+ * never stored; the view computes it with `computeSheet`.
+ */
+
+export type NumberFormat =
+	| "auto"
+	| "number"
+	| "currency"
+	| "percent"
+	| "date"
+	| "text";
+
+export type Align = "left" | "center" | "right";
+
+export type SheetCell = {
+	/** What was typed. */
+	v: string;
+	format?: NumberFormat;
+	/** Decimals for number, currency and percent. */
+	decimals?: number;
+	/** The currency symbol or code for the currency format. */
+	currency?: string;
+	bold?: boolean;
+	italic?: boolean;
+	align?: Align;
+	/** A text colour and a fill, as CSS colours. */
+	color?: string;
+	fill?: string;
+};
+
+export type Sheet = {
+	name: string;
+	rows: number;
+	cols: number;
+	cells: Record<string, SheetCell>;
+	/** Column widths in pixels, by column index; the rest use the default. */
+	widths: Record<number, number>;
+	/** How many top rows and left columns stay in view while scrolling. */
+	frozenRows: number;
+	frozenCols: number;
+};
+
+export type SheetData = { sheets: Sheet[]; active: number };
+
+export const DEFAULT_WIDTH = 104;
+export const ROW_HEIGHT = 28;
+export const MAX_ROWS = 5000;
+export const MAX_COLS = 78;
+
+export const emptySheet = (name = "Sheet 1", rows = 60, cols = 14): Sheet => ({
+	name,
+	rows,
+	cols,
+	cells: {},
+	widths: {},
+	frozenRows: 1,
+	frozenCols: 0,
+});
+
+export const emptyData = (): SheetData => ({
+	sheets: [emptySheet()],
+	active: 0,
+});
+
+/** "A", "B", … "Z", "AA": the letters of a column. */
+export function letters(column: number) {
+	let result = "";
+	for (let n = column + 1; n > 0; n = Math.floor((n - 1) / 26))
+		result = String.fromCharCode(65 + ((n - 1) % 26)) + result;
+
+	return result;
+}
+
+export const columnOf = (name: string) =>
+	[...name.toUpperCase()].reduce((n, c) => n * 26 + c.charCodeAt(0) - 64, 0) -
+	1;
+
+export const addressOf = (row: number, column: number) =>
+	`${letters(column)}${row + 1}`;
+
+export type Pos = { row: number; col: number };
+
+export function parseAddress(address: string): Pos | null {
+	const found = /^\$?([A-Za-z]{1,3})\$?(\d+)$/.exec(address.trim());
+
+	return found ? { row: Number(found[2]) - 1, col: columnOf(found[1]) } : null;
+}
+
+export type Range = { r0: number; c0: number; r1: number; c1: number };
+
+export const rangeOf = (a: Pos, b: Pos): Range => ({
+	r0: Math.min(a.row, b.row),
+	r1: Math.max(a.row, b.row),
+	c0: Math.min(a.col, b.col),
+	c1: Math.max(a.col, b.col),
+});
+
+export const rangeLabel = (r: Range) =>
+	r.r0 === r.r1 && r.c0 === r.c1
+		? addressOf(r.r0, r.c0)
+		: `${addressOf(r.r0, r.c0)}:${addressOf(r.r1, r.c1)}`;
+
+export const inRange = (r: Range, row: number, col: number) =>
+	row >= r.r0 && row <= r.r1 && col >= r.c0 && col <= r.c1;
+
+/** The texts of a sheet as a grid, for the formula engine. */
+export function gridOf(sheet: Sheet): string[][] {
+	const grid: string[][] = Array.from({ length: sheet.rows }, () =>
+		Array.from({ length: sheet.cols }, () => ""),
+	);
+	for (const [address, cell] of Object.entries(sheet.cells)) {
+		const at = parseAddress(address);
+		if (at && grid[at.row] && at.col < sheet.cols)
+			grid[at.row][at.col] = cell.v;
+	}
+
+	return grid;
+}
+
+/** Sets or clears one cell; an empty cell with no style is removed. */
+export function withCell(
+	sheet: Sheet,
+	row: number,
+	col: number,
+	patch: Partial<SheetCell>,
+): Sheet {
+	const address = addressOf(row, col);
+	const next: SheetCell = { ...(sheet.cells[address] ?? { v: "" }), ...patch };
+	const cells = { ...sheet.cells };
+	const plain =
+		next.v === "" &&
+		!next.format &&
+		!next.bold &&
+		!next.italic &&
+		!next.align &&
+		!next.color &&
+		!next.fill;
+	if (plain) delete cells[address];
+	else cells[address] = next;
+
+	return { ...sheet, cells };
+}
+
+/** Applies a style to every cell in a range, keeping what each one holds. */
+export function styleRange(
+	sheet: Sheet,
+	range: Range,
+	patch: Partial<SheetCell>,
+): Sheet {
+	let next = sheet;
+	for (let r = range.r0; r <= range.r1; r++)
+		for (let c = range.c0; c <= range.c1; c++)
+			next = withCell(next, r, c, patch);
+
+	return next;
+}
+
+export function clearRange(sheet: Sheet, range: Range): Sheet {
+	const cells = { ...sheet.cells };
+	for (let r = range.r0; r <= range.r1; r++)
+		for (let c = range.c0; c <= range.c1; c++) {
+			const address = addressOf(r, c);
+			const cell = cells[address];
+			if (!cell) continue;
+			const { v: _v, ...style } = cell;
+			if (Object.keys(style).length === 0) delete cells[address];
+			else cells[address] = { v: "", ...style };
+		}
+
+	return { ...sheet, cells };
+}
+
+/** Moves every reference in a formula after rows or columns were added or removed. */
+function shiftRefs(
+	text: string,
+	axis: "row" | "col",
+	at: number,
+	by: number,
+): string {
+	if (!text.startsWith("=")) return text;
+
+	return text.replace(
+		/(\$?)([A-Za-z]{1,3})(\$?)(\d+)(?![\d(])/g,
+		(whole, d1: string, col: string, d2: string, row: string) => {
+			if (/[A-Za-z]$/.test(text.slice(0, text.indexOf(whole)))) return whole;
+			let c = columnOf(col);
+			let r = Number(row) - 1;
+			if (axis === "row" && r >= at) r = Math.max(at, r + by);
+			if (axis === "col" && c >= at) c = Math.max(at, c + by);
+
+			return `${d1}${letters(c)}${d2}${r + 1}`;
+		},
+	);
+}
+
+/** Adds blank rows or columns before `at`. */
+export function insertLines(
+	sheet: Sheet,
+	axis: "row" | "col",
+	at: number,
+	count = 1,
+): Sheet {
+	const cells: Record<string, SheetCell> = {};
+	for (const [address, cell] of Object.entries(sheet.cells)) {
+		const pos = parseAddress(address) as Pos;
+		const moved: Pos =
+			axis === "row" && pos.row >= at
+				? { row: pos.row + count, col: pos.col }
+				: axis === "col" && pos.col >= at
+					? { row: pos.row, col: pos.col + count }
+					: pos;
+		cells[addressOf(moved.row, moved.col)] = {
+			...cell,
+			v: shiftRefs(cell.v, axis, at, count),
+		};
+	}
+	const widths: Record<number, number> = {};
+	for (const [key, value] of Object.entries(sheet.widths)) {
+		const col = Number(key);
+		widths[axis === "col" && col >= at ? col + count : col] = value;
+	}
+
+	return {
+		...sheet,
+		cells,
+		widths,
+		rows: Math.min(MAX_ROWS, sheet.rows + (axis === "row" ? count : 0)),
+		cols: Math.min(MAX_COLS, sheet.cols + (axis === "col" ? count : 0)),
+	};
+}
+
+/** Removes `count` rows or columns from `at`; formulas that pointed into them lose that part. */
+export function removeLines(
+	sheet: Sheet,
+	axis: "row" | "col",
+	at: number,
+	count = 1,
+): Sheet {
+	const cells: Record<string, SheetCell> = {};
+	for (const [address, cell] of Object.entries(sheet.cells)) {
+		const pos = parseAddress(address) as Pos;
+		const index = axis === "row" ? pos.row : pos.col;
+		if (index >= at && index < at + count) continue;
+		const moved: Pos =
+			axis === "row" && pos.row >= at + count
+				? { row: pos.row - count, col: pos.col }
+				: axis === "col" && pos.col >= at + count
+					? { row: pos.row, col: pos.col - count }
+					: pos;
+		cells[addressOf(moved.row, moved.col)] = {
+			...cell,
+			v: shiftRefs(cell.v, axis, at + count, -count),
+		};
+	}
+	const widths: Record<number, number> = {};
+	for (const [key, value] of Object.entries(sheet.widths)) {
+		const col = Number(key);
+		if (axis === "col" && col >= at && col < at + count) continue;
+		widths[axis === "col" && col >= at + count ? col - count : col] = value;
+	}
+
+	return {
+		...sheet,
+		cells,
+		widths,
+		rows: Math.max(1, sheet.rows - (axis === "row" ? count : 0)),
+		cols: Math.max(1, sheet.cols - (axis === "col" ? count : 0)),
+	};
+}
+
+/** Sorts the rows of a range by one of its columns; a header row, if the range starts on one, stays put. */
+export function sortRows(
+	sheet: Sheet,
+	range: Range,
+	col: number,
+	direction: 1 | -1,
+	computed: (row: number, col: number) => string,
+): Sheet {
+	const first = range.r0 + (range.r0 === 0 && sheet.frozenRows > 0 ? 1 : 0);
+	const rows: number[] = [];
+	for (let r = first; r <= range.r1; r++) rows.push(r);
+	const key = (r: number) => computed(r, col).trim();
+	const number = (text: string) => Number(text.replace(/[^\d.+-]/g, ""));
+	const collator = new Intl.Collator(undefined, { numeric: true });
+	const sorted = [...rows].sort((a, b) => {
+		const [x, y] = [key(a), key(b)];
+		if (!x || !y) return Number(!x) - Number(!y);
+		const bothNumbers =
+			/\d/.test(x) && /\d/.test(y) && !/[a-z]{2}/i.test(x + y);
+
+		return (
+			(bothNumbers ? number(x) - number(y) : collator.compare(x, y)) * direction
+		);
+	});
+	const cells = { ...sheet.cells };
+	for (const [at, from] of sorted.entries()) {
+		const target = rows[at];
+		for (let c = range.c0; c <= range.c1; c++) {
+			const source = sheet.cells[addressOf(from, c)];
+			const address = addressOf(target, c);
+			if (source)
+				cells[address] = {
+					...source,
+					v: source.v.startsWith("=")
+						? shiftRowRefs(source.v, target - from)
+						: source.v,
+				};
+			else delete cells[address];
+		}
+	}
+
+	return { ...sheet, cells };
+}
+
+/** Moves the row numbers in a formula's relative references down (or up). */
+function shiftRowRefs(text: string, by: number): string {
+	return text.replace(
+		/(?<![A-Za-z$])(\$?)([A-Za-z]{1,3})(\$?)(\d+)(?![\d(])/g,
+		(_whole, d1: string, col: string, d2: string, row: string) =>
+			d2 === "$"
+				? `${d1}${col}${d2}${row}`
+				: `${d1}${col}${d2}${Math.max(1, Number(row) + by)}`,
+	);
+}
+
+/**
+ * Copies a cell's formula to another place, moving its relative references the
+ * same distance (B2*C2 copied one row down is B3*C3). `$A$1` stays fixed.
+ */
+export function moveFormula(text: string, rows: number, cols: number): string {
+	if (!text.startsWith("=")) return text;
+
+	return text.replace(
+		/(?<![A-Za-z$])(\$?)([A-Za-z]{1,3})(\$?)(\d+)(?![\d(])/g,
+		(_whole, d1: string, col: string, d2: string, row: string) => {
+			const c = d1 === "$" ? columnOf(col) : Math.max(0, columnOf(col) + cols);
+			const r = d2 === "$" ? Number(row) : Math.max(1, Number(row) + rows);
+
+			return `${d1}${letters(c)}${d2}${r}`;
+		},
+	);
+}
+
+/** Fills a range from its first row or column: formulas copy along, a run of numbers carries on. */
+export function fillRange(sheet: Sheet, source: Range, target: Range): Sheet {
+	let next = sheet;
+	const down = target.r1 > source.r1 || target.r0 < source.r0;
+	const height = source.r1 - source.r0 + 1;
+	const width = source.c1 - source.c0 + 1;
+	for (let r = target.r0; r <= target.r1; r++) {
+		for (let c = target.c0; c <= target.c1; c++) {
+			if (inRange(source, r, c)) continue;
+			const sr = down
+				? source.r0 + ((((r - source.r0) % height) + height) % height)
+				: r;
+			const sc = down
+				? c
+				: source.c0 + ((((c - source.c0) % width) + width) % width);
+			const from = sheet.cells[addressOf(sr, sc)];
+			if (!from) {
+				next = clearRange(next, { r0: r, r1: r, c0: c, c1: c });
+				continue;
+			}
+			let value = moveFormula(from.v, r - sr, c - sc);
+			// One number in a run of at least two carries on by the same step.
+			if (!from.v.startsWith("=") && /^-?\d+(\.\d+)?$/.test(from.v)) {
+				const step = seriesStep(sheet, source, sr, sc, down);
+				if (step !== null) {
+					const distance = down ? r - sr : c - sc;
+					const periods = Math.floor(distance / (down ? height : width)) + 1;
+					value = String(
+						Number(from.v) + step * periods * (down ? height : width) + 0,
+					);
+				}
+			}
+			next = withCell(next, r, c, { ...from, v: value });
+		}
+	}
+
+	return next;
+}
+
+function seriesStep(
+	sheet: Sheet,
+	source: Range,
+	row: number,
+	col: number,
+	down: boolean,
+): number | null {
+	const size = down ? source.r1 - source.r0 + 1 : source.c1 - source.c0 + 1;
+	if (size < 2) return null;
+	const at = (i: number) =>
+		sheet.cells[
+			addressOf(down ? source.r0 + i : row, down ? col : source.c0 + i)
+		]?.v;
+	const a = Number(at(0));
+	const b = Number(at(1));
+	if (
+		!Number.isFinite(a) ||
+		!Number.isFinite(b) ||
+		at(0) === "" ||
+		at(1) === ""
+	)
+		return null;
+
+	return b - a;
+}
+
+/** Tab-separated text for copying, and back. */
+export function toTsv(
+	sheet: Sheet,
+	range: Range,
+	shown?: (r: number, c: number) => string,
+) {
+	const lines: string[] = [];
+	for (let r = range.r0; r <= range.r1; r++) {
+		const line: string[] = [];
+		for (let c = range.c0; c <= range.c1; c++)
+			line.push(shown ? shown(r, c) : (sheet.cells[addressOf(r, c)]?.v ?? ""));
+		lines.push(line.join("\t"));
+	}
+
+	return lines.join("\n");
+}
+
+export function fromTsv(text: string): string[][] {
+	return text
+		.replace(/\r/g, "")
+		.replace(/\n$/, "")
+		.split("\n")
+		.map((line) => line.split("\t"));
+}
+
+/** Puts pasted text into the sheet from a corner, growing it when needed. */
+export function pasteGrid(sheet: Sheet, at: Pos, values: string[][]): Sheet {
+	let next = sheet;
+	const needRows = at.row + values.length;
+	const needCols = at.col + Math.max(...values.map((line) => line.length));
+	if (needRows > next.rows || needCols > next.cols)
+		next = {
+			...next,
+			rows: Math.min(MAX_ROWS, Math.max(next.rows, needRows)),
+			cols: Math.min(MAX_COLS, Math.max(next.cols, needCols)),
+		};
+	for (const [r, line] of values.entries())
+		for (const [c, value] of line.entries())
+			next = withCell(next, at.row + r, at.col + c, { v: value });
+
+	return next;
+}
+
+/** Plain text of a sheet for search: every typed value, row by row. */
+export function textOf(data: SheetData) {
+	const parts: string[] = [];
+	for (const sheet of data.sheets) {
+		const byRow = new Map<number, string[]>();
+		for (const [address, cell] of Object.entries(sheet.cells)) {
+			if (!cell.v) continue;
+			const at = parseAddress(address);
+			if (!at) continue;
+			byRow.set(at.row, [...(byRow.get(at.row) ?? []), cell.v]);
+		}
+		parts.push(
+			[...byRow.entries()]
+				.sort((a, b) => a[0] - b[0])
+				.map(([, values]) => values.join(" "))
+				.join("\n"),
+		);
+	}
+
+	return parts.join("\n").slice(0, 20_000);
+}
+
+/** The cell a run of numbers above (or left of) a cell ends in: what "AutoSum" adds up. */
+export function autoSumRange(
+	sheet: Sheet,
+	computed: (row: number, col: number) => string,
+	at: Pos,
+): string | null {
+	const numeric = (r: number, c: number) =>
+		r >= 0 &&
+		c >= 0 &&
+		/^[^a-z]*\d/i.test(computed(r, c)) &&
+		computed(r, c) !== "";
+	let top = at.row;
+	while (numeric(top - 1, at.col)) top--;
+	if (top < at.row)
+		return `${addressOf(top, at.col)}:${addressOf(at.row - 1, at.col)}`;
+	let left = at.col;
+	while (numeric(at.row, left - 1)) left--;
+	if (left < at.col)
+		return `${addressOf(at.row, left)}:${addressOf(at.row, at.col - 1)}`;
+	void sheet;
+
+	return null;
+}
+
+/** A value shown the way its cell asks: number, currency, percent, date or text. */
+export function formatShown(
+	text: string,
+	cell: SheetCell | undefined,
+	readNumber: (text: string) => number | null,
+): string {
+	const format = cell?.format ?? "auto";
+	if (format === "auto" || format === "text" || text === "") return text;
+	if (format === "date") {
+		const n = Number(text);
+		const when =
+			Number.isFinite(n) && /^\d+(\.\d+)?$/.test(text)
+				? new Date(Date.UTC(1899, 11, 30) + n * 86_400_000)
+				: new Date(text);
+
+		return Number.isNaN(when.getTime())
+			? text
+			: when.toLocaleDateString("en-GB", {
+					day: "numeric",
+					month: "short",
+					year: "numeric",
+					timeZone: "UTC",
+				});
+	}
+	const n = readNumber(text);
+	if (n === null) return text;
+	const decimals =
+		cell?.decimals ??
+		(format === "percent" ? 0 : format === "currency" ? 2 : undefined);
+	const body = (value: number) =>
+		value.toLocaleString("en-US", {
+			minimumFractionDigits: decimals ?? 0,
+			maximumFractionDigits: decimals ?? 6,
+		});
+	if (format === "percent") return `${body(n * 100)}%`;
+	if (format === "currency") {
+		const code = cell?.currency ?? "$";
+		const sign = n < 0 ? "-" : "";
+		const amount = body(Math.abs(n));
+
+		return /^[A-Z]{3}$/.test(code)
+			? `${sign}${code} ${amount}`
+			: `${sign}${code}${amount}`;
+	}
+
+	return body(n);
+}
+
+/** Closes what a formula left open: a quote, then any brackets. `=SUM(D2:D3` becomes `=SUM(D2:D3)`. */
+export function closeFormula(text: string): string {
+	if (!text.startsWith("=")) return text;
+	let open = 0;
+	let quoted = false;
+	for (const ch of text) {
+		if (ch === '"') quoted = !quoted;
+		else if (!quoted && ch === "(") open++;
+		else if (!quoted && ch === ")") open = Math.max(0, open - 1);
+	}
+
+	return `${text}${quoted ? '"' : ""}${")".repeat(open)}`;
+}

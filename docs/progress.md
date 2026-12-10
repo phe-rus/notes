@@ -148,3 +148,12 @@ Owner's task: empty the scratch notebook, fill it as real people would use it, a
 - Slash menu gained Emoji and Mention entries that insert `:` and `@`.
 - Verified in the real window: hint, bar, colour popover and persistence, toggle insert/fold/walk-out/reload. Not yet driven: link field, block menu actions, `---` divider, dark theme.
 - Still open: collapsible headings, columns, table of contents, link hover popover, emoji skin tones and recents.
+
+## 2026-12-10: driven in the real window (editor items that were only written)
+- **`---` divider:** works, but only when you type a space after it ("--- "); "---" then Enter stays text (Lexical fires element shortcuts on the space). Not changed.
+- **Block menu:** Duplicate, Move up, Move down, Turn into (Heading) all verified. **Copy text was broken** (`editor.getEditorState().read` has no active editor for `$getNearestNodeFromDOMNode`, so it threw silently); now `editor.read`, verified the text reaches `navigator.clipboard`.
+- **Menu look (owner: "dismissing to the edge of the screen" and "too rounded"):** block menu and Turn into submenu panels use `--squircle-radius:0.875rem` (was 1.25rem), rows `rounded-lg`, panel height `--available-height - 1rem`, and the submenu has `overflowPadding: 16` so it keeps a gap from the screen edge. The open "Turn into" row used to vanish (PassUI's water-drop sets its opacity to 0 while the submenu is open); forced `opacity-100!`. Seen in light and dark.
+- **Link field:** selection bar and bottom-bar Link button open "Paste a link"; Enter makes an anchor (`https://example.com/`) and shows open / copy / unlink. **Links had no styling** (typeset colours them `--muted-foreground`, which the editor maps to the body colour): theme `link` now accent text + underline.
+- **Dark theme:** editor, selection bar, block menu, submenu and link checked by switching `html` class/data-theme.
+- Gotcha: the app imports the kernel from `packages/kernel/src` through Vite, not `dist`; editing `dist` changes nothing. Right after a `git checkout` of a source file Vite can cache an empty module; `touch` the file.
+- Still open: collapsible headings, columns, table of contents, link hover popover, emoji skin tones and recents.

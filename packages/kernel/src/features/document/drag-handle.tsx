@@ -29,6 +29,9 @@ import {
 import { type PointerEvent, useRef, useState } from "react";
 import { type BlockType, setBlockType } from "./document";
 
+/** Block menu panels: tighter corners, and a gap kept from the screen edge when the list is tall. */
+const MENU_PANEL = "max-h-[calc(var(--available-height,24rem)-1rem)]! [--squircle-radius:0.875rem]!";
+
 export const TURN_INTO: Array<[string, BlockType]> = [
 	["Text", "body"],
 	["Title", "title"],
@@ -215,7 +218,7 @@ export function DragHandlePlugin({ anchor }: { anchor: HTMLElement }) {
 	const copyText = () => {
 		const target = menuBlock.current ?? block;
 		if (!target) return;
-		editor.getEditorState().read(() => {
+		editor.read(() => {
 			const node = $getNearestNodeFromDOMNode(target);
 			const text = node ? topOf(node).top.getTextContent() : "";
 			if (text) void navigator.clipboard?.writeText(text);
@@ -296,14 +299,15 @@ export function DragHandlePlugin({ anchor }: { anchor: HTMLElement }) {
 						>
 							<DragHandleIcon className="size-4" />
 						</DropdownMenuTrigger>
-						<DropdownMenuContent>
-							<DropdownMenuSub placement="right-start">
-								<DropdownMenuSubTrigger>Turn into</DropdownMenuSubTrigger>
-								<DropdownMenuSubContent>
+						<DropdownMenuContent className={MENU_PANEL}>
+							<DropdownMenuSub placement="right-start" positioning={{ placement: "right-start", offset: { mainAxis: 6 }, overflowPadding: 16 }}>
+								<DropdownMenuSubTrigger className="rounded-lg opacity-100!">Turn into</DropdownMenuSubTrigger>
+								<DropdownMenuSubContent className={MENU_PANEL}>
 									{TURN_INTO.map(([label, type]) => (
 										<DropdownMenuItem
 											key={type}
 											value={type}
+											className="rounded-lg"
 											onSelect={() => {
 												onBlock(() => setBlockType(editor, type));
 											}}
@@ -316,7 +320,7 @@ export function DragHandlePlugin({ anchor }: { anchor: HTMLElement }) {
 							<DropdownMenuSeparator />
 							<DropdownMenuItem
 								value="duplicate"
-								className="gap-2 [&_svg]:size-4"
+								className="gap-2 rounded-lg [&_svg]:size-4"
 								onSelect={duplicate}
 							>
 								<DuplicateIcon />
@@ -324,7 +328,7 @@ export function DragHandlePlugin({ anchor }: { anchor: HTMLElement }) {
 							</DropdownMenuItem>
 							<DropdownMenuItem
 								value="copy"
-								className="gap-2 [&_svg]:size-4"
+								className="gap-2 rounded-lg [&_svg]:size-4"
 								onSelect={copyText}
 							>
 								<CopyIcon />
@@ -332,7 +336,7 @@ export function DragHandlePlugin({ anchor }: { anchor: HTMLElement }) {
 							</DropdownMenuItem>
 							<DropdownMenuItem
 								value="up"
-								className="gap-2 [&_svg]:size-4"
+								className="gap-2 rounded-lg [&_svg]:size-4"
 								onSelect={moveUp}
 							>
 								<ArrowUpIcon />
@@ -340,7 +344,7 @@ export function DragHandlePlugin({ anchor }: { anchor: HTMLElement }) {
 							</DropdownMenuItem>
 							<DropdownMenuItem
 								value="down"
-								className="gap-2 [&_svg]:size-4"
+								className="gap-2 rounded-lg [&_svg]:size-4"
 								onSelect={moveDown}
 							>
 								<ArrowDownIcon />
@@ -349,7 +353,7 @@ export function DragHandlePlugin({ anchor }: { anchor: HTMLElement }) {
 							<DropdownMenuSeparator />
 							<DropdownMenuItem
 								value="delete"
-								className="gap-2 [&_svg]:size-4"
+								className="gap-2 rounded-lg [&_svg]:size-4"
 								onSelect={() => onBlock((node) => node.remove(), false)}
 							>
 								<TrashIcon />

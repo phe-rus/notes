@@ -80,7 +80,7 @@ export const editorTheme: EditorThemeClasses = {
 		operator: "text-label-secondary",
 		punctuation: "text-label-secondary",
 	},
-	link: "cursor-pointer",
+	link: "cursor-pointer text-accent-text underline decoration-accent-text/40 underline-offset-[0.2em] hover:decoration-accent-text",
 	hashtag: `note-tag mx-[0.08em] cursor-pointer rounded-full px-[0.55em] pt-[0.06em] pb-[0.1em] text-[0.86em] font-medium box-decoration-clone transition-transform hover:-translate-y-px ${TAG_PILL}`,
 	hr: "my-4",
 	hrSelected: "border-t-accent!",

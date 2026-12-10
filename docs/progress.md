@@ -189,3 +189,8 @@ Owner's task: empty the scratch notebook, fill it as real people would use it, a
 ## Receipt attachments (2026-12-10)
 - With the caret in a table cell, Photo and Voice now put the picture or recording inside that cell (`$insertBlock` in `packages/kernel/.../editor.tsx` stops at the cell, not the page), so a receipt sits on its payment row. Notes holding them are already non-plain for the Markdown mirror, so outside edits can't drop them.
 - Not driven in the live window; check cell width with a wide photo. Not built: PDF attachments, a total that counts rows with a receipt.
+
+## Repeating events (2026-12-10)
+- A line that says `every day/week/month/year`, `every 2 weeks`, `every other month`, `daily`, `weekly`, `monthly`, `yearly`, `fortnightly` or `every Monday` repeats (`repeatOf` in `notebooks/dates.ts`). `datedIn` lays out each coming occurrence from today to about two years ahead (capped at 800), so the calendar, agenda, sidebar due count and launch toast need no change. Each carries `repeat` and a key `noteId:line@day`.
+- Only future occurrences show, so a series is never "overdue". Month steps keep the day of month and clamp (31 Jan, 28 Feb, 31 Mar). "Stretch daily" with no date starts today.
+- Dragging an occurrence does nothing (`useReschedule` refuses it): a series has one written date, not one per day. Not built: ending a series ("until"), skipping one day, a repeat picker in quick add, OS notifications.

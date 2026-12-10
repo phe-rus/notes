@@ -11,6 +11,8 @@ export type Dated = {
 	/** Midnight of the day it falls on. */
 	day: number;
 	time: string | null;
+	/** Set on each coming occurrence of a repeating line ("weekly"); its day is that occurrence's. */
+	repeat?: string;
 };
 
 /** An unchecked to-do with no day on it. */
@@ -62,6 +64,88 @@ const TIME = /\b([01]?\d|2[0-3]):([0-5]\d)\b/;
 /** Cells and words that say a row is already dealt with. */
 const SETTLED =
 	/^(yes|done|paid|true|x|signed|delivered|sent|approved|complete[d]?)$/i;
+
+type Repeat = { unit: "day" | "week" | "month" | "year"; every: number };
+const UNITS = {
+	day: "day",
+	week: "week",
+	month: "month",
+	year: "year",
+} as const;
+/** How far ahead a repeating line is laid out: the calendar's two years and a little. */
+const HORIZON = 760 * DAY;
+
+/**
+ * Whether a line repeats: "every week", "every 2 weeks", "every other month", "weekly",
+ * "fortnightly", "every Monday". Without a number it is every one.
+ */
+export function repeatOf(line: string): Repeat | null {
+	const text = line.toLowerCase();
+	const counted =
+		/\bevery\s+(\d+|other|second)\s+(day|week|month|year)s?\b/.exec(text);
+	if (counted) {
+		const every = /^\d+$/.test(counted[1]) ? Number(counted[1]) : 2;
+
+		return every > 0
+			? { unit: UNITS[counted[2] as keyof typeof UNITS], every }
+			: null;
+	}
+	const plain = /\bevery\s+(day|week|month|year)\b/.exec(text);
+	if (plain) return { unit: UNITS[plain[1] as keyof typeof UNITS], every: 1 };
+	if (/\b(fortnightly|biweekly)\b/.test(text))
+		return { unit: "week", every: 2 };
+	const adverb = /\b(daily|weekly|monthly|yearly|annually)\b/.exec(text);
+	if (adverb) {
+		const unit: Repeat["unit"] =
+			adverb[1] === "daily"
+				? "day"
+				: adverb[1] === "weekly"
+					? "week"
+					: adverb[1] === "monthly"
+						? "month"
+						: "year";
+
+		return { unit, every: 1 };
+	}
+	if (
+		new RegExp(`\\bevery\\s+${WEEKDAY.source.slice(2, -2)}\\b`, "i").test(line)
+	)
+		return { unit: "week", every: 1 };
+
+	return null;
+}
+
+/** The days a repeat lands on from its first day, from today to the horizon. */
+function occurrences(first: number, repeat: Repeat, today: number) {
+	const days: number[] = [];
+	const start = new Date(first);
+	for (let n = 0; days.length < 800; n++) {
+		const step = n * repeat.every;
+		const day =
+			repeat.unit === "day"
+				? first + step * DAY
+				: repeat.unit === "week"
+					? first + step * 7 * DAY
+					: monthsOn(start, repeat.unit === "month" ? step : step * 12);
+		if (day > today + HORIZON) break;
+		if (day >= today) days.push(day);
+	}
+
+	return days;
+}
+
+/** The same day of the month some months on; a short month keeps its last day (31 Jan, then 28 Feb). */
+function monthsOn(from: Date, months: number) {
+	const target = new Date(from.getFullYear(), from.getMonth() + months, 1);
+	const last = new Date(
+		target.getFullYear(),
+		target.getMonth() + 1,
+		0,
+	).getDate();
+	target.setDate(Math.min(from.getDate(), last));
+
+	return target.getTime();
+}
 
 const midnight = (when: number) => {
 	const date = new Date(when);
@@ -131,14 +215,38 @@ export function datedIn(note: Artifact, now: number): Dated[] {
 	const found: Dated[] = [];
 	const add = (label: string, day: number, line: string, index: number) => {
 		const time = TIME.exec(line);
-		found.push({
+		const every = repeatOf(line);
+		const one = {
 			key: `${note.id}:${index}`,
 			noteId: note.id,
 			noteName: note.name,
 			label: label.replace(/\s+/g, " ").trim(),
 			day,
 			time: time ? `${time[1].padStart(2, "0")}:${time[2]}` : null,
-		});
+		};
+		if (!every) {
+			found.push(one);
+
+			return;
+		}
+		// A repeating line shows only what is still to come, so it is never "late".
+		for (const when of occurrences(day, every, today))
+			found.push({
+				...one,
+				key: `${one.key}@${when}`,
+				day: when,
+				repeat:
+					every.every === 1
+						? `${every.unit}ly`
+						: `every ${every.every} ${every.unit}s`,
+			});
+	};
+	/** A line's day; "every day" with no date starts today. */
+	const dayOf = (text: string) => {
+		const day = dayIn(text, now);
+		if (day !== null) return day;
+
+		return repeatOf(text)?.unit === "day" ? today : null;
 	};
 
 	// A weekday heading ("## Friday") gives its checks that day.
@@ -157,14 +265,15 @@ export function datedIn(note: Artifact, now: number): Dated[] {
 		}
 		if (row.kind === "check") {
 			if (row.done) return;
-			const day = dayIn(row.text, now) ?? headingDay;
+			const day = dayOf(row.text) ?? headingDay;
 			if (day !== null) add(row.text, day, row.text, index);
 
 			return;
 		}
 		// Plain lines only count when the day is still ahead: past dates in prose are history.
-		const day = dayIn(row.text, now);
-		if (day === null || day < today) return;
+		const day = dayOf(row.text);
+		const repeats = repeatOf(row.text) !== null;
+		if (day === null || (day < today && !repeats)) return;
 		const todo =
 			/^(bring|buy|call|send|submit|pay|book|order|remind|pick|return|finish|email|check|draw|learn|write)\b/i.test(
 				row.text,
@@ -172,7 +281,8 @@ export function datedIn(note: Artifact, now: number): Dated[] {
 		const planned =
 			/\b(due|deadline|fitting|collect|renew|visit|meeting|review|exam|flight|appointment|deposit)/i.test(
 				row.text,
-			) && EXPLICIT.test(row.text);
+			) &&
+			(EXPLICIT.test(row.text) || repeats);
 		if (todo || planned) add(row.text, day, row.text, index);
 	});
 
@@ -291,7 +401,10 @@ export function moveLine(
 		const clock = TIME.exec(next);
 		if (time === null) {
 			if (clock)
-				next = next.replace(TIME, "").replace(/\s{2,}/g, " ").trim();
+				next = next
+					.replace(TIME, "")
+					.replace(/\s{2,}/g, " ")
+					.trim();
 		} else if (clock) {
 			next = next.replace(TIME, time);
 		} else {

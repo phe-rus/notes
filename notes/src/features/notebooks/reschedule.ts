@@ -35,6 +35,8 @@ export function useReschedule() {
 	const { artifacts, updateBody } = useArtifacts();
 
 	return async (event: Dated, day: number, time?: string | null) => {
+		// One occurrence of a series has no date of its own to rewrite.
+		if (event.repeat) return false;
 		const note = artifacts.find((a) => a.id === event.noteId);
 		if (!note || note.truncated) return false;
 		const lines = note.text.split("\n");

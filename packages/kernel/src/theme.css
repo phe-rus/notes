@@ -404,3 +404,15 @@
 ::highlight(find-current) {
 	background-color: color-mix(in oklab, #f08a00 62%, transparent);
 }
+
+/* Hidden text: dots until clicked (see SecretPlugin). */
+[data-secret] {
+	-webkit-text-security: disc;
+	border-radius: 0.25rem;
+	background: color-mix(in oklab, currentColor 8%, transparent);
+	cursor: pointer;
+	padding-inline: 0.15em;
+}
+[data-secret][data-revealed] {
+	-webkit-text-security: none;
+}

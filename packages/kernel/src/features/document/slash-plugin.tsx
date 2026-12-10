@@ -17,6 +17,7 @@ import { LayersIcon } from "@passui/icons/layers";
 import { LayoutIcon } from "@passui/icons/layout";
 import { LinkIcon } from "@passui/icons/link";
 import { ListIcon } from "@passui/icons/list";
+import { LockIcon } from "@passui/icons/lock";
 import { MinusSignIcon } from "@passui/icons/minus-sign";
 import { ParagraphIcon } from "@passui/icons/paragraph";
 import { PenIcon } from "@passui/icons/pen";
@@ -51,6 +52,10 @@ import { INSERT_IMAGE_GRID_COMMAND } from "./blocks/image-grid-node";
 import { INSERT_INK_COMMAND } from "./blocks/ink/ink-node";
 import { INSERT_LINK_CARD_COMMAND } from "./blocks/link-card-node";
 import { OPEN_NOTE_REFERENCE_COMMAND } from "./blocks/note-reference";
+import {
+	HIDE_SECRETS_COMMAND,
+	TOGGLE_SECRET_COMMAND,
+} from "./blocks/secret-plugin";
 import { INSERT_SHEET_COMMAND } from "./blocks/sheet/sheet-node";
 import { INSERT_TOC_COMMAND } from "./blocks/toc-node";
 import { INSERT_TOGGLE_COMMAND } from "./blocks/toggle-plugin";
@@ -273,6 +278,22 @@ const COMMANDS = [
 		"Blocks",
 		<LayersIcon />,
 		(e) => e.dispatchCommand(INSERT_SHEET_COMMAND, undefined),
+	),
+	new SlashOption(
+		"Hidden text",
+		"A password or PIN, shown only when clicked",
+		"secret password pin passcode hidden private code wifi",
+		"Blocks",
+		<LockIcon />,
+		(e) => e.dispatchCommand(TOGGLE_SECRET_COMMAND, undefined),
+	),
+	new SlashOption(
+		"Hide passwords in this note",
+		"Find passwords, PINs and codes and hide them",
+		"hide passwords pins secrets codes scan",
+		"Blocks",
+		<LockIcon />,
+		(e) => e.dispatchCommand(HIDE_SECRETS_COMMAND, undefined),
 	),
 	new SlashOption(
 		"Table of contents",

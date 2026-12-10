@@ -51,6 +51,7 @@ import {
 	type ReferenceTarget,
 } from "./blocks/note-reference";
 import { PenPlugin } from "./blocks/pen/pen-plugin";
+import { SecretPlugin } from "./blocks/secret-plugin";
 import { INSERT_SHEET_COMMAND, SheetNode } from "./blocks/sheet/sheet-node";
 import { FormulaAssist } from "./blocks/table/formula-assist";
 import { NumericCellsPlugin, TagHuePlugin } from "./blocks/table/numeric-cells";
@@ -98,6 +99,8 @@ type Props = NoteSaving & {
 	onOpenNote?: (id: string) => void;
 	footer?: ReactNode;
 	onAddHeadingReady?: (add: (() => void) | null) => void;
+	/** Asked before a hidden value (password, PIN) is shown; true lets it show. */
+	onRevealSecret?: () => Promise<boolean>;
 };
 
 function OutlinePlugin({ onReady }: { onReady: Props["onAddHeadingReady"] }) {
@@ -257,6 +260,7 @@ export function NoteEditor({
 	onOpenNote,
 	footer,
 	onAddHeadingReady,
+	onRevealSecret,
 	...saving
 }: Props) {
 	const typography = useTypography();
@@ -312,6 +316,7 @@ export function NoteEditor({
 					<CalloutPlugin />
 					<LinkPastePlugin />
 					<FindPlugin />
+					<SecretPlugin confirmReveal={onRevealSecret} />
 					{/* The page scrolls above the tools, so an open context row never covers a cell. */}
 					<div
 						data-note-scroll

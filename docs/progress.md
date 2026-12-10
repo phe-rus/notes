@@ -254,3 +254,10 @@ Owner's task: empty the scratch notebook, fill it as real people would use it, a
 - Not built: the sidebar count and tree still show only real children; a way to make a smart folder from the New folder button or from a search; rules by date or kind.
 - Sheet notes now write their text as pipe rows (`gridLines`, first sheet, up to 12 rows and 6 columns) so gallery cards draw them as a table instead of raw formulas; applies to a sheet note when it is next saved (not yet checked in the window).
 - Quick-note global shortcut: not possible offline (no global-shortcut plugin in the local crate cache); needs the plugin downloaded first.
+
+## Receipts, invoices, hidden text, empty cover space (2026-12-10)
+- Templates: Receipt and Invoice (items, qty, price, amount with formulas, totals) in `starter.rs` and the Templates page.
+- Hidden text (`secret-node.ts`, `secret-plugin.tsx`, `reveal-guard.tsx`): a `secret` text node shows as dots until clicked. Typing "password: value", "PIN = 1234", "passcode - 5555" (labels: password, passcode, PIN, PUK, OTP, CVV, secret, token, API key, Wi-Fi key, recovery words) hides the value automatically; Insert menu and "/" have "Hide or show text" (by hand) and "Hide passwords in this note" (scan). The saved plain text, cards, search and the readable file get dots, never the value. A click asks for the app passcode or password when one is set (then stays open for 2 minutes); it re-hides after 15 seconds or on leaving the editor. Checked in the window: typed value turns to dots, click asks for the code. Not checked: the code dialog's right-code path, the by-hand toggle, scan.
+- Caveat: the note's saved body (sealed in the notebook) still holds the value; only text copies are masked.
+- The empty Add icon / Add cover row no longer takes space; it appears over the empty edge above the title on hover.
+- After kernel changes the dev server can serve a stale copy: touch `notes/vite.config.ts` to restart it.

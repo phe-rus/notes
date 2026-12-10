@@ -216,7 +216,13 @@ export function NoteLook({ note }: { note: Artifact }) {
 	);
 
 	return (
-		<div className="group/look flex flex-col font-sans">
+		<div
+			className={cn(
+				"group/look flex flex-col font-sans",
+				// With nothing set the row takes no room: it appears over the empty page edge on hover.
+				!(cover || icon) && "relative h-0",
+			)}
+		>
 			{cover && (
 				<div
 					className="relative -mt-24 ml-[calc(50%-50cqw)] h-56 w-[100cqw]"
@@ -228,7 +234,11 @@ export function NoteLook({ note }: { note: Artifact }) {
 			<div
 				className={cn(
 					"flex items-end gap-1",
-					cover ? "relative z-10 -mt-6 mb-2" : "mb-1",
+					cover || icon
+						? cover
+							? "relative z-10 -mt-6 mb-2"
+							: "mb-1"
+						: "absolute -top-10 left-0 h-10 opacity-0 transition-opacity focus-within:opacity-100 hover:opacity-100",
 				)}
 			>
 				{pickIcon}

@@ -48,6 +48,7 @@ import { InkNode } from "./blocks/ink/ink-node";
 import { LinkCardNode } from "./blocks/link-card-node";
 import { NoteReferenceNode } from "./blocks/note-reference";
 import { PenNode } from "./blocks/pen/pen-node";
+import { SecretNode } from "./blocks/secret-node";
 import { gridLines, type SheetData } from "./blocks/sheet/sheet-model";
 import { SheetNode } from "./blocks/sheet/sheet-node";
 import { TocNode } from "./blocks/toc-node";
@@ -89,6 +90,7 @@ export const editorNodes: Array<Klass<LexicalNode>> = [
 	AudioNode,
 	SheetNode,
 	TocNode,
+	SecretNode,
 	LinkCardNode,
 	NoteReferenceNode,
 	CalloutNode,
@@ -266,9 +268,23 @@ type Json = {
 	root?: Json;
 };
 
-const BREAKS = new Set(["text", "hashtag", "linebreak", "root", "doc", "tab"]);
+const BREAKS = new Set([
+	"text",
+	"hashtag",
+	"secret",
+	"linebreak",
+	"root",
+	"doc",
+	"tab",
+]);
 
 function collect(node: Json, out: string[]) {
+	// A hidden value is never written into the note's plain text: dots stand in for it.
+	if (node.type === "secret") {
+		out.push("••••");
+
+		return;
+	}
 	if (node.text) out.push(node.text);
 	if (node.caption) out.push(node.caption);
 	for (const image of node.images ?? []) collect(image, out);

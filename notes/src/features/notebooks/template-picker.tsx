@@ -29,6 +29,8 @@ export const BUILTIN_TEMPLATES = [
 	{ value: "builtin:journal", label: "Journal entry" },
 	{ value: "builtin:minutes", label: "Meeting minutes" },
 	{ value: "builtin:bills", label: "Bills and payments" },
+	{ value: "builtin:receipt", label: "Receipt" },
+	{ value: "builtin:invoice", label: "Invoice" },
 	{ value: "builtin:debts", label: "Who owes who" },
 	{ value: "builtin:client", label: "Client file" },
 	{ value: "builtin:jobcard", label: "Job card" },

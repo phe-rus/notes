@@ -12,6 +12,7 @@ import { GridIcon } from "@passui/icons/grid";
 import { HeadingIcon } from "@passui/icons/heading";
 import { LayersIcon } from "@passui/icons/layers";
 import { ListIcon } from "@passui/icons/list";
+import { LockIcon } from "@passui/icons/lock";
 import { MinusSignIcon } from "@passui/icons/minus-sign";
 import { ParagraphIcon } from "@passui/icons/paragraph";
 import { PlusSignIcon } from "@passui/icons/plus-sign";
@@ -29,6 +30,10 @@ import {
 } from "@passui/react/dropdown-menu";
 import { INDENT_CONTENT_COMMAND, OUTDENT_CONTENT_COMMAND } from "lexical";
 import { IconButton, LENS } from "../../components/icon-button";
+import {
+	HIDE_SECRETS_COMMAND,
+	TOGGLE_SECRET_COMMAND,
+} from "./blocks/secret-plugin";
 import { INSERT_SHEET_COMMAND } from "./blocks/sheet/sheet-node";
 import { INSERT_TOC_COMMAND } from "./blocks/toc-node";
 import { type BlockType, setBlockType } from "./document";
@@ -80,6 +85,20 @@ export function InsertTools({
 					}
 				>
 					<LayersIcon /> Spreadsheet
+				</DropdownMenuItem>
+				<DropdownMenuItem
+					onSelect={() =>
+						editor.dispatchCommand(TOGGLE_SECRET_COMMAND, undefined)
+					}
+				>
+					<LockIcon /> Hide or show text (password, PIN)
+				</DropdownMenuItem>
+				<DropdownMenuItem
+					onSelect={() =>
+						editor.dispatchCommand(HIDE_SECRETS_COMMAND, undefined)
+					}
+				>
+					<LockIcon /> Hide passwords in this note
 				</DropdownMenuItem>
 				<DropdownMenuItem
 					onSelect={() => editor.dispatchCommand(INSERT_TOC_COMMAND, undefined)}

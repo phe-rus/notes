@@ -14,7 +14,7 @@ import { RichTextPlugin } from "@lexical/react/LexicalRichTextPlugin";
 import { TabIndentationPlugin } from "@lexical/react/LexicalTabIndentationPlugin";
 import { TablePlugin } from "@lexical/react/LexicalTablePlugin";
 import { $createHeadingNode } from "@lexical/rich-text";
-import { TableNode } from "@lexical/table";
+import { $isTableCellNode, TableNode } from "@lexical/table";
 import { $findMatchingParent, mergeRegister } from "@lexical/utils";
 import {
 	$createParagraphNode,
@@ -31,6 +31,9 @@ import {
 import { type ReactNode, useEffect, useState } from "react";
 import { AudioNode, INSERT_AUDIO_COMMAND } from "./blocks/audio-node";
 import { BlockContinuationPlugin } from "./blocks/block-continuation";
+import { ColumnsPlugin } from "./blocks/columns-plugin";
+import { ContentsRailPlugin } from "./blocks/contents-rail-plugin";
+import { HeadingFoldPlugin } from "./blocks/heading-fold-plugin";
 import {
 	ImageGridNode,
 	INSERT_IMAGE_GRID_COMMAND,
@@ -38,7 +41,6 @@ import {
 import { ImageNode, INSERT_IMAGE_COMMAND } from "./blocks/image-node";
 import { markInkInserted } from "./blocks/ink/ink-block";
 import { $createInkNode, INSERT_INK_COMMAND } from "./blocks/ink/ink-node";
-import { ContentsRailPlugin } from "./blocks/contents-rail-plugin";
 import {
 	INSERT_LINK_CARD_COMMAND,
 	LinkCardNode,
@@ -53,8 +55,6 @@ import { FormulaAssist } from "./blocks/table/formula-assist";
 import { NumericCellsPlugin, TagHuePlugin } from "./blocks/table/numeric-cells";
 import { TableGripsPlugin } from "./blocks/table/table-grips";
 import { TableResizePlugin } from "./blocks/table/table-resize";
-import { ColumnsPlugin } from "./blocks/columns-plugin";
-import { HeadingFoldPlugin } from "./blocks/heading-fold-plugin";
 import { TogglePlugin } from "./blocks/toggle-plugin";
 import { CalculationPlugin } from "./calculation-plugin";
 import { CalloutPlugin } from "./callout-plugin";
@@ -115,14 +115,18 @@ function OutlinePlugin({ onReady }: { onReady: Props["onAddHeadingReady"] }) {
 
 /**
  * Puts a block of its own after the one the caret is in, never inside it (a
- * table cell, a list item), and leaves a line under it to carry on typing.
+ * list item), and leaves a line under it to carry on typing. In a table cell
+ * it stays in the cell, so a photo or recording belongs to its row (a receipt
+ * beside the payment it proves).
  */
 function $insertBlock(node: LexicalNode): NodeKey {
 	const selection = $getSelection();
-	// A table cell is a root of its own in Lexical, so climb to the block under the page.
+	// A table cell is a root of its own in Lexical, so climb to the block under the page or the cell.
 	const top = $isRangeSelection(selection)
-		? $findMatchingParent(selection.anchor.getNode(), (node) =>
-				$isRootNode(node.getParent()),
+		? $findMatchingParent(
+				selection.anchor.getNode(),
+				(node) =>
+					$isRootNode(node.getParent()) || $isTableCellNode(node.getParent()),
 			)
 		: null;
 	if (!top) $getRoot().append(node);

@@ -185,3 +185,7 @@ Owner's task: empty the scratch notebook, fill it as real people would use it, a
 - While on: sidebar drops New folder, Templates, Tags, Recently deleted and shortcut hints; phone tabs keep Workspace and Recent; `/settings`, `/graph`, `/tags`, `/tag/*`, `/templates`, `/trash` redirect home (`kidMayOpen`, checked in `_notes/route.tsx`).
 - Exit: "Grown-ups" button in the sidebar footer replaces Settings and opens the unlock pad (`kid-exit.tsx`).
 - Not built: picture-first start screen, simpler editor toolbar/slash menu for kids, driving it in the live window.
+
+## Receipt attachments (2026-12-10)
+- With the caret in a table cell, Photo and Voice now put the picture or recording inside that cell (`$insertBlock` in `packages/kernel/.../editor.tsx` stops at the cell, not the page), so a receipt sits on its payment row. Notes holding them are already non-plain for the Markdown mirror, so outside edits can't drop them.
+- Not driven in the live window; check cell width with a wide photo. Not built: PDF attachments, a total that counts rows with a receipt.

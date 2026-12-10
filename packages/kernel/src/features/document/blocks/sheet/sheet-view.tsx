@@ -32,12 +32,15 @@ import {
 	chartData,
 	clearRange,
 	closeFormula,
+	columnValues,
 	DEFAULT_WIDTH,
 	emptySheet,
 	fillRange,
 	formatShown,
+	fromCsv,
 	fromTsv,
 	gridOf,
+	hiddenRows,
 	inRange,
 	insertLines,
 	letters,
@@ -57,13 +60,15 @@ import {
 	type Sheet,
 	type SheetCell,
 	type SheetData,
+	sheetFromGrid,
 	sortRows,
 	styleRange,
+	toCsv,
 	toTsv,
 	withCell,
 } from "./sheet-model";
 import { $isSheetNode } from "./sheet-node";
-import { ListPanel, RulesPanel } from "./sheet-panels";
+import { FilterPanel, ListPanel, RulesPanel } from "./sheet-panels";
 
 const HEAD_H = 26;
 const ROWNUM_W = 46;
@@ -167,7 +172,9 @@ export function SheetGrid({
 	const [view, setView] = useState({ top: 0, height: 400 });
 	const [filling, setFilling] = useState<Range | null>(null);
 	const [renaming, setRenaming] = useState<number | null>(null);
-	const [panel, setPanel] = useState<"rules" | "list" | null>(null);
+	const [panel, setPanel] = useState<"rules" | "list" | "filter" | null>(null);
+	const [note, setNote] = useState("");
+	const files = useRef<HTMLInputElement>(null);
 	const [picker, setPicker] = useState<Pos | null>(null);
 	const wrap = useRef<HTMLDivElement>(null);
 	const scroller = useRef<HTMLDivElement>(null);
@@ -196,6 +203,25 @@ export function SheetGrid({
 	const shown = (r: number, c: number) =>
 		formatShown(computed(r, c), sheet.cells[addressOf(r, c)], readNumber);
 
+	// Rows a filter hides are left out of the layout: each shown row gets the next slot.
+	const hidden = useMemo(() => hiddenRows(sheet, shown), [sheet, computed]);
+	const rowMap = useMemo(() => {
+		if (!hidden.size) return null;
+		const rowAt: number[] = [];
+		const slotOf = new Int32Array(sheet.rows);
+		for (let r = 0; r < sheet.rows; r++) {
+			if (hidden.has(r)) slotOf[r] = -1;
+			else {
+				slotOf[r] = rowAt.length;
+				rowAt.push(r);
+			}
+		}
+
+		return { rowAt, slotOf };
+	}, [hidden, sheet.rows]);
+	const slot = (r: number) => (rowMap ? rowMap.slotOf[r] : r);
+	const totalSlots = rowMap ? rowMap.rowAt.length : sheet.rows;
+
 	const offsets = useMemo(() => {
 		const list: number[] = [];
 		let x = 0;
@@ -222,6 +248,7 @@ export function SheetGrid({
 		results,
 		shown,
 		data,
+		rowMap,
 	});
 	live.current = {
 		sheet,
@@ -236,6 +263,7 @@ export function SheetGrid({
 		results,
 		shown,
 		data,
+		rowMap,
 	};
 
 	const setSheet = useCallback(
@@ -266,7 +294,8 @@ export function SheetGrid({
 		// Keep the cell in view.
 		const box = scroller.current;
 		if (box) {
-			const top = next.row * ROW_HEIGHT;
+			const top =
+				(live.current.rowMap?.slotOf[next.row] ?? next.row) * ROW_HEIGHT;
 			const frozen = s.frozenRows * ROW_HEIGHT;
 			if (next.row >= s.frozenRows) {
 				if (top - frozen < box.scrollTop) box.scrollTop = top - frozen;
@@ -372,6 +401,28 @@ export function SheetGrid({
 		redo: () => hostRef.current.redo(),
 		maximize: onMaximize,
 		panel: (which: "rules" | "list") => setPanel(which),
+		filter: () => setPanel("filter"),
+		copyCsv: () => {
+			const { sheet: s, shown: look } = live.current;
+			let rows = 0;
+			let cols = 0;
+			for (const address of Object.keys(s.cells)) {
+				const at = parseAddress(address);
+				if (at && s.cells[address].v !== "") {
+					rows = Math.max(rows, at.row + 1);
+					cols = Math.max(cols, at.col + 1);
+				}
+			}
+			const grid = Array.from({ length: rows }, (_, r) =>
+				Array.from({ length: cols }, (_, c) => look(r, c)),
+			);
+			void navigator.clipboard
+				.writeText(toCsv(grid))
+				.then(() => setNote("Copied the sheet as CSV"))
+				.catch(() => setNote("Could not copy"));
+			setTimeout(() => setNote(""), 2500);
+		},
+		importCsv: () => files.current?.click(),
 		chart: (kind: ChartKind) => {
 			const { range: r, sheet: s } = live.current;
 			// One cell selected: chart the whole block of data around it, from the top-left.
@@ -508,6 +559,20 @@ export function SheetGrid({
 					col: Math.max(0, Math.min(s.sheet.cols - 1, cc)),
 				};
 			};
+			// Up and down skip the rows a filter hides.
+			const stepRow = (row: number, d: number) => {
+				let r = row + d;
+				while (
+					d !== 0 &&
+					s.rowMap &&
+					r >= 0 &&
+					r < s.sheet.rows &&
+					s.rowMap.slotOf[r] < 0
+				)
+					r += d;
+
+				return r < 0 ? row : r;
+			};
 			const arrow: Record<string, [number, number]> = {
 				ArrowUp: [-1, 0],
 				ArrowDown: [1, 0],
@@ -529,7 +594,7 @@ export function SheetGrid({
 				select(
 					mod
 						? jump(from.row, from.col, dr, dc)
-						: { row: a.row + dr, col: a.col + dc },
+						: { row: stepRow(a.row, dr), col: a.col + dc },
 					extend,
 				);
 			} else if (event.key === "Tab") {
@@ -754,11 +819,12 @@ export function SheetGrid({
 		Math.floor(view.top / ROW_HEIGHT) - OVERSCAN,
 	);
 	const last = Math.min(
-		sheet.rows - 1,
+		totalSlots - 1,
 		first + Math.ceil(view.height / ROW_HEIGHT) + OVERSCAN * 2,
 	);
 	const rowsToDraw: number[] = [];
-	for (let r = first; r <= last; r++) rowsToDraw.push(r);
+	for (let s = first; s <= last; s++)
+		rowsToDraw.push(rowMap ? rowMap.rowAt[s] : s);
 	const frozenRows = Array.from(
 		{ length: Math.min(sheet.frozenRows, sheet.rows) },
 		(_, r) => r,
@@ -825,6 +891,14 @@ export function SheetGrid({
 				}}
 			>
 				{editing ? null : text}
+				{r === 0 && sheet.filters?.[c] && (
+					<span
+						aria-hidden
+						className="pointer-events-none absolute inset-y-0 right-1 grid place-items-center text-[9px] text-accent"
+					>
+						▼
+					</span>
+				)}
 				{choices && (
 					<button
 						type="button"
@@ -900,7 +974,7 @@ export function SheetGrid({
 			style={{
 				height: ROW_HEIGHT,
 				width: offsets.total + ROWNUM_W,
-				top: stuck ? HEAD_H + r * ROW_HEIGHT : HEAD_H + r * ROW_HEIGHT,
+				top: HEAD_H + slot(r) * ROW_HEIGHT,
 			}}
 		>
 			<div
@@ -1058,7 +1132,7 @@ export function SheetGrid({
 				<div
 					style={{
 						width: offsets.total + ROWNUM_W,
-						height: HEAD_H + sheet.rows * ROW_HEIGHT,
+						height: HEAD_H + totalSlots * ROW_HEIGHT,
 						position: "relative",
 					}}
 				>
@@ -1138,7 +1212,7 @@ export function SheetGrid({
 							role="listbox"
 							className="absolute z-40 m-0 min-w-32 list-none rounded-lg border border-separator bg-paper py-1 text-footnote shadow-lg"
 							style={{
-								top: HEAD_H + (picker.row + 1) * ROW_HEIGHT,
+								top: HEAD_H + (slot(picker.row) + 1) * ROW_HEIGHT,
 								left: ROWNUM_W + (offsets.list[picker.col] ?? 0),
 							}}
 						>
@@ -1167,7 +1241,7 @@ export function SheetGrid({
 							aria-hidden
 							className="pointer-events-none absolute z-30 border-2 border-dashed border-accent"
 							style={{
-								top: HEAD_H + range.r0 * ROW_HEIGHT,
+								top: HEAD_H + slot(range.r0) * ROW_HEIGHT,
 								left: ROWNUM_W + (offsets.list[range.c0] ?? 0),
 								height: (filling.r1 - range.r0 + 1) * ROW_HEIGHT,
 								width:
@@ -1227,6 +1301,54 @@ export function SheetGrid({
 					}}
 				/>
 			)}
+			{panel === "filter" && (
+				<FilterPanel
+					key={active.col}
+					column={letters(active.col)}
+					values={columnValues(sheet, active.col, shown)}
+					allow={sheet.filters?.[active.col]}
+					onApply={(allow) =>
+						setSheet((s) => {
+							const next = { ...(s.filters ?? {}) };
+							if (allow) next[active.col] = allow;
+							else delete next[active.col];
+
+							return {
+								...s,
+								filters: Object.keys(next).length ? next : undefined,
+							};
+						})
+					}
+					onClose={() => {
+						setPanel(null);
+						refocus();
+					}}
+				/>
+			)}
+			<input
+				ref={files}
+				type="file"
+				accept=".csv,.tsv,.txt,text/csv,text/plain"
+				className="hidden"
+				aria-label="Import a CSV file"
+				onChange={async (event) => {
+					const file = event.target.files?.[0];
+					event.target.value = "";
+					if (!file) return;
+					const rows = fromCsv(await file.text());
+					const name =
+						file.name.replace(/\.[^.]+$/, "").slice(0, 24) || "Imported";
+					setData((d) => ({
+						...d,
+						sheets: [...d.sheets, sheetFromGrid(name, rows)],
+						active: d.sheets.length,
+					}));
+					setActive({ row: 0, col: 0 });
+					setAnchor({ row: 0, col: 0 });
+					setNote(`Imported ${rows.length} rows`);
+					setTimeout(() => setNote(""), 2500);
+				}}
+			/>
 			{(sheet.charts?.length ?? 0) > 0 && (
 				<div
 					data-sheet-panel
@@ -1363,7 +1485,8 @@ export function SheetGrid({
 				)}
 				<span className="grow" />
 				<span className="text-caption2 text-label-tertiary">
-					{sheet.rows} rows · {sheet.cols} columns
+					{note ||
+						`${hidden.size ? `${hidden.size} rows hidden by a filter · ` : ""}${sheet.rows} rows · ${sheet.cols} columns`}
 				</span>
 			</div>
 		</div>

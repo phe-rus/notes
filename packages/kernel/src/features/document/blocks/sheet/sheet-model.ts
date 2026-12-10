@@ -46,6 +46,8 @@ export type Sheet = {
 	rules?: FormatRule[];
 	lists?: ListRule[];
 	charts?: ChartSpec[];
+	/** Per column, the values still shown; rows with any other value are hidden. */
+	filters?: Record<number, string[]>;
 };
 
 export type SheetData = { sheets: Sheet[]; active: number };
@@ -230,6 +232,7 @@ export function insertLines(
 
 	return {
 		...sheet,
+		...movedExtras(sheet, axis, at, count, false),
 		cells,
 		widths,
 		rows: Math.min(MAX_ROWS, sheet.rows + (axis === "row" ? count : 0)),
@@ -269,6 +272,7 @@ export function removeLines(
 
 	return {
 		...sheet,
+		...movedExtras(sheet, axis, at, count, true),
 		cells,
 		widths,
 		rows: Math.max(1, sheet.rows - (axis === "row" ? count : 0)),
@@ -432,6 +436,16 @@ export function toTsv(
 }
 
 export function fromTsv(text: string): string[][] {
+	if (!text.includes("\t") && text.includes("\n")) {
+		// Several lines with the same number of comma (or semicolon) parts are a CSV.
+		for (const d of [",", ";"]) {
+			const rows = fromCsv(text.replace(/\n$/, ""), d);
+			const width = rows[0]?.length ?? 0;
+			if (width > 1 && rows.length > 1 && rows.every((r) => r.length === width))
+				return rows;
+		}
+	}
+
 	return text
 		.replace(/\r/g, "")
 		.replace(/\n$/, "")
@@ -703,4 +717,171 @@ export function chartData(
 	});
 
 	return { labels, series };
+}
+
+// ------------------------------------------- moving ranges, filters, CSV
+
+/** A range after rows or columns were added or taken away; null when it was removed whole. */
+function movedRange<T extends Range>(
+	item: T,
+	axis: "row" | "col",
+	at: number,
+	count: number,
+	removing: boolean,
+): T | null {
+	let a = axis === "row" ? item.r0 : item.c0;
+	let b = axis === "row" ? item.r1 : item.c1;
+	if (!removing) {
+		if (a >= at) a += count;
+		if (b >= at) b += count;
+	} else {
+		const end = at + count;
+		a = a < at ? a : a >= end ? a - count : at;
+		b = b < at ? b : b >= end ? b - count : at - 1;
+		if (b < a) return null;
+	}
+
+	return axis === "row" ? { ...item, r0: a, r1: b } : { ...item, c0: a, c1: b };
+}
+
+/** Rules, lists, charts and filters follow their cells when lines are inserted or removed. */
+function movedExtras(
+	sheet: Sheet,
+	axis: "row" | "col",
+	at: number,
+	count: number,
+	removing: boolean,
+): Pick<Sheet, "rules" | "lists" | "charts" | "filters"> {
+	const keep = <T extends Range>(list: T[] | undefined) =>
+		list
+			?.map((item) => movedRange(item, axis, at, count, removing))
+			.filter((item): item is T => item !== null);
+	let filters = sheet.filters;
+	if (filters && axis === "col") {
+		const next: Record<number, string[]> = {};
+		for (const [key, allow] of Object.entries(filters)) {
+			const col = Number(key);
+			if (!removing) next[col >= at ? col + count : col] = allow;
+			else if (col < at) next[col] = allow;
+			else if (col >= at + count) next[col - count] = allow;
+		}
+		filters = next;
+	}
+
+	return {
+		rules: keep(sheet.rules),
+		lists: keep(sheet.lists),
+		charts: keep(sheet.charts),
+		filters,
+	};
+}
+
+/** The last row that holds anything; rows below it are never filtered away. */
+function lastUsedRow(sheet: Sheet) {
+	let last = 0;
+	for (const [address, cell] of Object.entries(sheet.cells)) {
+		const at = parseAddress(address);
+		if (at && cell.v !== "") last = Math.max(last, at.row);
+	}
+
+	return last;
+}
+
+/** The rows a sheet's filters hide: the first row is the header and always stays. */
+export function hiddenRows(
+	sheet: Sheet,
+	shown: (r: number, c: number) => string,
+): Set<number> {
+	const hidden = new Set<number>();
+	const columns = Object.entries(sheet.filters ?? {});
+	if (!columns.length) return hidden;
+	const last = lastUsedRow(sheet);
+	for (let r = 1; r <= last; r++)
+		for (const [key, allow] of columns)
+			if (!allow.includes(shown(r, Number(key)).trim())) {
+				hidden.add(r);
+				break;
+			}
+
+	return hidden;
+}
+
+/** The different values in a column below the header, in first-seen order, with how often each shows. */
+export function columnValues(
+	sheet: Sheet,
+	col: number,
+	shown: (r: number, c: number) => string,
+) {
+	const counts = new Map<string, number>();
+	const last = lastUsedRow(sheet);
+	for (let r = 1; r <= last; r++) {
+		const text = shown(r, col).trim();
+		counts.set(text, (counts.get(text) ?? 0) + 1);
+	}
+
+	return [...counts.entries()].map(([text, count]) => ({ text, count }));
+}
+
+/** Comma separated text: quotes wrap a value that holds a comma, a quote or a new line. */
+export function toCsv(rows: string[][]) {
+	const quote = (value: string) =>
+		/[",\n\r]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value;
+
+	return `${rows.map((line) => line.map(quote).join(",")).join("\n")}\n`;
+}
+
+/** Reads comma, semicolon or tab separated text, with quoted values. */
+export function fromCsv(text: string, delimiter?: string): string[][] {
+	const source = text.replace(/\r\n?/g, "\n");
+	const first = source.split("\n", 1)[0] ?? "";
+	const sep =
+		delimiter ??
+		[",", ";", "\t"]
+			.map((d) => [d, first.split(d).length] as const)
+			.sort((a, b) => b[1] - a[1])[0][0];
+	const rows: string[][] = [];
+	let line: string[] = [];
+	let value = "";
+	let quoted = false;
+	for (let i = 0; i < source.length; i++) {
+		const ch = source[i];
+		if (quoted) {
+			if (ch === '"' && source[i + 1] === '"') {
+				value += '"';
+				i++;
+			} else if (ch === '"') quoted = false;
+			else value += ch;
+		} else if (ch === '"' && value === "") quoted = true;
+		else if (ch === sep) {
+			line.push(value);
+			value = "";
+		} else if (ch === "\n") {
+			line.push(value);
+			rows.push(line);
+			line = [];
+			value = "";
+		} else value += ch;
+	}
+	if (value !== "" || line.length) {
+		line.push(value);
+		rows.push(line);
+	}
+
+	return rows;
+}
+
+/** A new sheet holding imported rows. */
+export function sheetFromGrid(name: string, rows: string[][]): Sheet {
+	const width = Math.max(1, ...rows.map((line) => line.length));
+	const sheet = emptySheet(
+		name,
+		Math.min(MAX_ROWS, Math.max(60, rows.length + 20)),
+		Math.min(MAX_COLS, Math.max(14, width + 2)),
+	);
+	for (const [r, line] of rows.entries())
+		for (const [c, value] of line.entries())
+			if (value !== "" && r < MAX_ROWS && c < MAX_COLS)
+				sheet.cells[addressOf(r, c)] = { v: value };
+
+	return sheet;
 }

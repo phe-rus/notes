@@ -209,6 +209,9 @@ export type SheetActions = {
 	maximize?: () => void;
 	panel: (which: "rules" | "list") => void;
 	chart: (kind: ChartKind) => void;
+	filter: () => void;
+	copyCsv: () => void;
+	importCsv: () => void;
 };
 
 /** Formats, alignment, colour, sort and the row and column menu. */
@@ -433,6 +436,9 @@ export function SheetToolbar({
 					<DropdownMenuItem onSelect={() => actions.panel("list")}>
 						Drop-down list…
 					</DropdownMenuItem>
+					<DropdownMenuItem onSelect={() => actions.filter()}>
+						Filter this column…
+					</DropdownMenuItem>
 					<DropdownMenuSeparator />
 					<DropdownMenuLabel>Chart the selection</DropdownMenuLabel>
 					<DropdownMenuItem onSelect={() => actions.chart("bar")}>
@@ -443,6 +449,14 @@ export function SheetToolbar({
 					</DropdownMenuItem>
 					<DropdownMenuItem onSelect={() => actions.chart("pie")}>
 						Pie chart
+					</DropdownMenuItem>
+					<DropdownMenuSeparator />
+					<DropdownMenuLabel>Files</DropdownMenuLabel>
+					<DropdownMenuItem onSelect={() => actions.copyCsv()}>
+						Copy the sheet as CSV
+					</DropdownMenuItem>
+					<DropdownMenuItem onSelect={() => actions.importCsv()}>
+						Import a CSV file as a new sheet…
 					</DropdownMenuItem>
 				</DropdownMenuContent>
 			</DropdownMenu>

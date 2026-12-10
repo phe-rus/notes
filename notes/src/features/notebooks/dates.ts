@@ -302,3 +302,22 @@ export function moveLine(
 
 	return next;
 }
+
+/** What a typed line says besides when: its date, weekday or "tomorrow", and clock time taken out. */
+export function withoutWhen(line: string) {
+	let text = line;
+	for (const pattern of [ISO, DAY_MONTH, MONTH_DAY, RELATIVE, WEEKDAY, TIME])
+		text = text.replace(pattern, " ");
+
+	return text
+		.replace(/\b(on|at|by)\s*$/i, "")
+		.replace(/\s+/g, " ")
+		.trim();
+}
+
+/** The clock time typed in a line, "12:30", if there is one. */
+export function timeIn(line: string) {
+	const found = TIME.exec(line);
+
+	return found ? `${found[1].padStart(2, "0")}:${found[2]}` : null;
+}

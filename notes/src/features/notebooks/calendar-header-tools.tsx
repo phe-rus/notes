@@ -1,15 +1,20 @@
 import { IconButton } from "@notables/kernel/components/icon-button";
 import { ChevronLeftIcon } from "@passui/icons/chevron-left";
 import { ChevronRightIcon } from "@passui/icons/chevron-right";
+import { AlarmIcon } from "@passui/icons/alarm";
+import { CalendarIcon } from "@passui/icons/calendar";
+import { GiftIcon } from "@passui/icons/gift";
+import { SunIcon } from "@passui/icons/sun";
 import { GlobeIcon } from "@passui/icons/globe";
 import { SidebarIcon } from "@passui/icons/sidebar";
+import { cn } from "@passui/react/cn";
 import { Input } from "@passui/react/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@passui/react/popover";
 import { Text } from "@passui/react/text";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { calendarControls, setCalendar, useCalendar } from "./calendar-state";
-import { dayIn } from "./dates";
+import { dayIn, timeIn, withoutWhen } from "./dates";
 import {
 	holidayCountries,
 	setHolidayCountry,
@@ -36,6 +41,14 @@ const block = (type: string, extra: object, children: unknown[]) => ({
 	...extra,
 });
 
+/** The kinds of thing quick add can write: how the typed words become the line. */
+const KINDS = [
+	{ id: "plan", label: "Plan", Icon: CalendarIcon, hint: "Lunch with Grace tomorrow 12:30", wrap: (t: string) => t },
+	{ id: "reminder", label: "Reminder", Icon: AlarmIcon, hint: "Call the bank Friday 9:00", wrap: (t: string) => (/^remind/i.test(t) ? t : `Remind me to ${t.charAt(0).toLowerCase()}${t.slice(1)}`) },
+	{ id: "birthday", label: "Birthday", Icon: GiftIcon, hint: "Grace 3 Mar", wrap: (t: string) => `🎂 ${/birthday/i.test(t) ? t : `${t}'s birthday`}` },
+	{ id: "trip", label: "Trip", Icon: SunIcon, hint: "Kampala 20 Dec", wrap: (t: string) => (/^trip\b/i.test(t) ? t : `Trip: ${t}`) },
+] as const;
+
 /** "Lunch with Grace tomorrow 12:30" becomes a note with one dated to-do, in a Calendar folder. */
 export function QuickAdd({
 	picked,
@@ -51,6 +64,8 @@ export function QuickAdd({
 	const navigate = useNavigate();
 	const [text, setText] = useState("");
 	const [busy, setBusy] = useState(false);
+	const [kind, setKind] = useState<(typeof KINDS)[number]["id"]>("plan");
+	const chosen = KINDS.find((k) => k.id === kind) ?? KINDS[0];
 
 	const add = async () => {
 		const typed = text.trim();
@@ -63,17 +78,11 @@ export function QuickAdd({
 				month: "short",
 				year: "numeric",
 			});
-			// Relative words would mean something else tomorrow, so the day is written out.
-			const title =
-				typed
-					.replace(
-						/\b(today|tomorrow|monday|tuesday|wednesday|thursday|friday|saturday|sunday|mon|tue|thu|fri)\b/gi,
-						"",
-					)
-					.replace(/\s+/g, " ")
-					.trim() || typed;
-			const clock = time && !/\d{1,2}:\d{2}/.test(typed) ? ` ${time}` : "";
-			const line = `${title}${clock} ${date}`;
+			// The words without their when become the title; the day is written out after them,
+			// because "tomorrow" would mean something else tomorrow.
+			const title = chosen.wrap(withoutWhen(typed) || typed);
+			const at = timeIn(typed) ?? time;
+			const line = `${title}${at ? ` ${at}` : ""} ${date}`;
 			const folder =
 				artifacts.find(
 					(a) => a.kind === "folder" && a.name === "Calendar" && !a.parentId,
@@ -123,13 +132,29 @@ export function QuickAdd({
 			<Input
 				autoFocus
 				aria-label="New event"
-				placeholder="Lunch with Grace tomorrow 12:30"
+				placeholder={chosen.hint}
 				value={text}
 				onChange={(event) => setText(event.target.value)}
 			/>
-			<Text size="caption" tone="secondary">
-				Type what and when. It is saved as a to-do in a Calendar folder.
-			</Text>
+			<div role="radiogroup" aria-label="Kind" className="flex gap-1">
+				{KINDS.map(({ id, label, Icon }) => (
+					<button
+						key={id}
+						type="button"
+						role="radio"
+						aria-checked={id === kind}
+						aria-label={label}
+						title={label}
+						onClick={() => setKind(id)}
+						className={cn(
+							"grid size-8 place-items-center rounded-full text-label-secondary hover:bg-fill/60 [&_svg]:size-4",
+							id === kind && "bg-accent/12 text-accent-text",
+						)}
+					>
+						<Icon />
+					</button>
+				))}
+			</div>
 		</form>
 	);
 }

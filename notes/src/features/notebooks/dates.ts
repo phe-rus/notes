@@ -257,3 +257,48 @@ export function upcomingOf(notes: Artifact[], now: number): Upcoming {
 		later: all.filter((d) => d.day >= today + 7 * DAY),
 	};
 }
+
+/** "10 Dec 2026", the way the Calendar writes a day it puts into a note. */
+export function writtenDay(day: number) {
+	return new Date(day).toLocaleDateString("en-GB", {
+		day: "numeric",
+		month: "short",
+		year: "numeric",
+	});
+}
+
+/**
+ * The same line moved to another day (and time, when one is given): the date
+ * written in it is replaced, a weekday or "tomorrow" becomes the real date, and
+ * a line that only had its day from a heading gets the date added at the end.
+ * Returns null when the line holds no spot to change it in.
+ */
+export function moveLine(
+	line: string,
+	day: number,
+	time?: string | null,
+): string | null {
+	const date = writtenDay(day);
+	let hit: RegExpExecArray | null = null;
+	for (const pattern of [ISO, DAY_MONTH, MONTH_DAY, RELATIVE, WEEKDAY]) {
+		hit = pattern.exec(line);
+		if (hit) break;
+	}
+	let next = hit
+		? `${line.slice(0, hit.index)}${date}${line.slice(hit.index + hit[0].length)}`
+		: `${line} ${date}`;
+	if (time !== undefined) {
+		const clock = TIME.exec(next);
+		if (time === null) {
+			if (clock)
+				next = next.replace(TIME, "").replace(/\s{2,}/g, " ").trim();
+		} else if (clock) {
+			next = next.replace(TIME, time);
+		} else {
+			const at = next.indexOf(date) + date.length;
+			next = `${next.slice(0, at)} ${time}${next.slice(at)}`;
+		}
+	}
+
+	return next;
+}

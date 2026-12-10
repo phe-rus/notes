@@ -14,7 +14,10 @@ import {
 	useRef,
 	useState,
 } from "react";
+import type { PointerEvent as ReactPointerEvent } from "react";
 import { QuickAdd } from "@/features/notebooks/calendar-header-tools";
+import { type DropAt, dragEvent } from "@/features/notebooks/event-drag";
+import { useReschedule } from "@/features/notebooks/reschedule";
 import {
 	type CalendarView,
 	calendarAtom,
@@ -145,7 +148,9 @@ const DayCell = memo(function DayCell({
 	events,
 	onSelect,
 	onOpen,
+	onMove,
 }: {
+	onMove: MoveStart;
 	day: number;
 	today: boolean;
 	selected: boolean;
@@ -167,6 +172,7 @@ const DayCell = memo(function DayCell({
 			className={cn(
 				"flex min-w-0 flex-col items-stretch gap-1 overflow-hidden rounded-lg px-1.5 py-1.5 text-start transition-colors",
 				selected ? "bg-accent/8" : "hover:bg-fill/50",
+				"data-[drop]:bg-accent/15 data-[drop]:ring-1 data-[drop]:ring-accent/40",
 			)}
 		>
 			<span
@@ -192,6 +198,7 @@ const DayCell = memo(function DayCell({
 				{events.slice(0, MAX_PILLS).map((event) => (
 					<span
 						key={event.key}
+						onPointerDown={(down) => onMove(down, event)}
 						className="flex min-w-0 items-center gap-1 truncate rounded-xs px-1.5 py-px text-caption2 leading-snug"
 						style={{
 							background: `color-mix(in srgb, ${event.color} 16%, transparent)`,
@@ -585,6 +592,48 @@ const remPx = () =>
 const HOUR = 3.5;
 const GUTTER = 3.25;
 
+type MoveStart = (down: ReactPointerEvent, event: Event) => void;
+
+/** The day cell under the pointer, for a pill dragged across the month. */
+function monthAt(x: number, y: number): DropAt | null {
+	const cell = document
+		.elementFromPoint(x, y)
+		?.closest<HTMLElement>("[data-day]");
+	if (!cell) return null;
+	const day = Number(cell.dataset.day);
+
+	return {
+		day,
+		el: cell,
+		caption: new Date(day).toLocaleDateString("en-US", {
+			weekday: "short",
+			day: "numeric",
+			month: "short",
+		}),
+	};
+}
+
+/** The day column and quarter hour under the pointer, for a block dragged across the grid. */
+function gridAt(x: number, y: number): DropAt | null {
+	const column = document
+		.elementFromPoint(x, y)
+		?.closest<HTMLElement>("[data-col]");
+	if (!column) return null;
+	const day = Number(column.dataset.col);
+	const box = column.getBoundingClientRect();
+	const minutes = Math.max(
+		0,
+		Math.min(1425, Math.floor(((y - box.top) / (HOUR * remPx())) * 4) * 15),
+	);
+	const time = `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
+
+	return {
+		day,
+		time,
+		caption: `${new Date(day).toLocaleDateString("en-US", { weekday: "short", day: "numeric", month: "short" })}, ${clock(time)}`,
+	};
+}
+
 /** Days as columns of hours, as in Apple's Day and Week views: all-day things on top, timed ones placed by their hour. */
 function TimeGrid({
 	days,
@@ -592,7 +641,9 @@ function TimeGrid({
 	selected,
 	byDay,
 	onDay,
+	onMove,
 }: {
+	onMove: MoveStart;
 	days: number[];
 	today: number;
 	selected: number;
@@ -771,6 +822,7 @@ function TimeGrid({
 								return (
 									<div
 										key={day}
+										data-col={day}
 										className="relative min-w-0 flex-1 border-s border-separator/50"
 										onClick={(event) => {
 											if (event.target !== event.currentTarget) return;
@@ -833,6 +885,8 @@ function TimeGrid({
 												key={e.key}
 												to="/note/$id"
 												params={{ id: e.noteId }}
+												draggable={false}
+												onPointerDown={(down) => onMove(down, e)}
 												style={{
 													top: `${(start / 60) * HOUR + 0.06}rem`,
 													height: `${HOUR - 0.19}rem`,
@@ -872,7 +926,9 @@ const MonthBlock = memo(function MonthBlock({
 	holidays,
 	onSelect,
 	onOpen,
+	onMove,
 }: {
+	onMove: MoveStart;
 	index: number;
 	today: number;
 	todayIndex: number;
@@ -926,6 +982,7 @@ const MonthBlock = memo(function MonthBlock({
 								events={byDay.get(keyOf(day)) ?? NONE}
 								onSelect={onSelect}
 								onOpen={onOpen}
+								onMove={onMove}
 							/>
 						) : (
 							<span key={day} />
@@ -950,6 +1007,25 @@ export function UpcomingPage() {
 	const upcoming = useMemo(() => upcomingOf(artifacts, now), [artifacts, now]);
 	const { selected: chosen, view, panel } = useCalendar();
 	const selected = chosen ?? today;
+	const reschedule = useReschedule();
+	const latest = useRef(reschedule);
+	latest.current = reschedule;
+	/** Stable, so the memoised months keep their props. */
+	const moveInMonth = useCallback<MoveStart>(
+		(down, event) =>
+			dragEvent(down, event.label, event.color, monthAt, (at) => {
+				if (at.day !== event.day) void latest.current(event, at.day);
+			}),
+		[],
+	);
+	const moveInGrid = useCallback<MoveStart>(
+		(down, event) =>
+			dragEvent(down, event.label, event.color, gridAt, (at) => {
+				if (at.day !== event.day || at.time !== event.time)
+					void latest.current(event, at.day, at.time);
+			}),
+		[],
+	);
 	const setSelected = (day: number) => setCalendar({ selected: day });
 	/** Stable, so the memoised days are not redrawn by every click or scroll. */
 	const pick = useCallback((day: number, cell: HTMLElement) => {
@@ -1450,6 +1526,7 @@ export function UpcomingPage() {
 							today={today}
 							selected={selected}
 							byDay={byDay}
+							onMove={moveInGrid}
 							onDay={(day) => {
 								setSelected(day);
 								if (view === "week") setView("day", day);
@@ -1533,6 +1610,7 @@ export function UpcomingPage() {
 										holidays={holidays}
 										onSelect={pick}
 										onOpen={open}
+										onMove={moveInMonth}
 									/>
 								))}
 						</div>

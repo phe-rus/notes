@@ -121,6 +121,7 @@ pub fn run() {
             commands::notebook::configure_database,
             commands::notebook::set_property,
             commands::notebook::set_word_goal,
+            commands::notebook::set_look,
             commands::notebook::book_set,
             commands::notebook::chapter_set,
             commands::notebook::reading_state_get,

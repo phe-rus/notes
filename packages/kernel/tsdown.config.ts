@@ -8,6 +8,7 @@ export default defineConfig({
 		"components/floating-surface": "src/components/floating-surface.tsx",
 		"utils/sheet": "src/utils/sheet.ts",
 		"utils/tag-hue": "src/utils/tag-hue.ts",
+		"utils/emoji": "src/utils/emoji.ts",
 	},
 	format: "esm",
 	platform: "browser",

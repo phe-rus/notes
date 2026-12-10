@@ -150,6 +150,19 @@ pub fn set_word_goal(
 }
 
 #[tauri::command]
+pub fn set_look(
+    state: State<AppState>,
+    id: String,
+    icon: Option<String>,
+    cover: Option<String>,
+) -> Result<Artifact, Error> {
+    let mut items = unlocked(&state)?;
+    let item = items.set_look(&id, icon, cover)?;
+    items.sync_mirror();
+    Ok(item)
+}
+
+#[tauri::command]
 pub fn set_property(
     state: State<AppState>,
     id: String,

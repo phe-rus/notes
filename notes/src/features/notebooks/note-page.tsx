@@ -11,6 +11,7 @@ import { NoteConnections } from "./connections";
 import { NoteProperties } from "./database";
 import { historyRequested } from "./history";
 import { noteFlushers, noteHeadingInserters } from "./note-lifecycle";
+import { NoteLook } from "./note-look";
 
 type Props = {
 	note: Artifact;
@@ -59,6 +60,7 @@ export function NotePage({ note, body, folderName }: Props) {
 			reloadKey={outside}
 			header={
 				<>
+					<NoteLook note={note} />
 					{folderName && (
 						<div className="flex min-w-0 items-center justify-between gap-4 font-sans">
 							<span className="flex min-w-0 items-center gap-1.5">

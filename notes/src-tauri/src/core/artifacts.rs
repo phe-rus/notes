@@ -586,6 +586,36 @@ impl Artifacts {
         self.commit(row)
     }
 
+    /// A note's page icon (one emoji) and cover (a preset name). Empty text clears one.
+    pub fn set_look(
+        &mut self,
+        id: &str,
+        icon: Option<String>,
+        cover: Option<String>,
+    ) -> Result<Artifact, Error> {
+        let mut row = self.get(id)?.clone();
+        if row.kind != Kind::File {
+            return Err(Error::Protected);
+        }
+        for (key, value, limit) in [
+            ("notables:icon", icon, 16),
+            ("notables:cover", cover, 24),
+        ] {
+            let Some(value) = value else { continue };
+            let value = value.trim().to_owned();
+            if value.chars().count() > limit {
+                return Err(Error::Protected);
+            }
+            if value.is_empty() {
+                row.props.remove(key);
+            } else {
+                row.props.insert(key.into(), serde_json::json!(value));
+            }
+        }
+        row.updated_at = now();
+        self.commit(row)
+    }
+
     pub fn set_property(
         &mut self,
         id: &str,

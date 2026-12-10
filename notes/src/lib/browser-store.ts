@@ -80,6 +80,21 @@ const descendants = (id: string) => {
 };
 
 export const browserCommands: Record<string, (args: Args) => unknown> = {
+	set_look({ id, icon, cover }) {
+		guard(id);
+		const artifact = find(id);
+		if (artifact.kind !== "file") throw new Error("Only notes have a look");
+		for (const [key, value] of [
+			["notables:icon", icon],
+			["notables:cover", cover],
+		] as const) {
+			if (value == null) continue;
+			const text = String(value).trim();
+			if (text) artifact.props[key] = text;
+			else delete artifact.props[key];
+		}
+		return artifact;
+	},
 	set_pinned({ id, pinned }) {
 		guard(id);
 		const artifact = find(id);

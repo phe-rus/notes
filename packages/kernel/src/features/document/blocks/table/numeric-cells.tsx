@@ -11,10 +11,9 @@ import {
 	SELECTION_CHANGE_COMMAND,
 } from "lexical";
 import { useEffect } from "react";
-import { computeSheet } from "../../../../utils/sheet";
+import { computeSheet, isNumberText } from "../../../../utils/sheet";
 import { tagHue } from "../../../../utils/tag-hue";
 
-const NUMBER = /^[-+]?[$€£]?\d[\d,]*(\.\d+)?%?$/;
 
 /**
  * Keeps a table's cells marked for the page: a cell holding a number (or a
@@ -93,7 +92,7 @@ export function NumericCellsPlugin() {
 						} else if (cell.dataset.result !== result)
 							cell.dataset.result = result;
 						const shown = result ?? (cell.textContent ?? "").trim();
-						const isNumber = NUMBER.test(shown);
+						const isNumber = isNumberText(shown);
 						if (isNumber && cell.dataset.num === undefined)
 							cell.dataset.num = "";
 						else if (!isNumber && cell.dataset.num !== undefined)

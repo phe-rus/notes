@@ -1,10 +1,10 @@
+import { useListedArtifacts } from "@/features/notebooks/notebook";
 import {
 	Empty,
 	EmptyDescription,
 	EmptyHeader,
 	EmptyTitle,
 } from "@passui/react/empty";
-import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import {
 	artifactsQueryOptions,
@@ -22,7 +22,7 @@ export const Route = createFileRoute("/_notes/tag/$tag")({
 /** Search by tag: the notes that carry one tag, each a card that opens the note. */
 function RouteComponent() {
 	const { tag } = Route.useParams();
-	const { data: artifacts } = useSuspenseQuery(artifactsQueryOptions);
+	const artifacts = useListedArtifacts();
 	const byId = new Map(artifacts.map((artifact) => [artifact.id, artifact]));
 	const notes = notesByTag(artifacts).find(([name]) => name === `#${tag}`)?.[1];
 

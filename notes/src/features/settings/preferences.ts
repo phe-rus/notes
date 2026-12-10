@@ -2,6 +2,8 @@ import { createAtom } from "@tanstack/react-store";
 
 type Preferences = {
 	backlinks: boolean;
+	/** Sensitive notes show as "Sensitive note, 10 Dec" in lists until opened and revealed. */
+	hideSensitiveTitles: boolean;
 	searchFolder: string;
 	searchRecent: boolean;
 	defaultTemplate: string;
@@ -9,6 +11,7 @@ type Preferences = {
 };
 const defaults: Preferences = {
 	backlinks: true,
+	hideSensitiveTitles: false,
 	searchFolder: "all",
 	searchRecent: false,
 	defaultTemplate: "builtin:blank",
@@ -21,6 +24,7 @@ function read(): Preferences {
 		);
 		return {
 			galleryOrder: saved.galleryOrder === "newest" ? "newest" : "manual",
+			hideSensitiveTitles: saved.hideSensitiveTitles === true,
 			backlinks:
 				typeof saved.backlinks === "boolean"
 					? saved.backlinks

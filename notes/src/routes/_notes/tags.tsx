@@ -1,10 +1,10 @@
+import { useListedArtifacts } from "@/features/notebooks/notebook";
 import {
 	Empty,
 	EmptyDescription,
 	EmptyHeader,
 	EmptyTitle,
 } from "@passui/react/empty";
-import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import {
 	artifactsQueryOptions,
@@ -20,7 +20,7 @@ export const Route = createFileRoute("/_notes/tags")({
 });
 
 function RouteComponent() {
-	const { data: artifacts } = useSuspenseQuery(artifactsQueryOptions);
+	const artifacts = useListedArtifacts();
 	const byId = new Map(artifacts.map((artifact) => [artifact.id, artifact]));
 	const tags = notesByTag(artifacts);
 	// Every note that carries a tag, once, most recently changed first.

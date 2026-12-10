@@ -17,6 +17,7 @@ import { messageOf } from "@/features/security/status";
 import { preferences } from "@/features/settings/preferences";
 import { invokeCommand } from "@/lib/platform";
 import { type Artifact, artifactSchema, useArtifacts } from "./notebook";
+import { hiddenTitle } from "./sensitive";
 
 type Results = {
 	total: number;
@@ -31,6 +32,7 @@ export function SearchPage({
 }) {
 	const { artifacts } = useArtifacts();
 	const prefs = useSelector(preferences);
+	const hideTitles = prefs.hideSensitiveTitles;
 	const [folder, setFolder] = useState(prefs.searchFolder);
 	const [sort, setSort] = useState(prefs.searchRecent ? "recent" : "relevance");
 	const [kind, setKind] = useState("all");
@@ -57,10 +59,17 @@ export function SearchPage({
 			});
 			return {
 				...result,
-				hits: result.hits.map((hit) => ({
-					...hit,
-					artifact: artifactSchema.parse(hit.artifact),
-				})),
+				hits: result.hits.map((hit) => {
+					const artifact = artifactSchema.parse(hit.artifact);
+
+					return {
+						...hit,
+						artifact:
+							artifact.sensitive && hideTitles
+								? { ...artifact, name: hiddenTitle(artifact.updatedAt) }
+								: artifact,
+					};
+				}),
 			};
 		},
 	});

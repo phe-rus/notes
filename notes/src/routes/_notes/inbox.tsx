@@ -1,10 +1,10 @@
+import { useListedArtifacts } from "@/features/notebooks/notebook";
 import {
 	Empty,
 	EmptyDescription,
 	EmptyHeader,
 	EmptyTitle,
 } from "@passui/react/empty";
-import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { artifactsQueryOptions } from "@/features/notebooks/notebook";
 import { NotebookNoteRow } from "@/features/notebooks/notebook-note-row";
@@ -17,7 +17,7 @@ export const Route = createFileRoute("/_notes/inbox")({
 });
 
 function RouteComponent() {
-	const { data: artifacts } = useSuspenseQuery(artifactsQueryOptions);
+	const artifacts = useListedArtifacts();
 	// Notes that have not been filed into a folder yet.
 	const loose = artifacts
 		.filter(

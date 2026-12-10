@@ -5,10 +5,13 @@ import {
 	useQueryClient,
 	useSuspenseQuery,
 } from "@tanstack/react-query";
+import { useSelector } from "@tanstack/react-store";
+import { useMemo } from "react";
 import { z } from "zod";
 import { invokeCommand } from "@/lib/platform";
 import { noteFlushers } from "./note-lifecycle";
-import { revealedSensitiveNote } from "./sensitive";
+import { preferences } from "@/features/settings/preferences";
+import { hiddenTitle, revealedSensitiveNote } from "./sensitive";
 
 /**
  * The built-in "All notes" view shows every folder and note. Its sidebar row
@@ -166,10 +169,32 @@ export const artifactBodyQueryOptions = (id: string) =>
 		queryFn: () => invokeCommand<string>("get_artifact_body", { args: { id } }),
 	});
 
+/**
+ * The notebook's items as lists show them: a sensitive note's title can stay hidden
+ * ("Sensitive note, 10 Dec") until the note is opened and revealed.
+ */
+export function useListedArtifacts() {
+	const { data: stored } = useSuspenseQuery(artifactsQueryOptions);
+	const hideTitles = useSelector(preferences).hideSensitiveTitles;
+	const revealed = useSelector(revealedSensitiveNote);
+
+	return useMemo(
+		() =>
+			hideTitles
+				? stored.map((note) =>
+						note.sensitive && note.id !== revealed
+							? { ...note, name: hiddenTitle(note.updatedAt) }
+							: note,
+					)
+				: stored,
+		[stored, hideTitles, revealed],
+	);
+}
+
 /** The notebook's items and the four changes you can make to them. */
 export function useArtifacts() {
 	const queryClient = useQueryClient();
-	const { data: artifacts } = useSuspenseQuery(artifactsQueryOptions);
+	const artifacts = useListedArtifacts();
 
 	const onSuccess = () => refreshNotebook(queryClient);
 

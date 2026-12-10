@@ -175,6 +175,16 @@ function NotebookDefaults() {
 					</Switch>
 				</ItemContent>
 			</Item>
+			<Item>
+				<ItemContent>
+					<Switch
+						checked={value.hideSensitiveTitles}
+						onCheckedChange={(v) => setPreference("hideSensitiveTitles", v)}
+					>
+						Hide the titles of sensitive notes in lists
+					</Switch>
+				</ItemContent>
+			</Item>
 		</ItemGroup>
 	);
 }

@@ -1,4 +1,4 @@
-import { useSuspenseQuery } from "@tanstack/react-query";
+import { useListedArtifacts } from "@/features/notebooks/notebook";
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import { FolderPage } from "@/features/notebooks/database";
 import { artifactsQueryOptions } from "@/features/notebooks/notebook";
@@ -18,7 +18,7 @@ export const Route = createFileRoute("/_notes/folder/$id")({
 
 function RouteComponent() {
 	const { id } = Route.useParams();
-	const { data: artifacts } = useSuspenseQuery(artifactsQueryOptions);
+	const artifacts = useListedArtifacts();
 
 	const folder = artifacts.find((a) => a.id === id);
 	return folder ? (

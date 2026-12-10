@@ -8,3 +8,13 @@ export function useConcealed(note: { id: string; sensitive: boolean }) {
 	const revealed = useSelector(revealedSensitiveNote);
 	return note.sensitive && revealed !== note.id;
 }
+
+/** What a sensitive note is called in lists while its title is hidden: the day it changed tells them apart. */
+export function hiddenTitle(updatedAt: number) {
+	const day = new Date(updatedAt).toLocaleDateString("en-GB", {
+		day: "numeric",
+		month: "short",
+	});
+
+	return `Sensitive note, ${day}`;
+}

@@ -1,4 +1,4 @@
-import { useSuspenseQuery } from "@tanstack/react-query";
+import { useListedArtifacts } from "@/features/notebooks/notebook";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import {
 	ALL_NOTES_ID,
@@ -23,7 +23,7 @@ export const Route = createFileRoute("/_notes/")({
 });
 
 function RouteComponent() {
-	const { data: artifacts } = useSuspenseQuery(artifactsQueryOptions);
+	const artifacts = useListedArtifacts();
 
 	return <NotebookNoteList artifacts={artifacts} folderId={ALL_NOTES_ID} />;
 }

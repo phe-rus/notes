@@ -1,3 +1,4 @@
+import { useListedArtifacts } from "@/features/notebooks/notebook";
 import { LockIcon } from "@passui/icons/lock";
 import { Button } from "@passui/react/button";
 import {
@@ -44,7 +45,7 @@ export const Route = createFileRoute("/_notes/note/$id")({
 
 function RouteComponent() {
 	const { id } = Route.useParams();
-	const { data: artifacts } = useSuspenseQuery(artifactsQueryOptions);
+	const artifacts = useListedArtifacts();
 	const note = artifacts.find((artifact) => artifact.id === id);
 	return (
 		note && (

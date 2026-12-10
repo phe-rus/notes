@@ -99,10 +99,6 @@ const HIGHLIGHT: TextFormatTransformer = {
 	tag: "==",
 	type: "text-format",
 };
-/**
- * Like Apple Notes, a typed "#" never makes a heading: the first line is the
- * title, and headings are styles you pick. "#word" stays text, and is a tag.
- */
 /** Three dashes (or stars, or underscores) alone on a line make a divider. */
 const DIVIDER: ElementTransformer = {
 	dependencies: [HorizontalRuleNode],
@@ -121,6 +117,8 @@ export const markdownTransformers: Transformer[] = [
 	CHECK_LIST,
 	HIGHLIGHT,
 	DIVIDER,
+	// "## " then a space makes a heading (1 to 6 hashes); "#word" with no space stays a tag.
+	HEADING,
 	...TRANSFORMERS.filter((transformer) => transformer !== HEADING),
 ];
 

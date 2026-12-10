@@ -68,9 +68,11 @@ export function fillFor(
 	const fill: [string, string][] = [
 		[line.numbered, line.make(number, date, client)],
 	];
-	if (templateId === "builtin:invoice")
-		fill.push(["@prop:notables:doc", "invoice"]);
-	if (client && templateId === "builtin:invoice") {
+	fill.push([
+		"@prop:notables:doc",
+		templateId === "builtin:invoice" ? "invoice" : "receipt",
+	]);
+	if (client) {
 		fill.push(["@prop:notables:client", client.id]);
 		fill.push(["@prop:notables:client-name", client.name]);
 	}

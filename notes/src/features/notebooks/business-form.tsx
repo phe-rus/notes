@@ -11,14 +11,18 @@ import {
 import { Text } from "@passui/react/text";
 import { useSelector } from "@tanstack/react-store";
 import { useRef, useState } from "react";
-import { owedByClient, owedLine } from "@/features/notebooks/client-balance";
-import { useArtifacts } from "@/features/notebooks/notebook";
-import { shrinkLogo } from "./logo";
-import { type Client, preferences, setPreference } from "./preferences";
-import { GROUP } from "./rows";
+import { shrinkLogo } from "@/features/settings/logo";
+import {
+	type Client,
+	preferences,
+	setPreference,
+} from "@/features/settings/preferences";
+import { GROUP } from "@/features/settings/rows";
+import { owedByClient, owedLine } from "./client-balance";
+import { useArtifacts } from "./notebook";
 
 /** Your business: the header and numbering new receipts and invoices start with. */
-export function Business() {
+export function BusinessForm() {
 	const value = useSelector(preferences);
 
 	return (

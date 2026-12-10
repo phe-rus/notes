@@ -652,6 +652,27 @@ impl Artifacts {
         self.commit(row)
     }
 
+    /// How an invoice or receipt looks on paper: "layout|#accent|font". Empty clears it.
+    pub fn set_paper(&mut self, id: &str, style: String) -> Result<Artifact, Error> {
+        let mut row = self.get(id)?.clone();
+        let doc = row.props.get("notables:doc").and_then(|v| v.as_str());
+        if !matches!(doc, Some("invoice") | Some("receipt")) {
+            return Err(Error::Protected);
+        }
+        let style = style.trim().to_owned();
+        let clean = style.chars().all(|c| c.is_ascii_alphanumeric() || "#|-".contains(c));
+        if style.len() > 40 || !clean {
+            return Err(Error::Protected);
+        }
+        if style.is_empty() {
+            row.props.remove("notables:paper");
+        } else {
+            row.props.insert("notables:paper".into(), serde_json::json!(style));
+        }
+        row.updated_at = now();
+        self.commit(row)
+    }
+
     /// Marks an invoice paid or unpaid (only notes made as invoices carry the mark).
     pub fn set_paid(&mut self, id: &str, paid: bool) -> Result<Artifact, Error> {
         let mut row = self.get(id)?.clone();

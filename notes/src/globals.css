@@ -159,6 +159,10 @@ body {
 	content: "!";
 }
 
+.invoice-print-root {
+	display: none;
+}
+
 /* Print and "Save as PDF": only the note itself, on the full page, at its real length. */
 @media print {
 	@page {
@@ -217,6 +221,29 @@ body {
 	}
 	[data-lexical-editor] th {
 		font-weight: 700;
+	}
+	/* An invoice or receipt on paper: a print-only copy of the sheet at the page root; nothing else prints. */
+	body:has(> .invoice-print-root) > *:not(.invoice-print-root) {
+		display: none !important;
+	}
+	.invoice-print-root {
+		display: block !important;
+		position: static !important;
+	}
+	.invoice-print-root,
+	.invoice-print-root * {
+		visibility: visible !important;
+	}
+	.invoice-print-root .invoice-paper {
+		width: 100% !important;
+		min-height: 0 !important;
+		padding: 0 !important;
+		box-shadow: none !important;
+	}
+	.invoice-print-root .invoice-band {
+		position: static !important;
+		height: 10px !important;
+		margin-bottom: 28px !important;
 	}
 	[data-drag-handle],
 	[data-lexical-editor] [data-foldable]::before,

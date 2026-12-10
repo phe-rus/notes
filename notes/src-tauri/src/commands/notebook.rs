@@ -163,6 +163,18 @@ pub fn set_look(
 }
 
 #[tauri::command]
+pub fn set_paper_style(
+    state: State<AppState>,
+    id: String,
+    style: String,
+) -> Result<Artifact, Error> {
+    let mut items = unlocked(&state)?;
+    let item = items.set_paper(&id, style)?;
+    items.sync_mirror();
+    Ok(item)
+}
+
+#[tauri::command]
 pub fn set_invoice_paid(
     state: State<AppState>,
     id: String,

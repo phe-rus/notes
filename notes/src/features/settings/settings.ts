@@ -1,4 +1,3 @@
-import { BriefcaseIcon } from "@passui/icons/briefcase";
 import { CloudIcon } from "@passui/icons/cloud";
 import { HardDriveIcon } from "@passui/icons/hard-drive";
 import { InfoIcon } from "@passui/icons/info";
@@ -11,7 +10,6 @@ import { ShieldIcon } from "@passui/icons/shield";
 /** The settings screens. */
 export const SETTINGS_SECTIONS = [
 	{ id: "general", label: "General", icon: SettingsIcon },
-	{ id: "business", label: "Business", icon: BriefcaseIcon },
 	{ id: "storage", label: "Storage & history", icon: HardDriveIcon },
 	{ id: "appearance", label: "Appearance", icon: PaletteIcon },
 	{ id: "language", label: "Language", icon: LanguageIcon },
@@ -28,7 +26,7 @@ export const SETTINGS_GROUPS: ReadonlyArray<{
 	title: string;
 	ids: readonly SettingsSectionId[];
 }> = [
-	{ title: "Notebook", ids: ["general", "business", "storage"] },
+	{ title: "Notebook", ids: ["general", "storage"] },
 	{ title: "Devices & Sharing", ids: ["sync"] },
 	{ title: "Personalization", ids: ["appearance", "language", "reading"] },
 	{ title: "App & Privacy", ids: ["security", "about"] },

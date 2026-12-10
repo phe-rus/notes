@@ -9,7 +9,6 @@ import {
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { About } from "@/features/settings/about";
 import { Appearance } from "@/features/settings/appearance";
-import { Business } from "@/features/settings/business";
 import { General } from "@/features/settings/general";
 import { Language } from "@/features/settings/language";
 import { Reading } from "@/features/settings/reading";
@@ -117,7 +116,6 @@ function RouteComponent() {
 					{section === "reading" && <Reading />}
 					{section === "security" && <Security />}
 					{section === "general" && <General />}
-					{section === "business" && <Business />}
 					{section === "storage" && <Storage />}
 					{section === "about" && <About />}
 					{section === "sync" && (

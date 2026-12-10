@@ -10,6 +10,12 @@ type Preferences = {
 	searchRecent: boolean;
 	defaultTemplate: string;
 	galleryOrder: "manual" | "newest";
+	/** Printed at the top of new receipts and invoices. */
+	businessName: string;
+	businessContact: string;
+	/** The number the next receipt or invoice gets. */
+	receiptNext: number;
+	invoiceNext: number;
 };
 const defaults: Preferences = {
 	backlinks: true,
@@ -19,13 +25,32 @@ const defaults: Preferences = {
 	searchRecent: false,
 	defaultTemplate: "builtin:blank",
 	galleryOrder: "manual",
+	businessName: "",
+	businessContact: "",
+	receiptNext: 1,
+	invoiceNext: 1,
 };
 function read(): Preferences {
 	try {
 		const saved = JSON.parse(
 			localStorage.getItem("notables:preferences") ?? "{}",
 		);
+		const count = (value: unknown) =>
+			typeof value === "number" && Number.isInteger(value) && value >= 1
+				? Math.min(value, 999_999)
+				: 1;
+
 		return {
+			businessName:
+				typeof saved.businessName === "string"
+					? saved.businessName.slice(0, 80)
+					: "",
+			businessContact:
+				typeof saved.businessContact === "string"
+					? saved.businessContact.slice(0, 160)
+					: "",
+			receiptNext: count(saved.receiptNext),
+			invoiceNext: count(saved.invoiceNext),
 			galleryOrder: saved.galleryOrder === "newest" ? "newest" : "manual",
 			hideSensitiveTitles: saved.hideSensitiveTitles === true,
 			reminders: saved.reminders === true,

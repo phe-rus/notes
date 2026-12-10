@@ -805,12 +805,22 @@ impl Artifacts {
         &mut self,
         template_id: &str,
         parent_id: Option<String>,
+        fill: &[(String, String)],
     ) -> Result<Artifact, Error> {
         if let Some(parent) = &parent_id {
             self.ensure_exists(parent)?;
         }
         let (name, body, text, props) = if let Some(kind) = template_id.strip_prefix("builtin:") {
-            let (name, body, text) = crate::core::starter::template(kind)?;
+            let (name, mut body, mut text) = crate::core::starter::template(kind)?;
+            // Placeholder lines (business, number, date) are swapped for the real ones.
+            for (from, to) in fill.iter().take(8) {
+                if from.is_empty() || to.chars().count() > 300 {
+                    continue;
+                }
+                let escaped = serde_json::to_string(to).map_err(|_| Error::Seal)?;
+                body = body.replace(from, &escaped[1..escaped.len() - 1]);
+                text = text.replace(from, to);
+            }
             (name, body, text, Default::default())
         } else {
             let source = self.get(template_id)?;

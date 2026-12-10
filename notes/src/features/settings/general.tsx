@@ -60,6 +60,7 @@ export function General() {
 	return (
 		<>
 			<NotebookDefaults />
+			<BusinessSettings />
 			<ItemGroup
 				size="sm"
 				className={GROUP}
@@ -156,6 +157,76 @@ function SwitchRow({
 				/>
 			</ItemActions>
 		</Item>
+	);
+}
+
+/** The header and numbering new receipts and invoices start with. */
+function BusinessSettings() {
+	const value = useSelector(preferences);
+	const number = (label: string, key: "receiptNext" | "invoiceNext") => (
+		<Item>
+			<ItemContent>
+				<ItemTitle>{label}</ItemTitle>
+			</ItemContent>
+			<ItemActions>
+				<Input
+					aria-label={label}
+					inputMode="numeric"
+					className="w-24"
+					defaultValue={String(value[key])}
+					onBlur={(event) => {
+						const n = Number.parseInt(event.target.value, 10);
+						if (Number.isInteger(n) && n >= 1)
+							setPreference(key, Math.min(n, 999_999));
+						else event.target.value = String(value[key]);
+					}}
+				/>
+			</ItemActions>
+		</Item>
+	);
+
+	return (
+		<ItemGroup
+			size="sm"
+			title="Receipts and invoices"
+			className={GROUP}
+			footer="New receipts and invoices start with this header, the next number and today's date. Each one used moves the number up by one."
+		>
+			<Item>
+				<ItemContent>
+					<ItemTitle>Business name</ItemTitle>
+				</ItemContent>
+				<ItemActions>
+					<Input
+						aria-label="Business name"
+						className="w-64"
+						maxLength={80}
+						defaultValue={value.businessName}
+						onBlur={(event) =>
+							setPreference("businessName", event.target.value)
+						}
+					/>
+				</ItemActions>
+			</Item>
+			<Item>
+				<ItemContent>
+					<ItemTitle>Phone and address</ItemTitle>
+				</ItemContent>
+				<ItemActions>
+					<Input
+						aria-label="Phone and address"
+						className="w-64"
+						maxLength={160}
+						defaultValue={value.businessContact}
+						onBlur={(event) =>
+							setPreference("businessContact", event.target.value)
+						}
+					/>
+				</ItemActions>
+			</Item>
+			{number("Next receipt number", "receiptNext")}
+			{number("Next invoice number", "invoiceNext")}
+		</ItemGroup>
 	);
 }
 

@@ -247,6 +247,7 @@ pub(crate) fn template(kind: &str) -> Result<(String, String, String), Error> {
             "Receipt",
             vec![
                 Block::Title("Receipt"),
+                Block::Para("Business name, phone and address"),
                 Block::Para("Receipt no. 001 · Date · Received from"),
                 Block::Table(&[
                     &["Item", "Qty", "Price", "Amount"],
@@ -263,6 +264,7 @@ pub(crate) fn template(kind: &str) -> Result<(String, String, String), Error> {
             "Invoice",
             vec![
                 Block::Title("Invoice"),
+                Block::Para("Business name, phone and address"),
                 Block::Para("Invoice no. 001 · Date · Due date"),
                 Block::Heading("Bill to"),
                 Block::Para("Client name, phone and address"),

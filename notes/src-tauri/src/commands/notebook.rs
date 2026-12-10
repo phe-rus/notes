@@ -208,9 +208,10 @@ pub fn create_from_template(
     state: State<AppState>,
     template_id: String,
     parent_id: Option<String>,
+    fill: Option<Vec<(String, String)>>,
 ) -> Result<Artifact, Error> {
     let mut items = unlocked(&state)?;
-    let item = items.from_template(&template_id, parent_id)?;
+    let item = items.from_template(&template_id, parent_id, &fill.unwrap_or_default())?;
     items.sync_mirror();
     Ok(item)
 }

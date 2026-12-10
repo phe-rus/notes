@@ -248,3 +248,9 @@ Owner's task: empty the scratch notebook, fill it as real people would use it, a
 - Table cells are slim and borderless (fill only on hover or focus), after "its inputs are fat": select, status, date and text cells are 24px tall.
 - Checked in the window: Status is Done leaves one of two rows, survives a reload. Not checked: the other kinds' tests (number, date, multi-select).
 - Still not built: saved/named views, two-level sort, card order in a board column, formula, relation and created-time properties.
+
+## Smart folders (2026-12-10)
+- A folder can be a saved search: folder "…" menu > Make a smart folder… (or Smart folder rule…). The rule is stored in the folder's props (`notables:smart`, set with `set_smart_folder`, folders only, not locked, 200 characters). The folder page then lists its own notes plus every note matching the rule, newest first, with the rule and a "Change rule" button on top (`smart-folder.tsx`). Rule words: all must appear in a note's name or text; `#tag` must be a tag; `-word` must not appear. Locked notes and templates never match. "Make it an ordinary folder" clears it. Checked in the window: Journal with `#journal` lists its note.
+- Not built: the sidebar count and tree still show only real children; a way to make a smart folder from the New folder button or from a search; rules by date or kind.
+- Sheet notes now write their text as pipe rows (`gridLines`, first sheet, up to 12 rows and 6 columns) so gallery cards draw them as a table instead of raw formulas; applies to a sheet note when it is next saved (not yet checked in the window).
+- Quick-note global shortcut: not possible offline (no global-shortcut plugin in the local crate cache); needs the plugin downloaded first.

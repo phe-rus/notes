@@ -163,6 +163,18 @@ pub fn set_look(
 }
 
 #[tauri::command]
+pub fn set_smart_folder(
+    state: State<AppState>,
+    id: String,
+    query: String,
+) -> Result<Artifact, Error> {
+    let mut items = unlocked(&state)?;
+    let item = items.set_smart(&id, query)?;
+    items.sync_mirror();
+    Ok(item)
+}
+
+#[tauri::command]
 pub fn set_property(
     state: State<AppState>,
     id: String,

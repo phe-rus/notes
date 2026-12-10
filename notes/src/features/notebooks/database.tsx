@@ -46,6 +46,7 @@ import {
 	STATUS_CHOICES,
 	StatusDot,
 } from "./property-kinds";
+import { SmartFolderPage, smartQuery } from "./smart-folder";
 
 export function FolderPage({
 	folder,
@@ -89,6 +90,8 @@ export function FolderPage({
 					: String(av).localeCompare(String(bv), undefined, { numeric: true });
 			return (config.descending ? -order : order) || a.id.localeCompare(b.id);
 		});
+	if (smartQuery(folder))
+		return <SmartFolderPage folder={folder} artifacts={artifacts} />;
 	return (
 		<>
 			{(configure.isError || create.isError) && (

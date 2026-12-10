@@ -471,6 +471,28 @@ export function pasteGrid(sheet: Sheet, at: Pos, values: string[][]): Sheet {
 	return next;
 }
 
+/** The first sheet as "| a | b |" lines, so a card can draw it like a table and search still finds its values. */
+export function gridLines(data: SheetData, maxRows = 12, maxCols = 6) {
+	const sheet = data.sheets[data.active] ?? data.sheets[0];
+	if (!sheet) return [];
+	let rows = 0;
+	let cols = 0;
+	const filled = new Map<string, string>();
+	for (const [address, cell] of Object.entries(sheet.cells)) {
+		const at = parseAddress(address);
+		if (!cell.v || !at || at.row >= maxRows || at.col >= maxCols) continue;
+		filled.set(`${at.row}:${at.col}`, cell.v.replace(/\|/g, "/"));
+		rows = Math.max(rows, at.row + 1);
+		cols = Math.max(cols, at.col + 1);
+	}
+
+	return Array.from(
+		{ length: rows },
+		(_, row) =>
+			`| ${Array.from({ length: cols }, (_, col) => filled.get(`${row}:${col}`) ?? "").join(" | ")} |`,
+	);
+}
+
 /** Plain text of a sheet for search: every typed value, row by row. */
 export function textOf(data: SheetData) {
 	const parts: string[] = [];

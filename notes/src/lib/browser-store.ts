@@ -93,6 +93,16 @@ export const browserCommands: Record<string, (args: Args) => unknown> = {
 		items.push(artifact);
 		return artifact;
 	},
+	set_smart_folder({ id, query }) {
+		guard(id);
+		const artifact = find(id);
+		if (artifact.kind !== "folder")
+			throw new Error("Only folders can be smart");
+		const text = String(query ?? "").trim();
+		if (text) artifact.props["notables:smart"] = text;
+		else delete artifact.props["notables:smart"];
+		return artifact;
+	},
 	set_look({ id, icon, cover }) {
 		guard(id);
 		const artifact = find(id);

@@ -22,6 +22,7 @@ import { checkLock, lockStateQuery } from "@/features/security/lock";
 import { UnlockPad } from "@/features/security/unlock-pad";
 import { DatabaseSettings } from "./database";
 import { saveNoteAsPdf } from "./note-pdf";
+import { SmartFolderDialog, smartQuery } from "./smart-folder";
 
 type Props = {
 	notebook: Notebook;
@@ -34,6 +35,7 @@ type Props = {
 export function NotebookRowActions({ notebook, artifact, onAdd }: Props) {
 	const [databaseOpen, setDatabaseOpen] = useState(false);
 	const [bookOpen, setBookOpen] = useState(false);
+	const [smartOpen, setSmartOpen] = useState(false);
 	const navigate = useNavigate();
 	const lock = useQuery(lockStateQuery);
 	const [unlocking, setUnlocking] = useState(false);
@@ -62,6 +64,16 @@ export function NotebookRowActions({ notebook, artifact, onAdd }: Props) {
 								onSelect={() => setDatabaseOpen(true)}
 							>
 								{artifact.database ? "Database settings" : "Set up database…"}
+							</DropdownMenuItem>
+						)}
+						{artifact.kind === "folder" && !artifact.sensitive && (
+							<DropdownMenuItem
+								value="smart"
+								onSelect={() => setSmartOpen(true)}
+							>
+								{smartQuery(artifact)
+									? "Smart folder rule…"
+									: "Make a smart folder…"}
 							</DropdownMenuItem>
 						)}
 						{artifact.kind === "folder" && (
@@ -196,6 +208,12 @@ export function NotebookRowActions({ notebook, artifact, onAdd }: Props) {
 					</DropdownMenuItem>
 				</DropdownMenuContent>
 			</DropdownMenu>
+			{smartOpen && (
+				<SmartFolderDialog
+					folder={artifact}
+					onClose={() => setSmartOpen(false)}
+				/>
+			)}
 			{bookOpen && (
 				<BookSetup folder={artifact} onClose={() => setBookOpen(false)} />
 			)}

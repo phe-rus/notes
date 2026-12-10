@@ -48,6 +48,7 @@ import { InkNode } from "./blocks/ink/ink-node";
 import { LinkCardNode } from "./blocks/link-card-node";
 import { NoteReferenceNode } from "./blocks/note-reference";
 import { PenNode } from "./blocks/pen/pen-node";
+import { gridLines, type SheetData } from "./blocks/sheet/sheet-model";
 import { SheetNode } from "./blocks/sheet/sheet-node";
 import { TocNode } from "./blocks/toc-node";
 import {
@@ -252,6 +253,8 @@ type Json = {
 	caption?: string;
 	images?: Json[];
 	type?: string;
+	/** A spreadsheet block's data. */
+	data?: unknown;
 	/** A list's kind (bullet, number, check), its item's tick, a heading's size. */
 	listType?: string;
 	checked?: boolean;
@@ -354,6 +357,8 @@ function linesOf(body: string) {
 					`| ${(row.children ?? []).map((cell) => textOfNode(cell)).join(" | ")} |`,
 			);
 		}
+		if (block.type === "sheet" && block.data)
+			return gridLines(block.data as SheetData);
 		const text = textOfNode(block);
 		if (block.type === "heading" && index > 0 && block.tag !== "h1") {
 			return [`## ${text}`];

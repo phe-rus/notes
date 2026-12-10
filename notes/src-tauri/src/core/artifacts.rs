@@ -652,6 +652,25 @@ impl Artifacts {
         self.commit(row)
     }
 
+    /// A folder's saved search, so it shows the notes that match (like "#bills -paid") as well as its own.
+    /// Empty text clears it.
+    pub fn set_smart(&mut self, id: &str, query: String) -> Result<Artifact, Error> {
+        ensure_editable(id)?;
+        let mut row = self.get(id)?.clone();
+        let query = query.trim().to_owned();
+        if row.kind != Kind::Folder || row.sensitive || query.chars().count() > 200 {
+            return Err(Error::Protected);
+        }
+        if query.is_empty() {
+            row.props.remove("notables:smart");
+        } else {
+            row.props
+                .insert("notables:smart".into(), serde_json::json!(query));
+        }
+        row.updated_at = now();
+        self.commit(row)
+    }
+
     pub fn set_property(
         &mut self,
         id: &str,

@@ -474,6 +474,20 @@ impl Artifacts {
         {
             return Err(Error::Io("Choose an existing sort property.".into()));
         }
+        if config.filters.len() > 20
+            || config.filters.iter().any(|f| {
+                (f.property != "name" && !ids.contains(&f.property))
+                    || !matches!(
+                        f.op.as_str(),
+                        "is" | "isnot" | "contains" | "gt" | "lt" | "empty" | "filled"
+                    )
+                    || f.value.chars().count() > 200
+            })
+        {
+            return Err(Error::Io(
+                "Each filter needs an existing property and a known test.".into(),
+            ));
+        }
         if let Some(group) = &config.group_by {
             use crate::core::model::PropertyType;
             let ok = config.properties.iter().any(|p| {

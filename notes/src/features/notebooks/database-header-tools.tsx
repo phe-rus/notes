@@ -7,6 +7,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { invokeCommand } from "@/lib/platform";
 import { boardProperty } from "./database-board";
 import { databaseFilter, useDatabaseFilter } from "./database-filter";
+import { FilterMenu } from "./database-filter-menu";
 import {
 	type Artifact,
 	type DatabaseConfig,
@@ -87,6 +88,11 @@ export function DatabaseHeaderTools({ folder }: { folder: Artifact }) {
 						.map((p) => ({ value: p.id, label: p.name }))}
 				/>
 			)}
+			<FilterMenu
+				config={config}
+				busy={configure.isPending}
+				onChange={(filters) => configure.mutate({ ...config, filters })}
+			/>
 			<Select
 				className={`min-w-20 ${slim}`}
 				aria-label="Sort database"

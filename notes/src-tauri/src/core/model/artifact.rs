@@ -26,6 +26,16 @@ pub struct PropertyDefinition {
     pub options: Vec<String>,
 }
 
+/// One rule of a database view: only rows whose property passes it are shown.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct DatabaseFilter {
+    /** A property id, or "name". */
+    pub property: String,
+    pub op: String,
+    #[serde(default)]
+    pub value: String,
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct DatabaseConfig {
@@ -40,6 +50,9 @@ pub struct DatabaseConfig {
     /** The select or status property a board view is grouped by. */
     #[serde(default)]
     pub group_by: Option<String>,
+    /** Rules every shown row must pass. */
+    #[serde(default)]
+    pub filters: Vec<DatabaseFilter>,
     #[serde(default = "enabled")]
     pub enabled: bool,
 }

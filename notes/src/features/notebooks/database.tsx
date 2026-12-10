@@ -28,6 +28,7 @@ import { formatWhen } from "@/lib/format-age";
 import { invokeCommand } from "@/lib/platform";
 import { Board } from "./database-board";
 import { useDatabaseFilter } from "./database-filter";
+import { applyRules } from "./database-rules";
 import {
 	type Artifact,
 	type DatabaseConfig,
@@ -65,7 +66,7 @@ export function FolderPage({
 	});
 	const config = folder.database;
 	const enabled = config?.enabled === true;
-	const rows = artifacts.filter(
+	const matched = artifacts.filter(
 		(a) =>
 			a.parentId === folder.id &&
 			a.kind === "file" &&
@@ -73,6 +74,7 @@ export function FolderPage({
 				.toLowerCase()
 				.includes(filter.toLowerCase()),
 	);
+	const rows = enabled ? applyRules(matched, config) : matched;
 	if (enabled)
 		rows.sort((a, b) => {
 			const key = config.sortBy ?? "name";
@@ -212,7 +214,7 @@ export function PropertyCell({
 			<div className={inNote ? "min-w-0" : "min-w-32"}>
 				<Select
 					aria-label={`${property.name} for ${row.name}`}
-					className="h-7!"
+					className="h-6! [&_button]:h-6! [&_button]:min-h-0! [&_button]:rounded-md! [&_button]:border-transparent! [&_button]:bg-transparent! [&_button]:px-1.5! [&_button]:text-caption! [&_button]:shadow-none! [&_button:hover]:bg-fill/60!"
 					value={current}
 					placeholder="Empty"
 					icon={
@@ -294,7 +296,7 @@ export function PropertyCell({
 				<Input
 					aria-label={`${property.name} for ${row.name}`}
 					className={cn(
-						"h-7! rounded-md! bg-transparent!",
+						"h-6! rounded-md! border-transparent! bg-transparent! px-1.5! text-caption! shadow-none! hover:bg-fill/60! focus:bg-fill!",
 						inNote &&
 							"h-6! min-w-0! border-0! px-0! text-caption! shadow-none! hover:bg-fill/40! focus:bg-fill/50! focus:px-1.5!",
 					)}
@@ -380,6 +382,7 @@ export function DatabaseSettings({
 			descending: false,
 			filter: "",
 			groupBy: null,
+			filters: [],
 			enabled: true,
 		},
 	);

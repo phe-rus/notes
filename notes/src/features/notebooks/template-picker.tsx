@@ -158,6 +158,7 @@ export function TemplatesPage() {
 						descending: false,
 						filter: "",
 						groupBy: null,
+						filters: [],
 						enabled: true,
 						properties: template.columns.map(([name, kind, options]) => ({
 							id: crypto.randomUUID(),

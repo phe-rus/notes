@@ -1,5 +1,4 @@
 import { useTheme } from "@passui/react/appearance";
-import { cn } from "@passui/react/cn";
 import {
 	Item,
 	ItemActions,
@@ -8,15 +7,16 @@ import {
 	ItemGroup,
 	ItemTitle,
 } from "@passui/react/item";
-import { SegmentedControl } from "@passui/react/segmented-control";
 import { AccentPicker } from "@passui/react/swatch-picker";
 import { useState } from "react";
+import { FlatChoice } from "@/components/flat-choice";
 import {
 	applyTextSize,
 	readTextSize,
 	TEXT_SIZES,
 	type TextSize,
 } from "./appearance-boot";
+import { GROUP } from "./rows";
 
 /**
  * Theme and text size as rows, then the accent, in the order the first Notables
@@ -28,21 +28,16 @@ export function Appearance() {
 
 	return (
 		<div className="flex flex-col gap-5">
-			<ItemGroup
-				size="sm"
-				className="[&>div]:divide-separator/20 [&>div]:border-separator/0 [&>div]:bg-paper [&>div]:[--squircle-radius:0.875rem]"
-			>
+			<ItemGroup size="sm" className={GROUP}>
 				<Item>
 					<ItemContent>
 						<ItemTitle>Theme</ItemTitle>
 					</ItemContent>
 					<ItemActions>
-						<SegmentedControl
-							className={cn("bg-separator/50! rounded-2xl!")}
-							aria-label="Theme"
-							defaultValue="system"
-							value={theme ?? "system"}
-							onValueChange={setTheme}
+						<FlatChoice
+							label="Theme"
+							value={(theme ?? "system") as "system" | "light" | "dark"}
+							onChange={setTheme}
 							options={[
 								{ value: "system", label: "Auto" },
 								{ value: "light", label: "Light" },
@@ -57,13 +52,12 @@ export function Appearance() {
 						<ItemDescription>Scales the whole interface</ItemDescription>
 					</ItemContent>
 					<ItemActions>
-						<SegmentedControl
-							className={cn("bg-separator/50! rounded-2xl!")}
-							aria-label="Text size"
+						<FlatChoice
+							label="Text size"
 							value={size}
-							onValueChange={(next) => {
-								setSize(next as TextSize);
-								applyTextSize(next as TextSize);
+							onChange={(next) => {
+								setSize(next);
+								applyTextSize(next);
 							}}
 							options={TEXT_SIZES.map(({ value, label }) => ({ value, label }))}
 						/>
@@ -72,7 +66,7 @@ export function Appearance() {
 			</ItemGroup>
 
 			<ItemGroup
-				className="[&>div]:divide-separator/20 [&>div]:border-separator/0 [&>div]:bg-paper [&>div]:[--squircle-radius:0.875rem]"
+				className={GROUP}
 				size="sm"
 				title="Accent"
 				footer="Buttons, switches, links, selection and the page tint all follow it."

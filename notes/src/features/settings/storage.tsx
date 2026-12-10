@@ -1,5 +1,4 @@
 import { Button } from "@passui/react/button";
-import { Input } from "@passui/react/input";
 import {
 	Item,
 	ItemActions,
@@ -15,7 +14,7 @@ import {
 	useQuery,
 	useQueryClient,
 } from "@tanstack/react-query";
-import { useState } from "react";
+import { FlatChoice } from "@/components/flat-choice";
 import {
 	type HistoryPolicy,
 	historyPolicyQuery,
@@ -40,64 +39,82 @@ const storageUsageQuery = queryOptions({
 
 function size(bytes: number) {
 	if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
-	return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+	if (bytes < 1024 * 1024 * 1024)
+		return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+	return `${(bytes / 1024 / 1024 / 1024).toFixed(2)} GB`;
 }
 
+const PARTS = [
+	{ key: "notes", label: "Notes", color: "var(--color-accent, #b4405a)" },
+	{ key: "attachments", label: "Pictures and audio", color: "#e39a2e" },
+	{ key: "history", label: "Version history", color: "#2c6193" },
+	{ key: "readable", label: "Readable copies", color: "#9a948a" },
+] as const;
+
+/** How much room the notebook takes, then how long its history is kept: sensible choices that apply as you pick them. */
 export function Storage() {
 	const storage = useQuery(storageUsageQuery);
 	const policy = useQuery(historyPolicyQuery);
 	const usage = useQuery(historyUsageQuery);
+	const data = storage.data;
+	const total = data
+		? data.notes + data.history + data.attachments + data.readable
+		: 0;
+
 	return (
-		<>
-			<ItemGroup
-				size="sm"
-				className={GROUP}
-				title="Storage"
-				footer="What this notebook takes on this device. Readable copies are the plain files kept beside the sealed notebook."
+		<div className="flex flex-col gap-5">
+			<section
+				aria-label="Storage"
+				className="flex flex-col gap-4 rounded-2xl bg-paper px-5 py-5"
 			>
-				{(
-					[
-						["Notes", storage.data?.notes],
-						["Version history", storage.data?.history],
-						["Attachments", storage.data?.attachments],
-						["Readable copies", storage.data?.readable],
-					] as const
-				).map(([label, bytes]) => (
-					<Item key={label}>
-						<ItemContent>
-							<ItemTitle>{label}</ItemTitle>
-							<ItemDescription>
-								{bytes !== undefined
-									? size(bytes)
-									: storage.isError
-										? "Couldn't read storage usage"
-										: "Measuring…"}
-							</ItemDescription>
-						</ItemContent>
-					</Item>
-				))}
-			</ItemGroup>
-			<ItemGroup
-				size="sm"
-				className={GROUP}
-				title="Version history"
-				footer="Automatic versions use compressed, encrypted storage on this device. Versions you keep forever are never removed by cleanup."
-			>
-				<Item>
-					<ItemContent>
-						<ItemTitle>History storage</ItemTitle>
-						<ItemDescription>
-							{usage.data
-								? `${(usage.data.bytes / 1024 / 1024).toFixed(2)} MB · ${usage.data.versions} versions · ${usage.data.kept} kept forever`
-								: usage.isError
-									? "Couldn't read storage usage"
-									: "Measuring…"}
-						</ItemDescription>
-					</ItemContent>
-				</Item>
-			</ItemGroup>
+				<div className="flex items-baseline justify-between">
+					<Text as="p" size="footnote" tone="secondary">
+						Used by this notebook
+					</Text>
+					<Text as="p" size="title2" weight="semibold" className="tabular-nums">
+						{data ? size(total) : storage.isError ? "—" : "…"}
+					</Text>
+				</div>
+				<div
+					role="img"
+					aria-label="Share of storage by kind"
+					className="flex h-2.5 w-full gap-0.5 overflow-hidden rounded-full bg-fill-quaternary"
+				>
+					{data &&
+						total > 0 &&
+						PARTS.map(({ key, color }) => (
+							<span
+								key={key}
+								className="h-full first:rounded-s-full last:rounded-e-full"
+								style={{
+									width: `${Math.max((data[key] / total) * 100, data[key] > 0 ? 1.5 : 0)}%`,
+									background: color,
+								}}
+							/>
+						))}
+				</div>
+				<ul className="m-0 flex list-none flex-col gap-2.5 p-0">
+					{PARTS.map(({ key, label, color }) => (
+						<li key={key} className="flex items-center gap-3 text-subheadline">
+							<span
+								aria-hidden
+								className="size-2.5 shrink-0 rounded-full"
+								style={{ background: color }}
+							/>
+							<span className="grow">{label}</span>
+							<span className="text-label-secondary tabular-nums">
+								{data ? size(data[key]) : "…"}
+							</span>
+						</li>
+					))}
+				</ul>
+				<Text as="p" size="caption" tone="secondary">
+					Readable copies are the plain files beside the sealed notebook, so
+					other apps can open your notes.
+				</Text>
+			</section>
 			{policy.data ? (
-				<HistoryForm key={JSON.stringify(policy.data)} initial={policy.data} />
+				<History policy={policy.data} usage={usage.data} />
 			) : (
 				<Text tone={policy.isError ? "danger" : "secondary"}>
 					{policy.isError
@@ -105,144 +122,122 @@ export function Storage() {
 						: "Loading history settings…"}
 				</Text>
 			)}
-		</>
+		</div>
 	);
 }
 
-function HistoryForm({ initial }: { initial: HistoryPolicy }) {
+function History({
+	policy,
+	usage,
+}: {
+	policy: HistoryPolicy;
+	usage?: { bytes: number; versions: number; kept: number };
+}) {
 	const client = useQueryClient();
-	const [value, setValue] = useState(initial);
 	const refresh = () =>
 		Promise.all([
 			client.invalidateQueries(historyPolicyQuery),
 			client.invalidateQueries(historyUsageQuery),
+			client.invalidateQueries(storageUsageQuery),
 		]);
 	const save = useMutation({
-		mutationFn: () =>
-			invokeCommand("set_history_policy", { args: { policy: value } }),
+		mutationFn: (next: HistoryPolicy) =>
+			invokeCommand("set_history_policy", { args: { policy: next } }),
 		onSuccess: refresh,
 	});
 	const cleanup = useMutation({
 		mutationFn: () => invokeCommand<number>("clean_history"),
 		onSuccess: refresh,
 	});
-	const fields = [
-		{
-			key: "intervalMinutes",
-			label: "Checkpoint interval (minutes)",
-			min: 1,
-			max: 60,
-		},
-		{
-			key: "retentionDays",
-			label: "Keep automatic versions (days)",
-			min: 1,
-			max: 3650,
-		},
-		{
-			key: "maxVersions",
-			label: "Automatic versions per note",
-			min: 1,
-			max: 10000,
-		},
-		{
-			key: "budgetMb",
-			label: "Automatic history limit (MB)",
-			min: 1,
-			max: 10240,
-		},
-	] as const;
+	const set = (patch: Partial<HistoryPolicy>) =>
+		save.mutate({ ...policy, ...patch });
+
 	return (
-		<form
-			className="flex flex-col gap-4"
-			onSubmit={(e) => {
-				e.preventDefault();
-				save.mutate();
-			}}
+		<ItemGroup
+			size="sm"
+			className={GROUP}
+			title="Version history"
+			footer={
+				usage
+					? `${usage.versions} versions saved · ${usage.kept} kept forever. Versions you keep are never removed.`
+					: "Versions you keep are never removed."
+			}
 		>
-			<ItemGroup size="sm" title="History limits" className={GROUP}>
-				{fields.map(({ key, label, min, max }) => (
-					<Item key={key}>
-						<ItemContent>
-							<ItemTitle>
-								<label htmlFor={`history-${key}`}>{label}</label>
-							</ItemTitle>
-						</ItemContent>
-						<ItemActions>
-							<Input
-								id={`history-${key}`}
-								className="w-24!"
-								type="number"
-								min={min}
-								max={max}
-								required
-								value={value[key]}
-								onChange={(e) =>
-									setValue({ ...value, [key]: e.target.valueAsNumber })
-								}
-							/>
-						</ItemActions>
-					</Item>
-				))}
-			</ItemGroup>
-			<Text size="footnote" tone="secondary">
-				Cleanup removes the oldest automatic versions beyond these limits. Your
-				current notes and kept versions stay.
-			</Text>
-			<div className="flex flex-wrap gap-2">
-				<Button
-					size="sm"
-					variant="accent"
-					type="submit"
-					disabled={save.isPending || cleanup.isPending}
-				>
-					Save limits
-				</Button>
-				<Button
-					size="sm"
-					variant="ghost"
-					type="button"
-					disabled={save.isPending || cleanup.isPending}
-					onClick={() =>
-						setValue({
-							intervalMinutes: 5,
-							retentionDays: 30,
-							maxVersions: 100,
-							budgetMb: 100,
-						})
-					}
-				>
-					Use recommended
-				</Button>
-				<Button
-					size="sm"
-					variant="ghost"
-					type="button"
-					disabled={
-						save.isPending ||
-						cleanup.isPending ||
-						JSON.stringify(initial) !== JSON.stringify(value)
-					}
-					onClick={() => cleanup.mutate()}
-				>
-					Clean up now
-				</Button>
-			</div>
-			{save.isSuccess && (
-				<Text size="footnote" tone="secondary" role="status">
-					History limits saved.
-				</Text>
-			)}
-			{cleanup.isSuccess && (
-				<Text size="footnote" tone="secondary" role="status">
-					Removed {cleanup.data} automatic versions.
-				</Text>
-			)}
-			{(save.isError || cleanup.isError) && (
-				<Text role="alert" tone="danger">
-					{messageOf(save.error ?? cleanup.error)}
-				</Text>
-			)}
-		</form>
+			<Item>
+				<ItemContent>
+					<ItemTitle>Keep versions for</ItemTitle>
+				</ItemContent>
+				<ItemActions>
+					<FlatChoice
+						label="Keep versions for"
+						value={String(policy.retentionDays)}
+						onChange={(v) => set({ retentionDays: Number(v) })}
+						options={[
+							{ value: "7", label: "A week" },
+							{ value: "30", label: "A month" },
+							{ value: "365", label: "A year" },
+							{ value: "3650", label: "Forever" },
+						]}
+					/>
+				</ItemActions>
+			</Item>
+			<Item>
+				<ItemContent>
+					<ItemTitle>Save a version every</ItemTitle>
+				</ItemContent>
+				<ItemActions>
+					<FlatChoice
+						label="Save a version every"
+						value={String(policy.intervalMinutes)}
+						onChange={(v) => set({ intervalMinutes: Number(v) })}
+						options={[
+							{ value: "5", label: "5 min" },
+							{ value: "15", label: "15 min" },
+							{ value: "60", label: "Hour" },
+						]}
+					/>
+				</ItemActions>
+			</Item>
+			<Item>
+				<ItemContent>
+					<ItemTitle>History can take up to</ItemTitle>
+				</ItemContent>
+				<ItemActions>
+					<FlatChoice
+						label="History size limit"
+						value={String(policy.budgetMb)}
+						onChange={(v) => set({ budgetMb: Number(v) })}
+						options={[
+							{ value: "100", label: "100 MB" },
+							{ value: "500", label: "500 MB" },
+							{ value: "1024", label: "1 GB" },
+							{ value: "10240", label: "No limit" },
+						]}
+					/>
+				</ItemActions>
+			</Item>
+			<Item>
+				<ItemContent>
+					<ItemTitle>Clear out old versions</ItemTitle>
+					<ItemDescription className="line-clamp-none whitespace-normal">
+						{cleanup.isSuccess
+							? `Removed ${cleanup.data} old versions.`
+							: cleanup.isError || save.isError
+								? messageOf(cleanup.error ?? save.error)
+								: "Frees room by removing versions past these limits. Your notes stay."}
+					</ItemDescription>
+				</ItemContent>
+				<ItemActions>
+					<Button
+						size="sm"
+						variant="ghost"
+						disabled={save.isPending || cleanup.isPending}
+						onClick={() => cleanup.mutate()}
+					>
+						Clear
+					</Button>
+				</ItemActions>
+			</Item>
+		</ItemGroup>
 	);
 }

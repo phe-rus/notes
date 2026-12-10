@@ -5,13 +5,13 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { createAtom, useSelector } from "@tanstack/react-store";
 import { useState } from "react";
 import { createPortal } from "react-dom";
+import { FlatChoice } from "@/components/flat-choice";
 import { preferences } from "@/features/settings/preferences";
 import { invokeCommand } from "@/lib/platform";
 import { BusinessForm } from "./business-form";
 import { InvoicePaper, PaperPreview } from "./invoice-paper";
 import { printNote, saveNoteAsPdf } from "./note-pdf";
 import { type Artifact, refreshNotebook } from "./notebook";
-import { PaperCheck } from "./paper-check";
 import {
 	PAPER_ACCENTS,
 	type PaperDoc,
@@ -23,42 +23,6 @@ import {
 /** The note whose paper is open beside it, if any. */
 export const paperOpen = createAtom<string | null>(null);
 
-/** A plain choice: flat text buttons, the chosen one on a solid fill. No glass, no shadow. */
-function Choice<T extends string>({
-	label,
-	value,
-	options,
-	onChange,
-}: {
-	label: string;
-	value: T;
-	options: Array<{ value: T; label: string }>;
-	onChange: (value: T) => void;
-}) {
-	return (
-		<fieldset
-			aria-label={label}
-			className="m-0 flex items-center gap-0.5 border-0 p-0"
-		>
-			{options.map((option) => (
-				<button
-					key={option.value}
-					type="button"
-					aria-pressed={value === option.value}
-					onClick={() => onChange(option.value)}
-					className={cn(
-						"rounded-lg px-2.5 py-1 text-footnote text-label-secondary",
-						value === option.value &&
-							"bg-fill-secondary font-semibold text-label",
-					)}
-				>
-					{option.label}
-				</button>
-			))}
-		</fieldset>
-	);
-}
-
 /**
  * An invoice or receipt as paper, in a pane beside the note: the note's rows laid out on A4 in
  * the look you choose, ready to print or save as a PDF. "Your business" (logo, name, clients,
@@ -67,7 +31,7 @@ function Choice<T extends string>({
 export function PaperPane({ note, doc }: { note: Artifact; doc: PaperDoc }) {
 	const client = useQueryClient();
 	const { businessLogo } = useSelector(preferences);
-	const [view, setView] = useState<"paper" | "business" | "check">("paper");
+	const [view, setView] = useState<"paper" | "business">("paper");
 	const [problem, setProblem] = useState<string | null>(null);
 	const style = paperStyleOf(note);
 	const save = useMutation({
@@ -95,11 +59,7 @@ export function PaperPane({ note, doc }: { note: Artifact; doc: PaperDoc }) {
 			<div className="paper-toolbar flex flex-col gap-2 border-b border-separator/50 px-4 py-3">
 				<div className="flex items-center gap-2">
 					<span className="grow text-footnote font-semibold">
-						{view === "paper"
-							? "Paper"
-							: view === "business"
-								? "Your business"
-								: "Check a document"}
+						{view === "paper" ? "Paper" : "Your business"}
 					</span>
 					{view !== "paper" && (
 						<Button variant="ghost" size="sm" onClick={() => setView("paper")}>
@@ -118,7 +78,7 @@ export function PaperPane({ note, doc }: { note: Artifact; doc: PaperDoc }) {
 				{view === "paper" && (
 					<>
 						<div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-							<Choice
+							<FlatChoice
 								label="Layout"
 								value={style.layout}
 								onChange={(layout) => change({ layout })}
@@ -128,7 +88,7 @@ export function PaperPane({ note, doc }: { note: Artifact; doc: PaperDoc }) {
 									{ value: "minimal", label: "Minimal" },
 								]}
 							/>
-							<Choice
+							<FlatChoice
 								label="Typeface"
 								value={style.font}
 								onChange={(font) => change({ font })}
@@ -165,13 +125,6 @@ export function PaperPane({ note, doc }: { note: Artifact; doc: PaperDoc }) {
 							>
 								Your business
 							</Button>
-							<Button
-								variant="ghost"
-								size="sm"
-								onClick={() => setView("check")}
-							>
-								Check a document
-							</Button>
 							<span className="grow" />
 							<Button
 								variant="ghost"
@@ -206,8 +159,6 @@ export function PaperPane({ note, doc }: { note: Artifact; doc: PaperDoc }) {
 			<div className="min-h-0 grow overflow-y-auto">
 				{view === "paper" ? (
 					<PaperPreview doc={doc} style={style} logo={businessLogo} />
-				) : view === "check" ? (
-					<PaperCheck />
 				) : (
 					<div className="flex flex-col gap-5 px-4 py-5">
 						<BusinessForm />

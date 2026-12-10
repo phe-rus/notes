@@ -1,96 +1,128 @@
-import { Item, ItemContent, ItemGroup, ItemTitle } from "@passui/react/item";
-import { Select } from "@passui/react/select";
-import { setReaderLook, useReaderLook } from "@/features/books/reader-look";
+import {
+	Item,
+	ItemActions,
+	ItemContent,
+	ItemGroup,
+	ItemTitle,
+} from "@passui/react/item";
+import { FlatChoice } from "@/components/flat-choice";
+import {
+	type ReaderLook,
+	setReaderLook,
+	useReaderLook,
+} from "@/features/books/reader-look";
+import { GROUP } from "./rows";
 
-/** How books look when you read them. The same choices the reader offers, kept in one place with the other settings. */
+const PAGES: Record<ReaderLook["theme"], { page: string; ink: string }> = {
+	paper: { page: "#f6efdf", ink: "#3b3328" },
+	white: { page: "#ffffff", ink: "#1c1c1e" },
+	night: { page: "#1c1c1e", ink: "#e6e3dc" },
+};
+
+/** How books look when you read them: a live page first, then the choices that change it. */
 export function Reading() {
 	const look = useReaderLook();
+	const { page, ink } = PAGES[look.theme];
+
 	return (
-		<ItemGroup
-			size="sm"
-			title="Reader"
-			footer="These choices are saved on this device and apply to every book."
-		>
-			<Item>
-				<ItemContent>
-					<ItemTitle>Page turning</ItemTitle>
-					<Select
-						aria-label="Page turning"
+		<div className="flex flex-col gap-5">
+			<div
+				aria-hidden
+				className="rounded-2xl border border-separator/50 px-7 py-6"
+				style={{
+					background: page,
+					color: ink,
+					fontFamily:
+						look.font === "serif"
+							? "Newsreader, Georgia, serif"
+							: "system-ui, sans-serif",
+					fontSize: `${look.size}px`,
+					lineHeight: look.spacing,
+				}}
+			>
+				It was the quiet hour, when the lamps were lit and the town had stopped
+				pretending to be busy. She turned the page and kept reading.
+			</div>
+			<ItemGroup
+				size="sm"
+				className={GROUP}
+				footer="Saved on this device and used for every book."
+			>
+				<Row title="Page turning">
+					<FlatChoice
+						label="Page turning"
 						value={look.mode}
-						onValueChange={(v) =>
-							setReaderLook({ mode: v === "scroll" ? "scroll" : "flip" })
-						}
-						items={[
-							{ value: "flip", label: "Flip pages" },
+						onChange={(mode) => setReaderLook({ mode })}
+						options={[
+							{ value: "flip", label: "Flip" },
 							{ value: "scroll", label: "Scroll" },
 						]}
 					/>
-				</ItemContent>
-			</Item>
-			<Item>
-				<ItemContent>
-					<ItemTitle>Page color</ItemTitle>
-					<Select
-						aria-label="Page color"
+				</Row>
+				<Row title="Page colour">
+					<FlatChoice
+						label="Page colour"
 						value={look.theme}
-						onValueChange={(v) =>
-							setReaderLook({
-								theme: v === "white" || v === "night" ? v : "paper",
-							})
-						}
-						items={[
+						onChange={(theme) => setReaderLook({ theme })}
+						options={[
 							{ value: "paper", label: "Paper" },
 							{ value: "white", label: "White" },
 							{ value: "night", label: "Night" },
 						]}
 					/>
-				</ItemContent>
-			</Item>
-			<Item>
-				<ItemContent>
-					<ItemTitle>Font</ItemTitle>
-					<Select
-						aria-label="Reader font"
+				</Row>
+				<Row title="Typeface">
+					<FlatChoice
+						label="Typeface"
 						value={look.font}
-						onValueChange={(v) =>
-							setReaderLook({ font: v === "sans" ? "sans" : "serif" })
-						}
-						items={[
+						onChange={(font) => setReaderLook({ font })}
+						options={[
 							{ value: "serif", label: "Serif" },
 							{ value: "sans", label: "Sans" },
 						]}
 					/>
-				</ItemContent>
-			</Item>
-			<Item>
-				<ItemContent>
-					<ItemTitle>Text size</ItemTitle>
-					<Select
-						aria-label="Reader text size"
+				</Row>
+				<Row title="Text size">
+					<FlatChoice
+						label="Text size"
 						value={String(look.size)}
-						onValueChange={(v) => setReaderLook({ size: Number(v) })}
-						items={[16, 17, 18, 19, 20, 22, 24, 26].map((n) => ({
+						onChange={(size) => setReaderLook({ size: Number(size) })}
+						options={[18, 20, 22, 24, 26].map((n) => ({
 							value: String(n),
-							label: `${n} pt`,
+							label: String(n),
 						}))}
 					/>
-				</ItemContent>
-			</Item>
-			<Item>
-				<ItemContent>
-					<ItemTitle>Line spacing</ItemTitle>
-					<Select
-						aria-label="Reader line spacing"
+				</Row>
+				<Row title="Line spacing">
+					<FlatChoice
+						label="Line spacing"
 						value={String(look.spacing)}
-						onValueChange={(v) => setReaderLook({ spacing: Number(v) })}
-						items={[
+						onChange={(spacing) => setReaderLook({ spacing: Number(spacing) })}
+						options={[
 							{ value: "1.4", label: "Tight" },
-							{ value: "1.65", label: "Normal" },
+							{ value: "1.6", label: "Normal" },
 							{ value: "1.9", label: "Loose" },
 						]}
 					/>
-				</ItemContent>
-			</Item>
-		</ItemGroup>
+				</Row>
+			</ItemGroup>
+		</div>
+	);
+}
+
+function Row({
+	title,
+	children,
+}: {
+	title: string;
+	children: React.ReactNode;
+}) {
+	return (
+		<Item>
+			<ItemContent>
+				<ItemTitle>{title}</ItemTitle>
+			</ItemContent>
+			<ItemActions>{children}</ItemActions>
+		</Item>
 	);
 }

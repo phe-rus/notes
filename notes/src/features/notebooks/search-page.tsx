@@ -16,6 +16,7 @@ import { useBooks } from "@/features/books/book";
 import { messageOf } from "@/features/security/status";
 import { preferences } from "@/features/settings/preferences";
 import { invokeCommand } from "@/lib/platform";
+import { DocumentCheck, looksLikeDocumentCode } from "./document-check";
 import { type Artifact, artifactSchema, useArtifacts } from "./notebook";
 import { hiddenTitle } from "./sensitive";
 
@@ -155,6 +156,7 @@ export function SearchPage({
 					Searching…
 				</Text>
 			)}
+			<DocumentCheck query={query} />
 			{!query.trim() ? (
 				<Empty>
 					<EmptyHeader>
@@ -165,7 +167,10 @@ export function SearchPage({
 						</EmptyDescription>
 					</EmptyHeader>
 				</Empty>
-			) : results.data?.total === 0 && bookHits.length === 0 ? (
+			) : results.data?.total === 0 &&
+				bookHits.length === 0 &&
+				looksLikeDocumentCode(query) ? null : results.data?.total === 0 &&
+				bookHits.length === 0 ? (
 				<Empty>
 					<EmptyHeader>
 						<EmptyTitle>No matches</EmptyTitle>

@@ -2,7 +2,6 @@ import { IconButton } from "@notables/kernel/components/icon-button";
 import { CalendarCheckIcon } from "@passui/icons/calendar-check";
 import { ChevronLeftIcon } from "@passui/icons/chevron-left";
 import { ChevronRightIcon } from "@passui/icons/chevron-right";
-import { FileCheckIcon } from "@passui/icons/file-check";
 import { HomeIcon } from "@passui/icons/home";
 import { LibraryIcon } from "@passui/icons/library";
 import { NoteIcon } from "@passui/icons/note";
@@ -22,12 +21,7 @@ import {
 	SidebarMenuItem,
 } from "@passui/react/sidebar";
 import { Text } from "@passui/react/text";
-import {
-	Link,
-	useCanGoBack,
-	useRouter,
-	useRouterState,
-} from "@tanstack/react-router";
+import { Link, useCanGoBack, useRouter } from "@tanstack/react-router";
 import { memo } from "react";
 import { useScrollFade } from "@/components/use-scroll-fade";
 import { WindowControls } from "@/components/window-controls";
@@ -39,6 +33,7 @@ import type { TabId } from "@/features/notebooks/notebook-tabs";
 import { NotebookTags } from "@/features/notebooks/notebook-tags";
 import { NotebookTree } from "@/features/notebooks/notebook-tree";
 import { useDueCount } from "@/features/notebooks/upcoming-page";
+import { useProfile } from "@/features/settings/account";
 import { KidExit } from "@/features/settings/kid-exit";
 import { useKidMode } from "@/features/settings/kid-mode";
 import { useSide } from "./side";
@@ -61,9 +56,7 @@ function NotebookLibraryView({ notebook, tab, onHide }: Props) {
 	const canGoBack = useCanGoBack();
 	const side = useSide();
 	const kid = useKidMode();
-	const pathname = useRouterState({
-		select: (state) => state.location.pathname,
-	});
+	const profile = useProfile();
 
 	return (
 		<div className="flex h-full w-full flex-col px-2 pb-2 md:w-64">
@@ -177,18 +170,6 @@ function NotebookLibraryView({ notebook, tab, onHide }: Props) {
 										</SidebarMenuButton>
 									</SidebarMenuItem>
 								)}
-								{!kid && (
-									<SidebarMenuItem>
-										<SidebarMenuButton
-											size="sm"
-											isActive={pathname === "/check"}
-											icon={<FileCheckIcon className="size-4" />}
-											render={<Link to="/check" />}
-										>
-											Check a document
-										</SidebarMenuButton>
-									</SidebarMenuItem>
-								)}
 							</SidebarMenu>
 						</SidebarGroup>
 						<div
@@ -258,7 +239,7 @@ function NotebookLibraryView({ notebook, tab, onHide }: Props) {
 				>
 					<Avatar className="bg-accent-soft! size-6!">
 						<AvatarFallback className="text-accent-text! text-caption! font-semibold!">
-							L
+							{profile.initial}
 						</AvatarFallback>
 					</Avatar>
 					<Text
@@ -268,7 +249,7 @@ function NotebookLibraryView({ notebook, tab, onHide }: Props) {
 						truncate
 						className="grow"
 					>
-						Local
+						{profile.name}
 					</Text>
 					{kid ? (
 						<KidExit />

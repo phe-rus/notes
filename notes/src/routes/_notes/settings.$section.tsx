@@ -8,6 +8,7 @@ import {
 } from "@passui/react/empty";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { About } from "@/features/settings/about";
+import { Account, useProfile } from "@/features/settings/account";
 import { Appearance } from "@/features/settings/appearance";
 import { General } from "@/features/settings/general";
 import { Language } from "@/features/settings/language";
@@ -36,6 +37,7 @@ export const Route = createFileRoute("/_notes/settings/$section")({
 function RouteComponent() {
 	const { section } = Route.useParams();
 	const current = SETTINGS_SECTIONS.find(({ id }) => id === section);
+	const profile = useProfile();
 
 	return (
 		<div className="flex min-h-full flex-col md:flex-row">
@@ -46,18 +48,18 @@ function RouteComponent() {
 				>
 					<Link
 						to="/settings/$section"
-						params={{ section: "general" }}
-						className="flex items-center gap-3 inset-group squircle border border-separator/50 bg-paper [--squircle-radius:0.875rem] px-3 py-2.5 no-underline transition-colors duration-(--duration-fast) hover:bg-fill/40"
+						params={{ section: "account" }}
+						className="flex shrink-0 items-center gap-3 inset-group squircle border border-separator/50 bg-paper [--squircle-radius:0.875rem] px-3 py-2.5 no-underline transition-colors duration-(--duration-fast) hover:bg-fill/40"
 					>
 						<span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-accent text-subheadline font-semibold text-on-accent">
-							L
+							{profile.initial}
 						</span>
 						<span className="flex min-w-0 grow flex-col">
 							<span className="truncate text-subheadline font-semibold text-label">
-								Local
+								{profile.name}
 							</span>
 							<span className="truncate text-caption text-label-secondary">
-								No account
+								On this device
 							</span>
 						</span>
 						<ChevronRightIcon className="size-4 text-label-tertiary" />
@@ -111,6 +113,7 @@ function RouteComponent() {
 			<div className="min-w-0 grow">
 				<div className="mx-auto flex w-full max-w-[640px] flex-col gap-5 px-4 pt-3 pb-24 sm:px-5">
 					<h2 className="px-1 text-title3 font-semibold">{current?.label}</h2>
+					{section === "account" && <Account />}
 					{section === "appearance" && <Appearance />}
 					{section === "language" && <Language />}
 					{section === "reading" && <Reading />}

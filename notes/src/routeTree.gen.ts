@@ -11,7 +11,6 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as NotesRouteRouteImport } from './routes/_notes/route'
 import { Route as NotesIndexRouteImport } from './routes/_notes/index'
-import { Route as NotesCheckRouteImport } from './routes/_notes/check'
 import { Route as NotesGraphRouteImport } from './routes/_notes/graph'
 import { Route as NotesInboxRouteImport } from './routes/_notes/inbox'
 import { Route as NotesSearchRouteImport } from './routes/_notes/search'
@@ -39,11 +38,6 @@ const NotesRouteRoute = NotesRouteRouteImport.update({
 const NotesIndexRoute = NotesIndexRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => NotesRouteRoute,
-} as any)
-const NotesCheckRoute = NotesCheckRouteImport.update({
-  id: '/check',
-  path: '/check',
   getParentRoute: () => NotesRouteRoute,
 } as any)
 const NotesGraphRoute = NotesGraphRouteImport.update({
@@ -144,7 +138,6 @@ const NotesBooksReadIdRoute = NotesBooksReadIdRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof NotesIndexRoute
-  '/check': typeof NotesCheckRoute
   '/graph': typeof NotesGraphRoute
   '/inbox': typeof NotesInboxRoute
   '/search': typeof NotesSearchRoute
@@ -166,7 +159,6 @@ export interface FileRoutesByFullPath {
   '/books/read/$id': typeof NotesBooksReadIdRoute
 }
 export interface FileRoutesByTo {
-  '/check': typeof NotesCheckRoute
   '/graph': typeof NotesGraphRoute
   '/inbox': typeof NotesInboxRoute
   '/search': typeof NotesSearchRoute
@@ -191,7 +183,6 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_notes': typeof NotesRouteRouteWithChildren
-  '/_notes/check': typeof NotesCheckRoute
   '/_notes/graph': typeof NotesGraphRoute
   '/_notes/inbox': typeof NotesInboxRoute
   '/_notes/search': typeof NotesSearchRoute
@@ -217,7 +208,6 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
-    | '/check'
     | '/graph'
     | '/inbox'
     | '/search'
@@ -239,7 +229,6 @@ export interface FileRouteTypes {
     | '/books/read/$id'
   fileRoutesByTo: FileRoutesByTo
   to:
-    | '/check'
     | '/graph'
     | '/inbox'
     | '/search'
@@ -263,7 +252,6 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/_notes'
-    | '/_notes/check'
     | '/_notes/graph'
     | '/_notes/inbox'
     | '/_notes/search'
@@ -306,13 +294,6 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof NotesIndexRouteImport
-      parentRoute: typeof NotesRouteRoute
-    }
-    '/_notes/check': {
-      id: '/_notes/check'
-      path: '/check'
-      fullPath: '/check'
-      preLoaderRoute: typeof NotesCheckRouteImport
       parentRoute: typeof NotesRouteRoute
     }
     '/_notes/graph': {
@@ -452,7 +433,6 @@ declare module '@tanstack/react-router' {
 }
 
 interface NotesRouteRouteChildren {
-  NotesCheckRoute: typeof NotesCheckRoute
   NotesGraphRoute: typeof NotesGraphRoute
   NotesInboxRoute: typeof NotesInboxRoute
   NotesSearchRoute: typeof NotesSearchRoute
@@ -474,7 +454,6 @@ interface NotesRouteRouteChildren {
 }
 
 const NotesRouteRouteChildren: NotesRouteRouteChildren = {
-  NotesCheckRoute: NotesCheckRoute,
   NotesGraphRoute: NotesGraphRoute,
   NotesInboxRoute: NotesInboxRoute,
   NotesSearchRoute: NotesSearchRoute,

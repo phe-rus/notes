@@ -13,6 +13,8 @@ type Preferences = {
 	defaultTemplate: string;
 	galleryOrder: "manual" | "newest";
 	/** Printed at the top of new receipts and invoices. */
+	/** What the sidebar and Account call you. Stays on this device. */
+	displayName: string;
 	businessName: string;
 	businessContact: string;
 	/** A small picture (PNG data URL) placed under the title of new receipts and invoices. */
@@ -31,6 +33,7 @@ const defaults: Preferences = {
 	searchRecent: false,
 	defaultTemplate: "builtin:blank",
 	galleryOrder: "manual",
+	displayName: "",
 	businessName: "",
 	businessContact: "",
 	businessLogo: "",
@@ -49,6 +52,10 @@ function read(): Preferences {
 				: 1;
 
 		return {
+			displayName:
+				typeof saved.displayName === "string"
+					? saved.displayName.slice(0, 40)
+					: "",
 			businessName:
 				typeof saved.businessName === "string"
 					? saved.businessName.slice(0, 80)

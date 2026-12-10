@@ -4,11 +4,13 @@ import { InfoIcon } from "@passui/icons/info";
 import { LanguageIcon } from "@passui/icons/language";
 import { LibraryIcon } from "@passui/icons/library";
 import { PaletteIcon } from "@passui/icons/palette";
+import { PersonIcon } from "@passui/icons/person";
 import { SettingsIcon } from "@passui/icons/settings";
 import { ShieldIcon } from "@passui/icons/shield";
 
 /** The settings screens. */
 export const SETTINGS_SECTIONS = [
+	{ id: "account", label: "Account", icon: PersonIcon },
 	{ id: "general", label: "General", icon: SettingsIcon },
 	{ id: "storage", label: "Storage & history", icon: HardDriveIcon },
 	{ id: "appearance", label: "Appearance", icon: PaletteIcon },

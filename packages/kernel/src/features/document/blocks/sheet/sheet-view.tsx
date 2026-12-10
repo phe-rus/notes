@@ -167,7 +167,19 @@ export function SheetGrid({
 	const range = rangeOf(anchor, active);
 
 	const cells = useMemo(() => gridOf(sheet), [sheet]);
-	const results = useMemo(() => computeSheet(cells), [cells]);
+	// Other sheets are read when a formula points into them (`Sheet2!B4`).
+	const book = useMemo(
+		() => ({
+			...Object.fromEntries(
+				data.sheets
+					.filter((other) => other !== sheet)
+					.map((other) => [other.name, gridOf(other)]),
+			),
+			[sheet.name]: cells,
+		}),
+		[data.sheets, sheet, cells],
+	);
+	const results = useMemo(() => computeSheet(cells, book), [cells, book]);
 	const computed = useCallback(
 		(r: number, c: number) => results[r]?.[c] ?? cells[r]?.[c] ?? "",
 		[results, cells],
@@ -716,7 +728,7 @@ export function SheetGrid({
 				const probe = cells.map((line) => [...line]);
 				if (probe[edit.row]) probe[edit.row][edit.col] = edit.text;
 
-				return computeSheet(probe)[edit.row]?.[edit.col] ?? null;
+				return computeSheet(probe, book)[edit.row]?.[edit.col] ?? null;
 			})()
 		: null;
 	const helping = edit?.text.startsWith("=") ?? false;

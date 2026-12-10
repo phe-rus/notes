@@ -77,6 +77,7 @@ type Token =
 	| { t: "num"; v: number }
 	| { t: "str"; v: string }
 	| { t: "word"; v: string }
+	| { t: "sheet"; v: string }
 	| { t: "op"; v: string };
 
 function tokenize(source: string): Token[] | null {
@@ -117,8 +118,20 @@ function tokenize(source: string): Token[] | null {
 			i += text.length;
 			continue;
 		}
+		// `Sheet2!A1` and `'Sales 2026'!A1`: the sheet a reference points into.
+		const quoted = /^'((?:[^']|'')+)'!/.exec(source.slice(i));
+		if (quoted) {
+			tokens.push({ t: "sheet", v: quoted[1].replace(/''/g, "'") });
+			i += quoted[0].length;
+			continue;
+		}
 		const word = /^[$A-Za-z_][$A-Za-z0-9_.]*/.exec(source.slice(i));
 		if (word) {
+			if (source[i + word[0].length] === "!") {
+				tokens.push({ t: "sheet", v: word[0] });
+				i += word[0].length + 1;
+				continue;
+			}
 			tokens.push({ t: "word", v: word[0] });
 			i += word[0].length;
 			continue;
@@ -144,9 +157,16 @@ type Node =
 	| { k: "num"; v: number }
 	| { k: "str"; v: string }
 	| { k: "bool"; v: boolean }
-	| { k: "ref"; r: number; c: number }
-	| { k: "range"; r0: number; c0: number; r1: number; c1: number }
-	| { k: "cols"; c0: number; c1: number }
+	| { k: "ref"; r: number; c: number; sheet?: string }
+	| {
+			k: "range";
+			r0: number;
+			c0: number;
+			r1: number;
+			c1: number;
+			sheet?: string;
+	  }
+	| { k: "cols"; c0: number; c1: number; sheet?: string }
 	| { k: "neg"; x: Node }
 	| { k: "pct"; x: Node }
 	| { k: "bin"; op: string; l: Node; r: Node }
@@ -237,6 +257,13 @@ function parse(tokens: Token[]): Node | null {
 		const t = peek();
 		if (!t) return fault();
 		at++;
+		if (t.t === "sheet") {
+			const inner = primary();
+			if (inner.k === "ref" || inner.k === "range" || inner.k === "cols")
+				return { ...inner, sheet: t.v };
+
+			return fault();
+		}
 		if (t.t === "num") return { k: "num", v: t.v };
 		if (t.t === "str") return { k: "str", v: t.v };
 		if (t.t === "op") {
@@ -327,7 +354,40 @@ type Trace = {
 	fixed: number | null;
 	/** The currencies of the numbers used: one means the answer is in it too. */
 	units: Map<string, Unit>;
+	/** Cells read that hold a date. */
+	dates: number;
+	/** A date function decided the answer is a date (true) or a plain number (false). */
+	asDate: boolean | null;
 };
+
+// Dates are whole days counted from 30 Dec 1899, so they add and subtract like numbers.
+const EPOCH = Date.UTC(1899, 11, 30);
+const serialOf = (y: number, m: number, d: number) =>
+	Math.round((Date.UTC(y, m - 1, d) - EPOCH) / 864e5);
+const dateFrom = (n: number) => new Date(EPOCH + Math.floor(n) * 864e5);
+const MONTHS = "jan feb mar apr may jun jul aug sep oct nov dec".split(" ");
+function dateOf(text: string): number | null {
+	const iso = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(text);
+	const named =
+		/^(\d{1,2})\s+([A-Za-z]{3})[a-z]*\.?,?\s+(\d{4})$/.exec(text) ??
+		/^([A-Za-z]{3})[a-z]*\.?\s+(\d{1,2}),?\s+(\d{4})$/.exec(text);
+	let y: number;
+	let m: number;
+	let d: number;
+	if (iso) [y, m, d] = [Number(iso[1]), Number(iso[2]), Number(iso[3])];
+	else if (named) {
+		const first = /^\d/.test(named[1]);
+		const month =
+			MONTHS.indexOf((first ? named[2] : named[1]).toLowerCase()) + 1;
+		if (!month) return null;
+		[y, m, d] = [Number(named[3]), month, Number(first ? named[1] : named[2])];
+	} else return null;
+	const n = serialOf(y, m, d);
+	const back = dateFrom(n);
+
+	return back.getUTCMonth() + 1 === m && back.getUTCDate() === d ? n : null;
+}
+const dateText = (n: number) => dateFrom(n).toISOString().slice(0, 10);
 
 const flat = (v: Value): Cell[] => (isTable(v) ? v.table.flat() : [v]);
 
@@ -456,13 +516,85 @@ export const SHEET_FUNCTIONS = [
 	"TRIM",
 	"PMT",
 	"FV",
+	"SUMIFS",
+	"COUNTIFS",
+	"XLOOKUP",
+	"CHOOSE",
+	"ISERROR",
+	"ISNUMBER",
+	"ISBLANK",
+	"LEFT",
+	"RIGHT",
+	"MID",
+	"FIND",
+	"SUBSTITUTE",
+	"PROPER",
+	"REPT",
+	"TEXTJOIN",
+	"VALUE",
+	"LARGE",
+	"SMALL",
+	"RANK",
+	"COUNTBLANK",
+	"CEILING",
+	"FLOOR",
+	"EXP",
+	"LN",
+	"PI",
+	"NPV",
+	"TODAY",
+	"DATE",
+	"YEAR",
+	"MONTH",
+	"DAY",
+	"WEEKDAY",
+	"DAYS",
+	"EDATE",
+	"EOMONTH",
+	"DATEDIF",
 ] as const;
 
 /**
  * The shown result of every formula cell in a grid of cell texts; null for a
  * cell that is not a formula. A formula may use cells that are formulas.
  */
-export function computeSheet(grid: string[][]): Array<Array<string | null>> {
+type Engine = {
+	grid: string[][];
+	cellAt: (r: number, c: number, into: Trace | null) => Cell;
+	results: () => Array<Array<string | null>>;
+};
+
+/**
+ * The shown result of every formula cell in a grid of cell texts; null for a
+ * cell that is not a formula. `book` holds the other sheets by name, for
+ * references like `Sheet2!B4`.
+ */
+export function computeSheet(
+	grid: string[][],
+	book: Record<string, string[][]> = {},
+): Array<Array<string | null>> {
+	const engines = new Map<string, Engine>();
+	const others = (name: string): Engine | null => {
+		const key = Object.keys(book).find(
+			(k) => k.toLowerCase() === name.toLowerCase(),
+		);
+		if (!key) return null;
+		let found = engines.get(key);
+		if (!found) {
+			found = engine(book[key], others);
+			engines.set(key, found);
+		}
+
+		return found;
+	};
+
+	return engine(grid, others).results();
+}
+
+function engine(
+	grid: string[][],
+	others: (name: string) => Engine | null,
+): Engine {
 	const done = new Map<string, { value: Cell; trace: Trace }>();
 	const running = new Set<string>();
 	const trees = new Map<string, Node | null>();
@@ -479,6 +611,14 @@ export function computeSheet(grid: string[][]): Array<Array<string | null>> {
 					result.trace.written.length ? Math.max(...result.trace.written) : 0,
 				);
 				for (const [k, u] of result.trace.units) into.units.set(k, u);
+				// A formula that gave a date is a date to the formulas using it.
+				const t = result.trace;
+				if (
+					typeof result.value === "number" &&
+					Number.isInteger(result.value) &&
+					(t.asDate ?? (t.dates === 1 && t.pct === 0))
+				)
+					into.dates++;
 				if (result.trace.pct > 0 && result.trace.plain === 0) into.pct++;
 				else into.plain++;
 			}
@@ -486,6 +626,12 @@ export function computeSheet(grid: string[][]): Array<Array<string | null>> {
 			return result.value;
 		}
 		if (raw === "") return null;
+		const day = dateOf(raw);
+		if (day !== null) {
+			if (into) into.dates++;
+
+			return day;
+		}
 		const n = numberOf(raw);
 		if (n === null) return raw;
 		if (into) {
@@ -509,6 +655,8 @@ export function computeSheet(grid: string[][]): Array<Array<string | null>> {
 			plain: 0,
 			fixed: null,
 			units: new Map(),
+			dates: 0,
+			asDate: null,
 		};
 		if (running.has(key)) return { value: fail("#CYCLE") as Cell, trace };
 		running.add(key);
@@ -542,21 +690,30 @@ export function computeSheet(grid: string[][]): Array<Array<string | null>> {
 				return node.v;
 			case "bool":
 				return node.v;
-			case "ref":
-				return cellAt(node.r, node.c, trace);
+			case "ref": {
+				const from = node.sheet === undefined ? { cellAt } : others(node.sheet);
+
+				return from ? from.cellAt(node.r, node.c, trace) : fail("#REF!");
+			}
 			case "range":
 			case "cols": {
+				const from =
+					node.sheet === undefined ? { grid, cellAt } : others(node.sheet);
+				if (!from) return fail("#REF!");
 				const r0 = node.k === "range" ? node.r0 : 0;
-				const r1 = node.k === "range" ? node.r1 : grid.length - 1;
+				const r1 = node.k === "range" ? node.r1 : from.grid.length - 1;
 				const table: Cell[][] = [];
 				for (let r = r0; r <= r1; r++) {
 					const line: Cell[] = [];
 					for (let c = node.c0; c <= node.c1; c++) {
 						// A whole column holds this very cell: leave it out rather than loop.
 						line.push(
-							node.k === "cols" && r === row && c === col
+							node.sheet === undefined &&
+								node.k === "cols" &&
+								r === row &&
+								c === col
 								? null
-								: cellAt(r, c, trace),
+								: from.cellAt(r, c, trace),
 						);
 					}
 					table.push(line);
@@ -630,6 +787,11 @@ export function computeSheet(grid: string[][]): Array<Array<string | null>> {
 				if (on) return go(args[1]);
 
 				return args[2] ? go(args[2]) : false;
+			}
+			if (name === "ISERROR") {
+				const first = args[0] ? go(args[0]) : null;
+
+				return isFail(first);
 			}
 			if (name === "IFERROR") {
 				if (args.length !== 2) return fail("#ERR");
@@ -868,6 +1030,259 @@ export function computeSheet(grid: string[][]): Array<Array<string | null>> {
 
 					return (amount * ((1 + rate) ** periods - 1)) / rate;
 				}
+				case "SUMIFS":
+				case "COUNTIFS": {
+					const summing = name === "SUMIFS";
+					const target =
+						summing && isTable(values[0]) ? values[0].table.flat() : [];
+					let keep: boolean[] = [];
+					for (let i = summing ? 1 : 0; i + 1 < values.length; i += 2) {
+						const watched = values[i];
+						const list = isTable(watched) ? watched.table.flat() : [];
+						const pass = matcher(scalar(i + 1));
+						const here = list.map((v) => pass(v));
+						keep =
+							i === (summing ? 1 : 0) ? here : keep.map((k, j) => k && here[j]);
+					}
+					if (!summing) {
+						trace.units.clear();
+
+						return keep.filter(Boolean).length;
+					}
+
+					return keep.reduce(
+						(t, k, j) =>
+							k && typeof target[j] === "number"
+								? t + (target[j] as number)
+								: t,
+						0,
+					);
+				}
+				case "LEFT":
+				case "RIGHT": {
+					const text = toText(scalar(0));
+					const n = number(1, 1);
+					if (isFail(n)) return n;
+
+					return name === "LEFT"
+						? text.slice(0, n)
+						: n === 0
+							? ""
+							: text.slice(-n);
+				}
+				case "MID": {
+					const text = toText(scalar(0));
+					const from = number(1);
+					const n = number(2);
+					if (isFail(from)) return from;
+					if (isFail(n)) return n;
+
+					return text.slice(Math.max(0, from - 1), Math.max(0, from - 1) + n);
+				}
+				case "FIND": {
+					const at = toText(scalar(1)).indexOf(toText(scalar(0)));
+					trace.units.clear();
+
+					return at < 0 ? fail("#VALUE!") : at + 1;
+				}
+				case "SUBSTITUTE":
+					return toText(scalar(0))
+						.split(toText(scalar(1)))
+						.join(toText(scalar(2)));
+				case "PROPER":
+					return toText(scalar(0))
+						.toLowerCase()
+						.replace(
+							/(^|[^a-z0-9])([a-z])/g,
+							(_, a: string, b: string) => a + b.toUpperCase(),
+						);
+				case "REPT": {
+					const n = number(1);
+
+					return isFail(n)
+						? n
+						: toText(scalar(0)).repeat(Math.max(0, Math.min(1000, n)));
+				}
+				case "TEXTJOIN": {
+					const skip = scalar(1) !== false;
+					const items = values.slice(2).flatMap(flat).map(toText);
+
+					return (skip ? items.filter((t) => t !== "") : items).join(
+						toText(scalar(0)),
+					);
+				}
+				case "VALUE":
+					return toNumber(scalar(0));
+				case "ISNUMBER":
+					return typeof scalar(0) === "number";
+				case "ISBLANK":
+					return scalar(0) === null || scalar(0) === "";
+				case "CHOOSE": {
+					const at = number(0);
+					if (isFail(at)) return at;
+
+					return at >= 1 && at < values.length ? scalar(at) : fail("#VALUE!");
+				}
+				case "LARGE":
+				case "SMALL": {
+					const nums = numbersIn([values[0] ?? null]);
+					const k = number(1);
+					if (isFail(nums)) return nums;
+					if (isFail(k)) return k;
+					nums.sort((a, b) => (name === "LARGE" ? b - a : a - b));
+
+					return nums[k - 1] ?? fail("#VALUE!");
+				}
+				case "RANK": {
+					const x = number(0);
+					const nums = numbersIn([values[1] ?? null]);
+					const order = number(2, 0);
+					if (isFail(x)) return x;
+					if (isFail(nums)) return nums;
+					if (isFail(order)) return order;
+					trace.units.clear();
+
+					return nums.filter((n) => (order === 0 ? n > x : n < x)).length + 1;
+				}
+				case "COUNTBLANK":
+					trace.units.clear();
+
+					return values.flatMap(flat).filter((v) => v === null || v === "")
+						.length;
+				case "CEILING":
+				case "FLOOR": {
+					const x = number(0);
+					const step = number(1, 1);
+					if (isFail(x)) return x;
+					if (isFail(step)) return step;
+					if (step === 0) return 0;
+
+					return (
+						(name === "CEILING"
+							? Math.ceil(x / step - 1e-9)
+							: Math.floor(x / step + 1e-9)) * step
+					);
+				}
+				case "EXP":
+				case "LN": {
+					const x = number(0);
+					if (isFail(x)) return x;
+					trace.fixed = null;
+					if (name === "EXP") return Math.exp(x);
+
+					return x <= 0 ? fail("#VALUE!") : Math.log(x);
+				}
+				case "PI":
+					return Math.PI;
+				case "XLOOKUP": {
+					const key = scalar(0);
+					const where = isTable(values[1]) ? values[1].table.flat() : [];
+					const back = isTable(values[2]) ? values[2].table.flat() : [];
+					const match = matcher(
+						typeof key === "number" ? key : `=${toText(key)}`,
+					);
+					const at = where.findIndex((v) => match(v));
+					if (at < 0)
+						return values[3] === undefined ? fail("#REF!") : scalar(3);
+
+					return back[at] ?? fail("#REF!");
+				}
+				case "NPV": {
+					const rate = number(0);
+					const flows = numbersIn(values.slice(1));
+					if (isFail(rate)) return rate;
+					if (isFail(flows)) return flows;
+					trace.fixed = 2;
+
+					return flows.reduce((t, v, i) => t + v / (1 + rate) ** (i + 1), 0);
+				}
+				case "TODAY": {
+					const now = new Date();
+					trace.asDate = true;
+
+					return serialOf(now.getFullYear(), now.getMonth() + 1, now.getDate());
+				}
+				case "DATE": {
+					const [y, m, d] = [number(0), number(1), number(2)];
+					if (isFail(y)) return y;
+					if (isFail(m)) return m;
+					if (isFail(d)) return d;
+					trace.asDate = true;
+
+					return serialOf(y, m, d);
+				}
+				case "YEAR":
+				case "MONTH":
+				case "DAY": {
+					const n = number(0);
+					if (isFail(n)) return n;
+					trace.asDate = false;
+					trace.units.clear();
+					const day = dateFrom(n);
+
+					return name === "YEAR"
+						? day.getUTCFullYear()
+						: name === "MONTH"
+							? day.getUTCMonth() + 1
+							: day.getUTCDate();
+				}
+				case "WEEKDAY": {
+					const n = number(0);
+					const type = number(1, 1);
+					if (isFail(n)) return n;
+					if (isFail(type)) return type;
+					trace.asDate = false;
+					const sunday0 = dateFrom(n).getUTCDay();
+
+					// Type 1: Sunday is 1. Type 2: Monday is 1.
+					return type === 2 ? ((sunday0 + 6) % 7) + 1 : sunday0 + 1;
+				}
+				case "DAYS": {
+					const [end, start] = [number(0), number(1)];
+					if (isFail(end)) return end;
+					if (isFail(start)) return start;
+					trace.asDate = false;
+
+					return Math.floor(end) - Math.floor(start);
+				}
+				case "EDATE":
+				case "EOMONTH": {
+					const n = number(0);
+					const months = number(1);
+					if (isFail(n)) return n;
+					if (isFail(months)) return months;
+					trace.asDate = true;
+					const day = dateFrom(n);
+					const y = day.getUTCFullYear();
+					const m = day.getUTCMonth() + 1 + Math.trunc(months);
+					if (name === "EOMONTH") return serialOf(y, m + 1, 0);
+					// 31 Jan plus a month is the end of February, not March.
+					const last = serialOf(y, m + 1, 0);
+					const want = serialOf(y, m, day.getUTCDate());
+
+					return Math.min(want, last);
+				}
+				case "DATEDIF": {
+					const [from, to] = [number(0), number(1)];
+					const unit = toText(scalar(2)).toUpperCase();
+					if (isFail(from)) return from;
+					if (isFail(to)) return to;
+					trace.asDate = false;
+					trace.units.clear();
+					if (to < from) return fail("#VALUE!");
+					const a = dateFrom(from);
+					const b = dateFrom(to);
+					let months =
+						(b.getUTCFullYear() - a.getUTCFullYear()) * 12 +
+						b.getUTCMonth() -
+						a.getUTCMonth();
+					if (b.getUTCDate() < a.getUTCDate()) months--;
+					if (unit === "D") return Math.floor(to) - Math.floor(from);
+					if (unit === "M") return months;
+					if (unit === "Y") return Math.floor(months / 12);
+
+					return fail("#VALUE!");
+				}
 				default:
 					return fail("#NAME?");
 			}
@@ -880,39 +1295,49 @@ export function computeSheet(grid: string[][]): Array<Array<string | null>> {
 			maximumFractionDigits: decimals,
 		});
 
-	return grid.map((row, r) =>
-		row.map((text, c) => {
-			if (!text.trim().startsWith("=")) return null;
-			const { value, trace } = formula(r, c);
-			if (isFail(value)) return value.failure;
-			if (typeof value === "string") return value;
-			if (typeof value === "boolean") return value ? "TRUE" : "FALSE";
-			if (value === null) return "";
-			if (!Number.isFinite(value)) return "#VALUE!";
-			// Only percentages in, and a plain figure out: show it as a percentage.
-			if (trace.pct > 0 && trace.plain === 0 && trace.fixed === null) {
-				const pct = Math.round(value * 1e8) / 1e6;
+	const results = () =>
+		grid.map((row, r) =>
+			row.map((text, c) => {
+				if (!text.trim().startsWith("=")) return null;
+				const { value, trace } = formula(r, c);
+				if (isFail(value)) return value.failure;
+				if (typeof value === "string") return value;
+				if (typeof value === "boolean") return value ? "TRUE" : "FALSE";
+				if (value === null) return "";
+				if (!Number.isFinite(value)) return "#VALUE!";
+				// One date plus or minus days is a date; a date function says so itself.
+				if (
+					Number.isInteger(value) &&
+					(trace.asDate ?? (trace.dates === 1 && trace.pct === 0))
+				)
+					return dateText(value);
+				// Only percentages in, and a plain figure out: show it as a percentage.
+				if (trace.pct > 0 && trace.plain === 0 && trace.fixed === null) {
+					const pct = Math.round(value * 1e8) / 1e6;
 
-				return `${show(pct, Number.isInteger(pct) ? 0 : Math.min(2, decimalsOf(String(pct))))}%`;
-			}
-			// Keep the most decimals the inputs are written with (two at most); a result
-			// that needs more than that is shown with two rather than rounded to a whole number.
-			let decimals = trace.fixed ?? Math.min(2, Math.max(0, ...trace.written));
-			if (
-				trace.fixed === null &&
-				Math.abs(value - Number(value.toFixed(decimals))) > 1e-9
-			)
-				decimals = 2;
+					return `${show(pct, Number.isInteger(pct) ? 0 : Math.min(2, decimalsOf(String(pct))))}%`;
+				}
+				// Keep the most decimals the inputs are written with (two at most); a result
+				// that needs more than that is shown with two rather than rounded to a whole number.
+				let decimals =
+					trace.fixed ?? Math.min(2, Math.max(0, ...trace.written));
+				if (
+					trace.fixed === null &&
+					Math.abs(value - Number(value.toFixed(decimals))) > 1e-9
+				)
+					decimals = 2;
 
-			const shown = show(Math.abs(value), decimals);
-			const [unit] = trace.units.size === 1 ? trace.units.values() : [];
-			const sign =
-				value < 0 && Number(shown.replace(/[,.0]/g, "")) !== 0 ? "-" : "";
+				const shown = show(Math.abs(value), decimals);
+				const [unit] = trace.units.size === 1 ? trace.units.values() : [];
+				const sign =
+					value < 0 && Number(shown.replace(/[,.0]/g, "")) !== 0 ? "-" : "";
 
-			return unit
-				? `${sign}${unit.before}${shown}${unit.after}`
-				: `${sign}${shown}`;
-		}),
-	);
+				return unit
+					? `${sign}${unit.before}${shown}${unit.after}`
+					: `${sign}${shown}`;
+			}),
+		);
+
+	return { grid, cellAt, results };
 }
 export const readNumber = numberOf;

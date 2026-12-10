@@ -2,6 +2,7 @@ import { Button } from "@passui/react/button";
 import { Input } from "@passui/react/input";
 import {
 	Item,
+	ItemActions,
 	ItemContent,
 	ItemDescription,
 	ItemGroup,
@@ -61,6 +62,7 @@ export function General() {
 			<NotebookDefaults />
 			<ItemGroup
 				size="sm"
+				className={GROUP}
 				title="Storage"
 				footer="What this notebook takes on this device. Readable copies are the plain files kept beside the sealed notebook."
 			>
@@ -88,6 +90,7 @@ export function General() {
 			</ItemGroup>
 			<ItemGroup
 				size="sm"
+				className={GROUP}
 				title="Version history"
 				footer="Automatic versions use compressed, encrypted storage on this device. Versions you keep forever are never removed by cleanup."
 			>
@@ -117,82 +120,131 @@ export function General() {
 	);
 }
 
+/** Rows sit on paper like Appearance: title and note on the left, the control on the right. */
+const GROUP =
+	"[&>div]:divide-separator/20 [&>div]:border-separator/0 [&>div]:bg-paper [&>div]:[--squircle-radius:0.875rem]";
+
+function SwitchRow({
+	title,
+	description,
+	checked,
+	disabled,
+	onChange,
+}: {
+	title: string;
+	description?: string;
+	checked: boolean;
+	disabled?: boolean;
+	onChange: (on: boolean) => void;
+}) {
+	return (
+		<Item>
+			<ItemContent>
+				<ItemTitle>{title}</ItemTitle>
+				{description && (
+					<ItemDescription className="line-clamp-none whitespace-normal">
+						{description}
+					</ItemDescription>
+				)}
+			</ItemContent>
+			<ItemActions>
+				<Switch
+					aria-label={title}
+					checked={checked}
+					disabled={disabled}
+					onCheckedChange={onChange}
+				/>
+			</ItemActions>
+		</Item>
+	);
+}
+
 function NotebookDefaults() {
 	const value = useSelector(preferences);
 	const { artifacts } = useArtifacts();
+
 	return (
-		<ItemGroup
-			size="sm"
-			title="Notebook defaults"
-			footer="These choices are saved on this device. Search filters can be changed for each search."
-		>
-			<Item>
-				<ItemContent>
-					<ItemTitle>New notes start with</ItemTitle>
-					<Select
-						aria-label="Default template"
-						value={value.defaultTemplate}
-						onValueChange={(v) =>
-							setPreference("defaultTemplate", v ?? "builtin:blank")
-						}
-						items={[
-							...BUILTIN_TEMPLATES,
-							...artifacts
-								.filter((a) => a.isTemplate && !a.sensitive)
-								.map((a) => ({ value: a.id, label: a.name })),
-						]}
-					/>
-				</ItemContent>
-			</Item>
-			<Item>
-				<ItemContent>
-					<ItemTitle>Default search folder</ItemTitle>
-					<Select
-						aria-label="Default search folder"
-						value={value.searchFolder}
-						onValueChange={(v) => setPreference("searchFolder", v ?? "all")}
-						items={[
-							{ value: "all", label: "All folders" },
-							...artifacts
-								.filter((a) => a.kind === "folder" && a.id !== "all")
-								.map((a) => ({ value: a.id, label: a.name })),
-						]}
-					/>
-				</ItemContent>
-			</Item>
-			<Item>
-				<ItemContent>
-					<Switch
-						checked={value.searchRecent}
-						onCheckedChange={(v) => setPreference("searchRecent", v)}
-					>
-						Show recently edited search results first
-					</Switch>
-				</ItemContent>
-			</Item>
-			<Item>
-				<ItemContent>
-					<Switch
-						checked={value.backlinks}
-						onCheckedChange={(v) => setPreference("backlinks", v)}
-					>
-						Show connected notes below the editor
-					</Switch>
-				</ItemContent>
-			</Item>
-			<RemindersSwitch />
-			<KidSwitch />
-			<Item>
-				<ItemContent>
-					<Switch
-						checked={value.hideSensitiveTitles}
-						onCheckedChange={(v) => setPreference("hideSensitiveTitles", v)}
-					>
-						Hide the titles of sensitive notes in lists
-					</Switch>
-				</ItemContent>
-			</Item>
-		</ItemGroup>
+		<>
+			<ItemGroup size="sm" title="Notes" className={GROUP}>
+				<Item>
+					<ItemContent>
+						<ItemTitle>New notes start with</ItemTitle>
+					</ItemContent>
+					<ItemActions>
+						<Select
+							aria-label="Default template"
+							value={value.defaultTemplate}
+							onValueChange={(v) =>
+								setPreference("defaultTemplate", v ?? "builtin:blank")
+							}
+							items={[
+								...BUILTIN_TEMPLATES,
+								...artifacts
+									.filter((a) => a.isTemplate && !a.sensitive)
+									.map((a) => ({ value: a.id, label: a.name })),
+							]}
+						/>
+					</ItemActions>
+				</Item>
+				<SwitchRow
+					title="Connected notes"
+					description="Show the notes that link here below the editor."
+					checked={value.backlinks}
+					onChange={(v) => setPreference("backlinks", v)}
+				/>
+			</ItemGroup>
+
+			<ItemGroup
+				size="sm"
+				title="Search"
+				className={GROUP}
+				footer="Filters can still be changed for each search."
+			>
+				<Item>
+					<ItemContent>
+						<ItemTitle>Search in</ItemTitle>
+					</ItemContent>
+					<ItemActions>
+						<Select
+							aria-label="Default search folder"
+							value={value.searchFolder}
+							onValueChange={(v) => setPreference("searchFolder", v ?? "all")}
+							items={[
+								{ value: "all", label: "All folders" },
+								...artifacts
+									.filter((a) => a.kind === "folder" && a.id !== "all")
+									.map((a) => ({ value: a.id, label: a.name })),
+							]}
+						/>
+					</ItemActions>
+				</Item>
+				<SwitchRow
+					title="Recent first"
+					description="Show recently edited results at the top."
+					checked={value.searchRecent}
+					onChange={(v) => setPreference("searchRecent", v)}
+				/>
+			</ItemGroup>
+
+			<ItemGroup size="sm" title="Privacy" className={GROUP}>
+				<SwitchRow
+					title="Hide sensitive titles"
+					description="Lists show “Sensitive note” until it is opened and revealed."
+					checked={value.hideSensitiveTitles}
+					onChange={(v) => setPreference("hideSensitiveTitles", v)}
+				/>
+			</ItemGroup>
+
+			<ItemGroup
+				size="sm"
+				title="This device"
+				className={GROUP}
+				footer="These choices are saved on this device only."
+			>
+				<RemindersSwitch />
+				<KidSwitch />
+			</ItemGroup>
+		</>
 	);
 }
 
@@ -202,29 +254,24 @@ function RemindersSwitch() {
 	const [refused, setRefused] = useState(false);
 
 	return (
-		<Item>
-			<ItemContent>
-				<Switch
-					checked={value.reminders}
-					onCheckedChange={async (on) => {
-						setRefused(false);
-						if (on && !(await allowReminders())) {
-							setRefused(true);
+		<SwitchRow
+			title="Reminders"
+			description={
+				refused
+					? "The system did not allow notifications. Allow them for Notables in its settings."
+					: "A notification ten minutes before a timed event, and a morning summary. They show while Notables is running."
+			}
+			checked={value.reminders}
+			onChange={async (on) => {
+				setRefused(false);
+				if (on && !(await allowReminders())) {
+					setRefused(true);
 
-							return;
-						}
-						setPreference("reminders", on);
-					}}
-				>
-					Remind me of what is coming up
-				</Switch>
-				<ItemDescription>
-					{refused
-						? "The system did not allow notifications. Allow them for Notables in its settings."
-						: "A notification ten minutes before a timed event, and one morning summary. They show while Notables is running."}
-				</ItemDescription>
-			</ItemContent>
-		</Item>
+					return;
+				}
+				setPreference("reminders", on);
+			}}
+		/>
 	);
 }
 
@@ -236,25 +283,20 @@ function KidSwitch() {
 	const locked = Boolean(lock.data?.kind);
 
 	return (
-		<Item>
-			<ItemContent>
-				<Switch
-					checked={kid}
-					disabled={!locked && !kid}
-					onCheckedChange={(on) => {
-						switchKidMode(on);
-						if (on) void navigate({ to: "/" });
-					}}
-				>
-					Kid mode
-				</Switch>
-				<ItemDescription>
-					{locked
-						? "Big type, only notes, drawings, books and the calendar. Leaving needs your code."
-						: "Set a passcode or password in Security first, so only a grown-up can leave."}
-				</ItemDescription>
-			</ItemContent>
-		</Item>
+		<SwitchRow
+			title="Kid mode"
+			description={
+				locked
+					? "Big type, only notes, drawings, books and the calendar. Leaving needs your code."
+					: "Set a passcode or password in Security first, so only a grown-up can leave."
+			}
+			checked={kid}
+			disabled={!locked && !kid}
+			onChange={(on) => {
+				switchKidMode(on);
+				if (on) void navigate({ to: "/" });
+			}}
+		/>
 	);
 }
 
@@ -309,27 +351,31 @@ function HistoryForm({ initial }: { initial: HistoryPolicy }) {
 				save.mutate();
 			}}
 		>
-			{fields.map(({ key, label, min, max }) => (
-				<label
-					key={key}
-					htmlFor={`history-${key}`}
-					className="flex items-center justify-between gap-4 text-footnote"
-				>
-					<span>{label}</span>
-					<Input
-						id={`history-${key}`}
-						className="w-24!"
-						type="number"
-						min={min}
-						max={max}
-						required
-						value={value[key]}
-						onChange={(e) =>
-							setValue({ ...value, [key]: e.target.valueAsNumber })
-						}
-					/>
-				</label>
-			))}
+			<ItemGroup size="sm" title="History limits" className={GROUP}>
+				{fields.map(({ key, label, min, max }) => (
+					<Item key={key}>
+						<ItemContent>
+							<ItemTitle>
+								<label htmlFor={`history-${key}`}>{label}</label>
+							</ItemTitle>
+						</ItemContent>
+						<ItemActions>
+							<Input
+								id={`history-${key}`}
+								className="w-24!"
+								type="number"
+								min={min}
+								max={max}
+								required
+								value={value[key]}
+								onChange={(e) =>
+									setValue({ ...value, [key]: e.target.valueAsNumber })
+								}
+							/>
+						</ItemActions>
+					</Item>
+				))}
+			</ItemGroup>
 			<Text size="footnote" tone="secondary">
 				Cleanup removes the oldest automatic versions beyond these limits. Your
 				current notes and kept versions stay.

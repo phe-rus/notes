@@ -127,9 +127,11 @@ function RouteComponent() {
 						section !== "security" && (
 							<Empty>
 								<EmptyHeader>
-									<EmptyTitle>Nothing to set here yet</EmptyTitle>
+									<EmptyTitle>Your notebook stays on this device</EmptyTitle>
 									<EmptyDescription>
-										These settings arrive with the notebook folder and sync.
+										Sync between your devices comes with an account. Until then
+										nothing leaves this device, and your notebook is a plain
+										folder you can copy or back up yourself.
 									</EmptyDescription>
 								</EmptyHeader>
 							</Empty>

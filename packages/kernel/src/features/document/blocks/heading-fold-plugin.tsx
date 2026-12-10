@@ -12,7 +12,7 @@ import {
 import { useEffect } from "react";
 
 /** Saved with the heading in the note, so a folded section stays folded. */
-const collapsedState = createState("collapsed", {
+export const collapsedState = createState("collapsed", {
 	parse: (value) => value === true,
 });
 

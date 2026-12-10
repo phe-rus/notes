@@ -38,6 +38,7 @@ import {
 import { ImageNode, INSERT_IMAGE_COMMAND } from "./blocks/image-node";
 import { markInkInserted } from "./blocks/ink/ink-block";
 import { $createInkNode, INSERT_INK_COMMAND } from "./blocks/ink/ink-node";
+import { ContentsNode, INSERT_CONTENTS_COMMAND } from "./blocks/contents-node";
 import {
 	INSERT_LINK_CARD_COMMAND,
 	LinkCardNode,
@@ -183,6 +184,15 @@ function ImagePlugin() {
 							editor,
 							$insertBlock(new AudioNode(src, durationMs, "", blobId, mime)),
 						);
+
+						return true;
+					},
+					COMMAND_PRIORITY_EDITOR,
+				),
+				editor.registerCommand(
+					INSERT_CONTENTS_COMMAND,
+					() => {
+						arrive(editor, $insertBlock(new ContentsNode()));
 
 						return true;
 					},

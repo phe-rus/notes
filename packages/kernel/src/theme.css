@@ -248,13 +248,12 @@
 .note-toggle-title::before {
 	content: "";
 	position: absolute;
-	inset-inline-start: 0.2rem;
-	top: calc(var(--note-leading, 1.75) * 0.5em - 0.5rem);
-	width: 1rem;
-	height: 1rem;
-	background: var(--color-label-secondary);
-	-webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 5l7 7-7 7'/%3E%3C/svg%3E") center / contain no-repeat;
-	mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 5l7 7-7 7'/%3E%3C/svg%3E") center / contain no-repeat;
+	inset-inline-start: 0.4rem;
+	top: calc(var(--note-leading, 1.75) * 0.5em - 0.28em);
+	width: 0;
+	height: 0;
+	border-block: 0.28em solid transparent;
+	border-inline-start: 0.45em solid var(--color-label-secondary);
 	transition: transform 160ms var(--ease-standard, ease);
 	cursor: pointer;
 }
@@ -293,19 +292,21 @@
 	content: "";
 	position: absolute;
 	inset-inline-end: 100%;
-	margin-inline-end: 0.3rem;
+	margin-inline-end: 0.4rem;
 	top: 0.5lh;
 	translate: 0 -50%;
 	rotate: 90deg;
-	width: 1rem;
-	height: 1rem;
-	background: var(--color-label-secondary);
-	-webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 5l7 7-7 7'/%3E%3C/svg%3E") center / contain no-repeat;
-	mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 5l7 7-7 7'/%3E%3C/svg%3E") center / contain no-repeat;
+	width: 0.9rem;
+	height: 0.9rem;
+	border-radius: 0.25rem;
+	background: var(--color-label-tertiary);
+	-webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 5l7 7-7 7'/%3E%3C/svg%3E") center / contain no-repeat;
+	mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 5l7 7-7 7'/%3E%3C/svg%3E") center / contain no-repeat;
 	opacity: 0;
 	transition:
 		opacity 120ms var(--ease-standard, ease),
-		rotate 160ms var(--ease-standard, ease);
+		rotate 160ms var(--ease-standard, ease),
+		background-color 120ms var(--ease-standard, ease);
 	cursor: pointer;
 }
 

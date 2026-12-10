@@ -39,7 +39,8 @@ export const propertySchema = z.object({
 });
 export const databaseSchema = z.object({
 	properties: z.array(propertySchema),
-	view: z.enum(["table", "list", "gallery"]),
+	view: z.enum(["table", "list", "gallery", "board"]),
+	groupBy: z.string().nullable().default(null),
 	sortBy: z.string().nullable().default(null),
 	descending: z.boolean().default(false),
 	filter: z.string().default(""),

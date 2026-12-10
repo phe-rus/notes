@@ -5,6 +5,7 @@ import { SearchField } from "@passui/react/search-field";
 import { Select } from "@passui/react/select";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { invokeCommand } from "@/lib/platform";
+import { boardProperty } from "./database-board";
 import { databaseFilter, useDatabaseFilter } from "./database-filter";
 import {
 	type Artifact,
@@ -51,15 +52,41 @@ export function DatabaseHeaderTools({ folder }: { folder: Artifact }) {
 				value={config.view}
 				disabled={configure.isPending}
 				onValueChange={(view) => {
-					if (view === "table" || view === "list" || view === "gallery")
-						configure.mutate({ ...config, view });
+					if (
+						view === "table" ||
+						view === "list" ||
+						view === "gallery" ||
+						view === "board"
+					)
+						configure.mutate({
+							...config,
+							view,
+							groupBy:
+								view === "board"
+									? (boardProperty(config)?.id ?? null)
+									: config.groupBy,
+						});
 				}}
 				items={[
 					{ value: "table", label: "Table" },
 					{ value: "list", label: "List" },
 					{ value: "gallery", label: "Gallery" },
+					{ value: "board", label: "Board" },
 				]}
 			/>
+			{config.view === "board" && (
+				<Select
+					className={`min-w-20 ${slim}`}
+					aria-label="Group board by"
+					value={boardProperty(config)?.id ?? null}
+					placeholder="Group by"
+					disabled={configure.isPending}
+					onValueChange={(groupBy) => configure.mutate({ ...config, groupBy })}
+					items={config.properties
+						.filter((p) => p.kind === "select" || p.kind === "status")
+						.map((p) => ({ value: p.id, label: p.name }))}
+				/>
+			)}
 			<Select
 				className={`min-w-20 ${slim}`}
 				aria-label="Sort database"

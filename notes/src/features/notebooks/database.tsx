@@ -26,6 +26,7 @@ import { useEffect, useState } from "react";
 import { messageOf } from "@/features/security/status";
 import { formatWhen } from "@/lib/format-age";
 import { invokeCommand } from "@/lib/platform";
+import { Board } from "./database-board";
 import { useDatabaseFilter } from "./database-filter";
 import {
 	type Artifact,
@@ -97,7 +98,9 @@ export function FolderPage({
 				<NotebookNoteList artifacts={artifacts} folderId={folder.id} />
 			) : (
 				<div className="px-5 pt-4 pb-10">
-					{config.view === "table" ? (
+					{config.view === "board" ? (
+						<Board folder={folder} rows={rows} config={config} />
+					) : config.view === "table" ? (
 						<div className="overflow-x-auto">
 							<Table size="sm">
 								<TableHeader>
@@ -376,6 +379,7 @@ export function DatabaseSettings({
 			sortBy: "name",
 			descending: false,
 			filter: "",
+			groupBy: null,
 			enabled: true,
 		},
 	);

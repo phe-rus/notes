@@ -37,6 +37,9 @@ pub struct DatabaseConfig {
     pub descending: bool,
     #[serde(default)]
     pub filter: String,
+    /** The select or status property a board view is grouped by. */
+    #[serde(default)]
+    pub group_by: Option<String>,
     #[serde(default = "enabled")]
     pub enabled: bool,
 }

@@ -426,7 +426,7 @@ impl Artifacts {
         ensure_editable(id)?;
         let mut folder = self.get(id)?.clone();
         if folder.kind != Kind::Folder
-            || !matches!(config.view.as_str(), "table" | "list" | "gallery")
+            || !matches!(config.view.as_str(), "table" | "list" | "gallery" | "board")
             || config.properties.len() > 100
         {
             return Err(Error::Io(
@@ -473,6 +473,17 @@ impl Artifacts {
             .is_some_and(|key| key != "name" && !ids.contains(key))
         {
             return Err(Error::Io("Choose an existing sort property.".into()));
+        }
+        if let Some(group) = &config.group_by {
+            use crate::core::model::PropertyType;
+            let ok = config.properties.iter().any(|p| {
+                &p.id == group && matches!(p.kind, PropertyType::Select | PropertyType::Status)
+            });
+            if !ok {
+                return Err(Error::Io(
+                    "Group a board by a select or status property.".into(),
+                ));
+            }
         }
         folder.database = Some(config);
         folder.updated_at = now();

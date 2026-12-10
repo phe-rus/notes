@@ -44,6 +44,7 @@ import { $createCalloutNode, CalloutNode } from "./blocks/callout-node";
 import { ImageGridNode } from "./blocks/image-grid-node";
 import { ImageNode } from "./blocks/image-node";
 import { InkNode } from "./blocks/ink/ink-node";
+import { ColumnNode, ColumnsNode } from "./blocks/columns-node";
 import { LinkCardNode } from "./blocks/link-card-node";
 import { NoteReferenceNode } from "./blocks/note-reference";
 import { PenNode } from "./blocks/pen/pen-node";
@@ -89,6 +90,8 @@ export const editorNodes: Array<Klass<LexicalNode>> = [
 	ToggleNode,
 	ToggleTitleNode,
 	ToggleContentNode,
+	ColumnsNode,
+	ColumnNode,
 ];
 
 /** `==text==` highlights, with the markdown shortcuts typed inline. */
@@ -297,6 +300,12 @@ function linesOf(body: string) {
 	return blocks.flatMap((block, index) => {
 		// What was written with the Pen is not text.
 		if (block.type === "pen-layer") return [];
+		if (block.type === "columns") {
+			// Column by column, each one's blocks as lines.
+			return (block.children ?? []).flatMap((column) =>
+				(column.children ?? []).map((child) => textOfNode(child)),
+			);
+		}
 		if (block.type === "toggle") {
 			// The title is a line of its own, and what folds under it follows.
 			const [title, content] = block.children ?? [];

@@ -13,6 +13,7 @@ import { CodeIcon } from "@passui/icons/code";
 import { GridIcon } from "@passui/icons/grid";
 import { ImageIcon } from "@passui/icons/image";
 import { InfoIcon } from "@passui/icons/info";
+import { LayoutIcon } from "@passui/icons/layout";
 import { LinkIcon } from "@passui/icons/link";
 import { ListIcon } from "@passui/icons/list";
 import { MinusSignIcon } from "@passui/icons/minus-sign";
@@ -46,6 +47,7 @@ import { surfaceMotion } from "../../utils/motion";
 import { $createCalloutNode, type CalloutTone } from "./blocks/callout-node";
 import { INSERT_IMAGE_GRID_COMMAND } from "./blocks/image-grid-node";
 import { INSERT_INK_COMMAND } from "./blocks/ink/ink-node";
+import { INSERT_COLUMNS_COMMAND } from "./blocks/columns-plugin";
 import { INSERT_LINK_CARD_COMMAND } from "./blocks/link-card-node";
 import { OPEN_NOTE_REFERENCE_COMMAND } from "./blocks/note-reference";
 import { INSERT_TOGGLE_COMMAND } from "./blocks/toggle-plugin";
@@ -388,6 +390,22 @@ const COMMANDS = [
 		"Media",
 		<LinkIcon />,
 		(e) => e.dispatchCommand(INSERT_LINK_CARD_COMMAND, { url: "" }),
+	),
+	new SlashOption(
+		"Two columns",
+		"Two blocks side by side",
+		"columns two side layout split",
+		"Insert",
+		<LayoutIcon />,
+		(e) => e.dispatchCommand(INSERT_COLUMNS_COMMAND, { count: 2 }),
+	),
+	new SlashOption(
+		"Three columns",
+		"Three blocks side by side",
+		"columns three side layout split",
+		"Insert",
+		<LayoutIcon />,
+		(e) => e.dispatchCommand(INSERT_COLUMNS_COMMAND, { count: 3 }),
 	),
 	new SlashOption(
 		"Tag",

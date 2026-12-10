@@ -322,3 +322,30 @@
 [data-folded] {
 	display: none !important;
 }
+
+/* Columns: blocks side by side, equal widths, a hairline between them while you are in the row. */
+.note-columns {
+	display: flex;
+	gap: 1.5rem;
+	margin-block: var(--gap);
+}
+
+.note-column {
+	flex: 1 1 0;
+	min-width: 0;
+	display: flex;
+	flex-direction: column;
+	gap: var(--gap);
+}
+
+.note-column + .note-column {
+	border-inline-start: 1px solid transparent;
+	padding-inline-start: 1.5rem;
+	margin-inline-start: -0.0625rem;
+	transition: border-color 160ms var(--ease-standard, ease);
+}
+
+.note-columns:hover > .note-column + .note-column,
+.note-columns:focus-within > .note-column + .note-column {
+	border-inline-start-color: color-mix(in srgb, var(--color-label) 12%, transparent);
+}

@@ -53,6 +53,7 @@ import { FormulaAssist } from "./blocks/table/formula-assist";
 import { NumericCellsPlugin, TagHuePlugin } from "./blocks/table/numeric-cells";
 import { TableGripsPlugin } from "./blocks/table/table-grips";
 import { TableResizePlugin } from "./blocks/table/table-resize";
+import { ColumnsPlugin } from "./blocks/columns-plugin";
 import { HeadingFoldPlugin } from "./blocks/heading-fold-plugin";
 import { TogglePlugin } from "./blocks/toggle-plugin";
 import { CalculationPlugin } from "./calculation-plugin";
@@ -313,6 +314,7 @@ export function NoteEditor({
 					<ShortcutsPlugin />
 					<TogglePlugin />
 					<HeadingFoldPlugin />
+					<ColumnsPlugin />
 					<ContentsRailPlugin />
 					<EmojiPlugin />
 					<MentionPlugin />

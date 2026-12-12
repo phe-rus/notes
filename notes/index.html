@@ -3,7 +3,7 @@
 
 <head>
   <meta charset="UTF-8" />
-  <link rel="icon" type="image/svg+xml" href="/vite.svg" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <!-- The desktop window is a transparent, rounded frame. Say so before the first
        paint, or the page shows as an opaque square for a moment and fades out. -->
@@ -17,12 +17,15 @@
       background: transparent !important; 
       transition: none !important;
     }
+    .boot-mark { position: fixed; inset: 0; display: grid; place-items: center; }
+    .boot-mark img { width: 72px; height: 72px; }
   </style>
   <link rel="stylesheet" href="./src/globals.css" />
 </head>
 
 <body class="bg-background typeset selection:bg-accent/20 wrap-anywhere duration-300">
-  <div id="root"></div>
+  <div id="root"><!-- Shown from the first paint, and replaced when the app mounts, so there is no blank between the system splash and the first screen. -->
+    <div class="boot-mark"><img src="/mark.svg" alt="" /></div></div>
   <script type="module" src="/src/router.tsx"></script>
 </body>
 

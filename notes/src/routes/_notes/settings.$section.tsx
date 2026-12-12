@@ -12,6 +12,7 @@ import { Account, useProfile } from "@/features/settings/account";
 import { Appearance } from "@/features/settings/appearance";
 import { General } from "@/features/settings/general";
 import { Language } from "@/features/settings/language";
+import { Licenses } from "@/features/settings/licenses";
 import { Reading } from "@/features/settings/reading";
 import { Security } from "@/features/settings/security";
 import {
@@ -134,6 +135,7 @@ function RouteComponent() {
 					{section === "general" && <General />}
 					{section === "storage" && <Storage />}
 					{section === "about" && <About />}
+					{section === "licenses" && <Licenses />}
 					{section === "sync" && (
 						<Empty>
 							<EmptyHeader>

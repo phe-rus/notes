@@ -3,6 +3,7 @@ import { createRouter, RouterProvider } from "@tanstack/react-router";
 import { StrictMode } from "react";
 import ReactDOM from "react-dom/client";
 import { QueryProvider } from "@/components/query-provider";
+import { artifactBodyQueryOptions } from "@/features/notebooks/notebook";
 import { watchPageOrigin } from "@/lib/page-transition";
 import { getContext } from "@/lib/query-client";
 import { lockZoom, watchWindow } from "@/lib/window";
@@ -50,11 +51,13 @@ declare module "@tanstack/react-router" {
 }
 
 const rootElement = document?.getElementById("root");
-if (rootElement && !rootElement?.innerHTML) {
+if (rootElement) {
 	const root = ReactDOM.createRoot(rootElement);
 	lockZoom();
 	void watchWindow();
-	watchPageOrigin();
+	watchPageOrigin((id) => {
+		void getContext().prefetchQuery(artifactBodyQueryOptions(id));
+	});
 
 	root.render(
 		<StrictMode>

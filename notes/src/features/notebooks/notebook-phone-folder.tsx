@@ -10,6 +10,7 @@ import {
 	NotePreview,
 } from "@/features/notebooks/notebook-note-card";
 import { preferences } from "@/features/settings/preferences";
+import { useWarmBodies } from "./warm-bodies";
 
 const CARD = "overflow-hidden rounded-2xl border border-separator/60 bg-paper";
 const DAY = 24 * 60 * 60 * 1000;
@@ -70,6 +71,7 @@ export function NotebookPhoneFolder({
 	const inside = artifacts.filter((a) => a.parentId === folder.id);
 	const folders = inside.filter((a) => a.kind !== "file");
 	const notes = inside.filter((a) => a.kind === "file");
+	useWarmBodies(notes);
 	const subtitle = [
 		`${notes.length} ${notes.length === 1 ? "note" : "notes"}`,
 		folders.length > 0

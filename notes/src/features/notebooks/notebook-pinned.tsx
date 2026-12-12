@@ -35,6 +35,7 @@ export function NotebookPinned({ notebook, className }: Props) {
 							render={
 								<button
 									type="button"
+									data-note-target={item.id}
 									onClick={() => notebook.select(item.id)}
 								/>
 							}

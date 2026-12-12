@@ -12,6 +12,7 @@ import { recentAtom } from "@/features/notebooks/recent";
 import { addSubnoteBlock } from "@/features/notebooks/sub-note-block";
 import { useTrash } from "@/features/notebooks/trash";
 import { preferences } from "@/features/settings/preferences";
+import { settledPath } from "@/lib/page-transition";
 import { toast } from "@/lib/toast";
 
 export type Notebook = ReturnType<typeof useNotebook>;
@@ -41,7 +42,7 @@ export function useNotebook() {
 	const open = useMatch({ from: "/_notes/note/$id", shouldThrow: false });
 	const visits = useSelector(recentAtom);
 	const atFront = useRouterState({
-		select: (state) => state.location.pathname === "/",
+		select: (state) => settledPath(state) === "/",
 	});
 	const inFolder = useMatch({ from: "/_notes/folder/$id", shouldThrow: false });
 	const [editingId, setEditingId] = useState<string | null>(null);

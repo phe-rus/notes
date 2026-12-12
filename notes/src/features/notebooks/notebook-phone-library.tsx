@@ -41,6 +41,7 @@ import { NotebookTags } from "@/features/notebooks/notebook-tags";
 import { useDueCount } from "@/features/notebooks/upcoming-page";
 import { useKidMode } from "@/features/settings/kid-mode";
 import { formatAge } from "@/lib/format-age";
+import { useWarmBodies } from "./warm-bodies";
 
 const CARD = "overflow-hidden rounded-2xl border border-separator/60 bg-paper";
 const ROUND =
@@ -509,6 +510,10 @@ export function NotebookPhoneLibrary({ notebook }: { notebook: Notebook }) {
 		),
 	);
 	const { artifacts, recent } = notebook;
+	useWarmBodies(
+		recent.map((r) => r.artifact),
+		3,
+	);
 	const notes = artifacts.filter(
 		(a) => a.kind === "file" && !a.isTemplate,
 	).length;
@@ -626,6 +631,7 @@ export function NotebookPhoneLibrary({ notebook }: { notebook: Notebook }) {
 									key={item.id}
 									type="button"
 									className="block w-full text-start"
+									data-note-target={item.id}
 									onClick={() => notebook.select(item.id)}
 								>
 									<Row
@@ -694,6 +700,7 @@ export function NotebookPhoneLibrary({ notebook }: { notebook: Notebook }) {
 								key={note.id}
 								type="button"
 								className={cn(CARD, "block w-full text-start")}
+								data-note-target={note.id}
 								onClick={() => notebook.select(note.id)}
 							>
 								<Row

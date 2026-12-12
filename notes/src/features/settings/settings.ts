@@ -1,3 +1,4 @@
+import { CertificateIcon as ScrollIcon } from "@passui/icons/certificate";
 import { CloudIcon } from "@passui/icons/cloud";
 import { HardDriveIcon } from "@passui/icons/hard-drive";
 import { InfoIcon } from "@passui/icons/info";
@@ -19,6 +20,7 @@ export const SETTINGS_SECTIONS = [
 	{ id: "security", label: "Security", icon: ShieldIcon },
 	{ id: "sync", label: "Sync", icon: CloudIcon },
 	{ id: "about", label: "About", icon: InfoIcon },
+	{ id: "licenses", label: "Licenses", icon: ScrollIcon },
 ] as const;
 
 export type SettingsSectionId = (typeof SETTINGS_SECTIONS)[number]["id"];
@@ -31,7 +33,7 @@ export const SETTINGS_GROUPS: ReadonlyArray<{
 	{ title: "Notebook", ids: ["general", "storage"] },
 	{ title: "Devices & Sharing", ids: ["sync"] },
 	{ title: "Personalization", ids: ["appearance", "language", "reading"] },
-	{ title: "App & Privacy", ids: ["security", "about"] },
+	{ title: "App & Privacy", ids: ["security", "about", "licenses"] },
 ];
 
 /** Narrows a URL segment to a real section, so an unknown one is a not-found. */

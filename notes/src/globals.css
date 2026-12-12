@@ -326,3 +326,17 @@ html[data-desktop]:not([data-maximized]) [data-slot="sheet-content"] {
 		animation: none;
 	}
 }
+
+/* While one screen slides over another, nothing inside either should fade or pop in on its own. */
+[data-sliding] *,
+[data-sliding] *::before,
+[data-sliding] *::after {
+	animation-duration: 0s !important;
+	animation-delay: 0s !important;
+}
+
+/* A row that opens keeps its closed panel out of the layout: the panel's padding would otherwise leave an empty strip under every row. */
+[data-slot="item"] > [role="region"][data-state="closed"] {
+	height: 0;
+	overflow: hidden;
+}

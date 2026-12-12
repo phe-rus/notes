@@ -1,5 +1,5 @@
-import { useRouterState } from "@tanstack/react-router";
-import { type RefObject, useLayoutEffect, useRef } from "react";
+import { useRouter, useRouterState } from "@tanstack/react-router";
+import { type RefObject, useEffect, useLayoutEffect, useRef } from "react";
 
 /**
  * Page motion without view-transition snapshots. The one page surface is animated
@@ -8,6 +8,12 @@ import { type RefObject, useLayoutEffect, useRef } from "react";
  * in closed form and sampled into keyframes, so the motion is physics, not a
  * bezier approximating it.
  */
+
+/** The path on screen. While a route loads, `location` is already the next one; `resolvedLocation` only moves once it has committed. */
+export const settledPath = (s: {
+	location: { pathname: string };
+	resolvedLocation?: { pathname: string };
+}) => (s.resolvedLocation ?? s.location).pathname;
 
 type Pose = { x: number; y: number; sx: number; sy: number; opacity: number };
 
@@ -43,7 +49,7 @@ function settleTime({ response, damping }: Spring) {
 const mix = (from: number, to: number, p: number) => from + (to - from) * p;
 
 /** Keyframes that carry `from` to rest. Opacity finishes early so scaled content is never seen stretched and faint at once. */
-function keyframes(from: Pose, spring: Spring) {
+function keyframes(from: Pose, spring: Spring, to: Pose = REST) {
 	const duration = settleTime(spring);
 	const count = Math.max(2, Math.ceil(duration / FRAME));
 	const frames: Keyframe[] = [];
@@ -53,18 +59,59 @@ function keyframes(from: Pose, spring: Spring) {
 		const fade = Math.min(1, p / 0.4);
 		frames.push({
 			offset: i / (count - 1),
-			transform: `translate(${mix(from.x, 0, p)}px, ${mix(from.y, 0, p)}px) scale(${mix(from.sx, 1, p)}, ${mix(from.sy, 1, p)})`,
-			opacity: mix(from.opacity, 1, fade),
+			transform: `translate(${mix(from.x, to.x, p)}px, ${mix(from.y, to.y, p)}px) scale(${mix(from.sx, to.sx, p)}, ${mix(from.sy, to.sy, p)})`,
+			opacity: mix(from.opacity, to.opacity, fade),
 		});
 	}
 	return { frames, duration: duration * 1000 };
+}
+
+type Snapshot = {
+	node: HTMLElement;
+	rect: DOMRect;
+	frame: HTMLElement;
+	scrolls: [number, number][];
+};
+
+/** A still copy of the screen on show, taken just before the route changes, so it can keep leaving or waiting underneath. */
+function takeSnapshot(
+	page: HTMLElement | null,
+	library: HTMLElement | null | undefined,
+): Snapshot | null {
+	const shown = [page, library].find(
+		(el) => el && el.getBoundingClientRect().width > 0,
+	);
+	const frame = shown?.parentElement;
+	if (!shown || !frame) return null;
+	const node = shown.cloneNode(true) as HTMLElement;
+	const live = shown.querySelectorAll("*");
+	const scrolls: [number, number][] = [];
+	live.forEach((el, i) => {
+		if (el.scrollTop > 0) scrolls.push([i, el.scrollTop]);
+	});
+	return { node, rect: shown.getBoundingClientRect(), frame, scrolls };
 }
 
 /** The card or row that was just pressed to open a note, and when. */
 let origin: { rect: DOMRect; at: number } | null = null;
 
 /** Remembers what was pressed so the page can open from it. */
-export function watchPageOrigin() {
+export function watchPageOrigin(warm?: (noteId: string) => void) {
+	// A finger going down is the earliest sign of a note about to open, so its body can start loading then.
+	document.addEventListener(
+		"pointerdown",
+		(event) => {
+			const source =
+				event.target instanceof Element
+					? event.target.closest("a, button")
+					: null;
+			const id =
+				source?.getAttribute("data-note-target") ??
+				source?.getAttribute("href")?.match(/^\/note\/([^/?#]+)/)?.[1];
+			if (id) warm?.(id);
+		},
+		true,
+	);
 	document.addEventListener(
 		"click",
 		(event) => {
@@ -107,6 +154,298 @@ function poseFromOrigin(page: HTMLElement): Pose | null {
 }
 
 type Motion = { from: Pose; spring: Spring; origin: string };
+
+/** Where each note was last opened from, so going back can start shrinking toward it before the list is back on screen. */
+const openedFrom = new Map<string, { rect: DOMRect; page: string }>();
+const noteIdOf = (path: string) => path.slice("/note/".length).split("/")[0];
+
+/** The remembered row, but only when going back lands on the same screen the note was opened from. */
+function backTarget(note: string, landing: string) {
+	const known = openedFrom.get(noteIdOf(note));
+	return known && known.page === landing ? known.rect : null;
+}
+
+/** Where a note grows from, or shrinks back to: the row or card it belongs to. */
+function noteZoom(from: string, to: string) {
+	if (to.startsWith("/note/") && !from.startsWith("/note/")) {
+		const pressed = origin;
+		origin = null;
+		if (pressed && performance.now() - pressed.at < 1000) {
+			openedFrom.set(noteIdOf(to), { rect: pressed.rect, page: from });
+			return { enter: true, rect: pressed.rect };
+		}
+		return null;
+	}
+	if (from.startsWith("/note/") && !to.startsWith("/note/")) {
+		const id = from.slice("/note/".length).split("/")[0];
+		const link = document.querySelector(
+			`a[href="/note/${CSS.escape(id)}"], [data-note-target="${CSS.escape(id)}"]`,
+		);
+		const rect = link?.getBoundingClientRect();
+		return { enter: false, rect: rect?.width ? rect : null };
+	}
+	return null;
+}
+
+/**
+ * The page opens out of its row (or closes back into it): a uniform scale with the page cropped to the
+ * row's shape, so the text is never stretched, and the crop opens down as it grows.
+ */
+function zoomFrames(
+	rect: DOMRect | null,
+	box: DOMRect,
+	spring: Spring,
+	enter: boolean,
+) {
+	const duration = settleTime(spring);
+	const count = Math.max(2, Math.ceil(duration / FRAME));
+	// Without a row to return to, the page just settles back a little and fades.
+	const target =
+		rect ??
+		new DOMRect(
+			box.left + box.width * 0.04,
+			box.top + box.height * 0.04,
+			box.width * 0.92,
+			box.height * 0.92,
+		);
+	const scale = Math.min(1, target.width / box.width);
+	const x = target.left - box.left;
+	const y = target.top - box.top;
+	const frames: Keyframe[] = [];
+	for (let i = 0; i < count; i++) {
+		const t = i / (count - 1);
+		const spent = i === count - 1 ? 1 : springAt(spring, t * duration);
+		const p = enter ? spent : 1 - spent; // 0 is the row, 1 is the full page
+		const open = Math.min(1, Math.max(0, p));
+		frames.push({
+			offset: t,
+			transform: `translate(${mix(x, 0, open)}px, ${mix(y, 0, open)}px) scale(${mix(scale, 1, open)})`,
+			opacity: enter
+				? Math.min(1, open / 0.3)
+				: Math.min(1, Math.max(0, (open - 0.05) / 0.4)),
+		});
+	}
+	return { frames, duration: duration * 1000 };
+}
+
+/** How far the screen underneath travels, as a share of the width. */
+const UNDER = 0.3;
+/** How dark the screen underneath gets once the other one fully covers it. */
+const DIM = 0.16;
+
+/** Opacity that follows the same spring as the slide, from `from` to `to`. */
+function dimFrames(spring: Spring, from: number, to: number) {
+	const duration = settleTime(spring);
+	const count = Math.max(2, Math.ceil(duration / FRAME));
+	const frames: Keyframe[] = [];
+	for (let i = 0; i < count; i++) {
+		const p =
+			i === count - 1 ? 1 : springAt(spring, (i / (count - 1)) * duration);
+		frames.push({ offset: i / (count - 1), opacity: mix(from, to, p) });
+	}
+	return frames;
+}
+
+/** Puts the leaving screen's copy in the frame, solid, above or below the arriving one. */
+function mountSnapshot(snap: Snapshot, above: boolean, fill: string) {
+	const { node, rect, frame, scrolls } = snap;
+	const room = frame.getBoundingClientRect();
+	node.setAttribute("aria-hidden", "true");
+	node.setAttribute("inert", "");
+	node.removeAttribute("id");
+	Object.assign(node.style, {
+		position: "absolute",
+		left: `${rect.left - room.left}px`,
+		top: `${rect.top - room.top}px`,
+		width: `${rect.width}px`,
+		height: `${rect.height}px`,
+		margin: "0",
+		pointerEvents: "none",
+		zIndex: above ? "2" : "0",
+		backgroundColor:
+			getComputedStyle(node).backgroundColor === "rgba(0, 0, 0, 0)" ? fill : "",
+		transformOrigin: "center",
+	});
+	node.classList.remove("max-md:hidden");
+	node.style.display = "flex";
+	frame.appendChild(node);
+	const all = node.querySelectorAll("*");
+	for (const [i, top] of scrolls) if (all[i]) all[i].scrollTop = top;
+}
+
+type Early = { settle: () => void; abort: () => void };
+
+/**
+ * Answers a tap on a note at once: a blank page grows out of the row while the real note is still
+ * loading underneath, then fades away to show it. The wait for the note hides inside the motion.
+ */
+function startEarlyZoom(
+	snap: Snapshot,
+	rect: DOMRect,
+	onDone: () => void,
+): Early {
+	const { frame, rect: box } = snap;
+	const fill = getComputedStyle(frame).backgroundColor;
+	const spring: Spring = { response: 0.42, damping: 1 };
+	frame.setAttribute("data-sliding", "");
+	mountSnapshot(snap, false, fill);
+	const room = frame.getBoundingClientRect();
+	const veil = document.createElement("div");
+	Object.assign(veil.style, {
+		position: "absolute",
+		inset: "0",
+		zIndex: "1",
+		background: "#000",
+		opacity: "0",
+	});
+	const paper = document.createElement("div");
+	paper.className = "bg-paper";
+	Object.assign(paper.style, {
+		position: "absolute",
+		left: `${box.left - room.left}px`,
+		top: `${box.top - room.top}px`,
+		width: `${box.width}px`,
+		height: `${box.height}px`,
+		zIndex: "2",
+		pointerEvents: "none",
+		transformOrigin: "top left",
+		willChange: "transform, opacity",
+	});
+	frame.append(veil, paper);
+	const dim = veil.animate(dimFrames(spring, 0, DIM), {
+		duration: settleTime(spring) * 1000,
+		easing: "linear",
+	});
+	const grow = zoomFrames(rect, box, spring, true);
+	const opening = paper.animate(grow.frames, {
+		duration: grow.duration,
+		easing: "linear",
+	});
+	let moved = false;
+	let loaded = false;
+	let over = false;
+	const clear = () => {
+		over = true;
+		clearTimeout(guard);
+		dim.cancel();
+		snap.node.remove();
+		veil.remove();
+		frame.removeAttribute("data-sliding");
+		onDone();
+	};
+	const finish = () => {
+		if (over || !moved || !loaded) return;
+		clear();
+		paper.animate([{ opacity: 1 }, { opacity: 0 }], {
+			duration: 160,
+			easing: "ease-out",
+			fill: "forwards",
+		}).onfinish = () => paper.remove();
+	};
+	// If the note never arrives, the window is given back rather than left covered.
+	const guard = setTimeout(() => {
+		if (over) return;
+		clear();
+		paper.remove();
+	}, 4000);
+	opening.onfinish = () => {
+		moved = true;
+		finish();
+	};
+	return {
+		settle: () => {
+			loaded = true;
+			finish();
+		},
+		abort: () => {
+			if (over) return;
+			clear();
+			paper.remove();
+		},
+	};
+}
+
+/**
+ * Going back starts the moment it is asked for: the note shrinks toward where it was opened from
+ * while the screen it returns to is still being made, and that screen fades in underneath.
+ */
+function startEarlyBack(
+	snap: Snapshot,
+	rect: DOMRect | null,
+	onDone: () => void,
+): Early {
+	const { frame } = snap;
+	const fill = getComputedStyle(frame).backgroundColor;
+	const spring: Spring = { response: 0.42, damping: 1 };
+	frame.setAttribute("data-sliding", "");
+	mountSnapshot(snap, true, fill);
+	const length = settleTime(spring) * 1000;
+	// The note's copy is above everything; a plain cover keeps the live note from showing through as it shrinks.
+	const cover = document.createElement("div");
+	Object.assign(cover.style, {
+		position: "absolute",
+		inset: "0",
+		zIndex: "0",
+		background: fill,
+	});
+	const veil = document.createElement("div");
+	Object.assign(veil.style, {
+		position: "absolute",
+		inset: "0",
+		zIndex: "1",
+		background: "#000",
+		opacity: "0",
+	});
+	frame.append(cover, veil);
+	snap.node.style.transformOrigin = "top left";
+	snap.node.style.willChange = "transform, opacity";
+	const dim = veil.animate(dimFrames(spring, DIM, 0), {
+		duration: length,
+		easing: "linear",
+	});
+	const shrink = zoomFrames(rect, snap.rect, spring, false);
+	const leaving = snap.node.animate(shrink.frames, {
+		duration: shrink.duration,
+		easing: "linear",
+	});
+	let moved = false;
+	let loaded = false;
+	let over = false;
+	const clear = () => {
+		if (over) return;
+		over = true;
+		clearTimeout(guard);
+		dim.cancel();
+		leaving.cancel();
+		snap.node.remove();
+		cover.remove();
+		veil.remove();
+		frame.removeAttribute("data-sliding");
+		onDone();
+	};
+	const guard = setTimeout(clear, 4000);
+	const finish = () => {
+		if (moved && loaded) clear();
+	};
+	leaving.onfinish = () => {
+		moved = true;
+		finish();
+	};
+	return {
+		settle: () => {
+			if (over) return;
+			loaded = true;
+			// What it returns to is there now: bring it up from behind the cover.
+			cover.animate([{ opacity: 1 }, { opacity: 0 }], {
+				duration: 150,
+				easing: "ease-out",
+				fill: "forwards",
+			});
+			finish();
+		},
+		abort: clear,
+	};
+}
 
 /** Phones push a screen in from the right and pop it back toward the right, the way the system does. */
 function phoneMotion(from: string, to: string, page: HTMLElement): Motion {
@@ -176,13 +515,67 @@ export function usePageMotion(
 	page: RefObject<HTMLElement | null>,
 	library?: RefObject<HTMLElement | null>,
 ) {
-	const pathname = useRouterState({ select: (s) => s.location.pathname });
+	// The committed location, not the one being navigated to: the animation starts when the new screen is really there.
+	const pathname = useRouterState({ select: settledPath });
+	const router = useRouter();
 	const previous = useRef<string | null>(null);
 	const running = useRef<Animation | null>(null);
+	const snapshot = useRef<Snapshot | null>(null);
+	const cleanup = useRef<(() => void) | null>(null);
+	const early = useRef<Early | null>(null);
+
+	useEffect(
+		() =>
+			router.subscribe(
+				"onBeforeLoad",
+				({ fromLocation, toLocation, pathChanged }) => {
+					early.current?.abort();
+					early.current = null;
+					const phone = window.matchMedia("(max-width: 767px)").matches;
+					snapshot.current = phone
+						? takeSnapshot(page.current, library?.current)
+						: null;
+					if (
+						!phone ||
+						!pathChanged ||
+						!fromLocation ||
+						!snapshot.current ||
+						window.matchMedia("(prefers-reduced-motion: reduce)").matches
+					)
+						return;
+					const zoom = noteZoom(fromLocation.pathname, toLocation.pathname);
+					const snap = snapshot.current;
+					const done = () => {
+						if (early.current === started) early.current = null;
+					};
+					let started: Early;
+					if (zoom?.enter && zoom.rect) {
+						started = startEarlyZoom(snap, zoom.rect, done);
+					} else if (
+						fromLocation.pathname.startsWith("/note/") &&
+						!toLocation.pathname.startsWith("/note/")
+					) {
+						started = startEarlyBack(
+							snap,
+							backTarget(fromLocation.pathname, toLocation.pathname),
+							done,
+						);
+					} else return;
+					snapshot.current = null;
+					early.current = started;
+				},
+			),
+		[router, page, library],
+	);
 
 	useLayoutEffect(() => {
 		const before = previous.current;
 		previous.current = pathname;
+		if (early.current) {
+			// The page already answered the tap; now that the note is here, it can be shown.
+			early.current.settle();
+			return;
+		}
 		const shown = (el: HTMLElement | null | undefined) =>
 			el ? el.getBoundingClientRect().width > 0 : false;
 		const surface = shown(page.current) ? page.current : library?.current;
@@ -194,6 +587,113 @@ export function usePageMotion(
 		)
 			return;
 		running.current?.cancel();
+		cleanup.current?.();
+		const snap = snapshot.current;
+		snapshot.current = null;
+		if (
+			snap &&
+			before !== pathname &&
+			window.matchMedia("(max-width: 767px)").matches
+		) {
+			const width = surface.getBoundingClientRect().width;
+			const back =
+				pathname === "/" ||
+				(before.startsWith("/note/") && !pathname.startsWith("/note/"));
+			const fill = getComputedStyle(snap.frame).backgroundColor;
+			snap.frame.setAttribute("data-sliding", "");
+			mountSnapshot(snap, back, fill);
+			const zoom = noteZoom(before, pathname);
+			const spring: Spring = zoom
+				? { response: 0.42, damping: 1 }
+				: { response: 0.46, damping: 1 };
+			const box = surface.getBoundingClientRect();
+			const still = (duration: number) => ({
+				frames: [{ transform: "none" }, { transform: "none" }] as Keyframe[],
+				duration,
+			});
+			const shade =
+				"-1px 0 0 rgb(0 0 0 / 0.05), -14px 0 36px -4px rgb(0 0 0 / 0.2)";
+			const undo: Pose = { ...REST, x: -width * UNDER };
+			const length = settleTime(spring) * 1000;
+			const incoming = zoom?.enter
+				? zoomFrames(zoom.rect, box, spring, true)
+				: zoom
+					? still(length)
+					: back
+						? keyframes(undo, spring)
+						: keyframes({ ...REST, x: width }, spring);
+			const outgoing = zoom
+				? zoom.enter
+					? still(length)
+					: zoomFrames(zoom.rect, box, spring, false)
+				: back
+					? keyframes(REST, spring, { ...REST, x: width })
+					: keyframes(REST, spring, undo);
+			const paint = surface.style.backgroundColor;
+			const position = surface.style.position;
+			if (getComputedStyle(surface).backgroundColor === "rgba(0, 0, 0, 0)")
+				surface.style.backgroundColor = fill;
+			surface.style.position = "relative";
+			surface.style.zIndex = back ? "0" : "2";
+			const veil = document.createElement("div");
+			Object.assign(veil.style, {
+				position: "absolute",
+				inset: "0",
+				zIndex: "1",
+				background: "#000",
+				pointerEvents: "none",
+				opacity: "0",
+			});
+			snap.frame.appendChild(veil);
+			const c = veil.animate(
+				back ? dimFrames(spring, DIM, 0) : dimFrames(spring, 0, DIM),
+				{
+					duration: incoming.duration,
+					easing: "linear",
+				},
+			);
+			const origin = zoom ? "top left" : "center";
+			// Each layer gets its own GPU surface before the first frame, so moving it never repaints the page.
+			surface.style.willChange = "transform, opacity";
+			snap.node.style.willChange = "transform, opacity";
+			surface.style.transformOrigin = origin;
+			snap.node.style.transformOrigin = origin;
+			if (!zoom) {
+				snap.node.style.boxShadow = back ? shade : "";
+				if (!back) surface.style.boxShadow = shade;
+			}
+			const a = surface.animate(incoming.frames, {
+				duration: incoming.duration,
+				easing: "linear",
+			});
+			const b = snap.node.animate(outgoing.frames, {
+				duration: outgoing.duration,
+				easing: "linear",
+			});
+			running.current = a;
+			const done = () => {
+				if (cleanup.current !== done) return;
+				cleanup.current = null;
+				snap.node.remove();
+				veil.remove();
+				snap.frame.removeAttribute("data-sliding");
+				Object.assign(surface.style, {
+					backgroundColor: paint,
+					position,
+					zIndex: "",
+					boxShadow: "",
+					willChange: "",
+				});
+				a.cancel();
+				b.cancel();
+				c.cancel();
+				if (running.current === a) running.current = null;
+			};
+			cleanup.current = done;
+			a.onfinish = done;
+			a.oncancel = () => cleanup.current === done && done();
+			return;
+		}
 		const motion = motionFor(before, pathname, surface);
 		if (!motion) return;
 		const { frames, duration } = keyframes(motion.from, motion.spring);

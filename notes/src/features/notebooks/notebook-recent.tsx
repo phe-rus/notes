@@ -39,6 +39,7 @@ export function NotebookRecent({ notebook, className }: Props) {
 							render={
 								<button
 									type="button"
+									data-note-target={artifact.id}
 									onClick={() => notebook.select(artifact.id)}
 								/>
 							}

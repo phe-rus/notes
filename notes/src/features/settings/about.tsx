@@ -40,9 +40,7 @@ export function About() {
 	return (
 		<>
 			<div className="flex flex-col items-center gap-1 rounded-2xl bg-paper px-6 py-8 text-center">
-				<span className="mb-2 flex size-16 items-center justify-center rounded-2xl bg-accent text-title2 font-semibold text-on-accent">
-					N
-				</span>
+				<img src="/mark.svg" alt="" className="mb-2 size-20" />
 				<Text as="p" size="title3" weight="semibold">
 					Notables
 				</Text>

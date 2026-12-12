@@ -59,7 +59,7 @@ function NotebookLibraryView({ notebook, onHide }: Props) {
 	return (
 		<>
 			<NotebookPhoneLibrary notebook={notebook} />
-			<div className="flex h-full w-full flex-col px-2 pb-2 max-md:hidden md:w-64">
+			<div className="flex h-full w-full flex-col px-2 pt-(--notebook-safe-top) pb-2 max-md:hidden md:w-64">
 				<div
 					data-tauri-drag-region
 					className="flex h-12 shrink-0 items-center gap-1"

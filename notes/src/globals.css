@@ -14,6 +14,12 @@ html[data-desktop] body {
    in dark PassUI's page black, so the lighter page above it still reads as its own layer. */
 :root {
 	--window: var(--color-sidebar);
+	--notebook-safe-top: env(safe-area-inset-top, 0px);
+	--notebook-header-base: var(--window);
+}
+html[data-desktop] {
+	--notebook-safe-top: 0px;
+	--notebook-header-base: var(--color-paper);
 }
 html.dark,
 html[data-theme="dark"] {
@@ -23,6 +29,19 @@ html[data-theme="dark"] {
 	html:not(.light):not([data-theme="light"]) {
 		--window: var(--color-background);
 	}
+}
+
+/* Paint the status-bar inset and toolbar as one tinted glass surface. */
+.notebook-header {
+	height: calc(3rem + var(--notebook-safe-top));
+	padding-block-start: var(--notebook-safe-top);
+	background-color: color-mix(
+		in srgb,
+		var(--color-accent) 4%,
+		color-mix(in srgb, var(--notebook-header-base) 72%, transparent)
+	);
+	-webkit-backdrop-filter: blur(20px) saturate(180%);
+	backdrop-filter: blur(20px) saturate(180%);
 }
 
 /* Calendar zoom: the level you open grows out of what you tapped; going out settles back in. */

@@ -10,7 +10,7 @@ import type { PropsWithChildren } from "react";
  */
 export function WindowFrame({ children }: PropsWithChildren) {
 	return (
-		<div className="h-dvh bg-(--window) pt-[env(safe-area-inset-top,0px)] in-data-desktop:p-2 in-data-maximized:p-0">
+		<div className="h-dvh bg-(--window) in-data-desktop:p-2 in-data-maximized:p-0">
 			<div
 				className={cn(
 					"relative flex h-full overflow-hidden bg-(--window) text-label",

@@ -57,10 +57,8 @@ export function NotebookPageHeader({
 		<header
 			data-tauri-drag-region
 			className={cn(
-				// Glass over the top of the page: what scrolls under it shows through, with a faint accent tint.
-				"absolute inset-x-0 top-0 z-20 flex h-12 items-center gap-2 px-5 select-none max-md:px-4",
-				// Nothing painted: the page shows through, blurred.
-				"bg-paper/65 backdrop-blur-xl backdrop-saturate-150 max-md:bg-(--window)/65",
+				// The same glass covers the status bar and the controls, which stay below its safe inset.
+				"notebook-header absolute inset-x-0 top-0 z-20 flex items-center gap-2 px-5 select-none max-md:px-4",
 			)}
 		>
 			{!folderName && trail.length === 0 && (

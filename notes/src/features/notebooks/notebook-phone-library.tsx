@@ -597,7 +597,7 @@ export function NotebookPhoneLibrary({ notebook }: { notebook: Notebook }) {
 					</Button>
 				</SheetContent>
 			</Sheet>
-			<header className="absolute inset-x-0 top-0 z-20 flex h-12 items-center bg-(--window)/65 px-4 backdrop-blur-xl backdrop-saturate-150">
+			<header className="notebook-header absolute inset-x-0 top-0 z-20 flex items-center px-4">
 				<div className="flex w-full items-center justify-between">
 					<Text
 						as="h1"
@@ -619,7 +619,7 @@ export function NotebookPhoneLibrary({ notebook }: { notebook: Notebook }) {
 				</div>
 			</header>
 
-			<div className="flex min-h-0 grow flex-col overflow-y-auto overscroll-contain px-4 pt-12 pb-6 *:shrink-0">
+			<div className="flex min-h-0 grow flex-col overflow-y-auto overscroll-contain px-4 pt-[calc(3rem+var(--notebook-safe-top))] pb-6 *:shrink-0">
 				<ShortcutCarousel items={shortcuts} />
 				{pinned.length > 0 && (
 					<>

@@ -329,7 +329,7 @@ export function NotebookSidebar({ children }: PropsWithChildren) {
 						onShowLibrary={() => setLibraryHidden(false)}
 					/>
 					{/* The page runs up under the glass header, so it makes room for it at the top. */}
-					<div className="flex min-h-0 grow">
+					<div className="flex min-h-0 grow pt-(--notebook-safe-top)">
 						<div
 							className={cn(
 								"min-h-0 min-w-0 grow",

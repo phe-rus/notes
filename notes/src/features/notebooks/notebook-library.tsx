@@ -89,7 +89,7 @@ function NotebookLibraryView({ notebook, onHide }: Props) {
 					</IconButton>
 				</div>
 
-				<Sidebar aria-label="Library" className="min-h-0 flex-1 gap-2">
+				<Sidebar aria-label="Library" className="min-h-0 flex-1 gap-2!">
 					{side === "books" ? (
 						<div className="flex min-h-0 grow flex-col gap-4 overflow-y-auto">
 							<BooksSidebar />

@@ -17,6 +17,8 @@ use crate::core::notebook::{
 use crate::error::Error;
 
 const CONFIG_FILE: &str = "config.json";
+// Resolve the default notebook afresh: iOS can move its container on update.
+const DEFAULT_NOTEBOOK: &str = ".";
 
 /// Why the notebook stays shut. Each has a way out in the UI; none of them
 /// writes anything.
@@ -111,12 +113,58 @@ fn lock_for(error: KeyStoreError) -> LockReason {
 fn locate(config_dir: &Path, default_root: &Path) -> (Config, PathBuf, bool) {
     let config = read_config(config_dir);
     let first_run = config.notebook_path.is_none();
-    let root = config
+    let mut root = config
         .notebook_path
         .clone()
         .unwrap_or_else(|| default_root.to_path_buf());
 
+    if root == Path::new(DEFAULT_NOTEBOOK)
+        || (!root.exists()
+            && has_notebook(default_root)
+            && moved_container_default(&root, default_root))
+    {
+        root = default_root.to_path_buf();
+    }
+
     (config, root, first_run)
+}
+
+/// Match the unchanged path inside an iOS device or simulator container.
+/// The caller requires a notebook at the new default before rebasing anything.
+fn moved_container_default(saved: &Path, current: &Path) -> bool {
+    fn relative(path: &Path) -> Option<&Path> {
+        if !path.is_absolute() {
+            return None;
+        }
+        let container = path.ancestors().find(|ancestor| {
+            ancestor
+                .parent()
+                .is_some_and(|parent| parent.ends_with("Containers/Data/Application"))
+        })?;
+        let suffix = path.strip_prefix(container).ok()?;
+        if suffix
+            .components()
+            .any(|part| !matches!(part, std::path::Component::Normal(_)))
+        {
+            return None;
+        }
+        Some(suffix)
+    }
+
+    matches!((relative(saved), relative(current)), (Some(a), Some(b)) if a == b)
+}
+
+fn remember_root(config: &mut Config, root: &Path, default_root: &Path) -> bool {
+    let saved = if root == default_root {
+        PathBuf::from(DEFAULT_NOTEBOOK)
+    } else {
+        root.to_path_buf()
+    };
+    if config.notebook_path.as_ref() == Some(&saved) {
+        return false;
+    }
+    config.notebook_path = Some(saved);
+    true
 }
 
 /// Opens this device's notebook. With no notebook ever opened here, one is made
@@ -146,8 +194,7 @@ pub fn open(
         return Err(LockReason::NotebookMissing);
     };
 
-    if first_run {
-        config.notebook_path = Some(root);
+    if remember_root(&mut config, &root, default_root) {
         write_config(config_dir, &config).map_err(|_| LockReason::Unreadable)?;
     }
 
@@ -164,7 +211,7 @@ pub fn restore(
     phrase: &str,
     keys: &dyn KeyStore,
 ) -> Result<Notebook, Error> {
-    let (mut config, root, first_run) = locate(config_dir, default_root);
+    let (mut config, root, _) = locate(config_dir, default_root);
     if !has_notebook(&root) {
         return Err(Error::NotANotebook);
     }
@@ -183,8 +230,7 @@ pub fn restore(
     })?;
     keys.store(&id, &for_keychain)
         .map_err(|_| Error::KeychainUnavailable)?;
-    if first_run {
-        config.notebook_path = Some(root);
+    if remember_root(&mut config, &root, default_root) {
         write_config(config_dir, &config)?;
     }
 

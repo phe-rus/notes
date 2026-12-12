@@ -176,7 +176,6 @@ jobs:
           for plist in src-tauri/gen/apple/*_iOS/Info.plist; do
             /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString ${{ needs.version.outputs.name }}" "$plist"
             /usr/libexec/PlistBuddy -c "Set :CFBundleVersion ${{ needs.version.outputs.code }}" "$plist"
-            test "$(/usr/libexec/PlistBuddy -c 'Print :ITSAppUsesNonExemptEncryption' "$plist")" = "false"
           done
           cp src-tauri/icons/ios/*.png src-tauri/gen/apple/Assets.xcassets/AppIcon.appiconset/
       - name: Build the signed app
@@ -187,6 +186,14 @@ jobs:
         run: |
           bun run tauri ios build --export-method app-store-connect --config \
             '{"version":"${{ needs.version.outputs.name }}","bundle":{"iOS":{"bundleVersion":"${{ needs.version.outputs.code }}"}}}'
+      - name: Verify the signed app metadata
+        run: |
+          ipa="$(find notes/src-tauri/gen/apple/build -name '*.ipa' -print -quit)"
+          test -n "$ipa"
+          unzip -p "$ipa" 'Payload/*.app/Info.plist' > "$RUNNER_TEMP/release-info.plist"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :ITSAppUsesNonExemptEncryption' "$RUNNER_TEMP/release-info.plist")" = "false"
+          /usr/libexec/PlistBuddy -c 'Print :NSCameraUsageDescription' "$RUNNER_TEMP/release-info.plist" > /dev/null
+          /usr/libexec/PlistBuddy -c 'Print :NSMicrophoneUsageDescription' "$RUNNER_TEMP/release-info.plist" > /dev/null
       - name: Send to TestFlight
         run: |
           xcrun altool --upload-app --type ios \

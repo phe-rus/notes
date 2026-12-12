@@ -4,7 +4,6 @@ import { UpcomingPage } from "@/features/notebooks/upcoming-page";
 
 export const Route = createFileRoute("/_notes/upcoming")({
 	staticData: { title: "Calendar" },
-	loader: ({ context }) =>
-		context.queryClient.ensureQueryData(artifactsQueryOptions),
+	loader: ({ context }) => context.queryClient.query(artifactsQueryOptions),
 	component: UpcomingPage,
 });

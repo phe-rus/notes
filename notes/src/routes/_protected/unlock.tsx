@@ -1,11 +1,11 @@
 import { LockIcon } from "@passui/icons/lock";
-import { NoteIcon } from "@passui/icons/note";
 import { Button } from "@passui/react/button";
 import { Input } from "@passui/react/input";
 import { Text } from "@passui/react/text";
 import { useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useState } from "react";
+import { SetupFrame } from "@/components/setup-frame";
 import {
 	cryptoStatusQueryOptions,
 	type LockReason,
@@ -37,7 +37,11 @@ export const Route = createFileRoute("/_protected/unlock")({
 		);
 		if (status.state === "unlocked") throw redirect({ to: "/" });
 	},
-	component: RouteComponent,
+	component: () => (
+		<SetupFrame>
+			<RouteComponent />
+		</SetupFrame>
+	),
 });
 
 function RouteComponent() {
@@ -88,14 +92,12 @@ function RouteComponent() {
 	const [words, setWords] = useState(false);
 
 	return (
-		<main className="grid h-dvh place-items-center bg-background px-8">
+		<main className="grid h-full place-items-center bg-background px-8">
 			<div className="grid w-full max-w-sm justify-items-center gap-3 text-center">
 				<span className="relative mb-4">
-					<span className="grid size-16 place-items-center rounded-[18px] bg-linear-to-br from-[#e8946a] via-[#d0668a] to-[#c0587a] text-white shadow-[0_6px_18px_rgba(190,80,110,0.28)]">
-						<NoteIcon className="size-8" />
-					</span>
-					<span className="absolute -end-3 -top-3 grid size-9 place-items-center rounded-full bg-paper text-accent-text shadow-[0_2px_8px_rgba(40,30,0,0.14)]">
-						<LockIcon className="size-[18px]" />
+					<img src="/mark.svg" alt="" className="size-16" />
+					<span className="absolute -inset-e-3 -top-3 grid size-9 place-items-center rounded-full bg-paper text-accent-text shadow-[0_2px_8px_rgba(40,30,0,0.14)]">
+						<LockIcon className="size-4.5" />
 					</span>
 				</span>
 				<Text as="h1" weight="bold" className="text-[26px]! leading-8!">

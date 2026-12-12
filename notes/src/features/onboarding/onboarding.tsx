@@ -81,8 +81,8 @@ export function Onboarding() {
 	};
 
 	return (
-		<main className="flex h-dvh flex-col bg-background text-label pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1.25rem,env(safe-area-inset-bottom))]">
-			<header className="mx-auto flex h-10 w-full max-w-md items-center justify-between px-6">
+		<main className="flex h-full flex-col bg-background text-label pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1.25rem,env(safe-area-inset-bottom))] in-data-desktop:overflow-x-hidden in-data-desktop:overflow-y-auto in-data-desktop:pt-16">
+			<header className="mx-auto flex h-10 w-full max-w-md items-center justify-between px-6 in-data-desktop:shrink-0">
 				<button
 					type="button"
 					onClick={() => go(index - 1)}
@@ -109,7 +109,7 @@ export function Onboarding() {
 				</button>
 			</header>
 
-			<div className="relative mx-auto w-full max-w-md min-h-0 flex-1 overflow-hidden">
+			<div className="relative mx-auto w-full max-w-md min-h-0 flex-1 overflow-hidden in-data-desktop:min-h-fit in-data-desktop:overflow-visible">
 				<AnimatePresence mode="popLayout" custom={direction} initial={false}>
 					<motion.section
 						key={step}
@@ -123,7 +123,7 @@ export function Onboarding() {
 						animate="center"
 						exit="exit"
 						transition={{ type: "spring", stiffness: 360, damping: 38 }}
-						className="absolute inset-0 flex flex-col overflow-y-auto"
+						className="absolute inset-0 flex flex-col overflow-y-auto in-data-desktop:relative in-data-desktop:inset-auto in-data-desktop:h-full in-data-desktop:overflow-visible"
 					>
 						{step === "welcome" && <Welcome onNext={next} />}
 						{step === "license" && (
@@ -140,7 +140,7 @@ export function Onboarding() {
 
 			<nav
 				aria-label="Progress"
-				className="mx-auto flex h-6 items-center justify-center gap-2"
+				className="mx-auto flex h-6 items-center justify-center gap-2 in-data-desktop:shrink-0"
 			>
 				{STEPS.map((name, i) => (
 					<span
@@ -179,7 +179,7 @@ function Screen({
 }) {
 	return (
 		<>
-			<div className="my-auto flex flex-col items-center gap-6 px-6 py-6 text-center">
+			<div className="my-auto flex flex-col items-center gap-6 px-6 py-6 text-center in-data-desktop:shrink-0">
 				{hero}
 				<div className="flex flex-col gap-2">
 					<h1 className="text-[32px] leading-[38px] font-bold tracking-tight text-balance">

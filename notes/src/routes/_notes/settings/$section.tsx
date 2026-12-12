@@ -48,7 +48,7 @@ function RouteComponent() {
 		<div className="flex min-h-full flex-col md:flex-row">
 			<aside
 				className={cn(
-					"shrink-0 md:relative md:w-[320px] md:after:pointer-events-none md:after:absolute md:after:inset-y-0 md:after:end-0 md:after:w-px md:after:bg-linear-to-b md:after:from-transparent md:after:via-separator md:after:to-transparent",
+					"shrink-0 md:relative md:w-[320px] md:after:pointer-events-none md:after:absolute md:after:inset-y-0 md:after:inset-e-0 md:after:w-px md:after:bg-linear-to-b md:after:from-transparent md:after:via-separator md:after:to-transparent",
 					open && "max-md:hidden",
 				)}
 			>
@@ -106,7 +106,7 @@ function RouteComponent() {
 												active && "md:bg-accent-soft md:hover:bg-accent-soft",
 											)}
 										>
-											<span className="flex size-[26px] shrink-0 items-center justify-center rounded-lg bg-accent text-on-accent [&>svg]:size-4">
+											<span className="flex size-6.5 shrink-0 items-center justify-center rounded-lg bg-accent text-on-accent [&>svg]:size-4">
 												<Icon aria-hidden />
 											</span>
 											<span className="min-w-0 grow truncate text-subheadline text-label">
@@ -123,8 +123,8 @@ function RouteComponent() {
 			</aside>
 
 			<div className={cn("min-w-0 grow", !open && "max-md:hidden")}>
-				<div className="mx-auto flex w-full max-w-[640px] flex-col gap-5 px-4 pt-3 pb-24 sm:px-5">
-					<h2 className="px-1 text-title3 font-semibold max-md:text-[34px] max-md:leading-[41px] max-md:font-bold">
+				<div className="mx-auto flex w-full max-w-160 flex-col gap-5 px-4 pt-3 pb-24 sm:px-5">
+					<h2 className="px-1 text-title3 font-semibold max-md:text-[34px] max-md:leading-10.25 max-md:font-bold">
 						{current?.label}
 					</h2>
 					{section === "account" && <Account />}

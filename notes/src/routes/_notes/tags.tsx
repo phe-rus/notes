@@ -18,8 +18,7 @@ import { NotebookNoteCard } from "@/features/notebooks/notebook-note-card";
 
 export const Route = createFileRoute("/_notes/tags")({
 	staticData: { title: "Tags", list: true },
-	loader: ({ context }) =>
-		context.queryClient.ensureQueryData(artifactsQueryOptions),
+	loader: ({ context }) => context.queryClient.query(artifactsQueryOptions),
 	component: RouteComponent,
 });
 
@@ -72,7 +71,7 @@ function PhoneTags({ tags }: { tags: Array<[string, Artifact[]]> }) {
 				<Text
 					as="h1"
 					weight="bold"
-					className="px-1 text-[34px]! leading-[41px]! tracking-tight"
+					className="px-1 text-[34px]! leading-10.25! tracking-tight"
 				>
 					Tags
 				</Text>
@@ -117,7 +116,7 @@ function PhoneTags({ tags }: { tags: Array<[string, Artifact[]]> }) {
 							{current[1].length} {current[1].length === 1 ? "note" : "notes"}
 						</Text>
 					</div>
-					<div className="overflow-hidden rounded-[20px] border border-separator/60 bg-paper">
+					<div className="overflow-hidden rounded-4xl border border-separator/60 bg-paper">
 						{current[1].map((note) => (
 							<Link
 								key={note.id}

@@ -25,7 +25,7 @@ import { Route as NotesBooksLibraryRouteImport } from './routes/_notes/books/lib
 import { Route as NotesBooksStoreRouteImport } from './routes/_notes/books/store'
 import { Route as NotesFolderIdRouteImport } from './routes/_notes/folder.$id'
 import { Route as NotesNoteIdRouteImport } from './routes/_notes/note.$id'
-import { Route as NotesSettingsSectionRouteImport } from './routes/_notes/settings.$section'
+import { Route as NotesSettingsSectionRouteImport } from './routes/_notes/settings/$section'
 import { Route as NotesTagTagRouteImport } from './routes/_notes/tag.$tag'
 import { Route as NotesBooksAuthorNameRouteImport } from './routes/_notes/books/author.$name'
 import { Route as NotesBooksBookIdRouteImport } from './routes/_notes/books/book.$id'

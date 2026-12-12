@@ -192,10 +192,17 @@ export function TemplatesPage() {
 		}
 	};
 	const grid =
-		"grid grid-cols-[repeat(auto-fill,minmax(9rem,1fr))] gap-x-5 gap-y-6";
+		"grid grid-cols-[repeat(auto-fill,minmax(9rem,1fr))] gap-x-5 gap-y-6 max-md:grid-cols-3 max-md:gap-x-2 max-md:gap-y-4";
 
 	return (
-		<div className="grid gap-6 px-5 pt-4 pb-10">
+		<div className="grid gap-6 px-5 pt-4 pb-10 max-md:px-3 max-md:pt-14">
+			<Text
+				as="h1"
+				weight="bold"
+				className="px-1 text-[34px]! leading-[41px]! tracking-tight md:hidden"
+			>
+				Templates
+			</Text>
 			{create.isError && (
 				<Text role="alert" size="caption" tone="danger">
 					{messageOf(create.error)}

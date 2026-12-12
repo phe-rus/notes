@@ -9,6 +9,7 @@ import {
 	ListNode,
 	REMOVE_LIST_COMMAND,
 } from "@lexical/list";
+import { MarkNode } from "@lexical/mark";
 import {
 	CHECK_LIST,
 	type ElementTransformer,
@@ -42,6 +43,9 @@ import {
 import { AudioNode } from "./blocks/audio-node";
 import { $createCalloutNode, CalloutNode } from "./blocks/callout-node";
 import { ColumnNode, ColumnsNode } from "./blocks/columns-node";
+import { DatabaseViewNode } from "./blocks/database-view-node";
+import { EquationNode } from "./blocks/equation-node";
+import { FileNode } from "./blocks/file-node";
 import { ImageGridNode } from "./blocks/image-grid-node";
 import { ImageNode } from "./blocks/image-node";
 import { InkNode } from "./blocks/ink/ink-node";
@@ -51,6 +55,7 @@ import { PenNode } from "./blocks/pen/pen-node";
 import { SecretNode } from "./blocks/secret-node";
 import { gridLines, type SheetData } from "./blocks/sheet/sheet-model";
 import { SheetNode } from "./blocks/sheet/sheet-node";
+import { SyncedBlockNode } from "./blocks/synced-block-node";
 import { TocNode } from "./blocks/toc-node";
 import {
 	ToggleContentNode,
@@ -88,6 +93,11 @@ export const editorNodes: Array<Klass<LexicalNode>> = [
 	InkNode,
 	PenNode,
 	AudioNode,
+	FileNode,
+	EquationNode,
+	DatabaseViewNode,
+	MarkNode,
+	SyncedBlockNode,
 	SheetNode,
 	TocNode,
 	SecretNode,

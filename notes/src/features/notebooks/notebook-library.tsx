@@ -26,10 +26,10 @@ import { memo } from "react";
 import { useScrollFade } from "@/components/use-scroll-fade";
 import { WindowControls } from "@/components/window-controls";
 import { BooksSidebar } from "@/features/books/books-sidebar";
+import { NotebookPhoneLibrary } from "@/features/notebooks/notebook-phone-library";
 import { NotebookPinned } from "@/features/notebooks/notebook-pinned";
 import { NotebookRecent } from "@/features/notebooks/notebook-recent";
 import type { Notebook } from "@/features/notebooks/notebook-state";
-import type { TabId } from "@/features/notebooks/notebook-tabs";
 import { NotebookTags } from "@/features/notebooks/notebook-tags";
 import { NotebookTree } from "@/features/notebooks/notebook-tree";
 import { useDueCount } from "@/features/notebooks/upcoming-page";
@@ -40,8 +40,6 @@ import { useSide } from "./side";
 
 type Props = {
 	notebook: Notebook;
-	/** The phone's current tab. Beside a page every section shows at once. */
-	tab: TabId;
 	onHide: () => void;
 };
 
@@ -49,7 +47,7 @@ type Props = {
  * The Library: the column beside the page with the actions, the notebook
  * tree, recents and settings. The design's left rail.
  */
-function NotebookLibraryView({ notebook, tab, onHide }: Props) {
+function NotebookLibraryView({ notebook, onHide }: Props) {
 	const due = useDueCount();
 	const fade = useScrollFade();
 	const router = useRouter();
@@ -59,213 +57,189 @@ function NotebookLibraryView({ notebook, tab, onHide }: Props) {
 	const profile = useProfile();
 
 	return (
-		<div className="flex h-full w-full flex-col px-2 pb-2 md:w-64">
-			<div
-				data-tauri-drag-region
-				className="flex h-12 shrink-0 items-center gap-1"
-			>
-				<WindowControls />
-				<IconButton
-					label="Hide library"
-					onClick={onHide}
-					className="max-md:hidden"
-				>
-					<SidebarIcon />
-				</IconButton>
-				<IconButton
-					label="Back"
-					disabled={!canGoBack}
-					onClick={() => router.history.back()}
-					className="max-md:hidden"
-				>
-					<ChevronLeftIcon />
-				</IconButton>
-				<IconButton
-					label="Forward"
-					onClick={() => router.history.forward()}
-					className="max-md:hidden"
-				>
-					<ChevronRightIcon />
-				</IconButton>
-				<Text
-					as="p"
-					size="headline"
-					weight="semibold"
+		<>
+			<NotebookPhoneLibrary notebook={notebook} />
+			<div className="flex h-full w-full flex-col px-2 pb-2 max-md:hidden md:w-64">
+				<div
 					data-tauri-drag-region
-					className="ps-2 md:hidden"
+					className="flex h-12 shrink-0 items-center gap-1"
 				>
-					Notables
-				</Text>
-			</div>
+					<WindowControls />
+					<IconButton
+						label="Hide library"
+						onClick={onHide}
+						className="max-md:hidden"
+					>
+						<SidebarIcon />
+					</IconButton>
+					<IconButton
+						label="Back"
+						disabled={!canGoBack}
+						onClick={() => router.history.back()}
+						className="max-md:hidden"
+					>
+						<ChevronLeftIcon />
+					</IconButton>
+					<IconButton
+						label="Forward"
+						onClick={() => router.history.forward()}
+						className="max-md:hidden"
+					>
+						<ChevronRightIcon />
+					</IconButton>
+				</div>
 
-			<Sidebar aria-label="Library" className="min-h-0 flex-1 gap-2">
-				{side === "books" ? (
-					<div className="flex min-h-0 grow flex-col gap-4 overflow-y-auto">
-						<BooksSidebar />
-					</div>
-				) : (
-					<>
-						<SidebarGroup
-							className={cn(tab !== "workspace" && "max-md:hidden")}
-						>
-							<SidebarMenu>
-								<SidebarMenuItem>
-									<SidebarMenuButton
-										size="sm"
-										isActive={notebook.atFront}
-										icon={<HomeIcon className="size-4" />}
-										render={<Link to="/" />}
-									>
-										Home
-									</SidebarMenuButton>
-								</SidebarMenuItem>
-								<SidebarMenuItem>
-									<SidebarMenuButton
-										size="sm"
-										icon={<SearchIcon className="size-4" />}
-										badge={kid ? undefined : <Shortcut keys={["Mod", "K"]} />}
-										render={<Link to="/search" />}
-									>
-										Search
-									</SidebarMenuButton>
-								</SidebarMenuItem>
-								<SidebarMenuItem>
-									<SidebarMenuButton
-										size="sm"
-										icon={<CalendarCheckIcon className="size-4" />}
-										badge={
-											due > 0 ? (
-												<Text
-													as="span"
-													size="caption2"
-													weight="medium"
-													className="shrink-0 rounded-full bg-danger px-1.5 text-white tabular-nums"
-												>
-													{due}
-												</Text>
-											) : undefined
-										}
-										render={<Link to="/upcoming" />}
-									>
-										Calendar
-									</SidebarMenuButton>
-								</SidebarMenuItem>
-								<SidebarMenuItem>
-									<SidebarMenuButton
-										size="sm"
-										icon={<LibraryIcon className="size-4" />}
-										render={<Link to="/books" />}
-									>
-										Books
-									</SidebarMenuButton>
-								</SidebarMenuItem>
-								{!kid && (
-									<SidebarMenuItem>
-										<SidebarMenuButton
-											size="sm"
-											icon={<NoteIcon className="size-4" />}
-											render={<Link to="/templates" />}
-										>
-											Templates
-										</SidebarMenuButton>
-									</SidebarMenuItem>
-								)}
-							</SidebarMenu>
-						</SidebarGroup>
-						<div
-							ref={fade.ref}
-							style={fade.style}
-							onScroll={fade.onScroll}
-							className="flex min-h-0 grow flex-col gap-1 overflow-y-auto"
-						>
-							<NotebookPinned
-								notebook={notebook}
-								className={cn(tab !== "workspace" && "max-md:hidden")}
-							/>
-							<NotebookTree
-								notebook={notebook}
-								className={cn(tab !== "workspace" && "max-md:hidden")}
-							/>
-							<NotebookRecent
-								notebook={notebook}
-								className={cn(tab !== "recent" && "max-md:hidden")}
-							/>
-							{!kid && (
-								<NotebookTags
-									notebook={notebook}
-									className={cn(tab !== "workspace" && "max-md:hidden")}
-								/>
-							)}
-
-							<SidebarGroup
-								className={cn(
-									(tab !== "workspace" || kid) && "max-md:hidden",
-									kid && "hidden",
-								)}
-							>
+				<Sidebar aria-label="Library" className="min-h-0 flex-1 gap-2">
+					{side === "books" ? (
+						<div className="flex min-h-0 grow flex-col gap-4 overflow-y-auto">
+							<BooksSidebar />
+						</div>
+					) : (
+						<>
+							<SidebarGroup>
 								<SidebarMenu>
 									<SidebarMenuItem>
 										<SidebarMenuButton
 											size="sm"
-											className="text-danger! hover:text-danger!"
-											icon={<TrashIcon className="size-4" />}
-											badge={
-												<Text
-													as="span"
-													size="caption2"
-													tone="secondary"
-													className="shrink-0 whitespace-nowrap"
-												>
-													30d
-												</Text>
-											}
-											render={<Link to="/trash" />}
+											isActive={notebook.atFront}
+											icon={<HomeIcon className="size-4" />}
+											render={<Link to="/" />}
 										>
-											Recently deleted
+											Home
 										</SidebarMenuButton>
 									</SidebarMenuItem>
+									<SidebarMenuItem>
+										<SidebarMenuButton
+											size="sm"
+											icon={<SearchIcon className="size-4" />}
+											badge={kid ? undefined : <Shortcut keys={["Mod", "K"]} />}
+											render={<Link to="/search" />}
+										>
+											Search
+										</SidebarMenuButton>
+									</SidebarMenuItem>
+									<SidebarMenuItem>
+										<SidebarMenuButton
+											size="sm"
+											icon={<CalendarCheckIcon className="size-4" />}
+											badge={
+												due > 0 ? (
+													<Text
+														as="span"
+														size="caption2"
+														weight="medium"
+														className="shrink-0 rounded-full bg-danger px-1.5 text-white tabular-nums"
+													>
+														{due}
+													</Text>
+												) : undefined
+											}
+											render={<Link to="/upcoming" />}
+										>
+											Calendar
+										</SidebarMenuButton>
+									</SidebarMenuItem>
+									<SidebarMenuItem>
+										<SidebarMenuButton
+											size="sm"
+											icon={<LibraryIcon className="size-4" />}
+											render={<Link to="/books" />}
+										>
+											Books
+										</SidebarMenuButton>
+									</SidebarMenuItem>
+									{!kid && (
+										<SidebarMenuItem>
+											<SidebarMenuButton
+												size="sm"
+												icon={<NoteIcon className="size-4" />}
+												render={<Link to="/templates" />}
+											>
+												Templates
+											</SidebarMenuButton>
+										</SidebarMenuItem>
+									)}
 								</SidebarMenu>
 							</SidebarGroup>
-						</div>
-					</>
-				)}
+							<div
+								ref={fade.ref}
+								style={fade.style}
+								onScroll={fade.onScroll}
+								className="flex min-h-0 grow flex-col gap-1 overflow-y-auto"
+							>
+								<NotebookPinned notebook={notebook} />
+								<NotebookTree notebook={notebook} />
+								<NotebookRecent notebook={notebook} />
+								{!kid && <NotebookTags notebook={notebook} />}
 
-				{/* Only the profile row is pinned here, and the actions above: the rest scrolls. */}
-				<footer
-					className={cn(
-						"flex h-8 shrink-0 items-center gap-2 px-2",
-						tab !== "settings" && "max-md:hidden",
+								<SidebarGroup className={cn(kid && "hidden")}>
+									<SidebarMenu>
+										<SidebarMenuItem>
+											<SidebarMenuButton
+												size="sm"
+												className="text-danger! hover:text-danger!"
+												icon={<TrashIcon className="size-4" />}
+												badge={
+													<Text
+														as="span"
+														size="caption2"
+														tone="secondary"
+														className="shrink-0 whitespace-nowrap"
+													>
+														30d
+													</Text>
+												}
+												render={<Link to="/trash" />}
+											>
+												Recently deleted
+											</SidebarMenuButton>
+										</SidebarMenuItem>
+									</SidebarMenu>
+								</SidebarGroup>
+							</div>
+						</>
 					)}
-				>
-					<Avatar className="bg-accent-soft! size-6!">
-						<AvatarFallback className="text-accent-text! text-caption! font-semibold!">
-							{profile.initial}
-						</AvatarFallback>
-					</Avatar>
-					<Text
-						as="span"
-						size="subheadline"
-						weight="medium"
-						truncate
-						className="grow"
+
+					{/* Only the profile row is pinned here, and the actions above: the rest scrolls. */}
+					<footer
+						className={cn(
+							"flex h-8 shrink-0 items-center gap-2 px-2",
+							"max-md:hidden",
+						)}
 					>
-						{profile.name}
-					</Text>
-					{kid ? (
-						<KidExit />
-					) : (
-						<Link
-							to="/settings/$section"
-							params={{ section: "general" }}
-							aria-label="Settings"
-							className={buttonVariants({ variant: "ghost", size: "icon-xs" })}
+						<Avatar className="bg-accent-soft! size-6!">
+							<AvatarFallback className="text-accent-text! text-caption! font-semibold!">
+								{profile.initial}
+							</AvatarFallback>
+						</Avatar>
+						<Text
+							as="span"
+							size="subheadline"
+							weight="medium"
+							truncate
+							className="grow"
 						>
-							<SettingsIcon className="size-4" />
-						</Link>
-					)}
-				</footer>
-			</Sidebar>
-		</div>
+							{profile.name}
+						</Text>
+						{kid ? (
+							<KidExit />
+						) : (
+							<Link
+								to="/settings/$section"
+								params={{ section: "general" }}
+								aria-label="Settings"
+								className={buttonVariants({
+									variant: "ghost",
+									size: "icon-xs",
+								})}
+							>
+								<SettingsIcon className="size-4" />
+							</Link>
+						)}
+					</footer>
+				</Sidebar>
+			</div>
+		</>
 	);
 }
 

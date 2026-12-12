@@ -38,11 +38,14 @@ export function AddButton({
 export function Item({
 	icon,
 	disabled,
+	danger,
 	onSelect,
 	children,
 }: {
 	icon: ReactNode;
 	disabled?: boolean;
+	/** Marks what removes or empties something, in the destructive colour. */
+	danger?: boolean;
 	onSelect: () => void;
 	children: ReactNode;
 }) {
@@ -50,7 +53,10 @@ export function Item({
 		<DropdownMenuItem
 			value={String(children)}
 			disabled={disabled}
-			className="gap-2 text-footnote! [&_svg]:size-4"
+			className={cn(
+				"gap-2 text-footnote! [&_svg]:size-4",
+				danger && "text-danger! data-[highlighted]:bg-danger/15!",
+			)}
 			onSelect={onSelect}
 		>
 			{icon}

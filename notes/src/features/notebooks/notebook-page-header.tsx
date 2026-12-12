@@ -1,11 +1,11 @@
 import { IconButton } from "@notables/kernel/components/icon-button";
 import { ChevronLeftIcon } from "@passui/icons/chevron-left";
 import { EditIcon } from "@passui/icons/edit";
-import { GlobeIcon } from "@passui/icons/globe";
 import { SearchIcon } from "@passui/icons/search";
 import { SidebarIcon } from "@passui/icons/sidebar";
 import {
 	Breadcrumb,
+	BreadcrumbEllipsis,
 	BreadcrumbItem,
 	BreadcrumbLink,
 	BreadcrumbList,
@@ -58,16 +58,28 @@ export function NotebookPageHeader({
 			data-tauri-drag-region
 			className={cn(
 				// Glass over the top of the page: what scrolls under it shows through, with a faint accent tint.
-				"absolute inset-x-0 top-0 z-20 flex h-12 items-center gap-2 px-5 select-none",
+				"absolute inset-x-0 top-0 z-20 flex h-12 items-center gap-2 px-5 select-none max-md:h-16 max-md:px-4 max-md:pt-3",
 				// Nothing painted: the page shows through, blurred.
-				"backdrop-blur-xl",
+				"bg-paper/65 backdrop-blur-xl backdrop-saturate-150 max-md:bg-transparent max-md:backdrop-blur-none",
 			)}
 		>
 			{!folderName && trail.length === 0 && (
 				<IconButton
 					label="Back to notes"
 					onClick={onBack}
-					className={cn(!backOnDesktop && "md:hidden")}
+					className={cn(
+						!backOnDesktop && "md:hidden",
+						"max-md:size-9! max-md:rounded-full max-md:bg-paper max-md:shadow-[0_0_0_0.5px_rgba(40,30,0,0.14),0_2px_8px_rgba(40,30,0,0.08)]",
+					)}
+				>
+					<ChevronLeftIcon />
+				</IconButton>
+			)}
+			{(folderName || trail.length > 0) && (
+				<IconButton
+					label="Back"
+					onClick={onBack}
+					className="md:hidden max-md:size-9! max-md:rounded-full max-md:bg-paper max-md:shadow-[0_0_0_0.5px_rgba(40,30,0,0.14),0_2px_8px_rgba(40,30,0,0.08)]"
 				>
 					<ChevronLeftIcon />
 				</IconButton>
@@ -83,11 +95,24 @@ export function NotebookPageHeader({
 				</IconButton>
 			</span>
 			{trail.length > 0 && (
-				<Breadcrumb className="min-w-0" data-tauri-drag-region>
-					<BreadcrumbList className="flex-nowrap gap-1.5 px-0 text-subheadline">
-						{trail.map((crumb) => (
+				<Breadcrumb className="min-w-0 max-md:hidden" data-tauri-drag-region>
+					<BreadcrumbList className="flex-nowrap gap-1 px-0 text-footnote">
+						{trail.length > 1 && (
+							<>
+								<BreadcrumbItem className="px-0 md:hidden">
+									<BreadcrumbEllipsis />
+								</BreadcrumbItem>
+								<BreadcrumbSeparator className="opacity-40 md:hidden" />
+							</>
+						)}
+						{trail.map((crumb, at) => (
 							<Fragment key={crumb.id}>
-								<BreadcrumbItem className="px-0">
+								<BreadcrumbItem
+									className={cn(
+										"min-w-0 shrink px-0",
+										at < trail.length - 1 && "max-md:hidden",
+									)}
+								>
 									<BreadcrumbLink
 										render={
 											<button
@@ -99,12 +124,17 @@ export function NotebookPageHeader({
 												}
 											/>
 										}
-										className="px-0"
+										className="block max-w-40 truncate px-0"
 									>
 										{crumb.name}
 									</BreadcrumbLink>
 								</BreadcrumbItem>
-								<BreadcrumbSeparator />
+								<BreadcrumbSeparator
+									className={cn(
+										"opacity-40",
+										at < trail.length - 1 && "max-md:hidden",
+									)}
+								/>
 							</Fragment>
 						))}
 						<BreadcrumbItem className="min-w-0 px-0">
@@ -116,7 +146,13 @@ export function NotebookPageHeader({
 				</Breadcrumb>
 			)}
 			{title !== "" && trail.length === 0 && (
-				<span className="grid min-w-0" data-tauri-drag-region>
+				<span
+					className={cn(
+						"grid min-w-0",
+						(onCreate || history) && "max-md:hidden",
+					)}
+					data-tauri-drag-region
+				>
 					<Text
 						as="h1"
 						size="subheadline"
@@ -139,22 +175,7 @@ export function NotebookPageHeader({
 				</span>
 			)}
 			{folderName && (
-				<span className="ms-auto flex items-center gap-1">
-					<IconButton
-						label="Who can read it"
-						className="size-7! rounded-full bg-fill!"
-					>
-						<GlobeIcon />
-					</IconButton>
-					{history}
-					<Button
-						variant="secondary"
-						size="xs"
-						className="rounded-full bg-accent-soft! px-3.5 text-accent-text!"
-					>
-						Share
-					</Button>
-				</span>
+				<span className="ms-auto flex items-center gap-1">{history}</span>
 			)}
 			{history && !folderName && <span className="ms-auto">{history}</span>}
 			{!onCreate && actions && (
@@ -168,7 +189,7 @@ export function NotebookPageHeader({
 						aria-label="Search"
 						className={cn(
 							buttonVariants({ variant: "ghost", size: "icon-xs" }),
-							"size-7! rounded-full",
+							"size-7! rounded-full max-md:hidden",
 						)}
 					>
 						<SearchIcon className="size-4" />
@@ -177,7 +198,7 @@ export function NotebookPageHeader({
 						variant="secondary"
 						size="icon-xs"
 						aria-label="New note"
-						className="size-7! rounded-full bg-accent-soft! text-accent-text!"
+						className="size-7! rounded-full bg-accent-soft! text-accent-text! max-md:hidden"
 						onClick={onCreate}
 					>
 						<EditIcon className="size-3.5" />

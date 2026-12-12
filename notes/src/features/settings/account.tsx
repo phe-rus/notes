@@ -91,6 +91,7 @@ export function Account() {
 				<Link
 					to="/settings/$section"
 					params={{ section: "sync" }}
+					search={{ open: true }}
 					className="no-underline"
 				>
 					<Item>

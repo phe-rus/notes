@@ -1,4 +1,4 @@
-import { toast } from "@passui/react/toast";
+import { toast } from "@/lib/toast";
 
 /**
  * Where a shared link points: the web reader at notables.pherus.org, which

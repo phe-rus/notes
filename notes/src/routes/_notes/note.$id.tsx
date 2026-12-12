@@ -1,7 +1,4 @@
-import { useListedArtifacts } from "@/features/notebooks/notebook";
 import { LockIcon } from "@passui/icons/lock";
-import { checkLock, lockStateQuery } from "@/features/security/lock";
-import { UnlockPad } from "@/features/security/unlock-pad";
 import { Button } from "@passui/react/button";
 import {
 	Empty,
@@ -17,12 +14,15 @@ import {
 	type Artifact,
 	artifactBodyQueryOptions,
 	artifactsQueryOptions,
+	useListedArtifacts,
 } from "@/features/notebooks/notebook";
 import { visit } from "@/features/notebooks/recent";
 import {
 	revealedSensitiveNote,
 	useConcealed,
 } from "@/features/notebooks/sensitive";
+import { checkLock, lockStateQuery } from "@/features/security/lock";
+import { UnlockPad } from "@/features/security/unlock-pad";
 
 export const Route = createFileRoute("/_notes/note/$id")({
 	loader: async ({ context, params }) => {

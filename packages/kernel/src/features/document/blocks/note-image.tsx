@@ -29,7 +29,8 @@ type Props = ImagePayload & {
 	onChange?: (patch: Partial<ImagePayload>) => void;
 	onRemove?: () => void;
 	onMove?: (by: -1 | 1) => void;
-	onMeasure?: (ratio: number) => void;
+	/** The picture's shape and its own width in pixels, once it has loaded. */
+	onMeasure?: (ratio: number, naturalWidth: number) => void;
 };
 
 export function NoteImage({
@@ -144,6 +145,7 @@ export function NoteImage({
 							onMeasure?.(
 								event.currentTarget.naturalWidth /
 									event.currentTarget.naturalHeight,
+								event.currentTarget.naturalWidth,
 							)
 						}
 						className="m-0 block w-full"
@@ -217,7 +219,10 @@ export function NoteImage({
 									</>
 								)}
 								{onRemove && (
-									<DropdownMenuItem onSelect={onRemove}>
+									<DropdownMenuItem
+										className="text-danger! data-[highlighted]:bg-danger/15!"
+										onSelect={onRemove}
+									>
 										Remove image
 									</DropdownMenuItem>
 								)}

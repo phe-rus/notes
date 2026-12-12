@@ -1,19 +1,57 @@
 import { isSheetBody, NoteEditor, SheetPage } from "@notables/kernel/document";
 import { FolderIcon } from "@passui/icons/folder";
 import { Text } from "@passui/react/text";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useSelector } from "@tanstack/react-store";
 import { externalEdits } from "@/features/notebooks/external";
 import { NoteSummary } from "@/features/notebooks/note-summary";
-import { type Artifact, useArtifacts } from "@/features/notebooks/notebook";
+import {
+	type Artifact,
+	artifactBodyQueryOptions,
+	refreshNotebook,
+	useArtifacts,
+} from "@/features/notebooks/notebook";
 import { useRevealGuard } from "@/features/security/reveal-guard";
 import { formatWhen } from "@/lib/format-age";
-import { NoteConnections } from "./connections";
-import { NoteProperties } from "./database";
+import { invokeCommand } from "@/lib/platform";
+import { NoteBacklinks } from "./connections";
+import { FolderPage, NoteProperties } from "./database";
 import { historyRequested } from "./history";
 import { InvoiceBar } from "./invoice-bar";
-import { noteFlushers, noteHeadingInserters } from "./note-lifecycle";
+import {
+	noteFlushers,
+	noteHeadingInserters,
+	notePageAppenders,
+} from "./note-lifecycle";
 import { NoteLook } from "./note-look";
+import { NoteStartAs } from "./note-start-as";
+
+/** The margin comments kept on a note, as the editor takes them; anything unreadable counts as none. */
+function readComments(
+	stored: unknown,
+): Record<string, { text: string; at: number }> {
+	if (typeof stored !== "string") return {};
+	try {
+		const parsed: unknown = JSON.parse(stored);
+		if (!parsed || typeof parsed !== "object") return {};
+
+		return Object.fromEntries(
+			Object.entries(parsed).filter(
+				(entry): entry is [string, { text: string; at: number }] =>
+					typeof entry[1]?.text === "string" &&
+					typeof entry[1]?.at === "number",
+			),
+		);
+	} catch {
+		return {};
+	}
+}
+
+/** The saved words of a note a synced block shows; the block re-renders when any place saves them. */
+function useSyncedBody(id: string) {
+	return useQuery({ ...artifactBodyQueryOptions(id), enabled: id !== "" }).data;
+}
 
 type Props = {
 	note: Artifact;
@@ -25,8 +63,10 @@ type Props = {
 
 /** A note's page: the kernel's editor, with the notebook's folder line, summary band and saving around it. */
 export function NotePage({ note, body, folderName }: Props) {
-	const { artifacts, updateBody, rename, remove, showName } = useArtifacts();
+	const { artifacts, create, updateBody, rename, remove, showName } =
+		useArtifacts();
 	const navigate = useNavigate();
+	const client = useQueryClient();
 	// An edit made outside the app gives the page a fresh editor, so it shows the new text.
 	const outside = useSelector(externalEdits);
 	const requested = useSelector(historyRequested);
@@ -53,17 +93,77 @@ export function NotePage({ note, body, folderName }: Props) {
 				suspended={requested === note.id}
 				id={note.id}
 				name={note.name}
+				width={
+					note.props["notables:width"] === "narrow" ||
+					note.props["notables:width"] === "wide"
+						? note.props["notables:width"]
+						: undefined
+				}
+				smallText={note.props["notables:small"] === "1"}
 				onAddHeadingReady={(add) => {
 					if (add) noteHeadingInserters.set(note.id, add);
 					else noteHeadingInserters.delete(note.id);
 				}}
 				body={body}
+				onCreateSubnote={async () =>
+					(
+						await create.mutateAsync({
+							name: "Untitled",
+							kind: "file",
+							parentId: note.id,
+						})
+					).id
+				}
+				onAppendPageReady={(append) => {
+					if (append) notePageAppenders.set(note.id, append);
+					else notePageAppenders.delete(note.id);
+				}}
 				referenceTargets={artifacts
 					.filter((a) => a.kind === "file" && !a.sensitive)
-					.map((a) => ({ id: a.id, name: a.name, text: a.text }))}
+					.map((a) => ({
+						id: a.id,
+						name: a.name,
+						text: a.text,
+						parentId: a.parentId,
+					}))}
+				comments={readComments(note.props["notables:comments"])}
+				onCommentsChange={(next) =>
+					void invokeCommand("set_comments", {
+						args: { id: note.id, comments: JSON.stringify(next) },
+					}).then(() => refreshNotebook(client))
+				}
+				syncedBlocks={{
+					useBody: useSyncedBody,
+					save: (id, body, text) => updateBody.mutateAsync({ id, body, text }),
+					create: async () =>
+						(
+							await create.mutateAsync({
+								name: "Synced block",
+								kind: "file",
+								parentId: note.id,
+							})
+						).id,
+				}}
+				databaseFolders={artifacts
+					.filter((a) => a.kind === "folder" && !a.sensitive)
+					.map((a) => ({
+						id: a.id,
+						name: a.name,
+						database: a.database?.enabled === true,
+					}))}
+				renderDatabase={(folderId) => {
+					const folder = artifacts.find((a) => a.id === folderId);
+					return folder ? (
+						<FolderPage folder={folder} artifacts={artifacts} />
+					) : null;
+				}}
 				onOpenNote={(id) => void navigate({ to: "/note/$id", params: { id } })}
-				footer={<NoteConnections note={note} />}
 				reloadKey={outside}
+				footer={
+					note.text.trim() === "" && !note.sensitive ? (
+						<NoteStartAs note={note} />
+					) : undefined
+				}
 				header={
 					<>
 						<NoteLook note={note} />
@@ -78,14 +178,17 @@ export function NotePage({ note, body, folderName }: Props) {
 										{folderName}
 									</Text>
 								</span>
-								<Text
-									as="span"
-									size="caption2"
-									tone="tertiary"
-									className="shrink-0 tabular-nums"
-								>
-									Updated {formatWhen(note.updatedAt, Date.now())}
-								</Text>
+								<span className="flex shrink-0 items-center gap-1">
+									<NoteBacklinks note={note} />
+									<Text
+										as="span"
+										size="caption2"
+										tone="tertiary"
+										className="tabular-nums"
+									>
+										Updated {formatWhen(note.updatedAt, Date.now())}
+									</Text>
+								</span>
 							</div>
 						)}
 						<InvoiceBar note={note} />
@@ -106,7 +209,14 @@ export function NotePage({ note, body, folderName }: Props) {
 				}
 				onRename={(name) => rename.mutateAsync({ ...note, name })}
 				onShowName={(name) => void showName(note.id, name)}
-				onDiscard={() => remove.mutate(note.id)}
+				onDiscard={() =>
+					void (async () => {
+						await remove.mutateAsync(note.id);
+						// An empty note is not kept at all, not even in Recently deleted.
+						await invokeCommand("erase_artifact", { args: { id: note.id } });
+						await refreshNotebook(client);
+					})()
+				}
 			/>
 		</>
 	);

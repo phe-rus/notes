@@ -331,12 +331,14 @@ export function TableGripsPlugin() {
 				))}
 				<DropdownMenuSeparator />
 				<Item
+					danger
 					icon={<EraserIcon />}
 					onSelect={() => clear([...table.rows].map((r) => cellAt(r, column)))}
 				>
 					Clear column
 				</Item>
 				<Item
+					danger
 					icon={<TrashIcon />}
 					onSelect={() => act(() => $deleteTableColumnAtSelection())}
 				>
@@ -384,10 +386,15 @@ export function TableGripsPlugin() {
 				<Item icon={<HeadingIcon />} onSelect={toggleHeader}>
 					Header row
 				</Item>
-				<Item icon={<EraserIcon />} onSelect={() => clear([...row.cells])}>
+				<Item
+					danger
+					icon={<EraserIcon />}
+					onSelect={() => clear([...row.cells])}
+				>
 					Clear row
 				</Item>
 				<Item
+					danger
 					icon={<TrashIcon />}
 					onSelect={() => act(() => $deleteTableRowAtSelection())}
 				>
@@ -395,6 +402,7 @@ export function TableGripsPlugin() {
 				</Item>
 				<DropdownMenuSeparator />
 				<Item
+					danger
 					icon={<TrashIcon />}
 					onSelect={() =>
 						act(() => {

@@ -108,8 +108,29 @@ function poseFromOrigin(page: HTMLElement): Pose | null {
 
 type Motion = { from: Pose; spring: Spring; origin: string };
 
+/** Phones push a screen in from the right and pop it back toward the right, the way the system does. */
+function phoneMotion(from: string, to: string, page: HTMLElement): Motion {
+	const width = page.getBoundingClientRect().width;
+	const back =
+		to === "/" || (from.startsWith("/note/") && !to.startsWith("/note/"));
+	if (back)
+		// The screen underneath arrives from a little to the left, as if it had been pushed back.
+		return {
+			from: { ...REST, x: -width * 0.24, opacity: 0.4 },
+			spring: { response: 0.4, damping: 1 },
+			origin: "center",
+		};
+	return {
+		from: { ...REST, x: width * 0.42, opacity: 0 },
+		spring: { response: 0.36, damping: 0.92 },
+		origin: "center",
+	};
+}
+
 function motionFor(from: string, to: string, page: HTMLElement): Motion | null {
 	if (from === to) return null;
+	if (window.matchMedia("(max-width: 767px)").matches)
+		return phoneMotion(from, to, page);
 	if (from.startsWith("/settings/") || to.startsWith("/settings/"))
 		return {
 			from: { ...REST, opacity: 0 },

@@ -1,6 +1,7 @@
 import { $toggleLink } from "@lexical/link";
 import { useLexicalComposerContext } from "@lexical/react/LexicalComposerContext";
 import { $patchStyleText } from "@lexical/selection";
+import { BubbleIcon } from "@passui/icons/bubble";
 import { ChevronDownIcon } from "@passui/icons/chevron-down";
 import { CodeIcon } from "@passui/icons/code";
 import { HighlighterIcon } from "@passui/icons/highlighter";
@@ -31,6 +32,7 @@ import { AnimatePresence } from "motion/react";
 import {
 	type FormEvent,
 	type ReactNode,
+	useContext,
 	useEffect,
 	useRef,
 	useState,
@@ -38,6 +40,7 @@ import {
 import { createPortal } from "react-dom";
 import { FloatingSurface } from "../../components/floating-surface";
 import { IconButton } from "../../components/icon-button";
+import { $commentSelection, CommentsContext } from "./margin-comments";
 import { sanitizeUrl, setBlockType } from "./document";
 import { TURN_INTO } from "./drag-handle";
 import { useSelectionState } from "./selection";
@@ -94,9 +97,11 @@ export function FloatingToolbar() {
 	const [colouring, setColouring] = useState(false);
 	const [turning, setTurning] = useState(false);
 	const [linkError, setLinkError] = useState(false);
+	const [commenting, setCommenting] = useState(false);
+	const { add: addComment } = useContext(CommentsContext);
 	const saved = useRef<BaseSelection | null>(null);
 	const holding = useRef(false);
-	holding.current = linking || colouring || turning;
+	holding.current = linking || colouring || turning || commenting;
 
 	/** Opens a panel that takes the focus, remembering which words were selected. */
 	const remember = () => {
@@ -117,6 +122,7 @@ export function FloatingToolbar() {
 
 	const close = () => {
 		setLinking(false);
+		setCommenting(false);
 		setColouring(false);
 		setLinkError(false);
 	};
@@ -188,6 +194,19 @@ export function FloatingToolbar() {
 		editor.focus();
 	};
 
+	const setComment = (event: FormEvent<HTMLFormElement>) => {
+		event.preventDefault();
+		const value = new FormData(event.currentTarget).get("comment");
+		const text = typeof value === "string" ? value.trim() : "";
+		if (!text) return;
+		onSelected(() => {
+			const commentId = $commentSelection();
+			if (commentId) addComment(commentId, text);
+		});
+		close();
+		editor.focus();
+	};
+
 	const paint = (
 		property: "color" | "background-color",
 		value: string | null,
@@ -221,7 +240,32 @@ export function FloatingToolbar() {
 						from="below"
 						className="flex items-center gap-0.5 rounded-xl p-1"
 					>
-						{linking ? (
+						{commenting ? (
+							<form
+								onSubmit={setComment}
+								className="flex items-center gap-1 pl-1"
+							>
+								<BubbleIcon className="size-4 text-label-secondary" />
+								<input
+									name="comment"
+									placeholder="Add a comment"
+									aria-label="Comment"
+									// biome-ignore lint/a11y/noAutofocus: it opens because the person asked to comment
+									autoFocus
+									onKeyDown={(event) => {
+										if (event.key === "Escape") {
+											event.stopPropagation();
+											close();
+											editor.focus();
+										}
+									}}
+									className="h-7 w-56 bg-transparent px-1 text-footnote text-label outline-none placeholder:text-label-tertiary"
+								/>
+								<Button type="submit" size="xs" variant="secondary">
+									Comment
+								</Button>
+							</form>
+						) : linking ? (
 							<form onSubmit={setLink} className="flex items-center gap-1 pl-1">
 								<LinkIcon className="size-4 text-label-secondary" />
 								<input
@@ -317,6 +361,16 @@ export function FloatingToolbar() {
 									className={cn(on.link !== null && "text-accent-text!")}
 								>
 									<LinkIcon />
+								</IconButton>
+								<IconButton
+									label="Comment"
+									onMouseDown={(event) => event.preventDefault()}
+									onClick={() => {
+										remember();
+										setCommenting(true);
+									}}
+								>
+									<BubbleIcon />
 								</IconButton>
 								<IconButton
 									label="Highlight"

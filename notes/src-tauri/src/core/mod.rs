@@ -1,6 +1,7 @@
 pub mod artifacts;
 #[allow(dead_code)] // until the commands use the store (spec 0002, build step 3)
 pub mod crypto;
+pub mod export;
 pub mod lock;
 pub mod images;
 pub mod markdown;

@@ -1,12 +1,12 @@
 import { IconButton } from "@notables/kernel/components/icon-button";
-import { ChevronLeftIcon } from "@passui/icons/chevron-left";
-import { ChevronRightIcon } from "@passui/icons/chevron-right";
 import { AlarmIcon } from "@passui/icons/alarm";
 import { CalendarIcon } from "@passui/icons/calendar";
+import { ChevronLeftIcon } from "@passui/icons/chevron-left";
+import { ChevronRightIcon } from "@passui/icons/chevron-right";
 import { GiftIcon } from "@passui/icons/gift";
-import { SunIcon } from "@passui/icons/sun";
 import { GlobeIcon } from "@passui/icons/globe";
 import { SidebarIcon } from "@passui/icons/sidebar";
+import { SunIcon } from "@passui/icons/sun";
 import { cn } from "@passui/react/cn";
 import { Input } from "@passui/react/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@passui/react/popover";
@@ -43,10 +43,37 @@ const block = (type: string, extra: object, children: unknown[]) => ({
 
 /** The kinds of thing quick add can write: how the typed words become the line. */
 const KINDS = [
-	{ id: "plan", label: "Plan", Icon: CalendarIcon, hint: "Lunch with Grace tomorrow 12:30", wrap: (t: string) => t },
-	{ id: "reminder", label: "Reminder", Icon: AlarmIcon, hint: "Call the bank Friday 9:00", wrap: (t: string) => (/^remind/i.test(t) ? t : `Remind me to ${t.charAt(0).toLowerCase()}${t.slice(1)}`) },
-	{ id: "birthday", label: "Birthday", Icon: GiftIcon, hint: "Grace 3 Mar", wrap: (t: string) => `🎂 ${/birthday/i.test(t) ? t : `${t}'s birthday`}` },
-	{ id: "trip", label: "Trip", Icon: SunIcon, hint: "Kampala 20 Dec", wrap: (t: string) => (/^trip\b/i.test(t) ? t : `Trip: ${t}`) },
+	{
+		id: "plan",
+		label: "Plan",
+		Icon: CalendarIcon,
+		hint: "Lunch with Grace tomorrow 12:30",
+		wrap: (t: string) => t,
+	},
+	{
+		id: "reminder",
+		label: "Reminder",
+		Icon: AlarmIcon,
+		hint: "Call the bank Friday 9:00",
+		wrap: (t: string) =>
+			/^remind/i.test(t)
+				? t
+				: `Remind me to ${t.charAt(0).toLowerCase()}${t.slice(1)}`,
+	},
+	{
+		id: "birthday",
+		label: "Birthday",
+		Icon: GiftIcon,
+		hint: "Grace 3 Mar",
+		wrap: (t: string) => `🎂 ${/birthday/i.test(t) ? t : `${t}'s birthday`}`,
+	},
+	{
+		id: "trip",
+		label: "Trip",
+		Icon: SunIcon,
+		hint: "Kampala 20 Dec",
+		wrap: (t: string) => (/^trip\b/i.test(t) ? t : `Trip: ${t}`),
+	},
 ] as const;
 
 /** "Lunch with Grace tomorrow 12:30" becomes a note with one dated to-do, in a Calendar folder. */
@@ -238,6 +265,7 @@ export function CalendarHeaderTools() {
 		<>
 			{view === "month" && (
 				<IconButton
+					className="max-md:hidden"
 					label={panel ? "Hide day panel" : "Show day panel"}
 					aria-pressed={panel}
 					onClick={() => setCalendar({ panel: !panel })}
@@ -248,7 +276,7 @@ export function CalendarHeaderTools() {
 			<button
 				type="button"
 				onClick={() => calendarControls.today()}
-				className="rounded-full px-3 py-1 text-subheadline font-medium text-accent-text transition-colors hover:bg-fill/60"
+				className="shrink-0 whitespace-nowrap rounded-full px-3 py-1 text-subheadline font-medium text-accent-text transition-colors hover:bg-fill/60 max-md:px-1.5"
 			>
 				Today
 			</button>

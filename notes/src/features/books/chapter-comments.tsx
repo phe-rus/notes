@@ -115,7 +115,7 @@ function Row({
 					</IconButton>
 					<IconButton
 						label="Delete comment"
-						className="size-7! rounded-full opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100"
+						className="size-7! rounded-full text-danger! opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100"
 						onClick={onDelete}
 					>
 						<TrashIcon className="size-4" />

@@ -4,7 +4,7 @@
     "tasks": {
         "build": {
             "dependsOn": ["^build"],
-            "outputs": ["dist/**", ".tanstack/**", ".tauri/**", "src-tauri/.output/**"]
+            "outputs": ["dist/**", ".wrangler/**", ".tanstack/**", ".tauri/**", "src-tauri/.output/**"]
         },
         "^typecheck": {
             "dependsOn": [

@@ -1,5 +1,5 @@
-import { $isHeadingNode } from "@lexical/rich-text";
 import { useLexicalComposerContext } from "@lexical/react/LexicalComposerContext";
+import { $isHeadingNode } from "@lexical/rich-text";
 import { cn } from "@passui/react/cn";
 import { $getRoot, $getState, $setState } from "lexical";
 import { AnimatePresence, motion } from "motion/react";
@@ -212,7 +212,9 @@ export function ContentsRailPlugin() {
 								key={entry.key}
 								type="button"
 								onClick={() => jump(entry)}
-								style={{ paddingInlineStart: `${0.75 + (entry.level - top) * 0.875}rem` }}
+								style={{
+									paddingInlineStart: `${0.75 + (entry.level - top) * 0.875}rem`,
+								}}
 								className={cn(
 									"min-h-6 w-full shrink-0 truncate rounded-lg py-1 pe-3 text-start text-footnote hover:bg-fill/30",
 									entry.key === active

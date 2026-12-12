@@ -155,9 +155,24 @@ pub fn set_look(
     id: String,
     icon: Option<String>,
     cover: Option<String>,
+    width: Option<String>,
+    small: Option<String>,
+    cover_image: Option<String>,
 ) -> Result<Artifact, Error> {
     let mut items = unlocked(&state)?;
-    let item = items.set_look(&id, icon, cover)?;
+    let item = items.set_look(&id, icon, cover, width, small, cover_image)?;
+    items.sync_mirror();
+    Ok(item)
+}
+
+#[tauri::command]
+pub fn set_comments(
+    state: State<AppState>,
+    id: String,
+    comments: String,
+) -> Result<Artifact, Error> {
+    let mut items = unlocked(&state)?;
+    let item = items.set_comments(&id, comments)?;
     items.sync_mirror();
     Ok(item)
 }
@@ -194,6 +209,33 @@ pub fn set_smart_folder(
 ) -> Result<Artifact, Error> {
     let mut items = unlocked(&state)?;
     let item = items.set_smart(&id, query)?;
+    items.sync_mirror();
+    Ok(item)
+}
+
+/// Makes a front or back page of a book (see `create_matter`).
+#[tauri::command]
+pub fn create_matter(
+    state: State<AppState>,
+    book_id: String,
+    slot: String,
+    name: String,
+) -> Result<Artifact, Error> {
+    let mut items = unlocked(&state)?;
+    let item = items.create_matter(&book_id, &slot, &name)?;
+    items.sync_mirror();
+    Ok(item)
+}
+
+/// Sets or clears the cover image of a folder inside a book.
+#[tauri::command]
+pub fn set_cover(
+    state: State<AppState>,
+    id: String,
+    blob_id: Option<String>,
+) -> Result<Artifact, Error> {
+    let mut items = unlocked(&state)?;
+    let item = items.set_cover(&id, blob_id)?;
     items.sync_mirror();
     Ok(item)
 }

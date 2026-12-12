@@ -48,3 +48,16 @@ pub fn compress(bytes: Vec<u8>, mime: &str) -> Result<(Vec<u8>, String), Error> 
         Ok((bytes, mime.into()))
     }
 }
+
+/// The picture type the bytes really are, whatever a page or the clipboard called them.
+pub fn sniff(bytes: &[u8]) -> Option<&'static str> {
+    match image::guess_format(bytes).ok()? {
+        image::ImageFormat::Jpeg => Some("image/jpeg"),
+        image::ImageFormat::Png => Some("image/png"),
+        image::ImageFormat::WebP => Some("image/webp"),
+        image::ImageFormat::Gif => Some("image/gif"),
+        image::ImageFormat::Bmp => Some("image/bmp"),
+        image::ImageFormat::Avif => Some("image/avif"),
+        _ => None,
+    }
+}

@@ -1,8 +1,8 @@
-import { useListedArtifacts } from "@/features/notebooks/notebook";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import {
 	ALL_NOTES_ID,
 	artifactsQueryOptions,
+	useListedArtifacts,
 } from "@/features/notebooks/notebook";
 import { NotebookNoteList } from "@/features/notebooks/notebook-note-list";
 import { sideAtom } from "@/features/notebooks/side";

@@ -23,6 +23,9 @@ import { Storage } from "@/features/settings/storage";
 
 export const Route = createFileRoute("/_notes/settings/$section")({
 	staticData: { title: "Settings" },
+	// On a phone the list and a section are two screens; `open` says which one is showing.
+	validateSearch: (search: Record<string, unknown>): { open?: true } =>
+		search.open === true || search.open === "true" ? { open: true } : {},
 	beforeLoad: ({ params }) => {
 		if (!isSettingsSection(params.section)) throw notFound();
 	},
@@ -36,12 +39,18 @@ export const Route = createFileRoute("/_notes/settings/$section")({
  */
 function RouteComponent() {
 	const { section } = Route.useParams();
+	const { open } = Route.useSearch();
 	const current = SETTINGS_SECTIONS.find(({ id }) => id === section);
 	const profile = useProfile();
 
 	return (
 		<div className="flex min-h-full flex-col md:flex-row">
-			<aside className="shrink-0 md:relative md:w-[320px] md:after:pointer-events-none md:after:absolute md:after:inset-y-0 md:after:end-0 md:after:w-px md:after:bg-linear-to-b md:after:from-transparent md:after:via-separator md:after:to-transparent">
+			<aside
+				className={cn(
+					"shrink-0 md:relative md:w-[320px] md:after:pointer-events-none md:after:absolute md:after:inset-y-0 md:after:end-0 md:after:w-px md:after:bg-linear-to-b md:after:from-transparent md:after:via-separator md:after:to-transparent",
+					open && "max-md:hidden",
+				)}
+			>
 				<nav
 					aria-label="Settings"
 					className="flex flex-col gap-5 px-4 pt-3 pb-10 md:sticky md:top-0 md:max-h-[calc(100dvh-3rem)] md:overflow-y-auto"
@@ -49,7 +58,8 @@ function RouteComponent() {
 					<Link
 						to="/settings/$section"
 						params={{ section: "account" }}
-						className="flex shrink-0 items-center gap-3 inset-group squircle border border-separator/50 bg-paper [--squircle-radius:0.875rem] px-3 py-2.5 no-underline transition-colors duration-(--duration-fast) hover:bg-fill/40"
+						search={{ open: true }}
+						className="flex shrink-0 items-center gap-3 inset-group squircle border border-separator/50 bg-paper [--squircle-radius:0.875rem] max-md:[--squircle-radius:1.25rem] px-3 py-2.5 no-underline transition-colors duration-(--duration-fast) hover:bg-fill/40"
 					>
 						<span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-accent text-subheadline font-semibold text-on-accent">
 							{profile.initial}
@@ -73,7 +83,7 @@ function RouteComponent() {
 							<h2 className="px-3 text-caption font-medium text-label-secondary">
 								{title}
 							</h2>
-							<div className="flex flex-col overflow-hidden inset-group squircle border border-separator/50 bg-paper [--squircle-radius:0.875rem]">
+							<div className="flex flex-col overflow-hidden inset-group squircle border border-separator/50 bg-paper [--squircle-radius:0.875rem] max-md:[--squircle-radius:1.25rem]">
 								{ids.map((id) => {
 									const entry = SETTINGS_SECTIONS.find(
 										(item) => item.id === id,
@@ -87,11 +97,12 @@ function RouteComponent() {
 											key={id}
 											to="/settings/$section"
 											params={{ section: id }}
+											search={{ open: true }}
 											aria-current={active ? "page" : undefined}
 											className={cn(
 												"relative flex min-h-11 items-center gap-2.5 px-3 py-1.5 no-underline transition-colors hover:bg-fill/50 active:bg-fill",
 												"after:absolute after:inset-x-3 after:bottom-0 after:ms-9 after:h-px after:bg-separator/60 last:after:hidden",
-												active && "bg-accent-soft hover:bg-accent-soft",
+												active && "md:bg-accent-soft md:hover:bg-accent-soft",
 											)}
 										>
 											<span className="flex size-[26px] shrink-0 items-center justify-center rounded-lg bg-accent text-on-accent [&>svg]:size-4">
@@ -110,9 +121,11 @@ function RouteComponent() {
 				</nav>
 			</aside>
 
-			<div className="min-w-0 grow">
+			<div className={cn("min-w-0 grow", !open && "max-md:hidden")}>
 				<div className="mx-auto flex w-full max-w-[640px] flex-col gap-5 px-4 pt-3 pb-24 sm:px-5">
-					<h2 className="px-1 text-title3 font-semibold">{current?.label}</h2>
+					<h2 className="px-1 text-title3 font-semibold max-md:text-[34px] max-md:leading-[41px] max-md:font-bold">
+						{current?.label}
+					</h2>
 					{section === "account" && <Account />}
 					{section === "appearance" && <Appearance />}
 					{section === "language" && <Language />}

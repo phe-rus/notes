@@ -1,15 +1,13 @@
 import { cn } from "@passui/react/cn";
-import { toast } from "@passui/react/toast";
+import { useMediaQuery } from "@passui/react/use-media-query";
 import { useQueryClient } from "@tanstack/react-query";
-import { useMatches, useNavigate } from "@tanstack/react-router";
-import { useSelector } from "@tanstack/react-store";
 import {
-	type PropsWithChildren,
-	useCallback,
-	useEffect,
-	useRef,
-	useState,
-} from "react";
+	useMatches,
+	useNavigate,
+	useRouterState,
+} from "@tanstack/react-router";
+import { useSelector } from "@tanstack/react-store";
+import { type PropsWithChildren, useCallback, useEffect, useRef } from "react";
 import { WindowFrame } from "@/components/window-frame";
 import { BookActions } from "@/features/books/book-actions";
 import { CalendarHeaderTools } from "@/features/notebooks/calendar-header-tools";
@@ -23,6 +21,11 @@ import { DatabaseHeaderTools } from "@/features/notebooks/database-header-tools"
 import { upcomingOf } from "@/features/notebooks/dates";
 import { externalEdits } from "@/features/notebooks/external";
 import { GraphHeaderTools } from "@/features/notebooks/graph-header-tools";
+import {
+	BookPageButton,
+	MindMapButton,
+} from "@/features/notebooks/mind-map-button";
+import { NoteHeaderTools } from "@/features/notebooks/note-header-tools";
 import { printNote } from "@/features/notebooks/note-pdf";
 import {
 	ALL_NOTES_ID,
@@ -32,15 +35,15 @@ import {
 import { NotebookLibrary } from "@/features/notebooks/notebook-library";
 import { NotebookPageHeader } from "@/features/notebooks/notebook-page-header";
 import { useNotebook } from "@/features/notebooks/notebook-state";
-import { NotebookTabs, type TabId } from "@/features/notebooks/notebook-tabs";
 import { useReminders } from "@/features/notebooks/reminders";
+import { SearchHeaderField } from "@/features/notebooks/search-page";
 import { sideAtom } from "@/features/notebooks/side";
 import { TrashHeaderTools } from "@/features/notebooks/trash-header-tools";
 import { preferences } from "@/features/settings/preferences";
 import { usePageMotion } from "@/lib/page-transition";
 import { invokeCommand } from "@/lib/platform";
+import { toast } from "@/lib/toast";
 import { GalleryArrangement } from "./gallery-arrangement";
-import { NoteHistory } from "./note-history";
 import { readPaper } from "./paper-model";
 import { PaperPane, paperOpen } from "./paper-pane";
 
@@ -68,6 +71,12 @@ export function NotebookSidebar({ children }: PropsWithChildren) {
 	const notebook = useNotebook();
 	const navigate = useNavigate();
 	const { byId, selectedId, folderId, atFront } = notebook;
+	const settingsOpen = useRouterState({
+		select: (state) =>
+			state.location.pathname.startsWith("/settings/") &&
+			(state.location.search as { open?: boolean }).open === true,
+	});
+	const phone = useMediaQuery("(max-width: 767px)");
 	const leafMatch = useMatches().at(-1);
 	const leaf = leafMatch?.staticData;
 	const tagParam = (leafMatch?.params as { tag?: string } | undefined)?.tag;
@@ -81,7 +90,6 @@ export function NotebookSidebar({ children }: PropsWithChildren) {
 			? calendarTitle(calendarView, calendarMonth, calendarDay)
 			: (leaf?.title ?? (tagParam ? `#${tagParam}` : undefined));
 	const showList = leaf?.list === true;
-	const [tab, setTab] = useState<TabId>("workspace");
 	// This is window presentation, not notebook state: leave the editor and tree mounted.
 	const setLibraryHidden = useCallback((hidden: boolean) => {
 		document.documentElement.toggleAttribute("data-library-hidden", hidden);
@@ -200,34 +208,40 @@ export function NotebookSidebar({ children }: PropsWithChildren) {
 				aria-label="Notebook"
 				className={cn(
 					"shrink-0 overflow-hidden select-none md:transition-[width] md:duration-(--spring-smooth-duration) md:ease-(--spring-smooth) motion-reduce:transition-none",
-					"max-md:w-full",
+					"max-md:flex max-md:min-h-0 max-md:w-full max-md:flex-col",
 					"md:w-64 md:in-data-library-hidden:w-0",
 					// On a phone the page takes the whole screen once you leave the front.
 					!atFront && "max-md:hidden",
 				)}
 			>
-				<NotebookLibrary notebook={notebook} tab={tab} onHide={hideLibrary} />
+				<NotebookLibrary notebook={notebook} onHide={hideLibrary} />
 			</aside>
 
 			<main
 				ref={page}
 				className={cn(
 					"squircle shadow-[inset_0_0_0_0.5px_color-mix(in_srgb,var(--color-glass-rim)_55%,transparent),inset_0_0.5px_0_var(--color-glass-specular)] [--squircle-radius:0.625rem] m-1.5 ms-0 flex min-w-0 flex-1 overflow-hidden max-md:m-0 max-md:[--squircle-radius:0px]",
-					note ? "bg-paper" : "bg-background dark:bg-paper",
+					note
+						? "bg-paper"
+						: "bg-background max-md:bg-transparent dark:bg-paper",
 					"md:in-data-library-hidden:ms-1.5",
 					atFront && "max-md:hidden",
 				)}
 			>
 				<div className="relative flex min-h-0 min-w-0 grow flex-col">
 					<NotebookPageHeader
-						title={title}
+						title={leaf?.title === "Search" && phone ? "" : title}
 						onTitle={
 							leaf?.title === "Calendar" && calendarView !== "years"
 								? () => calendarControls.zoomOut()
 								: undefined
 						}
 						actions={
-							leaf?.title === "Calendar" ? (
+							leaf?.title === "Search" && phone ? (
+								<span className="block w-[calc(100vw-5rem)] max-w-full">
+									<SearchHeaderField />
+								</span>
+							) : leaf?.title === "Calendar" ? (
 								<CalendarHeaderTools />
 							) : leaf?.title === "Graph" ? (
 								<GraphHeaderTools />
@@ -238,20 +252,26 @@ export function NotebookSidebar({ children }: PropsWithChildren) {
 							) : showList &&
 								(atFront || folderId) &&
 								!folder?.database?.enabled ? (
-								<GalleryArrangement />
+								<>
+									{folderId && byId.get(folderId)?.book && (
+										<BookPageButton id={folderId} />
+									)}
+									{folderId && (
+										<span className="contents max-md:hidden">
+											<MindMapButton id={folderId} />
+										</span>
+									)}
+									{!(folderId && byId.get(folderId)?.book) && (
+										<GalleryArrangement />
+									)}
+								</>
 							) : undefined
 						}
 						history={
 							bookItem && bookTitle ? (
 								<BookActions id={bookItem.id} title={bookTitle} />
 							) : note ? (
-								<NoteHistory
-									key={note.id}
-									note={note}
-									className={
-										folder ? "size-7! rounded-full bg-fill!" : undefined
-									}
-								/>
+								<NoteHeaderTools note={note} notebook={notebook} />
 							) : undefined
 						}
 						folderName={note ? folder?.name : undefined}
@@ -277,11 +297,13 @@ export function NotebookSidebar({ children }: PropsWithChildren) {
 											to: "/books/author/$name",
 											params: { name: id.slice(AUTHOR_CRUMB.length) },
 										})
-									: void navigate({ to: "/folder/$id", params: { id } })
+									: byId.get(id)?.kind === "file"
+										? void navigate({ to: "/note/$id", params: { id } })
+										: void navigate({ to: "/folder/$id", params: { id } })
 						}
 						backOnDesktop={note !== undefined}
 						onCreate={
-							showList
+							showList && !(folderId && byId.get(folderId)?.book)
 								? () =>
 										notebook.create(
 											listFolderId === ALL_NOTES_ID ? null : listFolderId,
@@ -289,12 +311,22 @@ export function NotebookSidebar({ children }: PropsWithChildren) {
 								: undefined
 						}
 						onBack={() =>
-							note?.parentId
+							settingsOpen
 								? void navigate({
-										to: "/folder/$id",
-										params: { id: note.parentId },
+										to: "/settings/$section",
+										params: { section: "general" },
 									})
-								: notebook.select(null)
+								: note?.parentId
+									? byId.get(note.parentId)?.kind === "file"
+										? void navigate({
+												to: "/note/$id",
+												params: { id: note.parentId },
+											})
+										: void navigate({
+												to: "/folder/$id",
+												params: { id: note.parentId },
+											})
+									: notebook.select(null)
 						}
 						onShowLibrary={() => setLibraryHidden(false)}
 					/>
@@ -316,14 +348,6 @@ export function NotebookSidebar({ children }: PropsWithChildren) {
 					</div>
 				</div>
 			</main>
-
-			{atFront && (
-				<NotebookTabs
-					tab={tab}
-					onTab={setTab}
-					onCreate={() => notebook.create(null)}
-				/>
-			)}
 		</WindowFrame>
 	);
 }

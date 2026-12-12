@@ -63,10 +63,19 @@ fn place_all<'a>(
     // children to the root. Both writing and outside-edit detection use this walk.
     for item in these.iter().filter(|item| !item.sensitive) {
         let ext = if item.kind == Kind::File { ".md" } else { "" };
+        let inside: Vec<&Artifact> = all
+            .iter()
+            .copied()
+            .filter(|a| a.parent_id.as_deref() == Some(item.id.as_str()))
+            .collect();
         let base = clean_name(&item.name);
         let mut name = format!("{base}{ext}");
+        // A note that holds sub-notes also needs a folder of its own beside its file.
+        let wants_dir = item.kind == Kind::File && !inside.is_empty();
         let mut n = 2;
-        while used.contains(&name.to_lowercase()) {
+        while used.contains(&name.to_lowercase())
+            || (wants_dir && used.contains(&name.trim_end_matches(".md").to_lowercase()))
+        {
             name = format!("{base} {n}{ext}");
             n += 1;
         }
@@ -74,12 +83,11 @@ fn place_all<'a>(
         let path = dir.join(&name);
         out.push((path.clone(), item));
         if item.kind == Kind::Folder {
-            let inside: Vec<&Artifact> = all
-                .iter()
-                .copied()
-                .filter(|a| a.parent_id.as_deref() == Some(item.id.as_str()))
-                .collect();
             place_all(all, &inside, &path, out);
+        } else if wants_dir {
+            let folder = name.trim_end_matches(".md").to_owned();
+            used.insert(folder.to_lowercase());
+            place_all(all, &inside, &dir.join(folder), out);
         }
     }
 }

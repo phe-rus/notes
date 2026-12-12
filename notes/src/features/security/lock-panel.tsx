@@ -53,6 +53,7 @@ export function LockPanel() {
 							<Button
 								variant="ghost"
 								size="sm"
+								className="text-danger!"
 								onClick={() => setStep({ at: "current", then: "remove" })}
 							>
 								Remove
@@ -108,13 +109,14 @@ export function LockPanel() {
 			<UnlockPad
 				key={`current-${step.then}`}
 				kind={kind}
-				title={step.then === "remove" ? "Remove the lock" : "Enter the current one"}
+				title={
+					step.then === "remove" ? "Remove the lock" : "Enter the current one"
+				}
 				onCancel={() => setStep({ at: "idle" })}
 				onSubmit={async (secret) => {
 					if (step.then === "change") {
 						const { ok, wait } = await checkLock(secret);
-						if (!ok)
-							return wait > 0 ? `Wait ${wait} seconds.` : wrong(kind);
+						if (!ok) return wait > 0 ? `Wait ${wait} seconds.` : wrong(kind);
 						setStep({ at: "choose", current: secret });
 
 						return null;
@@ -137,7 +139,9 @@ export function LockPanel() {
 			<UnlockPad
 				key={`new-${step.kind}`}
 				kind={step.kind}
-				title={step.kind === "passcode" ? "Choose a passcode" : "Choose a password"}
+				title={
+					step.kind === "passcode" ? "Choose a passcode" : "Choose a password"
+				}
 				hint={step.kind === "password" ? "At least 6 characters" : undefined}
 				onCancel={() => setStep({ at: "idle" })}
 				onSubmit={async (secret) => {

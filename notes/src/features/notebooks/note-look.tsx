@@ -1,3 +1,4 @@
+import { pickImages, useBlobUrl } from "@notables/kernel/utils/blobs";
 import {
 	EMOJI,
 	findEmoji,
@@ -73,10 +74,23 @@ export function NoteLook({ note }: { note: Artifact }) {
 		typeof note.props["notables:icon"] === "string"
 			? (note.props["notables:icon"] as string)
 			: "";
-	const cover = coverCss(note.props["notables:cover"] as string | undefined);
+	const preset = coverCss(note.props["notables:cover"] as string | undefined);
+	const imageId =
+		typeof note.props["notables:coverimage"] === "string"
+			? (note.props["notables:coverimage"] as string)
+			: "";
+	const imageUrl = useBlobUrl(imageId, "image/jpeg", "");
+	const cover = imageId
+		? `center / cover no-repeat url("${imageUrl}"), var(--color-fill)`
+		: preset;
 	const save = useMutation({
-		mutationFn: (look: { icon?: string; cover?: string }) =>
-			invokeCommand("set_look", { args: { id: note.id, ...look } }),
+		mutationFn: (look: {
+			icon?: string;
+			cover?: string;
+			width?: string;
+			small?: string;
+			coverImage?: string;
+		}) => invokeCommand("set_look", { args: { id: note.id, ...look } }),
 		onSuccess: () => refreshNotebook(client),
 	});
 	const [iconOpen, setIconOpen] = useState(false);
@@ -184,6 +198,23 @@ export function NoteLook({ note }: { note: Artifact }) {
 				<PopoverDescription className="sr-only">
 					Pick a cover for this note
 				</PopoverDescription>
+				<Button
+					variant="secondary"
+					size="sm"
+					onClick={async () => {
+						try {
+							const picked = await pickImages(false);
+							const image = picked?.[0];
+							if (!image) return;
+							save.mutate({ coverImage: image.blobId, cover: "" });
+							setCoverOpen(false);
+						} catch {
+							// The chooser was closed or the file could not be read: nothing changes.
+						}
+					}}
+				>
+					Choose a picture
+				</Button>
 				<div className="grid grid-cols-4 gap-2">
 					{COVERS.map((option) => (
 						<button
@@ -191,7 +222,7 @@ export function NoteLook({ note }: { note: Artifact }) {
 							type="button"
 							aria-label={option.name}
 							onClick={() => {
-								save.mutate({ cover: option.id });
+								save.mutate({ cover: option.id, coverImage: "" });
 								setCoverOpen(false);
 							}}
 							className="h-10 rounded-md border border-separator/60"
@@ -204,7 +235,7 @@ export function NoteLook({ note }: { note: Artifact }) {
 						variant="ghost"
 						size="sm"
 						onClick={() => {
-							save.mutate({ cover: "" });
+							save.mutate({ cover: "", coverImage: "" });
 							setCoverOpen(false);
 						}}
 					>

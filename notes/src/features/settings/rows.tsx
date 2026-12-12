@@ -9,7 +9,7 @@ import { Switch } from "@passui/react/switch";
 
 /** Rows sit on paper like Appearance: title and note on the left, the control on the right. */
 export const GROUP =
-	"[&>div]:divide-separator/20 [&>div]:border-separator/0 [&>div]:bg-paper [&>div]:[--squircle-radius:0.875rem]";
+	"[&>div]:divide-separator/20 [&>div]:border-separator/0 [&>div]:bg-paper [&>div]:[--squircle-radius:1rem] [&_[data-slot=item]>div]:h-auto [&_[data-slot=item]>div]:min-h-12 [&_[data-slot=item]>div]:py-2 [&_[data-slot=item]>div]:max-md:px-4";
 
 export function SwitchRow({
 	title,

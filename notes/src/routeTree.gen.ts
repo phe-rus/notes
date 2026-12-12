@@ -11,8 +11,8 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as NotesRouteRouteImport } from './routes/_notes/route'
 import { Route as NotesIndexRouteImport } from './routes/_notes/index'
+import { Route as NotesAllRouteImport } from './routes/_notes/all'
 import { Route as NotesGraphRouteImport } from './routes/_notes/graph'
-import { Route as NotesInboxRouteImport } from './routes/_notes/inbox'
 import { Route as NotesSearchRouteImport } from './routes/_notes/search'
 import { Route as NotesTagsRouteImport } from './routes/_notes/tags'
 import { Route as NotesTemplatesRouteImport } from './routes/_notes/templates'
@@ -40,14 +40,14 @@ const NotesIndexRoute = NotesIndexRouteImport.update({
   path: '/',
   getParentRoute: () => NotesRouteRoute,
 } as any)
+const NotesAllRoute = NotesAllRouteImport.update({
+  id: '/all',
+  path: '/all',
+  getParentRoute: () => NotesRouteRoute,
+} as any)
 const NotesGraphRoute = NotesGraphRouteImport.update({
   id: '/graph',
   path: '/graph',
-  getParentRoute: () => NotesRouteRoute,
-} as any)
-const NotesInboxRoute = NotesInboxRouteImport.update({
-  id: '/inbox',
-  path: '/inbox',
   getParentRoute: () => NotesRouteRoute,
 } as any)
 const NotesSearchRoute = NotesSearchRouteImport.update({
@@ -138,8 +138,8 @@ const NotesBooksReadIdRoute = NotesBooksReadIdRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof NotesIndexRoute
+  '/all': typeof NotesAllRoute
   '/graph': typeof NotesGraphRoute
-  '/inbox': typeof NotesInboxRoute
   '/search': typeof NotesSearchRoute
   '/tags': typeof NotesTagsRoute
   '/templates': typeof NotesTemplatesRoute
@@ -159,8 +159,8 @@ export interface FileRoutesByFullPath {
   '/books/read/$id': typeof NotesBooksReadIdRoute
 }
 export interface FileRoutesByTo {
+  '/all': typeof NotesAllRoute
   '/graph': typeof NotesGraphRoute
-  '/inbox': typeof NotesInboxRoute
   '/search': typeof NotesSearchRoute
   '/tags': typeof NotesTagsRoute
   '/templates': typeof NotesTemplatesRoute
@@ -183,8 +183,8 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_notes': typeof NotesRouteRouteWithChildren
+  '/_notes/all': typeof NotesAllRoute
   '/_notes/graph': typeof NotesGraphRoute
-  '/_notes/inbox': typeof NotesInboxRoute
   '/_notes/search': typeof NotesSearchRoute
   '/_notes/tags': typeof NotesTagsRoute
   '/_notes/templates': typeof NotesTemplatesRoute
@@ -208,8 +208,8 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/all'
     | '/graph'
-    | '/inbox'
     | '/search'
     | '/tags'
     | '/templates'
@@ -229,8 +229,8 @@ export interface FileRouteTypes {
     | '/books/read/$id'
   fileRoutesByTo: FileRoutesByTo
   to:
+    | '/all'
     | '/graph'
-    | '/inbox'
     | '/search'
     | '/tags'
     | '/templates'
@@ -252,8 +252,8 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/_notes'
+    | '/_notes/all'
     | '/_notes/graph'
-    | '/_notes/inbox'
     | '/_notes/search'
     | '/_notes/tags'
     | '/_notes/templates'
@@ -296,18 +296,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof NotesIndexRouteImport
       parentRoute: typeof NotesRouteRoute
     }
+    '/_notes/all': {
+      id: '/_notes/all'
+      path: '/all'
+      fullPath: '/all'
+      preLoaderRoute: typeof NotesAllRouteImport
+      parentRoute: typeof NotesRouteRoute
+    }
     '/_notes/graph': {
       id: '/_notes/graph'
       path: '/graph'
       fullPath: '/graph'
       preLoaderRoute: typeof NotesGraphRouteImport
-      parentRoute: typeof NotesRouteRoute
-    }
-    '/_notes/inbox': {
-      id: '/_notes/inbox'
-      path: '/inbox'
-      fullPath: '/inbox'
-      preLoaderRoute: typeof NotesInboxRouteImport
       parentRoute: typeof NotesRouteRoute
     }
     '/_notes/search': {
@@ -433,8 +433,8 @@ declare module '@tanstack/react-router' {
 }
 
 interface NotesRouteRouteChildren {
+  NotesAllRoute: typeof NotesAllRoute
   NotesGraphRoute: typeof NotesGraphRoute
-  NotesInboxRoute: typeof NotesInboxRoute
   NotesSearchRoute: typeof NotesSearchRoute
   NotesTagsRoute: typeof NotesTagsRoute
   NotesTemplatesRoute: typeof NotesTemplatesRoute
@@ -454,8 +454,8 @@ interface NotesRouteRouteChildren {
 }
 
 const NotesRouteRouteChildren: NotesRouteRouteChildren = {
+  NotesAllRoute: NotesAllRoute,
   NotesGraphRoute: NotesGraphRoute,
-  NotesInboxRoute: NotesInboxRoute,
   NotesSearchRoute: NotesSearchRoute,
   NotesTagsRoute: NotesTagsRoute,
   NotesTemplatesRoute: NotesTemplatesRoute,

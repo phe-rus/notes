@@ -2,6 +2,7 @@ import { useLexicalComposerContext } from "@lexical/react/LexicalComposerContext
 import { $findMatchingParent, mergeRegister } from "@lexical/utils";
 import {
 	$createParagraphNode,
+	$getNearestNodeFromDOMNode,
 	$getSelection,
 	$isParagraphNode,
 	$isRangeSelection,
@@ -13,7 +14,6 @@ import {
 	KEY_ENTER_COMMAND,
 	type LexicalCommand,
 } from "lexical";
-import { $getNearestNodeFromDOMNode } from "lexical";
 import { useEffect } from "react";
 import {
 	$createColumnNode,
@@ -23,8 +23,21 @@ import {
 	ColumnNode,
 	ColumnsNode,
 } from "./columns-node";
+import { ImageGridNode } from "./image-grid-node";
 
-export const INSERT_COLUMNS_COMMAND: LexicalCommand<{ count: number }> =
+/**
+ * `widths` are shares of the row (5 and 11 for a picture and its details, as Notion sets them);
+ * `picture` starts the first column with an empty picture slot, so a person
+ * can drop a picture beside their details. Either side still takes any block.
+ */
+export type ColumnsPayload = {
+	count: number;
+	widths?: number[];
+	/** A picture slot in the first column, or at the end (details first, picture last). */
+	picture?: boolean | "end";
+};
+
+export const INSERT_COLUMNS_COMMAND: LexicalCommand<ColumnsPayload> =
 	createCommand("INSERT_COLUMNS_COMMAND");
 
 /**
@@ -40,7 +53,7 @@ export function ColumnsPlugin() {
 			mergeRegister(
 				editor.registerCommand(
 					INSERT_COLUMNS_COMMAND,
-					({ count }) => {
+					({ count, widths, picture }) => {
 						const selection = $getSelection();
 						if (!$isRangeSelection(selection)) return false;
 						const top = $findMatchingParent(
@@ -50,14 +63,22 @@ export function ColumnsPlugin() {
 						if (!top) return false;
 						const row = $createColumnsNode();
 						for (let i = 0; i < count; i++) {
-							const column = $createColumnNode();
-							column.append($createParagraphNode());
+							const column = $createColumnNode(widths?.[i] ?? 1);
+							column.append(
+								picture && i === (picture === "end" ? count - 1 : 0)
+									? new ImageGridNode([])
+									: $createParagraphNode(),
+							);
 							row.append(column);
 						}
 						if ($isParagraphNode(top) && top.isEmpty()) top.replace(row);
 						else top.insertAfter(row);
 						if (!row.getNextSibling()) row.insertAfter($createParagraphNode());
-						row.getFirstChild<ColumnNode>()?.selectStart();
+						// A picture slot cannot hold the caret; the details beside it can.
+						(picture === true
+							? row.getLastChild<ColumnNode>()
+							: row.getFirstChild<ColumnNode>()
+						)?.selectStart();
 
 						return true;
 					},
@@ -111,7 +132,8 @@ export function ColumnsPlugin() {
 						const row = column.getParent();
 						if (!$isColumnsNode(row)) return false;
 						event?.preventDefault();
-						const before = column.getPreviousSibling() ?? column.getNextSibling();
+						const before =
+							column.getPreviousSibling() ?? column.getNextSibling();
 						column.remove();
 						if ($isColumnNode(before)) before.selectEnd();
 
@@ -181,7 +203,8 @@ export function ColumnsPlugin() {
 			const padBefore = pad(before);
 			const padThis = pad(column);
 			const total = beforeBox.width + box.width - padBefore - padThis;
-			const weights = Number(before.style.flexGrow || 1) + Number(column.style.flexGrow || 1);
+			const weights =
+				Number(before.style.flexGrow || 1) + Number(column.style.flexGrow || 1);
 			const startX = event.clientX;
 			const startBefore = beforeBox.width - padBefore;
 			let share = startBefore;

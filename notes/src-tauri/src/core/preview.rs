@@ -269,3 +269,37 @@ fn shrink(bytes: &[u8]) -> Option<Vec<u8>> {
 
     Some(out)
 }
+
+/// Downloads one picture from a public address (a picture pasted from a web page).
+/// Same rules as a preview: public hosts only, a time limit and a size limit.
+pub async fn download_image(address: &str) -> Result<Vec<u8>, String> {
+    const PICTURE_LIMIT: usize = 25_000_000;
+    let url = Url::parse(address.trim()).map_err(|_| "That is not a web address.".to_owned())?;
+    if !allowed(&url) {
+        return Err("Only public pictures can be copied.".into());
+    }
+    let client = reqwest::Client::builder()
+        .timeout(Duration::from_secs(20))
+        .redirect(reqwest::redirect::Policy::custom(|attempt| {
+            if attempt.previous().len() >= 5 || !allowed(attempt.url()) {
+                attempt.stop()
+            } else {
+                attempt.follow()
+            }
+        }))
+        .user_agent("Mozilla/5.0 (compatible; picture copy)")
+        .build()
+        .map_err(|_| "The picture could not be fetched.".to_owned())?;
+    let response = client
+        .get(url)
+        .header("Accept", "image/*")
+        .send()
+        .await
+        .map_err(|_| "The picture could not be reached.".to_owned())?;
+    if !response.status().is_success() {
+        return Err("The picture did not open.".into());
+    }
+    read_limited(response, PICTURE_LIMIT)
+        .await
+        .ok_or_else(|| "The picture is too big.".to_owned())
+}

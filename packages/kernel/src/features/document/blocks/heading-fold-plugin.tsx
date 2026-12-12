@@ -1,5 +1,5 @@
-import { $isHeadingNode } from "@lexical/rich-text";
 import { useLexicalComposerContext } from "@lexical/react/LexicalComposerContext";
+import { $isHeadingNode } from "@lexical/rich-text";
 import {
 	$getNearestNodeFromDOMNode,
 	$getRoot,
@@ -80,7 +80,9 @@ export function HeadingFoldPlugin() {
 			if (!heading || !root.contains(heading)) return;
 			const box = heading.getBoundingClientRect();
 			const rtl = getComputedStyle(heading).direction === "rtl";
-			const outside = rtl ? event.clientX - box.right : box.left - event.clientX;
+			const outside = rtl
+				? event.clientX - box.right
+				: box.left - event.clientX;
 			if (outside < 0 || outside > ARROW_ZONE) return;
 			event.preventDefault();
 			editor.update(() => {
@@ -112,7 +114,8 @@ export function HeadingFoldPlugin() {
 			if (frame) return;
 			frame = requestAnimationFrame(() => {
 				frame = 0;
-				const handle = document.querySelector<HTMLElement>("[data-drag-handle]");
+				const handle =
+					document.querySelector<HTMLElement>("[data-drag-handle]");
 				if (!handle) return;
 				const block = [...root.children].find((child) => {
 					const rect = child.getBoundingClientRect();

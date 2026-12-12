@@ -14,7 +14,6 @@ import { useEffect } from "react";
 import { computeSheet, isNumberText } from "../../../../utils/sheet";
 import { tagHue } from "../../../../utils/tag-hue";
 
-
 /**
  * Keeps a table's cells marked for the page: a cell holding a number (or a
  * formula that gives one) sits on the right edge, and a formula cell shows its

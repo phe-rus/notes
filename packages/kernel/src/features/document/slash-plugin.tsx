@@ -1,4 +1,10 @@
 import { useLexicalComposerContext } from "@lexical/react/LexicalComposerContext";
+import {
+	Sheet,
+	SheetContent,
+	SheetHeader,
+	SheetTitle,
+} from "@passui/react/sheet";
 import { INSERT_HORIZONTAL_RULE_COMMAND } from "@lexical/react/LexicalHorizontalRuleNode";
 import {
 	LexicalTypeaheadMenuPlugin,
@@ -10,19 +16,23 @@ import { CalendarIcon } from "@passui/icons/calendar";
 import { CheckListIcon } from "@passui/icons/check-list";
 import { ClockIcon } from "@passui/icons/clock";
 import { CodeIcon } from "@passui/icons/code";
+import { FileIcon } from "@passui/icons/file";
+import { FolderIcon } from "@passui/icons/folder";
+import { GlobeIcon } from "@passui/icons/globe";
 import { GridIcon } from "@passui/icons/grid";
 import { ImageIcon } from "@passui/icons/image";
 import { InfoIcon } from "@passui/icons/info";
 import { LayersIcon } from "@passui/icons/layers";
-import { LayoutIcon } from "@passui/icons/layout";
 import { LinkIcon } from "@passui/icons/link";
 import { ListIcon } from "@passui/icons/list";
 import { LockIcon } from "@passui/icons/lock";
 import { MinusSignIcon } from "@passui/icons/minus-sign";
+import { NoteIcon } from "@passui/icons/note";
 import { ParagraphIcon } from "@passui/icons/paragraph";
 import { PenIcon } from "@passui/icons/pen";
 import { QuoteIcon } from "@passui/icons/quote";
 import { TagIcon } from "@passui/icons/tag";
+import { VideoIcon } from "@passui/icons/video";
 import { Button } from "@passui/react/button";
 import { cn } from "@passui/react/cn";
 import { Text } from "@passui/react/text";
@@ -48,15 +58,22 @@ import { createPortal } from "react-dom";
 import { surfaceMotion } from "../../utils/motion";
 import { $createCalloutNode, type CalloutTone } from "./blocks/callout-node";
 import { INSERT_COLUMNS_COMMAND } from "./blocks/columns-plugin";
+import { INSERT_DATABASE_VIEW_COMMAND } from "./blocks/database-view-node";
+import { INSERT_EQUATION_COMMAND } from "./blocks/equation-node";
+import { INSERT_FILE_COMMAND } from "./blocks/file-node";
 import { INSERT_IMAGE_GRID_COMMAND } from "./blocks/image-grid-node";
 import { INSERT_INK_COMMAND } from "./blocks/ink/ink-node";
 import { INSERT_LINK_CARD_COMMAND } from "./blocks/link-card-node";
-import { OPEN_NOTE_REFERENCE_COMMAND } from "./blocks/note-reference";
+import {
+	INSERT_SUBNOTE_COMMAND,
+	OPEN_NOTE_REFERENCE_COMMAND,
+} from "./blocks/note-reference";
 import {
 	HIDE_SECRETS_COMMAND,
 	TOGGLE_SECRET_COMMAND,
 } from "./blocks/secret-plugin";
 import { INSERT_SHEET_COMMAND } from "./blocks/sheet/sheet-node";
+import { INSERT_SYNCED_BLOCK_COMMAND } from "./blocks/synced-block-node";
 import { INSERT_TOC_COMMAND } from "./blocks/toc-node";
 import { INSERT_TOGGLE_COMMAND } from "./blocks/toggle-plugin";
 
@@ -75,6 +92,45 @@ class SlashOption extends MenuOption {
 	) {
 		super(label);
 	}
+}
+
+/**
+ * A small drawing of a column layout for the menu: each share is a box, the
+ * picture slot is filled and the rest are lines of text, so the shape reads at a glance.
+ */
+function LayoutThumb({
+	shares,
+	picture,
+}: {
+	shares: number[];
+	picture?: number;
+}) {
+	const total = shares.reduce((sum, share) => sum + share, 0);
+
+	return (
+		<span aria-hidden className="flex h-4 w-6 items-stretch gap-px">
+			{shares.map((share, i) => (
+				<span
+					// biome-ignore lint/suspicious/noArrayIndexKey: a fixed little drawing
+					key={i}
+					style={{ flex: `${share / total} 1 0` }}
+					className={
+						i === picture
+							? "rounded-[2px] bg-label-tertiary/70"
+							: "flex flex-col justify-center gap-[2px] rounded-[2px] border border-label-tertiary/50 px-[2px]"
+					}
+				>
+					{i === picture ? null : (
+						<>
+							<span className="h-px bg-label-tertiary/70" />
+							<span className="h-px bg-label-tertiary/70" />
+							<span className="h-px w-2/3 bg-label-tertiary/70" />
+						</>
+					)}
+				</span>
+			))}
+		</span>
+	);
 }
 
 /** "H" with its level set low, the way the headings read in TipTap's menu. */
@@ -145,6 +201,16 @@ const typeText = (text: string) => (editor: LexicalEditor) =>
 
 /** What the "/" menu offers, in groups. Each replaces the typed "/…" with a block. */
 const COMMANDS = [
+	new SlashOption(
+		"Sub-note",
+		"A note inside this one",
+		"page subpage sub note child new",
+		"Insert",
+		<NoteIcon />,
+		(editor) => {
+			editor.dispatchCommand(INSERT_SUBNOTE_COMMAND, undefined);
+		},
+	),
 	new SlashOption(
 		"Note link",
 		"Connect another note",
@@ -360,6 +426,30 @@ const COMMANDS = [
 		(e) => e.dispatchCommand(FORMAT_TEXT_COMMAND, "code"),
 	),
 	new SlashOption(
+		"Synced block",
+		"Words kept in one place and shown, editable, in every note that uses them",
+		"synced sync block shared reuse linked mirror copy live",
+		"Blocks",
+		<LinkIcon />,
+		(e) => e.dispatchCommand(INSERT_SYNCED_BLOCK_COMMAND, undefined),
+	),
+	new SlashOption(
+		"Database view",
+		"Show a folder as a table, board or gallery inside this note",
+		"database view table board gallery folder inline linked collection rows",
+		"Blocks",
+		<FolderIcon />,
+		(e) => e.dispatchCommand(INSERT_DATABASE_VIEW_COMMAND, undefined),
+	),
+	new SlashOption(
+		"Equation",
+		"A formula, written in LaTeX and drawn as printed",
+		"equation math formula latex katex maths symbol fraction sum integral",
+		"Blocks",
+		<span className="text-[0.9375rem] leading-none font-serif italic">fx</span>,
+		(e) => e.dispatchCommand(INSERT_EQUATION_COMMAND, undefined),
+	),
+	new SlashOption(
 		"Table 2 columns",
 		"Two columns, three rows",
 		"table grid pair two",
@@ -424,6 +514,30 @@ const COMMANDS = [
 		nowText,
 	),
 	new SlashOption(
+		"File",
+		"Keep a PDF, document or any file in the note",
+		"file attach attachment pdf document upload download zip",
+		"Media",
+		<FileIcon />,
+		(e) => e.dispatchCommand(INSERT_FILE_COMMAND, { kind: "file" }),
+	),
+	new SlashOption(
+		"Video",
+		"A video from your device, played in the note",
+		"video movie clip mp4 film recording",
+		"Media",
+		<VideoIcon />,
+		(e) => e.dispatchCommand(INSERT_FILE_COMMAND, { kind: "video" }),
+	),
+	new SlashOption(
+		"Web embed",
+		"Show a YouTube, Vimeo, Spotify or Maps link in place",
+		"embed youtube vimeo spotify maps iframe web page player",
+		"Media",
+		<GlobeIcon />,
+		(e) => e.dispatchCommand(INSERT_FILE_COMMAND, { kind: "embed" }),
+	),
+	new SlashOption(
 		"Link preview",
 		"A web page as a card with its title and picture",
 		"link bookmark website web url card embed preview page",
@@ -436,15 +550,59 @@ const COMMANDS = [
 		"Two blocks side by side",
 		"columns two side layout split",
 		"Insert",
-		<LayoutIcon />,
+		<LayoutThumb shares={[1, 1]} />,
 		(e) => e.dispatchCommand(INSERT_COLUMNS_COMMAND, { count: 2 }),
+	),
+	new SlashOption(
+		"Picture and details",
+		"A picture on one side, its words beside it",
+		"image photo picture details beside side layout cover profile card portfolio columns",
+		"Insert",
+		<LayoutThumb shares={[5, 11]} picture={0} />,
+		(e) =>
+			e.dispatchCommand(INSERT_COLUMNS_COMMAND, {
+				count: 2,
+				widths: [5, 11],
+				picture: true,
+			}),
+	),
+	new SlashOption(
+		"Details and picture",
+		"Its words first, a picture beside them",
+		"image photo picture details beside side layout reverse right portfolio columns",
+		"Insert",
+		<LayoutThumb shares={[11, 5]} picture={1} />,
+		(e) =>
+			e.dispatchCommand(INSERT_COLUMNS_COMMAND, {
+				count: 2,
+				widths: [11, 5],
+				picture: "end",
+			}),
+	),
+	new SlashOption(
+		"Narrow and wide",
+		"A slim column beside a wide one",
+		"columns sidebar narrow wide side layout split",
+		"Insert",
+		<LayoutThumb shares={[1, 2]} />,
+		(e) =>
+			e.dispatchCommand(INSERT_COLUMNS_COMMAND, { count: 2, widths: [1, 2] }),
+	),
+	new SlashOption(
+		"Wide and narrow",
+		"A wide column beside a slim one",
+		"columns aside wide narrow side layout split",
+		"Insert",
+		<LayoutThumb shares={[2, 1]} />,
+		(e) =>
+			e.dispatchCommand(INSERT_COLUMNS_COMMAND, { count: 2, widths: [2, 1] }),
 	),
 	new SlashOption(
 		"Three columns",
 		"Three blocks side by side",
 		"columns three side layout split",
 		"Insert",
-		<LayoutIcon />,
+		<LayoutThumb shares={[1, 1, 1]} />,
 		(e) => e.dispatchCommand(INSERT_COLUMNS_COMMAND, { count: 3 }),
 	),
 	new SlashOption(
@@ -600,7 +758,7 @@ function SlashMenu({
 							>
 								<span
 									aria-hidden
-									className="grid size-4 shrink-0 place-items-center [&_svg]:size-4"
+									className="grid h-4 w-6 shrink-0 place-items-center [&_svg]:size-4"
 								>
 									{option.glyph}
 								</span>
@@ -730,5 +888,87 @@ export function SlashPlugin() {
 				) : null
 			}
 		/>
+	);
+}
+
+/** The tiles on the phone sheet: the blocks you reach for, as the Insert board groups them. */
+const PHONE_INSERT: Record<string, string[]> = {
+	Write: [
+		"Text",
+		"Checklist",
+		"Table",
+		"Spreadsheet",
+		"Drawing",
+		"Image",
+		"Gallery",
+		"Equation",
+	],
+	Connect: ["Note link", "Link preview", "Today", "Hidden text"],
+};
+
+/**
+ * The phone's Insert sheet, as the Insert board draws it: every block the "/" menu
+ * offers, as round tiles in groups. It reads the same list, so the two never differ.
+ */
+export function InsertSheet({
+	open,
+	onClose,
+}: {
+	open: boolean;
+	onClose: () => void;
+}) {
+	const [editor] = useLexicalComposerContext();
+	const pick = (option: SlashOption) => {
+		onClose();
+		requestAnimationFrame(() => {
+			editor.focus();
+			option.run(editor);
+		});
+	};
+
+	return (
+		<Sheet
+			open={open}
+			side="bottom"
+			onOpenChange={({ open: next }) => {
+				if (!next) onClose();
+			}}
+		>
+			<SheetContent data-editor-panel className="max-h-[78dvh]! px-4">
+				<SheetHeader className="px-1 pb-2">
+					<SheetTitle>Insert</SheetTitle>
+				</SheetHeader>
+				{Object.entries(PHONE_INSERT).map(([group, labels]) => (
+					<section key={group}>
+						<p className="px-1 pt-3 pb-2 font-semibold text-footnote text-label-secondary">
+							{group}
+						</p>
+						<div className="grid grid-cols-4 gap-x-1 gap-y-3">
+							{labels
+								.flatMap((label) => COMMANDS.filter((o) => o.label === label))
+								.map((option) => (
+									<button
+										key={option.label}
+										type="button"
+										onMouseDown={(event) => event.preventDefault()}
+										onClick={() => pick(option)}
+										className="flex min-w-0 flex-col items-center gap-1 rounded-2xl py-1.5 text-center active:bg-fill/60"
+									>
+										<span className="grid size-14 place-items-center rounded-full border border-separator/60 bg-paper text-accent-text [&_svg]:size-6">
+											{option.glyph}
+										</span>
+										<span className="w-full truncate font-semibold text-footnote text-label">
+											{option.label}
+										</span>
+										<span className="w-full truncate text-caption2 text-label-secondary">
+											{option.hint}
+										</span>
+									</button>
+								))}
+						</div>
+					</section>
+				))}
+			</SheetContent>
+		</Sheet>
 	);
 }

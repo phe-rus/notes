@@ -20,23 +20,23 @@ export function NotebookTags({ notebook, className }: Props) {
 		<NotebookSection id="tags" title="Tags" className={className}>
 			<ul
 				aria-label="Tags"
-				className="m-0 flex list-none flex-wrap gap-1 p-0 ps-1"
+				className="m-0 flex list-none flex-wrap gap-px p-0 ps-1 md:gap-1"
 			>
-				<li>
+				<li className="p-0">
 					<Link
 						to="/tags"
 						className="flex rounded-full outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
 					>
 						<Badge
 							variant="secondary"
-							className="h-auto bg-separator! px-1.5! py-[3px]! text-[0.625rem]! font-normal! leading-none"
+							className="h-auto bg-separator! px-1.5! py-[3px]! text-[0.625rem]! font-normal! leading-none max-md:px-3! max-md:py-1.5! max-md:text-subheadline!"
 						>
 							All Tags
 						</Badge>
 					</Link>
 				</li>
 				{tags.map((tag) => (
-					<li key={tag}>
+					<li key={tag} className="p-0">
 						<Link
 							to="/tag/$tag"
 							params={{ tag: tag.slice(1) }}
@@ -46,7 +46,7 @@ export function NotebookTags({ notebook, className }: Props) {
 								variant="secondary"
 								className={cn(
 									TAG_PILL,
-									"h-auto px-1.5! py-[3px]! text-[0.625rem]! font-normal! leading-none shadow-none!",
+									"h-auto px-1.5! py-[3px]! text-[0.625rem]! font-normal! leading-none shadow-none! max-md:px-3! max-md:py-1.5! max-md:text-subheadline!",
 								)}
 								style={{ "--tag-hue": tagHue(tag) } as React.CSSProperties}
 							>

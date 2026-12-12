@@ -1,5 +1,6 @@
 import { useLexicalComposerContext } from "@lexical/react/LexicalComposerContext";
 import { LinkIcon } from "@passui/icons/link";
+import { NoteIcon } from "@passui/icons/note";
 import { Button } from "@passui/react/button";
 import {
 	Dialog,
@@ -33,17 +34,29 @@ import {
 	useState,
 } from "react";
 
-export type ReferenceTarget = { id: string; name: string; text: string };
-export type ReferenceMode = "link" | "embed";
+export type ReferenceTarget = {
+	id: string;
+	name: string;
+	text: string;
+	/** The note or folder it sits in; a sub-note block shows only while its note is still inside this one. */
+	parentId?: string | null;
+};
+/** A page block is a sub-note: the note's own row in the body, placed wherever the author wants it. */
+export type ReferenceMode = "link" | "embed" | "page";
 type Context = {
 	notes: ReferenceTarget[];
 	currentId: string;
 	onOpen?: (id: string) => void;
+	/** Makes a new note inside this one and gives its id. */
+	onCreate?: () => Promise<string | null>;
 };
 export const NoteReferencesContext = createContext<Context>({
 	notes: [],
 	currentId: "",
 });
+export const INSERT_SUBNOTE_COMMAND = createCommand<void>(
+	"INSERT_SUBNOTE_COMMAND",
+);
 export const OPEN_NOTE_REFERENCE_COMMAND = createCommand<ReferenceMode>(
 	"OPEN_NOTE_REFERENCE_COMMAND",
 );
@@ -64,7 +77,7 @@ export class NoteReferenceNode extends DecoratorNode<ReactNode> {
 	static importJSON(json: SerializedReference) {
 		return new NoteReferenceNode(
 			json.targetId,
-			json.mode === "embed" ? "embed" : "link",
+			json.mode === "embed" || json.mode === "page" ? json.mode : "link",
 		);
 	}
 	constructor(targetId: string, mode: ReferenceMode = "link", key?: NodeKey) {
@@ -82,9 +95,12 @@ export class NoteReferenceNode extends DecoratorNode<ReactNode> {
 	}
 	createDOM() {
 		const node = document.createElement(
-			this.__mode === "embed" ? "div" : "span",
+			this.__mode === "link" ? "span" : "div",
 		);
-		if (this.__mode === "embed") node.dataset.noteBlock = "";
+		if (this.__mode !== "link") node.dataset.noteBlock = "";
+		// Sub-notes sit flush like a list: half the page's gap is taken back on each side.
+		if (this.__mode === "page")
+			node.style.marginBlock = "calc(var(--gap) * -0.5)";
 		return node;
 	}
 	updateDOM() {
@@ -110,11 +126,28 @@ function Reference({
 }) {
 	const { notes, onOpen, currentId } = useContext(NoteReferencesContext);
 	const target = notes.find((note) => note.id === targetId);
+	// A sub-note that was deleted leaves no trace on the page.
+	if (mode === "page" && (!target || target.parentId !== currentId))
+		return null;
 	if (!target)
 		return (
 			<span className="text-footnote text-label-tertiary">
 				Unavailable note
 			</span>
+		);
+	if (mode === "page")
+		return (
+			<Button
+				variant="ghost"
+				data-not-typeset
+				className="m-0! h-7! min-h-0! w-full justify-start! gap-2! rounded-sm! px-0.5! py-0! text-start text-[1rem]! font-normal! leading-7! text-label! hover:bg-fill/40!"
+				onClick={() => onOpen?.(target.id)}
+			>
+				<NoteIcon className="size-[1.125rem] shrink-0 text-label-secondary" />
+				<span className="truncate underline decoration-label/20 underline-offset-4">
+					{target.name}
+				</span>
+			</Button>
 		);
 	if (mode === "link")
 		return (
@@ -164,7 +197,7 @@ function Reference({
 
 export function NoteReferencePlugin() {
 	const [editor] = useLexicalComposerContext();
-	const { notes, currentId } = useContext(NoteReferencesContext);
+	const { notes, currentId, onCreate } = useContext(NoteReferencesContext);
 	const [mode, setMode] = useState<ReferenceMode | null>(null);
 	const [query, setQuery] = useState("");
 	const selection = useRef<BaseSelection | null>(null);
@@ -181,6 +214,31 @@ export function NoteReferencePlugin() {
 				COMMAND_PRIORITY_EDITOR,
 			),
 		[editor],
+	);
+	useEffect(
+		() =>
+			editor.registerCommand(
+				INSERT_SUBNOTE_COMMAND,
+				() => {
+					const where = $getSelection()?.clone() ?? null;
+					void onCreate?.().then((id) => {
+						if (!id) return;
+						editor.update(() => {
+							$setSelection(where);
+							const node = new NoteReferenceNode(id, "page");
+							const selected = $getSelection();
+							const top = $isRangeSelection(selected)
+								? selected.anchor.getNode().getTopLevelElement()
+								: null;
+							if (top) top.insertAfter(node);
+							else $getRoot().append(node);
+						});
+					});
+					return true;
+				},
+				COMMAND_PRIORITY_EDITOR,
+			),
+		[editor, onCreate],
 	);
 	const insert = (targetId: string) => {
 		editor.update(() => {

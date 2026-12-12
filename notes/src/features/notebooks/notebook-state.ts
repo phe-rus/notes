@@ -1,4 +1,4 @@
-import { toast } from "@passui/react/toast";
+import { useQueryClient } from "@tanstack/react-query";
 import { useMatch, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useSelector } from "@tanstack/react-store";
 import { type ComponentProps, useMemo, useState } from "react";
@@ -9,8 +9,10 @@ import {
 	useArtifacts,
 } from "@/features/notebooks/notebook";
 import { recentAtom } from "@/features/notebooks/recent";
+import { addSubnoteBlock } from "@/features/notebooks/sub-note-block";
 import { useTrash } from "@/features/notebooks/trash";
 import { preferences } from "@/features/settings/preferences";
+import { toast } from "@/lib/toast";
 
 export type Notebook = ReturnType<typeof useNotebook>;
 
@@ -21,9 +23,11 @@ export type Notebook = ReturnType<typeof useNotebook>;
  */
 export function useNotebook() {
 	const navigate = useNavigate();
+	const queryClient = useQueryClient();
 	const {
 		artifacts,
 		create,
+		updateBody,
 		createFromTemplate,
 		duplicate,
 		setTemplate,
@@ -48,6 +52,11 @@ export function useNotebook() {
 	);
 	const childrenOf = (id: string | null) =>
 		artifacts.filter((artifact) => artifact.parentId === id);
+	// Which rows hold something, worked out once so a note with sub-notes can show a branch.
+	const parents = useMemo(
+		() => new Set(artifacts.flatMap((a) => (a.parentId ? [a.parentId] : []))),
+		[artifacts],
+	);
 	const selectedId = open && byId.has(open.params.id) ? open.params.id : null;
 
 	const attempt = async <T>(work: () => Promise<T>) => {
@@ -71,6 +80,8 @@ export function useNotebook() {
 			artifacts,
 			byId,
 			childrenOf,
+			/** True when something sits inside it: a folder's items, or a note's sub-notes. */
+			holds: (id: string) => parents.has(id),
 			/** What is inside it. "All notes" holds every other note. */
 			countOf: (artifact: Artifact) =>
 				artifact.id === ALL_NOTES_ID
@@ -102,6 +113,22 @@ export function useNotebook() {
 			},
 			/** Creates a note, then drops it straight into rename. */
 			async create(parentId: string | null) {
+				const parent = parentId ? byId.get(parentId) : undefined;
+				if (parent && parent.kind === "file") {
+					// A sub-note is an ordinary note; its block lands in the parent's body.
+					const made = await attempt(() =>
+						create.mutateAsync({ name: "Untitled", kind: "file", parentId }),
+					);
+					if (made) {
+						await attempt(() =>
+							addSubnoteBlock(queryClient, parent, made.id, (args) =>
+								updateBody.mutateAsync(args),
+							),
+						);
+						setEditingId(made.id);
+					}
+					return;
+				}
 				const templateId = preferences.get().defaultTemplate;
 				if (
 					templateId !== "builtin:blank" &&
@@ -117,22 +144,43 @@ export function useNotebook() {
 				const created = await attempt(() =>
 					create.mutateAsync({ name: "Untitled", kind: "file", parentId }),
 				);
-				if (created) setEditingId(created.id);
+				// On a phone there is no tree to rename in: the note opens, ready to type.
+				if (created && matchMedia("(max-width: 767px)").matches)
+					void navigate({ to: "/note/$id", params: { id: created.id } });
+				else if (created) setEditingId(created.id);
 			},
 
 			/** Creates a folder, then drops it straight into rename. */
-			async createFolder(parentId: string | null) {
+			async createFolder(parentId: string | null, name?: string) {
 				const created = await attempt(() =>
 					create.mutateAsync({
-						name: "Untitled folder",
+						name: name?.trim() || "Untitled folder",
 						kind: "folder",
 						parentId,
 					}),
 				);
-				if (created) setEditingId(created.id);
+				// A folder named up front is finished; only an unnamed one drops into rename.
+				if (created && !name) setEditingId(created.id);
 			},
-			move: (id: string, parentId: string | null, beforeId: string | null) =>
-				attempt(() => move.mutateAsync({ id, parentId, beforeId })),
+			move: async (
+				id: string,
+				parentId: string | null,
+				beforeId: string | null,
+			) => {
+				const was = byId.get(id)?.parentId ?? null;
+				const moved = await attempt(() =>
+					move.mutateAsync({ id, parentId, beforeId }),
+				);
+				const parent = parentId ? byId.get(parentId) : undefined;
+				// A note dropped into a note becomes its sub-note: the block that shows it joins the parent's page.
+				if (moved && parent?.kind === "file" && parent.id !== was)
+					await attempt(() =>
+						addSubnoteBlock(queryClient, parent, id, (args) =>
+							updateBody.mutateAsync(args),
+						),
+					);
+				return moved;
+			},
 			templatePending: pending,
 			sensitivePending,
 			setSensitive: (id: string, sensitive: boolean) =>

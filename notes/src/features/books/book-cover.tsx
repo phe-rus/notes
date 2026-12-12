@@ -1,3 +1,4 @@
+import { useBlobUrl } from "@notables/kernel/utils/blobs";
 import { tagHue } from "@notables/kernel/utils/tag-hue";
 import { cn } from "@passui/react/cn";
 
@@ -20,6 +21,7 @@ export function BookCover({
 	small,
 	compact,
 	feature,
+	imageId,
 }: {
 	title: string;
 	author?: string;
@@ -29,14 +31,21 @@ export function BookCover({
 	compact?: boolean;
 	/** The deeper shadow of a cover that stands out on a feature card. */
 	feature?: boolean;
+	/** A picture the author chose, drawn instead of the title on a wash of colour. */
+	imageId?: string | null;
 }) {
 	const hue = tagHue(title);
+	const image = useBlobUrl(imageId ?? "", "image/png", "");
 	return (
 		<div
 			role="img"
 			aria-label={title}
 			style={{
-				backgroundImage: `linear-gradient(165deg, oklch(0.9 0.06 ${hue}), oklch(0.68 0.11 ${(hue + 25) % 360}))`,
+				backgroundImage: image
+					? `url("${image}")`
+					: `linear-gradient(165deg, oklch(0.9 0.06 ${hue}), oklch(0.68 0.11 ${(hue + 25) % 360}))`,
+				backgroundSize: "cover",
+				backgroundPosition: "center",
 			}}
 			className={cn(
 				"relative flex aspect-[2/3] shrink-0 flex-col justify-between overflow-hidden text-center",
@@ -51,15 +60,17 @@ export function BookCover({
 				aria-hidden
 				className="absolute inset-y-0 left-0 w-[7%] bg-[linear-gradient(90deg,rgba(0,0,0,0.28),rgba(0,0,0,0))]"
 			/>
-			<span
-				className={cn(
-					"line-clamp-4 font-serif leading-tight text-[oklch(0.28_0.06_30)]",
-					small ? "text-[0.34rem]" : compact ? "text-[0.55rem]" : "text-sm",
-				)}
-			>
-				{title}
-			</span>
-			{!small && !compact && author && (
+			{!image && (
+				<span
+					className={cn(
+						"line-clamp-4 font-serif leading-tight text-[oklch(0.28_0.06_30)]",
+						small ? "text-[0.34rem]" : compact ? "text-[0.55rem]" : "text-sm",
+					)}
+				>
+					{title}
+				</span>
+			)}
+			{!image && !small && !compact && author && (
 				<span className="text-[0.5rem] font-semibold uppercase tracking-widest text-[oklch(0.3_0.05_30)]/80">
 					{author}
 				</span>

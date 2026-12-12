@@ -1,13 +1,24 @@
+import { Button } from "@passui/react/button";
+import {
+	Popover,
+	PopoverContent,
+	PopoverDescription,
+	PopoverTitle,
+	PopoverTrigger,
+} from "@passui/react/popover";
 import { Text } from "@passui/react/text";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useSelector } from "@tanstack/react-store";
-import { messageOf } from "@/features/security/status";
 import { preferences } from "@/features/settings/preferences";
 import { invokeCommand } from "@/lib/platform";
 import type { Artifact } from "./notebook";
 
-export function NoteConnections({ note }: { note: Artifact }) {
+/**
+ * Backlinks as a quiet count beside the page's date, opening a short list: the notes that point here.
+ * A sub-note's own parent is not a backlink, and what a note links to is already in its body.
+ */
+export function NoteBacklinks({ note }: { note: Artifact }) {
 	const prefs = useSelector(preferences);
 	const result = useQuery({
 		queryKey: ["connections", note.id],
@@ -18,66 +29,53 @@ export function NoteConnections({ note }: { note: Artifact }) {
 				{ args: { id: note.id } },
 			),
 	});
-	if (
-		!prefs.backlinks ||
-		note.sensitive ||
-		!result.data ||
-		(result.data.outgoing.length === 0 && result.data.incoming.length === 0)
-	)
-		return null;
+	const incoming = (result.data?.incoming ?? []).filter(
+		(a) => a.id !== note.parentId,
+	);
+	if (!prefs.backlinks || note.sensitive || incoming.length === 0) return null;
 	return (
-		<section
-			aria-label="Connected notes"
-			className="mt-2 grid gap-1.5 border-t border-separator/40 pt-2 font-sans"
-		>
-			<div className="flex items-center justify-between">
-				<Text size="caption" weight="medium">
-					Connected notes
+		<Popover>
+			<PopoverTrigger
+				render={
+					<Button
+						variant="ghost"
+						size="sm"
+						className="h-auto! rounded-md! px-1.5! py-0.5!"
+					/>
+				}
+			>
+				<Text
+					as="span"
+					size="caption2"
+					tone="secondary"
+					className="tabular-nums"
+				>
+					{incoming.length} {incoming.length === 1 ? "backlink" : "backlinks"}
 				</Text>
+			</PopoverTrigger>
+			<PopoverContent className="grid w-64! gap-0.5 rounded-lg! p-1.5!">
+				<PopoverTitle className="sr-only">Backlinks</PopoverTitle>
+				<PopoverDescription className="sr-only">
+					Notes that link to this one.
+				</PopoverDescription>
+				{incoming.map((a) => (
+					<Link
+						key={a.id}
+						to="/note/$id"
+						params={{ id: a.id }}
+						className="truncate rounded-md px-2 py-1 text-callout text-label no-underline hover:bg-fill/40"
+					>
+						{a.name}
+					</Link>
+				))}
 				<Link
 					to="/graph"
-					className="text-caption2 text-accent-text no-underline"
+					className="mt-1 border-t border-separator/40 px-2 pt-1.5 text-caption text-accent-text no-underline"
 				>
-					View graph
+					Open graph
 				</Link>
-			</div>
-			{result.isError && (
-				<p role="alert" className="text-footnote text-danger">
-					{messageOf(result.error)}
-				</p>
-			)}
-			{result.data && (
-				<div className="grid grid-cols-2 gap-x-4 gap-y-1">
-					{[
-						{ title: "Links from here", notes: result.data.outgoing },
-						{ title: "Links to this note", notes: result.data.incoming },
-					].map(({ title, notes }) => (
-						<div key={title}>
-							<Text size="caption2" tone="secondary">
-								{title}
-							</Text>
-							<div className="grid gap-0.5">
-								{notes.map((a) => (
-									<Link
-										key={a.id}
-										to="/note/$id"
-										params={{ id: a.id }}
-										className="truncate text-caption text-accent-text no-underline"
-									>
-										{a.name}
-									</Link>
-								))}
-								{notes.length === 0 && (
-									<Text size="caption2" tone="secondary">
-										None yet
-									</Text>
-								)}
-							</div>
-						</div>
-					))}
-				</div>
-			)}
-		</section>
+			</PopoverContent>
+		</Popover>
 	);
 }
 

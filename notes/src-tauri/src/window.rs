@@ -8,6 +8,7 @@ const ASPECT: f64 = 16.0 / 9.0;
 /// On the very first run there is no saved window, so open one that suits this
 /// screen: 16:9, about 70% of the screen's width, never taller than 80% of it,
 /// and centered. After that the window-state plugin remembers size and place.
+#[cfg(desktop)]
 pub fn fit_first_window(app: &tauri::App) {
     #[cfg(target_os = "linux")]
     if let Some(window) = app.get_webview_window("main") {
@@ -46,6 +47,7 @@ fn remove_decoration_shadow(window: &WebviewWindow) {
     }
 }
 
+#[cfg(desktop)]
 fn fit_to_screen(window: &WebviewWindow) {
     let Ok(Some(monitor)) = window.current_monitor() else {
         return;

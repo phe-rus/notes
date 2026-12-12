@@ -26,8 +26,8 @@ This is one build spec, sliced in the Build plan. Two parts are heavy enough tha
 **Acceptance criteria**:
 
 Books and contents
-- **AC-1**: A folder can be marked as a book from its menu, with title, pen name, kind (novel, light novel, collection, manga, periodical), synopsis, language, cover and level names. The details are stored as a `book` setting on the folder, sealed with it. Removing the setting leaves every note untouched. A book cannot sit inside another book.
-- **AC-2**: The book page shows contents in tree order: volumes (subfolders) and chapters (notes), with a word count per chapter. Each chapter has a state, Draft or Ready (default Draft), and a free marker. Reordering uses the existing sibling order. Moving a note out of the book removes it from the contents.
+- **AC-1**: A folder is made a book in one step from its menu ("Make this a book"), which opens the book page on the folder itself (no dialog). The details (title, subtitle, series and number, kind, language, reading direction, synopsis, genres, tags, content warnings, cover image or generated cover, release plan, support link, originality, credits) are edited on that page with autosave and stored as a `book` setting on the folder, sealed with it. A Manuscript folder is created if absent. The pen name belongs to the author profile once accounts exist, not to the book. The page header has no Search or New note control. Removing the setting leaves every note untouched. A book cannot sit inside another book.
+- **AC-2**: A book is a workshop; only the Manuscript is published. The book page has tabs Overview, Manuscript, Front and back, Publishing, Preview. The Manuscript tab shows notes under the Manuscript folder as a free tree: folders are optional groups at any depth (volumes, parts, seasons or none), each with its own cover, ready and word counts, and a menu (rename, add, mark all Ready, move up or down, delete to Recently deleted). Each note has Draft or Ready, a word count and the same menu; a progress strip shows N of M ready. Sub-notes of a note, and notes tagged `notables:matter`, are never chapters. Never assume volumes or chapters; wording follows the kind. Each chapter has a state, Draft or Ready (default Draft), and a free marker. Each chapter has a state, Draft or Ready (default Draft), and a free marker. Reordering uses the existing sibling order. Moving a note out of the book removes it from the contents.
 - **AC-3**: A sensitive folder or note is never shown as a book card, never narrated, never searched, and needs Reveal before export.
 
 Reading
@@ -94,8 +94,10 @@ Reasoning, options and references: see [rationale.md](rationale.md).
 | Entity | Where it lives | Fields | Rules |
 |---|---|---|---|
 | Book | `book` setting on a folder, beside `database` | `title`, `penName`, `kind` (novel, lightNovel, collection, manga, periodical), `synopsis`, `language` (BCP 47), `coverBlobId?`, `levels` (names such as Volume, Chapter), `direction` (ltr or rtl), `originality` (own, publicDomain, permission, `source?`, `proofBlobId?`), `credits[]` (`blobId?`, `text`), `sourceBlobId?`, `sourceFormat?`, `imported` (bool) | No book inside a book. A folder without it is ordinary. Imported books cannot be published. |
-| Volume | A subfolder of a book | its name and order | Optional. Depth is volume then chapter, no deeper. |
-| Chapter | A note in a book or volume | reserved keys `notables:chapter-state` (draft or ready) and `notables:free` (bool) | Order is the existing sibling order. |
+| Group | A folder under the Manuscript, at any depth | its name, order, optional `notables:cover` (blob id) | Optional; the author's own shape (volume, part, none). |
+| Chapter | A note under the Manuscript whose parent is not a note | reserved keys `notables:chapter-state` (draft or ready) and `notables:free` (bool) | Order is the existing sibling order. Sub-notes are ordinary notes linked from a block in the parent and are never chapters. |
+| Matter page | A note in the book folder with `notables:matter` = copyright, dedication, epigraph, foreword, acknowledgments, aboutAuthor, alsoBy, front or back | the slot name | One per named slot (front and back repeatable). Shown opening or closing the book, never counted as a chapter. |
+| Book extras | In `book` | `subtitle`, `series`, `seriesNumber`, `genres`, `tags`, `warnings`, `numbered`, `releaseMode` (serial or all), `releaseCadence` (ready, daily, weekly), `freeCount` (3 to 10000), `supportLink` (https only) | Validated in the core. `penName` and `levels` stay in the struct but are not edited on the page. |
 | ReadingState | Sealed per device file, one record per book | `bookId`, `position` (`chapterId`, `anchor`, `ratio`), `listening` (`chapterId`, `sentence`), `bookmarks[]`, `highlights[]` (`id`, `chapterId`, `anchor`, `quote`, `color`, `note?`, `createdAt`), `finished[]`, `updatedAt` | Merge across devices by union on id, newest position wins. |
 | ReaderLook | This device only | `font`, `size`, `spacing`, `theme`, `mode` | One setting for all books. |
 | VoicePack | This device | `id`, `version`, `files[]` (`path`, `bytes`, `sha256`), `state` | Loaded only when every checksum matches. |
@@ -179,7 +181,7 @@ Relationships: a Folder has zero or one Book. A Book has many Volumes and Chapte
 Ordered as thin end to end slices (the project default is not recorded, so this assumes Tracer Bullet). Each slice ends with something to try in the single live window.
 
 Slice 1, write, read, resume and export
-1. Add `book` to the folder model with serde defaults, `book_set`, and the light list fields it needs. Show a Book setup dialog from the folder menu, adapted from the PhoneBookSetup board. Satisfies **AC-1, AC-3**.
+1. Add `book` to the folder model with serde defaults, `book_set`, and the light list fields it needs. Make the folder a book in one click and show the book page (Overview tab) on the folder, with the five tabs above; Preview shows the public book page and a Reading view that embeds the real reader. Satisfies **AC-1, AC-3**.
 2. Contents page from tree order with chapter state, free marker and word counts, adapted from PhoneBookToc and PhoneBookFolder. Satisfies **AC-2**.
 3. Library, Home and Search reader tabs wired to real books, replacing the placeholder `routes/books` screens. Satisfies **AC-7**.
 4. Reader for one chapter in scroll mode first, then page flip by default, with the reader look. Section rendering so a long chapter shows its first screen quickly. Satisfies **AC-4, AC-8**.

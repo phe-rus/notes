@@ -36,7 +36,7 @@ export function NotebookBranch({
 			drag={dragFor(artifact)}
 			onToggle={onToggle}
 		>
-			{artifact.kind === "folder" && (
+			{(artifact.kind === "folder" || notebook.holds(artifact.id)) && (
 				<NotebookBranch
 					notebook={notebook}
 					parentId={artifact.id}

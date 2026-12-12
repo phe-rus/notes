@@ -1,4 +1,3 @@
-import { useListedArtifacts } from "@/features/notebooks/notebook";
 import {
 	Empty,
 	EmptyDescription,
@@ -9,6 +8,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import {
 	artifactsQueryOptions,
 	notesByTag,
+	useListedArtifacts,
 } from "@/features/notebooks/notebook";
 import { NotebookNoteCard } from "@/features/notebooks/notebook-note-card";
 

@@ -126,3 +126,81 @@ pub async fn print_note(window: tauri::WebviewWindow) -> Result<(), Error> {
         Err(Error::Io("printing is not built for this platform yet".into()))
     }
 }
+
+/// Asks where to save a book export; `None` when the person cancels.
+#[tauri::command]
+pub async fn choose_export_path(
+    app: tauri::AppHandle,
+    name: String,
+    extension: String,
+    label: String,
+) -> Result<Option<String>, Error> {
+    use tauri::Manager;
+    use tauri_plugin_dialog::DialogExt;
+
+    if !["md", "txt", "epub", "docx"].contains(&extension.as_str()) {
+        return Err(Error::Io("That file type is not offered.".into()));
+    }
+    tauri::async_runtime::spawn_blocking(move || {
+        let file_name: String = name
+            .chars()
+            .map(|c| if "/\\:*?\"<>|".contains(c) { '-' } else { c })
+            .collect();
+        let mut dialog = app
+            .dialog()
+            .file()
+            .set_title("Export book")
+            .set_file_name(format!("{}.{extension}", file_name.trim()))
+            .add_filter(label, &[extension.as_str()]);
+        #[cfg(not(any(target_os = "android", target_os = "ios")))]
+        if let Some(window) = app.get_webview_window("main") {
+            dialog = dialog.set_parent(&window);
+        }
+        match dialog.blocking_save_file() {
+            Some(chosen) => {
+                let mut path = chosen
+                    .into_path()
+                    .map_err(|error| Error::Io(error.to_string()))?;
+                if path.extension().is_none() {
+                    path.set_extension(&extension);
+                }
+                Ok(Some(path.to_string_lossy().into_owned()))
+            }
+            None => Ok(None),
+        }
+    })
+    .await
+    .map_err(|error| Error::Io(error.to_string()))?
+}
+
+/// Writes the chosen notes of a book to `path` as one file, in one step: the file appears whole or
+/// not at all, and success means it exists on disk.
+#[tauri::command]
+pub fn export_book(
+    state: tauri::State<crate::state::AppState>,
+    book_id: String,
+    ids: Vec<String>,
+    format: String,
+    path: String,
+) -> Result<(), Error> {
+    use crate::core::export::{build, Format};
+
+    let format = Format::parse(&format).ok_or_else(|| Error::Io("That file type is not offered.".into()))?;
+    let (book, pieces, cover) = {
+        let items = super::artifact::unlocked(&state)?;
+        let (book, pieces) = items.export_pieces(&book_id, &ids)?;
+        // A missing or unreadable cover only leaves the cover out; it never stops the export.
+        let cover = book.cover_blob_id.as_ref().and_then(|blob| items.load_blob(blob).ok());
+        (book, pieces, cover)
+    };
+    let bytes = build(format, &book, &pieces, &book_id, cover.as_deref());
+    let target = std::path::PathBuf::from(&path);
+    let mut staging = target.clone().into_os_string();
+    staging.push(".part");
+    let staging = std::path::PathBuf::from(staging);
+    std::fs::write(&staging, bytes).map_err(|error| Error::Io(error.to_string()))?;
+    std::fs::rename(&staging, &target).map_err(|error| {
+        let _ = std::fs::remove_file(&staging);
+        Error::Io(error.to_string())
+    })
+}

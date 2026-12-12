@@ -395,7 +395,10 @@ export function SheetToolbar({
 					<DropdownMenuItem onSelect={() => actions.insertLine("row", true)}>
 						Insert row below
 					</DropdownMenuItem>
-					<DropdownMenuItem onSelect={() => actions.removeLine("row")}>
+					<DropdownMenuItem
+						className="text-danger! data-[highlighted]:bg-danger/15!"
+						onSelect={() => actions.removeLine("row")}
+					>
 						Delete row
 					</DropdownMenuItem>
 					<DropdownMenuSeparator />
@@ -406,7 +409,10 @@ export function SheetToolbar({
 					<DropdownMenuItem onSelect={() => actions.insertLine("col", true)}>
 						Insert column right
 					</DropdownMenuItem>
-					<DropdownMenuItem onSelect={() => actions.removeLine("col")}>
+					<DropdownMenuItem
+						className="text-danger! data-[highlighted]:bg-danger/15!"
+						onSelect={() => actions.removeLine("col")}
+					>
 						Delete column
 					</DropdownMenuItem>
 					<DropdownMenuSeparator />

@@ -1,14 +1,18 @@
 import { TOGGLE_LINK_COMMAND } from "@lexical/link";
 import { useLexicalComposerContext } from "@lexical/react/LexicalComposerContext";
 import { CheckListIcon } from "@passui/icons/check-list";
+import { GridIcon } from "@passui/icons/grid";
+import { INSERT_TABLE_COMMAND } from "@lexical/table";
 import { ImageIcon } from "@passui/icons/image";
 import { LinkIcon } from "@passui/icons/link";
 import { MicIcon } from "@passui/icons/mic";
 import { PenIcon } from "@passui/icons/pen";
+import { PlusSignIcon } from "@passui/icons/plus-sign";
 import { RedoIcon } from "@passui/icons/redo";
 import { StopIcon } from "@passui/icons/stop";
 import { UndoIcon } from "@passui/icons/undo";
 import { Button } from "@passui/react/button";
+import { cn } from "@passui/react/cn";
 import {
 	InputGroup,
 	InputGroupAddon,
@@ -44,6 +48,8 @@ import { INSERT_LINK_CARD_COMMAND } from "./blocks/link-card-node";
 import { setPenMode, usePenMode } from "./blocks/pen/pen-mode";
 import { sanitizeUrl, setBlockType } from "./document";
 import { FormatPanel } from "./format-panel";
+import { InsertSheet } from "./slash-plugin";
+import { FormatSheet } from "./format-sheet";
 import { useSelectionState } from "./selection";
 import {
 	InsertTools,
@@ -88,6 +94,8 @@ export function WritingTools() {
 			: null;
 	const tip = context ? 46 : undefined;
 	const [toolError, setToolError] = useState("");
+	const [insertOpen, setInsertOpen] = useState(false);
+	const [formatOpen, setFormatOpen] = useState(false);
 	const [linkOpen, setLinkOpen] = useState(false);
 	const files = useRef<HTMLInputElement>(null);
 	const tools = useRef<HTMLDivElement>(null);
@@ -268,6 +276,12 @@ export function WritingTools() {
 					{toolError}
 				</p>
 			)}
+			<InsertSheet open={insertOpen} onClose={() => setInsertOpen(false)} />
+			<FormatSheet
+				open={formatOpen}
+				onClose={() => setFormatOpen(false)}
+				on={on}
+			/>
 			{/* While a handwriting page is open its own tools take over. */}
 			<AnimatePresence>
 				{!drawing && (
@@ -298,6 +312,7 @@ export function WritingTools() {
 								tier="tool"
 								label="Undo"
 								disabled={!history.undo}
+								className="max-sm:hidden"
 								onMouseDown={(event) => event.preventDefault()}
 								onClick={() => editor.dispatchCommand(UNDO_COMMAND, undefined)}
 							>
@@ -308,54 +323,79 @@ export function WritingTools() {
 								tier="tool"
 								label="Redo"
 								disabled={!history.redo}
+								className="max-sm:hidden"
 								onMouseDown={(event) => event.preventDefault()}
 								onClick={() => editor.dispatchCommand(REDO_COMMAND, undefined)}
 							>
 								<RedoIcon />
 							</IconButton>
-							<span aria-hidden className="mx-1 h-5 w-px bg-separator/70" />
-							<Popover
-								placement="top"
-								offset={14}
-								// Applying a mark hands focus back to the note; that must not close the sheet.
-								onFocusOutside={(event) => event.preventDefault()}
+							<span
+								aria-hidden
+								className="mx-1 h-5 w-px bg-separator/70 max-sm:hidden"
+							/>
+							<Button
+								variant="ghost"
+								size={scale.icon}
+								aria-label="Text style"
+								onMouseDown={(event) => event.preventDefault()}
+								onClick={() => setFormatOpen(true)}
+								className={cn(LENS, "sm:hidden")}
 							>
-								<PopoverTrigger
-									render={
-										<Button
-											variant="ghost"
-											size={scale.icon}
-											aria-label="Text style"
-											className={LENS}
-										/>
-									}
+								<Text
+									as="span"
+									size="subheadline"
+									weight="medium"
+									className="text-inherit"
 								>
-									<Text
-										as="span"
-										size="subheadline"
-										weight="medium"
-										className="text-inherit"
+									Aa
+								</Text>
+							</Button>
+							<span className="contents max-sm:hidden">
+								<Popover
+									placement="top"
+									offset={14}
+									// Applying a mark hands focus back to the note; that must not close the sheet.
+									onFocusOutside={(event) => event.preventDefault()}
+								>
+									<PopoverTrigger
+										render={
+											<Button
+												variant="ghost"
+												size={scale.icon}
+												aria-label="Text style"
+												className={LENS}
+											/>
+										}
 									>
-										Aa
-									</Text>
-								</PopoverTrigger>
-								<PopoverContent
-									data-editor-panel
-									className="w-68! max-w-[calc(100vw-2rem)] p-2.5! [--squircle-radius:1rem]!"
-								>
-									<FormatPanel
-										on={on}
-										onBlock={(type) => setBlockType(editor, type, on.block)}
-										onMark={(mark) =>
-											editor.dispatchCommand(FORMAT_TEXT_COMMAND, mark)
-										}
-										onAlign={(align) =>
-											editor.dispatchCommand(FORMAT_ELEMENT_COMMAND, align)
-										}
-									/>
-								</PopoverContent>
-							</Popover>
-							<ListChoices block={on.block} tip={tip} />
+										<Text
+											as="span"
+											size="subheadline"
+											weight="medium"
+											className="text-inherit"
+										>
+											Aa
+										</Text>
+									</PopoverTrigger>
+									<PopoverContent
+										data-editor-panel
+										className="w-68! max-w-[calc(100vw-2rem)] p-2.5! [--squircle-radius:1rem]!"
+									>
+										<FormatPanel
+											on={on}
+											onBlock={(type) => setBlockType(editor, type, on.block)}
+											onMark={(mark) =>
+												editor.dispatchCommand(FORMAT_TEXT_COMMAND, mark)
+											}
+											onAlign={(align) =>
+												editor.dispatchCommand(FORMAT_ELEMENT_COMMAND, align)
+											}
+										/>
+									</PopoverContent>
+								</Popover>
+							</span>
+							<span className="contents max-sm:hidden">
+								<ListChoices block={on.block} tip={tip} />
+							</span>
 							<IconButton
 								tipOffset={tip}
 								tier="tool"
@@ -367,7 +407,36 @@ export function WritingTools() {
 							>
 								<CheckListIcon />
 							</IconButton>
-							<InsertTools inTable={on.inTable} tip={tip} />
+							<IconButton
+								tipOffset={tip}
+								tier="tool"
+								label="Insert"
+								onMouseDown={(event) => event.preventDefault()}
+								onClick={() => setInsertOpen(true)}
+								className={cn(LENS, "sm:hidden")}
+							>
+								<PlusSignIcon />
+							</IconButton>
+							<IconButton
+								tipOffset={tip}
+								tier="tool"
+								label="Table"
+								disabled={on.inTable}
+								onMouseDown={(event) => event.preventDefault()}
+								onClick={() =>
+									editor.dispatchCommand(INSERT_TABLE_COMMAND, {
+										rows: "3",
+										columns: "3",
+										includeHeaders: { rows: true, columns: false },
+									})
+								}
+								className={cn(LENS, "sm:hidden")}
+							>
+								<GridIcon />
+							</IconButton>
+							<span className="contents max-sm:hidden">
+								<InsertTools inTable={on.inTable} tip={tip} />
+							</span>
 							<Popover
 								placement="top"
 								offset={14}

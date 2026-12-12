@@ -46,6 +46,8 @@ export function ImageGallery({
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState("");
 	const [ratios, setRatios] = useState<Record<string, number>>({});
+	/** A lone picture is never shown larger than it is: it keeps its own width and shrinks only to fit. */
+	const [natural, setNatural] = useState(0);
 	const change = (run: (node: ImageGridNode) => void) =>
 		editor.update(() => {
 			const node = $getNodeByKey(nodeKey);
@@ -140,7 +142,10 @@ export function ImageGallery({
 			}}
 			data-gallery-layout={layout}
 			className="group/gallery relative mx-auto my-2 outline-none"
-			style={{ width: `${preview ?? savedWidth}%` }}
+			style={{
+				width: `${preview ?? savedWidth}%`,
+				maxWidth: images.length === 1 && natural > 0 ? natural : undefined,
+			}}
 		>
 			<div className="absolute start-1 top-1 z-20 flex items-center gap-0.5 rounded-md bg-paper/90 opacity-0 transition-opacity group-hover/gallery:opacity-100 group-focus-within/gallery:opacity-100">
 				<DropdownMenu>
@@ -208,13 +213,14 @@ export function ImageGallery({
 									{...image}
 									nodeKey={nodeKey}
 									framed
-									onMeasure={(ratio) =>
+									onMeasure={(ratio, naturalWidth) => {
+										if (images.length === 1) setNatural(naturalWidth);
 										setRatios((current) =>
 											current[image.blobId || image.src] === ratio
 												? current
 												: { ...current, [image.blobId || image.src]: ratio },
-										)
-									}
+										);
+									}}
 									onChange={(patch) =>
 										change((node) => {
 											const next = [...node.getLatest().__images];

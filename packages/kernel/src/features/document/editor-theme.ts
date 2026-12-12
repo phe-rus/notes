@@ -103,6 +103,7 @@ export const editorTheme: EditorThemeClasses = {
 		listitemUnchecked: CHECK,
 		nested: { listitem: "list-none" },
 	},
+	mark: "cursor-pointer rounded-sm border-b-2 border-accent/50 bg-accent/10",
 	text: {
 		bold: "font-bold",
 		italic: "italic",

@@ -12,6 +12,8 @@ type Preferences = {
 	searchRecent: boolean;
 	defaultTemplate: string;
 	galleryOrder: "manual" | "newest";
+	/** How a folder lists its notes on a phone: rows by day, or tiles by day. */
+	folderView: "list" | "gallery";
 	/** Printed at the top of new receipts and invoices. */
 	/** What the sidebar and Account call you. Stays on this device. */
 	displayName: string;
@@ -33,6 +35,7 @@ const defaults: Preferences = {
 	searchRecent: false,
 	defaultTemplate: "builtin:blank",
 	galleryOrder: "manual",
+	folderView: "list",
 	displayName: "",
 	businessName: "",
 	businessContact: "",
@@ -90,6 +93,7 @@ function read(): Preferences {
 			receiptNext: count(saved.receiptNext),
 			invoiceNext: count(saved.invoiceNext),
 			galleryOrder: saved.galleryOrder === "newest" ? "newest" : "manual",
+			folderView: saved.folderView === "gallery" ? "gallery" : "list",
 			hideSensitiveTitles: saved.hideSensitiveTitles === true,
 			reminders: saved.reminders === true,
 			backlinks:

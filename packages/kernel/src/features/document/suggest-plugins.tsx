@@ -231,10 +231,13 @@ export function EmojiPlugin() {
 					nodeToRemove?.remove();
 					$insertNodes([$createTextNode(option.insert ?? "")]);
 				});
-				const plain = (option.insert ?? "").replace(/[\u{1F3FB}-\u{1F3FF}]/u, "");
-				const base = recentEmoji().concat(findEmoji(option.label, 40)).find(
-					(emoji) => emoji.name === option.label,
+				const plain = (option.insert ?? "").replace(
+					/[\u{1F3FB}-\u{1F3FF}]/u,
+					"",
 				);
+				const base = recentEmoji()
+					.concat(findEmoji(option.label, 40))
+					.find((emoji) => emoji.name === option.label);
 				rememberEmoji(base?.glyph ?? plain);
 				setRecent(recentEmoji());
 				closeMenu();

@@ -624,6 +624,15 @@ fn note(
     Ok(())
 }
 
+/// A welcome note: it sits at the top of the notebook until the person is done with it.
+fn guide(artifacts: &mut Artifacts, name: &str, blocks: &[Block]) -> Result<(), Error> {
+    let made = artifacts.create_guide(name)?;
+    let (body, text) = document(blocks);
+    artifacts.update_body(&made.id, &body, &text)?;
+
+    Ok(())
+}
+
 fn folder(artifacts: &mut Artifacts, parent: Option<&str>, name: &str) -> Result<String, Error> {
     Ok(artifacts
         .create(name, Kind::Folder, parent.map(str::to_owned))?
@@ -633,9 +642,8 @@ fn folder(artifacts: &mut Artifacts, parent: Option<&str>, name: &str) -> Result
 pub fn seed(a: &mut Artifacts) -> Result<(), Error> {
     use Block::*;
 
-    note(
+    guide(
         a,
-        None,
         "Welcome to Notables",
         &[
             Title("Welcome to Notables"),

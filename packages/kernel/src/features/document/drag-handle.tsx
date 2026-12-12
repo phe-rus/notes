@@ -24,23 +24,33 @@ import {
 	$isRootNode,
 	$isTextNode,
 	$parseSerializedNode,
+	$setState,
 	type LexicalNode,
 	type SerializedLexicalNode,
 } from "lexical";
 import { type PointerEvent, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { tintState } from "./blocks/block-tint";
 import {
 	$createColumnNode,
 	$createColumnsNode,
+	$isColumnNode,
 	$isColumnsNode,
 } from "./blocks/columns-node";
 import { type BlockType, setBlockType } from "./document";
+import {
+	backgroundColorValue,
+	COLOR_LABELS,
+	NOTE_COLORS,
+	type NoteColor,
+} from "./text-colors";
 
 /** How close to the page's left or right edge a drop makes a column instead of a line. */
 const SIDE = 56;
 
 /** Block menu panels: tighter corners, and a gap kept from the screen edge when the list is tall. */
-const MENU_PANEL = "max-h-[calc(var(--available-height,24rem)-1rem)]! [--squircle-radius:0.875rem]!";
+const MENU_PANEL =
+	"max-h-[calc(var(--available-height,24rem)-1rem)]! [--squircle-radius:0.875rem]!";
 
 export const TURN_INTO: Array<[string, BlockType]> = [
 	["Text", "body"],
@@ -60,7 +70,9 @@ export const TURN_INTO: Array<[string, BlockType]> = [
 
 /** A node and everything under it as plain data, to make a copy of it. */
 function $toJSON(node: LexicalNode): SerializedLexicalNode {
-	const json = node.exportJSON() as SerializedLexicalNode & { children?: unknown[] };
+	const json = node.exportJSON() as SerializedLexicalNode & {
+		children?: unknown[];
+	};
 	if ($isElementNode(node)) json.children = node.getChildren().map($toJSON);
 
 	return json;
@@ -202,13 +214,11 @@ export function DragHandlePlugin({ anchor }: { anchor: HTMLElement }) {
 						: undefined
 				: undefined;
 		const under = side
-			? others
-					.slice(1)
-					.find((child) => {
-						const b = child.getBoundingClientRect();
+			? others.slice(1).find((child) => {
+					const b = child.getBoundingClientRect();
 
-						return event.clientY >= b.top && event.clientY <= b.bottom;
-					})
+					return event.clientY >= b.top && event.clientY <= b.bottom;
+				})
 			: undefined;
 		const page = anchor.getBoundingClientRect();
 		if (side && under) {
@@ -305,6 +315,75 @@ export function DragHandlePlugin({ anchor }: { anchor: HTMLElement }) {
 	const isName = (node: LexicalNode) =>
 		$isRootNode(node.getParent()) && node.getIndexWithinParent() === 0;
 
+	/** The column the block sits in and its row, or null when it is a plain page block. */
+	const columnOf = (node: LexicalNode) => {
+		let at: LexicalNode | null = node;
+		while (at && !$isColumnNode(at)) at = at.getParent();
+		const row = at?.getParent();
+
+		return at && $isColumnNode(at) && $isColumnsNode(row)
+			? { column: at, row }
+			: null;
+	};
+
+	const ROW_MOST = 5;
+	const inColumn = !!block?.closest(".note-column");
+
+	const addColumn = () =>
+		onBlock((node) => {
+			const found = columnOf(node);
+			if (!found || found.row.getChildrenSize() >= ROW_MOST) return;
+			const next = $createColumnNode();
+			next.append($createParagraphNode());
+			found.column.insertAfter(next);
+			next.selectStart();
+		}, false);
+
+	const equalWidths = () =>
+		onBlock((node) => {
+			const found = columnOf(node);
+			if (!found) return;
+			for (const column of found.row.getChildren())
+				if ($isColumnNode(column)) column.setWidth(1);
+		}, false);
+
+	/** The column goes; its blocks move into the one beside it, so nothing is lost. */
+	const removeColumn = () =>
+		onBlock((node) => {
+			const found = columnOf(node);
+			if (!found) return;
+			const before = found.column.getPreviousSibling();
+			const after = found.column.getNextSibling();
+			const moved = found.column.getChildren();
+			if ($isColumnNode(before))
+				for (const child of moved) before.append(child);
+			else if ($isColumnNode(after))
+				for (const child of moved.reverse())
+					after.getFirstChild()?.insertBefore(child);
+			else return;
+			found.column.remove();
+		}, false);
+
+	/** The whole row becomes plain blocks again, in reading order. */
+	const unwrapColumns = () =>
+		onBlock((node) => {
+			const found = columnOf(node);
+			if (!found) return;
+			for (const column of found.row.getChildren())
+				if ($isColumnNode(column))
+					for (const child of column.getChildren())
+						found.row.insertBefore(child);
+			found.row.remove();
+		}, false);
+
+	/** Gives the block a background, or takes it away. The page's name never has one. */
+	const tint = (color: NoteColor | null) =>
+		onBlock((node) => {
+			const { top } = topOf(node);
+			if (isName(top)) return;
+			$setState(top, tintState, color);
+		}, false);
+
 	const duplicate = () =>
 		onBlock((node) => {
 			const { top } = topOf(node);
@@ -393,7 +472,11 @@ export function DragHandlePlugin({ anchor }: { anchor: HTMLElement }) {
 		const line = Number.parseInt(getComputedStyle(block).lineHeight, 10);
 		const height = Number.isNaN(line) ? box.height : line;
 		const own = menu.getBoundingClientRect();
-		const top = box.top + (height - (own.height || height)) / 2 - page.top + anchor.scrollTop;
+		const top =
+			box.top +
+			(height - (own.height || height)) / 2 -
+			page.top +
+			anchor.scrollTop;
 		const left = box.left - 4 - (own.width || 48) - page.left + 24;
 		menu.style.display = "flex";
 		menu.style.opacity = "1";
@@ -403,117 +486,192 @@ export function DragHandlePlugin({ anchor }: { anchor: HTMLElement }) {
 	return createPortal(
 		<>
 			<div
-					ref={menuRef}
-					data-drag-handle
-					data-menu-open={menuOpen || undefined}
-					className="absolute top-0 left-0 -ml-6 flex items-center cursor-grab touch-none opacity-0 will-change-transform select-none active:cursor-grabbing data-menu-open:flex!"
-					onMouseDown={(event) => event.preventDefault()}
-					onPointerDown={onPointerDown}
-					onPointerMove={onPointerMove}
-					onPointerUp={onPointerUp}
-					onPointerCancel={onPointerUp}
-					onClickCapture={(event) => {
-						if (!justDragged.current) return;
-						event.preventDefault();
-						event.stopPropagation();
+				ref={menuRef}
+				data-drag-handle
+				data-menu-open={menuOpen || undefined}
+				className="absolute top-0 left-0 -ml-6 flex items-center cursor-grab touch-none opacity-0 will-change-transform select-none active:cursor-grabbing data-menu-open:flex!"
+				onMouseDown={(event) => event.preventDefault()}
+				onPointerDown={onPointerDown}
+				onPointerMove={onPointerMove}
+				onPointerUp={onPointerUp}
+				onPointerCancel={onPointerUp}
+				onClickCapture={(event) => {
+					if (!justDragged.current) return;
+					event.preventDefault();
+					event.stopPropagation();
+				}}
+			>
+				<button
+					type="button"
+					data-add-block
+					aria-label="Add a block below"
+					className="grid size-6 cursor-pointer place-items-center rounded-md text-label-tertiary outline-none transition-colors hover:bg-fill hover:text-label"
+					onClick={addBelow}
+				>
+					<PlusIcon className="size-4" />
+				</button>
+				<DropdownMenu
+					placement="bottom-start"
+					onOpenChange={({ open }) => {
+						// The menu is portalled outside Lexical's hover area. Keep its
+						// trigger visible and its block fixed until the menu closes.
+						if (open) menuBlock.current = block;
+						setMenuOpen(open);
 					}}
 				>
-					<button
-						type="button"
-						data-add-block
-						aria-label="Add a block below"
-						className="grid size-6 cursor-pointer place-items-center rounded-md text-label-tertiary outline-none transition-colors hover:bg-fill hover:text-label"
-						onClick={addBelow}
+					<DropdownMenuTrigger
+						render={
+							<button
+								type="button"
+								aria-label="Block options"
+								className="grid size-6 place-items-center rounded-md text-label-tertiary outline-none transition-colors hover:bg-fill hover:text-label data-[state=open]:bg-fill"
+							/>
+						}
 					>
-						<PlusIcon className="size-4" />
-					</button>
-					<DropdownMenu
-						placement="bottom-start"
-						onOpenChange={({ open }) => {
-							// The menu is portalled outside Lexical's hover area. Keep its
-							// trigger visible and its block fixed until the menu closes.
-							if (open) menuBlock.current = block;
-							setMenuOpen(open);
-						}}
-					>
-						<DropdownMenuTrigger
-							render={
-								<button
-									type="button"
-									aria-label="Block options"
-									className="grid size-6 place-items-center rounded-md text-label-tertiary outline-none transition-colors hover:bg-fill hover:text-label data-[state=open]:bg-fill"
-								/>
-							}
+						<DragHandleIcon className="size-4" />
+					</DropdownMenuTrigger>
+					<DropdownMenuContent className={MENU_PANEL}>
+						<DropdownMenuSub
+							placement="right-start"
+							positioning={{
+								placement: "right-start",
+								offset: { mainAxis: 6 },
+								overflowPadding: 16,
+							}}
 						>
-							<DragHandleIcon className="size-4" />
-						</DropdownMenuTrigger>
-						<DropdownMenuContent className={MENU_PANEL}>
-							<DropdownMenuSub placement="right-start" positioning={{ placement: "right-start", offset: { mainAxis: 6 }, overflowPadding: 16 }}>
-								<DropdownMenuSubTrigger className="rounded-lg opacity-100!">Turn into</DropdownMenuSubTrigger>
+							<DropdownMenuSubTrigger className="rounded-lg opacity-100!">
+								Turn into
+							</DropdownMenuSubTrigger>
+							<DropdownMenuSubContent className={MENU_PANEL}>
+								{TURN_INTO.map(([label, type]) => (
+									<DropdownMenuItem
+										key={type}
+										value={type}
+										className="rounded-lg"
+										onSelect={() => {
+											onBlock(() => setBlockType(editor, type));
+										}}
+									>
+										{label}
+									</DropdownMenuItem>
+								))}
+							</DropdownMenuSubContent>
+						</DropdownMenuSub>
+						<DropdownMenuSub placement="right-start">
+							<DropdownMenuSubTrigger className="rounded-lg opacity-100!">
+								Background
+							</DropdownMenuSubTrigger>
+							<DropdownMenuSubContent className={MENU_PANEL}>
+								<DropdownMenuItem
+									value="none"
+									className="rounded-lg"
+									onSelect={() => tint(null)}
+								>
+									Default
+								</DropdownMenuItem>
+								{NOTE_COLORS.map((color) => (
+									<DropdownMenuItem
+										key={color}
+										value={color}
+										className="gap-2 rounded-lg"
+										onSelect={() => tint(color)}
+									>
+										<span
+											aria-hidden
+											className="size-4 shrink-0 rounded-sm border border-separator/60"
+											style={{ background: backgroundColorValue(color) }}
+										/>
+										{COLOR_LABELS[color]}
+									</DropdownMenuItem>
+								))}
+							</DropdownMenuSubContent>
+						</DropdownMenuSub>
+						{inColumn && (
+							<DropdownMenuSub placement="right-start">
+								<DropdownMenuSubTrigger className="rounded-lg opacity-100!">
+									Columns
+								</DropdownMenuSubTrigger>
 								<DropdownMenuSubContent className={MENU_PANEL}>
-									{TURN_INTO.map(([label, type]) => (
-										<DropdownMenuItem
-											key={type}
-											value={type}
-											className="rounded-lg"
-											onSelect={() => {
-												onBlock(() => setBlockType(editor, type));
-											}}
-										>
-											{label}
-										</DropdownMenuItem>
-									))}
+									<DropdownMenuItem
+										value="add-column"
+										className="rounded-lg"
+										onSelect={addColumn}
+									>
+										Add a column
+									</DropdownMenuItem>
+									<DropdownMenuItem
+										value="equal"
+										className="rounded-lg"
+										onSelect={equalWidths}
+									>
+										Equal widths
+									</DropdownMenuItem>
+									<DropdownMenuItem
+										value="remove-column"
+										className="rounded-lg"
+										onSelect={removeColumn}
+									>
+										Remove this column
+									</DropdownMenuItem>
+									<DropdownMenuItem
+										value="unwrap"
+										className="rounded-lg"
+										onSelect={unwrapColumns}
+									>
+										Make plain blocks
+									</DropdownMenuItem>
 								</DropdownMenuSubContent>
 							</DropdownMenuSub>
-							<DropdownMenuSeparator />
-							<DropdownMenuItem
-								value="duplicate"
-								className="gap-2 rounded-lg [&_svg]:size-4"
-								onSelect={duplicate}
-							>
-								<DuplicateIcon />
-								Duplicate
-							</DropdownMenuItem>
-							<DropdownMenuItem
-								value="copy"
-								className="gap-2 rounded-lg [&_svg]:size-4"
-								onSelect={copyText}
-							>
-								<CopyIcon />
-								Copy text
-							</DropdownMenuItem>
-							<DropdownMenuItem
-								value="up"
-								className="gap-2 rounded-lg [&_svg]:size-4"
-								onSelect={moveUp}
-							>
-								<ArrowUpIcon />
-								Move up
-							</DropdownMenuItem>
-							<DropdownMenuItem
-								value="down"
-								className="gap-2 rounded-lg [&_svg]:size-4"
-								onSelect={moveDown}
-							>
-								<ArrowDownIcon />
-								Move down
-							</DropdownMenuItem>
-							<DropdownMenuSeparator />
-							<DropdownMenuItem
-								value="delete"
-								className="gap-2 rounded-lg [&_svg]:size-4"
-								onSelect={() => onBlock((node) => node.remove(), false)}
-							>
-								<TrashIcon />
-								Delete
-							</DropdownMenuItem>
-						</DropdownMenuContent>
-					</DropdownMenu>
-				</div>
+						)}
+						<DropdownMenuSeparator />
+						<DropdownMenuItem
+							value="duplicate"
+							className="gap-2 rounded-lg [&_svg]:size-4"
+							onSelect={duplicate}
+						>
+							<DuplicateIcon />
+							Duplicate
+						</DropdownMenuItem>
+						<DropdownMenuItem
+							value="copy"
+							className="gap-2 rounded-lg [&_svg]:size-4"
+							onSelect={copyText}
+						>
+							<CopyIcon />
+							Copy text
+						</DropdownMenuItem>
+						<DropdownMenuItem
+							value="up"
+							className="gap-2 rounded-lg [&_svg]:size-4"
+							onSelect={moveUp}
+						>
+							<ArrowUpIcon />
+							Move up
+						</DropdownMenuItem>
+						<DropdownMenuItem
+							value="down"
+							className="gap-2 rounded-lg [&_svg]:size-4"
+							onSelect={moveDown}
+						>
+							<ArrowDownIcon />
+							Move down
+						</DropdownMenuItem>
+						<DropdownMenuSeparator />
+						<DropdownMenuItem
+							value="delete"
+							className="gap-2 rounded-lg text-danger! data-[highlighted]:bg-danger/15! [&_svg]:size-4"
+							onSelect={() => onBlock((node) => node.remove(), false)}
+						>
+							<TrashIcon />
+							Delete
+						</DropdownMenuItem>
+					</DropdownMenuContent>
+				</DropdownMenu>
+			</div>
 			<div
-					ref={lineRef}
-					className="pointer-events-none absolute top-0 left-0 h-0.5 rounded-full bg-accent opacity-0 will-change-transform"
-				/>
+				ref={lineRef}
+				className="pointer-events-none absolute top-0 left-0 h-0.5 rounded-full bg-accent opacity-0 will-change-transform"
+			/>
 		</>,
 		anchor,
 	);

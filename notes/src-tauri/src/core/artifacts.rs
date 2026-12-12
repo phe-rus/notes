@@ -5,6 +5,8 @@ use crate::core::notebook::Notebook;
 use crate::error::Error;
 
 const ALL_NOTES: &str = "all";
+/// Marks a welcome or introduction note: the only kind of note allowed at the top of the notebook.
+const GUIDE_KEY: &str = "notables:guide";
 /// How long a deleted item waits (spec 0002: 30 days, from the settings document
 /// once that exists) plus one day of margin for clocks that disagree.
 const RETENTION_MS: u64 = (30 + 1) * 24 * 60 * 60 * 1000;
@@ -522,6 +524,16 @@ impl Artifacts {
                 || book.title.chars().count() > 200
                 || book.pen_name.chars().count() > 120
                 || book.synopsis.chars().count() > 5_000
+                || !matches!(book.release_mode.as_str(), "serial" | "all")
+                || !matches!(book.release_cadence.as_str(), "ready" | "daily" | "weekly")
+                || !(3..=10_000).contains(&book.free_count)
+                || book.support_link.chars().count() > 300
+                || (!book.support_link.is_empty() && !book.support_link.starts_with("https://"))
+                || book.subtitle.chars().count() > 200
+                || book.series.chars().count() > 200
+                || [&book.genres, &book.tags, &book.warnings]
+                    .iter()
+                    .any(|l| l.len() > 30 || l.iter().any(|t| t.chars().count() > 60))
                 || !kinds.contains(&book.kind.as_str())
                 || !matches!(book.direction.as_str(), "ltr" | "rtl")
                 || book.levels.len() > 4
@@ -622,12 +634,15 @@ impl Artifacts {
         self.commit(row)
     }
 
-    /// A note's page icon (one emoji) and cover (a preset name). Empty text clears one.
+    /// A note's page icon (one emoji), cover (a preset name), page width ("narrow", "wide") and small text ("1"). Empty text clears one.
     pub fn set_look(
         &mut self,
         id: &str,
         icon: Option<String>,
         cover: Option<String>,
+        width: Option<String>,
+        small: Option<String>,
+        cover_image: Option<String>,
     ) -> Result<Artifact, Error> {
         let mut row = self.get(id)?.clone();
         if row.kind != Kind::File {
@@ -636,9 +651,21 @@ impl Artifacts {
         for (key, value, limit) in [
             ("notables:icon", icon, 16),
             ("notables:cover", cover, 24),
+            ("notables:width", width, 6),
+            ("notables:small", small, 1),
+            ("notables:coverimage", cover_image, 40),
         ] {
             let Some(value) = value else { continue };
             let value = value.trim().to_owned();
+            if key == "notables:width" && !matches!(value.as_str(), "" | "narrow" | "wide") {
+                return Err(Error::Protected);
+            }
+            if key == "notables:small" && !matches!(value.as_str(), "" | "1") {
+                return Err(Error::Protected);
+            }
+            if key == "notables:coverimage" && !value.chars().all(|c| c.is_ascii_alphanumeric()) {
+                return Err(Error::Protected);
+            }
             if value.chars().count() > limit {
                 return Err(Error::Protected);
             }
@@ -647,6 +674,40 @@ impl Artifacts {
             } else {
                 row.props.insert(key.into(), serde_json::json!(value));
             }
+        }
+        row.updated_at = now();
+        self.commit(row)
+    }
+
+    /// The margin comments of a note: a JSON object of comment id to {text, at}. Empty clears them.
+    pub fn set_comments(&mut self, id: &str, comments: String) -> Result<Artifact, Error> {
+        let mut row = self.get(id)?.clone();
+        if row.kind != Kind::File {
+            return Err(Error::Protected);
+        }
+        let comments = comments.trim().to_owned();
+        if comments.len() > 60_000 {
+            return Err(Error::Protected);
+        }
+        if !comments.is_empty() {
+            let parsed: serde_json::Value =
+                serde_json::from_str(&comments).map_err(|_| Error::Protected)?;
+            let ok = parsed.as_object().is_some_and(|all| {
+                all.iter().all(|(key, entry)| {
+                    key.len() <= 40
+                        && key.chars().all(|c| c.is_ascii_alphanumeric() || c == '-')
+                        && entry.get("text").is_some_and(|t| t.is_string())
+                        && entry.get("at").is_some_and(|t| t.is_number())
+                })
+            });
+            if !ok {
+                return Err(Error::Protected);
+            }
+        }
+        if comments.is_empty() || comments == "{}" {
+            row.props.remove("notables:comments");
+        } else {
+            row.props.insert("notables:comments".into(), serde_json::json!(comments));
         }
         row.updated_at = now();
         self.commit(row)
@@ -733,6 +794,113 @@ impl Artifacts {
         }
         row.updated_at = now();
         self.commit(row)
+    }
+
+    /// A page of the book that is not part of the story: a dedication, acknowledgments, an
+    /// about-the-author page. It is an ordinary note in the book folder, marked with the slot it
+    /// fills, so it is published in its place but never counted as a chapter. A named slot holds
+    /// one note; "front" and "back" are for any other page.
+    pub fn create_matter(
+        &mut self,
+        book_id: &str,
+        slot: &str,
+        name: &str,
+    ) -> Result<Artifact, Error> {
+        ensure_editable(book_id)?;
+        let slots = [
+            "copyright",
+            "dedication",
+            "epigraph",
+            "foreword",
+            "acknowledgments",
+            "aboutAuthor",
+            "alsoBy",
+            "front",
+            "back",
+        ];
+        if !slots.contains(&slot) || name.trim().is_empty() || name.chars().count() > 200 {
+            return Err(Error::Io("Check the page's place and name.".into()));
+        }
+        if self.get(book_id)?.book.is_none() {
+            return Err(Error::Io("Only a book has front and back pages.".into()));
+        }
+        let taken = self.items.iter().any(|a| {
+            a.parent_id.as_deref() == Some(book_id)
+                && a.props.get("notables:matter").and_then(|v| v.as_str()) == Some(slot)
+        });
+        if taken && slot != "front" && slot != "back" {
+            return Err(Error::Io("That page is already in the book.".into()));
+        }
+        let made = self.create(name.trim(), Kind::File, Some(book_id.into()))?;
+        let mut row = self.get(&made.id)?.clone();
+        row.props
+            .insert("notables:matter".into(), serde_json::json!(slot));
+        row.updated_at = now();
+        self.commit(row)
+    }
+
+    /// What an export of a book holds: the book's details and the chosen notes, in the order given.
+    /// A note must sit inside the book, be unlocked of Sensitive, and not be deleted.
+    pub fn export_pieces(
+        &self,
+        book_id: &str,
+        ids: &[String],
+    ) -> Result<(crate::core::model::BookConfig, Vec<crate::core::export::Piece>), Error> {
+        let folder = self.get(book_id)?;
+        let Some(book) = folder.book.clone() else {
+            return Err(Error::Io("That folder is not a book.".into()));
+        };
+        let mut pieces = Vec::new();
+        for id in ids {
+            let note = self.get(id)?;
+            let mut inside = false;
+            let mut up = note.parent_id.clone();
+            while let Some(parent) = up {
+                if parent == book_id {
+                    inside = true;
+                    break;
+                }
+                up = self.get(&parent)?.parent_id.clone();
+            }
+            if note.kind != Kind::File || note.trashed_at.is_some() || !inside {
+                return Err(Error::Io("A chosen note is not part of this book.".into()));
+            }
+            if note.sensitive {
+                return Err(Error::Protected);
+            }
+            pieces.push(crate::core::export::Piece {
+                name: note.name.clone(),
+                text: note.text.clone(),
+                slot: note.props.get("notables:matter").and_then(|v| v.as_str()).map(String::from),
+            });
+        }
+        if pieces.is_empty() {
+            return Err(Error::Io("Choose at least one note to export.".into()));
+        }
+        // No copyright page of the author's own: write a plain one, first among the pages.
+        if !pieces.iter().any(|p| p.slot.as_deref() == Some("copyright")) {
+            let year = 1970 + now() / 1000 / 31_556_952;
+            pieces.insert(0, crate::core::export::auto_copyright(&book, year));
+        }
+        Ok((book, pieces))
+    }
+
+    /// A cover image for a folder inside a book (a volume, a part, whatever the author calls it).
+    /// The id is a saved attachment; null removes it.
+    pub fn set_cover(&mut self, id: &str, blob: Option<String>) -> Result<Artifact, Error> {
+        ensure_editable(id)?;
+        let mut folder = self.get(id)?.clone();
+        if folder.kind != Kind::Folder {
+            return Err(Error::Io("Only a folder can have a cover.".into()));
+        }
+        match blob {
+            Some(blob) => folder
+                .props
+                .insert("notables:cover".into(), serde_json::json!(blob)),
+            None => folder.props.remove("notables:cover"),
+        };
+        folder.updated_at = now();
+        self.commit(folder)
     }
 
     /// Pins or unpins a note or folder to the top of the sidebar.
@@ -843,9 +1011,13 @@ impl Artifacts {
         parent_id: Option<String>,
         fill: &[(String, String)],
     ) -> Result<Artifact, Error> {
-        if let Some(parent) = &parent_id {
-            self.ensure_exists(parent)?;
-        }
+        let parent_id = match parent_id {
+            Some(parent) => {
+                self.ensure_exists(&parent)?;
+                Some(parent)
+            }
+            None => Some(self.inbox_id()?),
+        };
         let (name, body, text, props) = if let Some(kind) = template_id.strip_prefix("builtin:") {
             let (name, mut body, mut text) = crate::core::starter::template(kind)?;
             // Who a document is for and what it is, kept as note properties (a few known keys only).
@@ -959,7 +1131,90 @@ impl Artifacts {
         Ok(between(before, after))
     }
 
+    /// Makes a folder or note. The top of the notebook holds folders only, so a note
+    /// made with no parent goes into the Inbox folder (made when it is first needed).
     pub fn create(
+        &mut self,
+        name: &str,
+        kind: Kind,
+        parent_id: Option<String>,
+    ) -> Result<Artifact, Error> {
+        let parent_id = match (kind, parent_id) {
+            (Kind::File, None) => Some(self.inbox_id()?),
+            (_, parent) => parent,
+        };
+        self.create_at(name, kind, parent_id)
+    }
+
+    /// A welcome or introduction note. These are the one thing allowed at the top of
+    /// the notebook, because they clear themselves once the person is done with them.
+    pub fn create_guide(&mut self, name: &str) -> Result<Artifact, Error> {
+        let made = self.create_at(name, Kind::File, None)?;
+        let mut guide = self.get(&made.id)?.clone();
+        guide.props.insert(GUIDE_KEY.into(), serde_json::json!(true));
+        self.commit(guide)
+    }
+
+    /// The Inbox folder at the top of the notebook; it is made if it is not there.
+    pub fn inbox_id(&mut self) -> Result<String, Error> {
+        if let Some(found) = self.items.iter().find(|a| {
+            a.kind == Kind::Folder
+                && a.parent_id.is_none()
+                && a.trashed_at.is_none()
+                && a.id != ALL_NOTES
+                && a.name.eq_ignore_ascii_case("Inbox")
+        }) {
+            return Ok(found.id.clone());
+        }
+        Ok(self.create_at("Inbox", Kind::Folder, None)?.id)
+    }
+
+    /// Puts every loose note at the top of the notebook into the Inbox, leaving guides
+    /// where they are. Returns how many moved.
+    pub fn tidy_top_level(&mut self) -> Result<usize, Error> {
+        // A welcome note made before guides were marked is a guide too.
+        let old_guides: Vec<String> = self
+            .items
+            .iter()
+            .filter(|a| {
+                a.kind == Kind::File
+                    && a.parent_id.is_none()
+                    && a.trashed_at.is_none()
+                    && a.name == "Welcome to Notables"
+                    && !a.props.contains_key(GUIDE_KEY)
+            })
+            .map(|a| a.id.clone())
+            .collect();
+        for id in old_guides {
+            let mut guide = self.get(&id)?.clone();
+            guide.props.insert(GUIDE_KEY.into(), serde_json::json!(true));
+            self.commit(guide)?;
+        }
+        let loose: Vec<String> = self
+            .items
+            .iter()
+            .filter(|a| {
+                a.kind == Kind::File
+                    && a.parent_id.is_none()
+                    && a.trashed_at.is_none()
+                    && !a.props.contains_key(GUIDE_KEY)
+            })
+            .map(|a| a.id.clone())
+            .collect();
+        if loose.is_empty() {
+            return Ok(0);
+        }
+        let inbox = self.inbox_id()?;
+        let mut moved = 0;
+        for id in loose {
+            if self.move_to(&id, Some(inbox.clone()), None).is_ok() {
+                moved += 1;
+            }
+        }
+        Ok(moved)
+    }
+
+    fn create_at(
         &mut self,
         name: &str,
         kind: Kind,
@@ -1140,7 +1395,31 @@ impl Artifacts {
             .map(|a| a.id.clone())
             .collect();
 
-        self.purge_ids(doomed)
+        let gone = self.purge_ids(doomed)?;
+        // The Inbox is made for a loose note; once it is empty it goes too.
+        let empty: Vec<String> = self
+            .items
+            .iter()
+            .filter(|a| {
+                a.kind == Kind::Folder
+                    && a.parent_id.is_none()
+                    && a.trashed_at.is_none()
+                    && a.name.eq_ignore_ascii_case("Inbox")
+                    && !self
+                        .items
+                        .iter()
+                        .any(|c| c.parent_id.as_deref() == Some(a.id.as_str()))
+            })
+            .map(|a| a.id.clone())
+            .collect();
+        if let Some(store) = &self.store {
+            for id in &empty {
+                store.purge(id)?;
+            }
+        }
+        self.items.retain(|a| !empty.contains(&a.id));
+
+        Ok(gone)
     }
 
     /// Erases everything in the trash for good.
@@ -1224,6 +1503,14 @@ impl Artifacts {
             self.ensure_exists(parent_id)?;
             if self.descendants(id).contains(parent_id) {
                 return Err(Error::Cycle);
+            }
+        } else {
+            let item = self.get(id)?;
+            if item.kind == Kind::File
+                && item.parent_id.is_some()
+                && !item.props.contains_key(GUIDE_KEY)
+            {
+                return Err(Error::Io("A note lives inside a folder.".into()));
             }
         }
         if let Some(before_id) = &before_id {

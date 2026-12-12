@@ -5,6 +5,7 @@ import { CloseIcon } from "@passui/icons/close";
 import { cn } from "@passui/react/cn";
 import { Text } from "@passui/react/text";
 import { Link } from "@tanstack/react-router";
+import type { PointerEvent as ReactPointerEvent } from "react";
 import {
 	memo,
 	useCallback,
@@ -14,10 +15,7 @@ import {
 	useRef,
 	useState,
 } from "react";
-import type { PointerEvent as ReactPointerEvent } from "react";
 import { QuickAdd } from "@/features/notebooks/calendar-header-tools";
-import { type DropAt, dragEvent } from "@/features/notebooks/event-drag";
-import { useReschedule } from "@/features/notebooks/reschedule";
 import {
 	type CalendarView,
 	calendarAtom,
@@ -30,8 +28,10 @@ import {
 	type OpenTask,
 	upcomingOf,
 } from "@/features/notebooks/dates";
+import { type DropAt, dragEvent } from "@/features/notebooks/event-drag";
 import { useHolidays } from "@/features/notebooks/holidays";
 import { type Artifact, useArtifacts } from "@/features/notebooks/notebook";
+import { useReschedule } from "@/features/notebooks/reschedule";
 
 const DAY = 86_400_000;
 const MAX_PILLS = 3;
@@ -969,7 +969,7 @@ const MonthBlock = memo(function MonthBlock({
 			{weeksOf(index, weekStart).map((week) => (
 				<div
 					key={week[0]}
-					className="grid min-h-[5.75rem] grid-cols-7 border-t border-separator/60"
+					className="grid min-h-[5.75rem] max-md:min-h-[4rem] grid-cols-7 border-t border-separator/60"
 				>
 					{week.map((day) =>
 						new Date(day).getMonth() === month ? (
@@ -1534,7 +1534,7 @@ export function UpcomingPage() {
 						/>
 					)}
 					{view === "month" && (
-						<div className="grid grid-cols-7 border-b border-separator/60 px-4 pb-1.5 md:px-6">
+						<div className="grid grid-cols-7 border-b border-separator/60 px-4 pb-1.5 max-md:pt-3 md:px-6">
 							{names.map((name) => (
 								<span
 									key={name}

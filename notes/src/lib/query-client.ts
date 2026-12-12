@@ -1,6 +1,6 @@
-import { toast } from "@passui/react/toast";
 import { QueryCache, QueryClient } from "@tanstack/react-query";
 import type { PropsWithChildren } from "react";
+import { toast } from "@/lib/toast";
 
 let cachedClient: QueryClient | undefined;
 export function queryContext() {

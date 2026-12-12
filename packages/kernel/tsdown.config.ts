@@ -9,6 +9,7 @@ export default defineConfig({
 		"utils/sheet": "src/utils/sheet.ts",
 		"utils/tag-hue": "src/utils/tag-hue.ts",
 		"utils/emoji": "src/utils/emoji.ts",
+		"utils/blobs": "src/utils/blobs.ts",
 	},
 	format: "esm",
 	platform: "browser",

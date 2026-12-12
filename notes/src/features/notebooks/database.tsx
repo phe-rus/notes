@@ -23,6 +23,7 @@ import { Text } from "@passui/react/text";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
+import { BookPage } from "@/features/books/book-page";
 import { messageOf } from "@/features/security/status";
 import { formatWhen } from "@/lib/format-age";
 import { invokeCommand } from "@/lib/platform";
@@ -47,13 +48,14 @@ import {
 	StatusDot,
 } from "./property-kinds";
 import { SmartFolderPage, smartQuery } from "./smart-folder";
-
 export function FolderPage({
 	folder,
 	artifacts,
+	showBook = false,
 }: {
 	folder: Artifact;
 	artifacts: Artifact[];
+	showBook?: boolean;
 }) {
 	const client = useQueryClient();
 	const { create } = useArtifacts();
@@ -92,6 +94,8 @@ export function FolderPage({
 		});
 	if (smartQuery(folder))
 		return <SmartFolderPage folder={folder} artifacts={artifacts} />;
+	if (folder.book && showBook)
+		return <BookPage folder={folder} artifacts={artifacts} />;
 	return (
 		<>
 			{(configure.isError || create.isError) && (
@@ -501,6 +505,7 @@ export function DatabaseSettings({
 								size="sm"
 								variant="ghost"
 								aria-label={`Remove ${p.name || "property"}`}
+								className="text-danger!"
 								onClick={() =>
 									setConfig({
 										...config,

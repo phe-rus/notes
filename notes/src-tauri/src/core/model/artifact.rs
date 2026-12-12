@@ -71,6 +71,35 @@ pub struct BookConfig {
     pub kind: String,
     #[serde(default)]
     pub synopsis: String,
+    /// How the book reaches readers: "serial" (a note at a time as each is ready) or "all" (together).
+    #[serde(default = "serial")]
+    pub release_mode: String,
+    /// For a serial release: "ready" (as soon as one is marked Ready), "daily" or "weekly".
+    #[serde(default = "ready")]
+    pub release_cadence: String,
+    /// How many notes at the start are free to read. Never fewer than three.
+    #[serde(default = "three")]
+    pub free_count: u32,
+    /// An optional link for readers who want to support the author. Must be https.
+    #[serde(default)]
+    pub support_link: String,
+    /// Whether the reader numbers the notes in the Manuscript. Off unless the author wants it.
+    #[serde(default)]
+    pub numbered: bool,
+    #[serde(default)]
+    pub subtitle: String,
+    /// The series the book belongs to, and its place in it.
+    #[serde(default)]
+    pub series: String,
+    #[serde(default)]
+    pub series_number: Option<u32>,
+    #[serde(default)]
+    pub genres: Vec<String>,
+    #[serde(default)]
+    pub tags: Vec<String>,
+    /// What a reader should know before starting, such as "Graphic violence".
+    #[serde(default)]
+    pub warnings: Vec<String>,
     #[serde(default)]
     pub language: String,
     #[serde(default)]
@@ -89,6 +118,15 @@ pub struct BookConfig {
     pub source_format: Option<String>,
     #[serde(default)]
     pub imported: bool,
+}
+fn serial() -> String {
+    "serial".into()
+}
+fn ready() -> String {
+    "ready".into()
+}
+fn three() -> u32 {
+    3
 }
 fn novel() -> String {
     "novel".into()

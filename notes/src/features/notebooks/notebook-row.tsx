@@ -7,19 +7,13 @@ import {
 	SidebarMenuButton,
 	SidebarMenuItem,
 } from "@passui/react/sidebar";
-import { Text } from "@passui/react/text";
 import { type Atom, useSelector } from "@tanstack/react-store";
-import type { ReactNode } from "react";
-import {
-	ALL_NOTES_ID,
-	type Artifact,
-	notesIn,
-} from "@/features/notebooks/notebook";
+import { type ReactNode, useState } from "react";
+import { ALL_NOTES_ID, type Artifact } from "@/features/notebooks/notebook";
 import type { useTreeDrag } from "@/features/notebooks/notebook-drag";
 import { NotebookRowActions } from "@/features/notebooks/notebook-row-actions";
 import type { Notebook } from "@/features/notebooks/notebook-state";
-import { INDENT } from "@/features/notebooks/notebook-styles";
-import { formatAge } from "@/lib/format-age";
+import { INDENT, treeClock } from "@/features/notebooks/notebook-styles";
 
 type Props = {
 	notebook: Notebook;
@@ -43,9 +37,15 @@ export function NotebookRow({
 	children,
 }: Props) {
 	const { id, name, kind } = artifact;
+	// A row added after the tree is up fades in; the rows that load with the tree do not.
+	const [fresh] = useState(
+		() => treeClock.start > 0 && Date.now() - treeClock.start > 600,
+	);
 	const isOpen = useSelector(open, (ids) => ids.has(id));
 	const fixed = id === ALL_NOTES_ID;
 	const isFolder = kind === "folder";
+	// A folder, or a note that has sub-notes under it.
+	const isBranch = isFolder || notebook.holds(id);
 	const isCurrent = isFolder
 		? notebook.folderId === id || (fixed && notebook.atFront)
 		: notebook.selectedId === id;
@@ -59,10 +59,11 @@ export function NotebookRow({
 			<Icon
 				className={cn(
 					"size-4 transition-opacity duration-(--duration-instant)",
-					isFolder && "fill-accent text-accent group-hover/row:opacity-0",
+					isFolder && "fill-accent text-accent",
+					isBranch && "group-hover/row:opacity-0",
 				)}
 			/>
-			{isFolder && (
+			{isBranch && (
 				<ChevronRightIcon
 					className={cn(
 						"absolute size-4 text-label-tertiary opacity-0 transition-[opacity,rotate] duration-(--duration-fast) ease-standard group-hover/row:opacity-100 motion-reduce:transition-none",
@@ -74,11 +75,15 @@ export function NotebookRow({
 	);
 
 	return (
-		<SidebarMenuItem>
-			<div
-				{...drag.target}
-				className="group/row relative rounded-lg data-[zone=before]:shadow-[0_-2px_0_0_var(--color-accent)] data-[zone=after]:shadow-[0_2px_0_0_var(--color-accent)] data-[zone=inside]:ring-2 data-[zone=inside]:ring-accent/60"
-			>
+		<SidebarMenuItem
+			// PassUI pads every list item, which would stack on top of the level step.
+			className={cn(
+				depth > 0 && "ps-0",
+				fresh &&
+					"animate-[row-in_var(--duration-fast)_var(--ease-standard)] motion-reduce:animate-none",
+			)}
+		>
+			<div {...drag.target} className="group/row relative rounded-lg">
 				<div>
 					{notebook.editingId === id ? (
 						<span
@@ -93,7 +98,8 @@ export function NotebookRow({
 						</span>
 					) : (
 						<SidebarMenuButton
-							className="text-start"
+							// The name gives way to the buttons that appear on hover, so it never runs under them.
+							className="text-start group-hover/row:pe-[3.75rem] group-has-focus-visible/row:pe-[3.75rem] group-has-data-[state=open]/row:pe-[3.75rem]"
 							size="sm"
 							// The row stays full width; only what is in it steps in per level.
 							style={{ paddingInlineStart: 8 + depth * INDENT }}
@@ -103,11 +109,11 @@ export function NotebookRow({
 									type="button"
 									data-note-target={isFolder ? undefined : id}
 									{...drag.source}
-									aria-expanded={isFolder ? isOpen : undefined}
+									aria-expanded={isBranch ? isOpen : undefined}
 									onClick={(event) => {
-										// The chevron only toggles the folder, without opening its page.
+										// The chevron only toggles the branch, without opening its page.
 										if (
-											isFolder &&
+											isBranch &&
 											(event.target as Element).closest("[data-chevron]")
 										) {
 											onToggle(id);
@@ -125,21 +131,6 @@ export function NotebookRow({
 								/>
 							}
 							icon={icon}
-							badge={
-								!fixed && (
-									<Text
-										as="span"
-										size="caption2"
-										tone="secondary"
-										className="shrink-0 whitespace-nowrap max-md:me-15 group-hover/row:hidden group-has-focus-visible/row:hidden group-has-data-[state=open]/row:hidden max-md:group-hover/row:inline"
-									>
-										{/* A folder says how many notes it holds; a note says when it changed. */}
-										{isFolder
-											? notesIn(notebook.artifacts, id).length
-											: formatAge(artifact.updatedAt, Date.now())}
-									</Text>
-								)
-							}
 						>
 							<span className="truncate">{name}</span>
 						</SidebarMenuButton>

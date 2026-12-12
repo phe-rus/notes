@@ -231,6 +231,7 @@ function History({
 					<Button
 						size="sm"
 						variant="ghost"
+						className="text-danger!"
 						disabled={save.isPending || cleanup.isPending}
 						onClick={() => cleanup.mutate()}
 					>

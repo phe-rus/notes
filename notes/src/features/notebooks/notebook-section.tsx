@@ -49,7 +49,13 @@ export function NotebookSection({
 						className="-ms-1 flex items-center gap-1 rounded-md py-0.5 ps-1 pe-1.5 text-start"
 						aria-label={`${shown ? "Collapse" : "Expand"} ${title}`}
 					>
-						<Text as="h2" size="caption" tone="secondary" weight="medium">
+						<Text
+							as="h2"
+							size="caption"
+							tone="secondary"
+							weight="medium"
+							className="max-md:text-footnote! max-md:font-semibold!"
+						>
 							{title}
 						</Text>
 						<ChevronRightIcon

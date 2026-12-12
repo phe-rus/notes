@@ -55,13 +55,16 @@ fn places(app: &tauri::App) -> Option<state::Places> {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     hardening::lock_down();
-    tauri::Builder::default()
+    let builder = tauri::Builder::default();
+    #[cfg(desktop)]
+    let builder = builder.plugin(tauri_plugin_window_state::Builder::default().build());
+    builder
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_notification::init())
-        .plugin(tauri_plugin_window_state::Builder::default().build())
         .manage(state::AppState::default())
         .setup(|app| {
+            #[cfg(desktop)]
             window::fit_first_window(app);
             let state = app.state::<state::AppState>();
             *state::held(&state.places) = places(app);
@@ -79,6 +82,8 @@ pub fn run() {
             commands::lock::check_lock,
             commands::lock::clear_lock,
             commands::export::choose_pdf_path,
+            commands::export::choose_export_path,
+            commands::export::export_book,
             commands::export::export_pdf,
             commands::export::print_note,
             commands::crypto::retry_keychain,
@@ -103,7 +108,12 @@ pub fn run() {
             commands::artifact::pick_images,
             commands::artifact::load_blob,
             commands::artifact::fetch_link_preview,
+            commands::artifact::keep_image,
+            commands::artifact::fetch_image,
+            commands::artifact::pick_file,
+            commands::artifact::save_file_as,
             commands::artifact::sync_from_files,
+            commands::artifact::tidy_top_level,
             commands::history::list_versions,
             commands::history::read_version,
             commands::history::keep_version,
@@ -120,9 +130,12 @@ pub fn run() {
             commands::notebook::note_connections,
             commands::notebook::note_graph,
             commands::notebook::configure_database,
+            commands::notebook::create_matter,
+            commands::notebook::set_cover,
             commands::notebook::set_property,
             commands::notebook::set_word_goal,
             commands::notebook::set_look,
+            commands::notebook::set_comments,
             commands::notebook::set_smart_folder,
             commands::notebook::set_invoice_paid,
             commands::notebook::set_paper_style,

@@ -1,6 +1,6 @@
 import { createAtom } from "@tanstack/react-store";
 
-const RECENT_LIMIT = 5;
+const RECENT_LIMIT = 10;
 const KEY = "notables:recent";
 
 type Visit = { id: string; at: number };

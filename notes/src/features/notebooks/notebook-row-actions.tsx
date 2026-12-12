@@ -1,9 +1,22 @@
+import { BookIcon } from "@passui/icons/book";
+import { DatabaseIcon } from "@passui/icons/database";
+import { DuplicateIcon } from "@passui/icons/duplicate";
 import { EditIcon } from "@passui/icons/edit";
+import { EyeIcon } from "@passui/icons/eye";
+import { EyeOffIcon } from "@passui/icons/eye-off";
+import { FileAddIcon } from "@passui/icons/file-add";
 import { FolderAddIcon } from "@passui/icons/folder-add";
+import { FolderSearchIcon } from "@passui/icons/folder-search";
+import { LayoutIcon } from "@passui/icons/layout";
+import { LockIcon } from "@passui/icons/lock";
 import { MoreIcon } from "@passui/icons/more";
+import { PdfIcon } from "@passui/icons/pdf";
+import { PinIcon } from "@passui/icons/pin";
 import { PlusIcon } from "@passui/icons/plus";
+import { PrintIcon } from "@passui/icons/print";
 import { RenameIcon } from "@passui/icons/rename";
 import { TrashIcon } from "@passui/icons/trash";
+import { UnlockIcon } from "@passui/icons/unlock";
 import { Button } from "@passui/react/button";
 import { Dialog, DialogContent, DialogTitle } from "@passui/react/dialog";
 import {
@@ -15,8 +28,12 @@ import {
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
-import { BookSetup } from "@/features/books/book-setup";
-import { ALL_NOTES_ID, type Artifact } from "@/features/notebooks/notebook";
+import { useMakeBook } from "@/features/books/book";
+import {
+	ALL_NOTES_ID,
+	type Artifact,
+	useListedArtifacts,
+} from "@/features/notebooks/notebook";
 import type { Notebook } from "@/features/notebooks/notebook-state";
 import { checkLock, lockStateQuery } from "@/features/security/lock";
 import { UnlockPad } from "@/features/security/unlock-pad";
@@ -34,7 +51,8 @@ type Props = {
 /** The options menu and the add button that appear at the end of a row. */
 export function NotebookRowActions({ notebook, artifact, onAdd }: Props) {
 	const [databaseOpen, setDatabaseOpen] = useState(false);
-	const [bookOpen, setBookOpen] = useState(false);
+	const makeBook = useMakeBook();
+	const artifacts = useListedArtifacts();
 	const [smartOpen, setSmartOpen] = useState(false);
 	const navigate = useNavigate();
 	const lock = useQuery(lockStateQuery);
@@ -63,6 +81,7 @@ export function NotebookRowActions({ notebook, artifact, onAdd }: Props) {
 								value="database"
 								onSelect={() => setDatabaseOpen(true)}
 							>
+								<DatabaseIcon className="size-4" />
 								{artifact.database ? "Database settings" : "Set up database…"}
 							</DropdownMenuItem>
 						)}
@@ -71,14 +90,27 @@ export function NotebookRowActions({ notebook, artifact, onAdd }: Props) {
 								value="smart"
 								onSelect={() => setSmartOpen(true)}
 							>
+								<FolderSearchIcon className="size-4" />
 								{smartQuery(artifact)
 									? "Smart folder rule…"
 									: "Make a smart folder…"}
 							</DropdownMenuItem>
 						)}
 						{artifact.kind === "folder" && (
-							<DropdownMenuItem value="book" onSelect={() => setBookOpen(true)}>
-								{artifact.book ? "Book details" : "Make this a book…"}
+							<DropdownMenuItem
+								value="book"
+								onSelect={() =>
+									artifact.book
+										? void navigate({
+												to: "/folder/$id",
+												params: { id: artifact.id },
+												search: { book: true },
+											})
+										: makeBook.mutate({ folder: artifact, list: artifacts })
+								}
+							>
+								<BookIcon className="size-4" />
+								{artifact.book ? "Open book page" : "Make this a book"}
 							</DropdownMenuItem>
 						)}
 						<DropdownMenuItem
@@ -87,16 +119,27 @@ export function NotebookRowActions({ notebook, artifact, onAdd }: Props) {
 								void notebook.setPinned(id, !artifact.pinned);
 							}}
 						>
+							<PinIcon className="size-4" />
 							{artifact.pinned ? "Unpin" : "Pin to top"}
 						</DropdownMenuItem>
 						{artifact.kind === "file" && (
 							<DropdownMenuItem
 								value="sensitive"
+								className={
+									artifact.sensitive
+										? "text-warning! data-[highlighted]:bg-warning/15!"
+										: undefined
+								}
 								disabled={notebook.sensitivePending}
 								onSelect={() => {
 									void notebook.setSensitive(id, !artifact.sensitive);
 								}}
 							>
+								{artifact.sensitive ? (
+									<EyeIcon className="size-4" />
+								) : (
+									<EyeOffIcon className="size-4" />
+								)}
 								{artifact.sensitive
 									? "Remove sensitive marking"
 									: "Mark sensitive"}
@@ -105,12 +148,22 @@ export function NotebookRowActions({ notebook, artifact, onAdd }: Props) {
 						{artifact.kind === "folder" && (
 							<DropdownMenuItem
 								value="lock-folder"
+								className={
+									artifact.sensitive
+										? "text-warning! data-[highlighted]:bg-warning/15!"
+										: undefined
+								}
 								disabled={notebook.sensitivePending}
 								onSelect={() => {
 									if (artifact.sensitive && lock.data?.kind) setUnlocking(true);
 									else void notebook.setSensitive(id, !artifact.sensitive);
 								}}
 							>
+								{artifact.sensitive ? (
+									<UnlockIcon className="size-4" />
+								) : (
+									<LockIcon className="size-4" />
+								)}
 								{artifact.sensitive ? "Unlock this folder" : "Lock this folder"}
 							</DropdownMenuItem>
 						)}
@@ -122,6 +175,7 @@ export function NotebookRowActions({ notebook, artifact, onAdd }: Props) {
 									void notebook.setTemplate(id, !artifact.isTemplate);
 								}}
 							>
+								<LayoutIcon className="size-4" />
 								{artifact.isTemplate
 									? "Stop using as template"
 									: "Use as template"}
@@ -135,6 +189,7 @@ export function NotebookRowActions({ notebook, artifact, onAdd }: Props) {
 									void notebook.useTemplate(id, artifact.parentId);
 								}}
 							>
+								<FileAddIcon className="size-4" />
 								New from this template
 							</DropdownMenuItem>
 						)}
@@ -145,6 +200,7 @@ export function NotebookRowActions({ notebook, artifact, onAdd }: Props) {
 									void notebook.duplicate(id);
 								}}
 							>
+								<DuplicateIcon className="size-4" />
 								Duplicate
 							</DropdownMenuItem>
 						)}
@@ -157,6 +213,7 @@ export function NotebookRowActions({ notebook, artifact, onAdd }: Props) {
 									);
 								}}
 							>
+								<PdfIcon className="size-4" />
 								Save as PDF…
 							</DropdownMenuItem>
 						)}
@@ -169,6 +226,7 @@ export function NotebookRowActions({ notebook, artifact, onAdd }: Props) {
 									);
 								}}
 							>
+								<PrintIcon className="size-4" />
 								Print…
 							</DropdownMenuItem>
 						)}
@@ -181,6 +239,7 @@ export function NotebookRowActions({ notebook, artifact, onAdd }: Props) {
 						</DropdownMenuItem>
 						<DropdownMenuItem
 							value="delete"
+							className="text-danger! data-[highlighted]:bg-danger/15!"
 							onSelect={() => notebook.askDelete(artifact)}
 						>
 							<TrashIcon className="size-4" />
@@ -189,45 +248,53 @@ export function NotebookRowActions({ notebook, artifact, onAdd }: Props) {
 					</DropdownMenuContent>
 				</DropdownMenu>
 			)}
-			<DropdownMenu placement="bottom-end">
-				<DropdownMenuTrigger
-					render={
-						<Button
-							variant="ghost"
-							size="icon-xs"
-							aria-label={`Add inside ${name}`}
-						/>
-					}
+			{artifact.kind === "file" ? (
+				<Button
+					variant="ghost"
+					size="icon-xs"
+					aria-label={`Add a sub-note to ${name}`}
+					onClick={() => onAdd("file")}
 				>
 					<PlusIcon />
-				</DropdownMenuTrigger>
-				<DropdownMenuContent>
-					<DropdownMenuItem
-						className="gap-2 text-footnote!"
-						value="note"
-						onSelect={() => onAdd("file")}
+				</Button>
+			) : (
+				<DropdownMenu placement="bottom-end">
+					<DropdownMenuTrigger
+						render={
+							<Button
+								variant="ghost"
+								size="icon-xs"
+								aria-label={`Add inside ${name}`}
+							/>
+						}
 					>
-						<EditIcon className="size-4" />
-						New note
-					</DropdownMenuItem>
-					<DropdownMenuItem
-						className="gap-2 text-footnote!"
-						value="folder"
-						onSelect={() => onAdd("folder")}
-					>
-						<FolderAddIcon className="size-4" />
-						New folder
-					</DropdownMenuItem>
-				</DropdownMenuContent>
-			</DropdownMenu>
+						<PlusIcon />
+					</DropdownMenuTrigger>
+					<DropdownMenuContent>
+						<DropdownMenuItem
+							className="gap-2 text-footnote!"
+							value="note"
+							onSelect={() => onAdd("file")}
+						>
+							<EditIcon className="size-4" />
+							New note
+						</DropdownMenuItem>
+						<DropdownMenuItem
+							className="gap-2 text-footnote!"
+							value="folder"
+							onSelect={() => onAdd("folder")}
+						>
+							<FolderAddIcon className="size-4" />
+							New folder
+						</DropdownMenuItem>
+					</DropdownMenuContent>
+				</DropdownMenu>
+			)}
 			{smartOpen && (
 				<SmartFolderDialog
 					folder={artifact}
 					onClose={() => setSmartOpen(false)}
 				/>
-			)}
-			{bookOpen && (
-				<BookSetup folder={artifact} onClose={() => setBookOpen(false)} />
 			)}
 			{databaseOpen && (
 				<DatabaseSettings

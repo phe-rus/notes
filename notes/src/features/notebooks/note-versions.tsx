@@ -33,9 +33,9 @@ import {
 	PopoverTrigger,
 } from "@passui/react/popover";
 import { Text } from "@passui/react/text";
-import { toast } from "@passui/react/toast";
 import { useState } from "react";
 import { messageOf } from "@/features/security/status";
+import { toast } from "@/lib/toast";
 import { historyChanges, type useNoteHistory } from "./history";
 import { HistoryGraph } from "./history-graph";
 import type { Artifact } from "./notebook";

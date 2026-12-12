@@ -200,7 +200,7 @@ export function NotebookFolderCard({
 		>
 			<div
 				aria-hidden
-				className="relative mx-auto h-[87px] w-full max-w-26 origin-bottom transition-transform duration-300 group-hover:-translate-y-1 motion-reduce:transform-none"
+				className="relative mx-auto h-[87px] w-full max-w-26 origin-bottom max-md:[zoom:0.8] transition-transform duration-300 group-hover:-translate-y-1 motion-reduce:transform-none"
 			>
 				<span className="absolute inset-x-0 top-[11px] bottom-0 rounded-lg bg-accent/85 shadow" />
 				{contents
@@ -264,7 +264,7 @@ export function NotebookNoteCard({ artifact, where, showTags }: Props) {
 			className="group grid grid-cols-1 min-w-0 content-start justify-items-center gap-1 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
 		>
 			{/* One preview size everywhere a note shows as a card, so the same note never looks bigger on another page. */}
-			<div className="relative mx-auto h-[87px] w-33 min-w-0">
+			<div className="relative mx-auto h-[87px] w-33 min-w-0 max-md:[zoom:0.8]">
 				<div className="absolute bottom-0 left-0 w-50 origin-bottom-left scale-[0.66]">
 					<NotePreview artifact={artifact} />
 				</div>
@@ -340,8 +340,8 @@ export function TemplateCard({
 			onClick={onUse}
 			className="group grid grid-cols-1 min-w-0 content-start justify-items-center gap-1 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-accent/70 disabled:opacity-60"
 		>
-			<div className="relative mx-auto h-[106px] w-33 min-w-0">
-				<div className="absolute bottom-0 left-0 w-50 origin-bottom-left scale-[0.66]">
+			<div className="relative mx-auto h-[106px] w-33 max-md:h-[82px] max-md:w-25 min-w-0">
+				<div className="absolute bottom-0 left-0 w-50 origin-bottom-left scale-[0.66] max-md:scale-[0.5]">
 					<NotePreview artifact={{ name, text, sensitive: false }} tall />
 				</div>
 			</div>
@@ -371,7 +371,7 @@ export function TemplateCard({
 }
 
 /** Render the same note design before scaling it into a thumbnail. */
-function NotePreview({
+export function NotePreview({
 	artifact,
 	tall = false,
 }: {

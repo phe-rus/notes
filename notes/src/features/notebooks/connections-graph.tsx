@@ -17,7 +17,7 @@ import {
 	ALL_NOTES_ID,
 	type Artifact,
 	GRAPH_QUERY_KEY,
-	notesIn,
+	isWithin,
 	useArtifacts,
 } from "./notebook";
 
@@ -80,6 +80,17 @@ export function ConnectionsGraph() {
 	});
 	const data = graph.data;
 
+	// With a folder chosen the graph is that folder alone (a book's mind map), not the whole notebook dimmed.
+	const scope = useMemo(() => {
+		if (!folder) return null;
+		const byId = new Map(artifacts.map((a) => [a.id, a]));
+		return new Set(
+			artifacts
+				.filter((a) => a.id === folder || isWithin(byId, folder, a.id))
+				.map((a) => a.id),
+		);
+	}, [artifacts, folder]);
+
 	const swarm = useMemo(() => {
 		if (!data) return null;
 		const degree = new Map<string, number>();
@@ -101,7 +112,9 @@ export function ConnectionsGraph() {
 			children.set(a, (children.get(a) ?? 0) + 1);
 		}
 		const nodes = data.nodes
-			.filter((note) => note.id !== ALL_NOTES_ID)
+			.filter(
+				(note) => note.id !== ALL_NOTES_ID && (!scope || scope.has(note.id)),
+			)
 			.sort(
 				(a, b) =>
 					Number(b.kind === "folder") - Number(a.kind === "folder") ||
@@ -121,20 +134,13 @@ export function ConnectionsGraph() {
 			children,
 			total: data.nodes.length,
 		};
-	}, [data]);
+	}, [data, scope]);
 
-	const folderNotes = useMemo(
-		() =>
-			folder
-				? new Set(notesIn(artifacts, folder).map((note) => note.id))
-				: null,
-		[artifacts, folder],
-	);
 	const filtering = Boolean(query || tag || folder);
 	const matches = (note: Artifact) =>
 		note.name.toLowerCase().includes(query.toLowerCase()) &&
 		(!tag || note.tags.includes(tag)) &&
-		(!folderNotes || folderNotes.has(note.id) || note.id === folder);
+		(!scope || scope.has(note.id));
 	const spotlight = hover ?? selected;
 	const lit = (note: Artifact) => {
 		if (spotlight)

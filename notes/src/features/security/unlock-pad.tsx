@@ -62,7 +62,8 @@ export function UnlockPad({ kind, title, hint, onSubmit, onCancel }: Props) {
 			setTyped((now) => {
 				if (now.length >= PASSCODE_LENGTH) return now;
 				const next = now + digit;
-				if (next.length === PASSCODE_LENGTH) setTimeout(() => void submit(next), 120);
+				if (next.length === PASSCODE_LENGTH)
+					setTimeout(() => void submit(next), 120);
 
 				return next;
 			});
@@ -129,7 +130,11 @@ export function UnlockPad({ kind, title, hint, onSubmit, onCancel }: Props) {
 							</Key>
 						))}
 						{sensor ? (
-							<Key quiet label="Unlock with your face or fingerprint" onPress={unlockWithBody}>
+							<Key
+								quiet
+								label="Unlock with your face or fingerprint"
+								onPress={unlockWithBody}
+							>
 								{sensor.kind === "face" ? (
 									<FaceIdIcon className="size-6" />
 								) : (
@@ -145,7 +150,9 @@ export function UnlockPad({ kind, title, hint, onSubmit, onCancel }: Props) {
 							label="Delete"
 							onPress={() => setTyped((now) => now.slice(0, -1))}
 						>
-							<span aria-hidden className="text-xl">⌫</span>
+							<span aria-hidden className="text-xl">
+								⌫
+							</span>
 						</Key>
 					</div>
 				</>

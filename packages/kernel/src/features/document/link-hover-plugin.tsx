@@ -153,10 +153,7 @@ export function LinkHoverPlugin() {
 					key="link-hover"
 					className="fixed z-50"
 					style={{
-						left: Math.min(
-							Math.max(hover.left, 150),
-							window.innerWidth - 150,
-						),
+						left: Math.min(Math.max(hover.left, 150), window.innerWidth - 150),
 						top: hover.top + 6,
 						translate: "-50% 0",
 					}}

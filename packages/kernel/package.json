@@ -40,6 +40,7 @@
     "@lexical/html": "0.52.0",
     "@lexical/link": "0.52.0",
     "@lexical/list": "0.52.0",
+    "@lexical/mark": "0.52.0",
     "@lexical/markdown": "0.52.0",
     "@lexical/react": "0.52.0",
     "@lexical/rich-text": "0.52.0",
@@ -47,6 +48,7 @@
     "@lexical/table": "0.52.0",
     "@lexical/utils": "0.52.0",
     "@tauri-apps/api": "^2.13.0",
+    "katex": "0.19.1",
     "lexical": "0.52.0",
     "motion": "15.0.2",
     "perfect-freehand": "1.2.3"
@@ -61,6 +63,7 @@
   "devDependencies": {
     "@passui/icons": "^0.3.0",
     "@passui/react": "^0.3.10",
+    "@types/katex": "0.16.8",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "react": "^19.3.1",

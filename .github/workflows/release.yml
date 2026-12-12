@@ -1,104 +1,296 @@
-# Builds Notables for desktop and Android and attaches the files to a draft GitHub release.
-# It runs only when a version tag is pushed, never on ordinary pushes:
-#   git tag v0.1.0 && git push origin v0.1.0
 name: Release
+
+# One vX.Y.Z tag builds the supported platforms. Desktop installers share one
+# GitHub release; mobile packages go to their existing testing channels.
+# Manual runs require an explicit version and can select a platform group.
 
 on:
   push:
     tags: ["v*"]
-
-permissions:
-  contents: write
+  workflow_dispatch:
+    inputs:
+      platforms:
+        description: Platforms to build
+        type: choice
+        options: [all, mobile, desktop, android, ios]
+        default: all
+      version:
+        description: Release version, for example 0.2.13
+        type: string
+        required: true
+      track:
+        description: Google Play track
+        type: choice
+        options: [internal, alpha, beta, production]
+        default: internal
 
 concurrency:
-  group: release-${{ github.ref_name }}
+  group: release-${{ github.ref }}
   cancel-in-progress: false
 
+env:
+  BUN_VERSION: 1.4.4
+  NDK_VERSION: 30.0.16248370
+
 jobs:
-  release:
-    runs-on: ubuntu-latest
+  version:
+    name: Version
+    runs-on: ubuntu-24.04
     outputs:
-      id: ${{ steps.create.outputs.id }}
+      name: ${{ steps.version.outputs.name }}
+      code: ${{ steps.version.outputs.code }}
     steps:
-      - id: create
+      - uses: actions/checkout@v7
+      - id: version
+        # The tag gives the version people see; the run number gives every
+        # upload a higher build number, as both stores require.
         env:
-          GH_TOKEN: ${{ github.token }}
+          REQUESTED_VERSION: ${{ inputs.version }}
         run: |
-          gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 \
-            || gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft --title "Notables $GITHUB_REF_NAME" --notes "Notables $GITHUB_REF_NAME"
-          echo "id=$(gh api repos/$GITHUB_REPOSITORY/releases/tags/$GITHUB_REF_NAME --jq .id 2>/dev/null || gh api repos/$GITHUB_REPOSITORY/releases --jq '.[] | select(.tag_name==env.GITHUB_REF_NAME) | .id')" >> "$GITHUB_OUTPUT"
+          if [[ "$GITHUB_REF_TYPE" == "tag" ]]; then name="${GITHUB_REF_NAME#v}"
+          else name="$REQUESTED_VERSION"; fi
+          [[ "$name" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Expected an X.Y.Z version" >&2; exit 1; }
+          if [[ "$GITHUB_REF_TYPE" != "tag" ]]; then
+            existing="$(git ls-remote --tags origin "refs/tags/v$name" "refs/tags/v$name^{}" | tail -1 | cut -f1)"
+            if [[ -n "$existing" && "$existing" != "$GITHUB_SHA" ]]; then
+              echo "This version already identifies another commit. Use a new release version." >&2
+              exit 1
+            fi
+          fi
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+          echo "code=$((10000 + GITHUB_RUN_NUMBER))" >> "$GITHUB_OUTPUT"
+
+  android:
+    name: Android (Google Play)
+    needs: version
+    if: >-
+      github.event_name == 'push' ||
+      contains(fromJSON('["all","mobile","android"]'), inputs.platforms)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: ${{ env.BUN_VERSION }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      # The runner ships the Android SDK; add the platform and NDK we build with.
+      - name: Install the Android platform and NDK
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;37.0.0" "ndk;${NDK_VERSION}"
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,x86_64-linux-android
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: notes/src-tauri -> target
+          key: android-release
+      - run: bun install --frozen-lockfile
+      - run: bun run --cwd packages/kernel build
+      - name: Restore the upload key
+        run: |
+          echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 --decode > "$RUNNER_TEMP/release.jks"
+          echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+      - name: Build the signed app bundle
+        working-directory: notes
+        env:
+          VITE_BUILD_NUMBER: ${{ needs.version.outputs.code }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: notables
+        # Phones (arm64) and ChromeOS or tablets (x86_64), which crash under ARM translation.
+        run: |
+          export NDK_HOME="$ANDROID_HOME/ndk/$NDK_VERSION" ANDROID_NDK="$ANDROID_HOME/ndk/$NDK_VERSION"
+          bun run tauri android build --aab --target aarch64 x86_64 --config \
+            '{"version":"${{ needs.version.outputs.name }}","bundle":{"android":{"versionCode":${{ needs.version.outputs.code }}}}}'
+      - name: Send to Google Play
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: notables.pherus.org
+          releaseFiles: notes/src-tauri/gen/android/app/build/outputs/bundle/universalRelease/*.aab
+          tracks: ${{ inputs.track || 'internal' }}
+          releaseName: ${{ needs.version.outputs.name }} (${{ needs.version.outputs.code }})
+          status: completed
+      - uses: actions/upload-artifact@v7
+        with:
+          name: android-${{ needs.version.outputs.name }}
+          path: notes/src-tauri/gen/android/app/build/outputs/bundle/universalRelease/*.aab
+
+  ios:
+    name: iOS (TestFlight)
+    needs: version
+    # Off until the App Store Connect API key is in the repository secrets;
+    # then set the repository variable IOS_RELEASE to true.
+    if: >-
+      vars.IOS_RELEASE == 'true' && (
+      github.event_name == 'push' ||
+      contains(fromJSON('["all","mobile","ios"]'), inputs.platforms))
+    runs-on: macos-latest
+    env:
+      APPLE_API_KEY: ${{ secrets.APPLE_API_KEY_ID }}
+      APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+      APPLE_DEVELOPMENT_TEAM: LP7BW596WY
+      # Native code (whisper.cpp) must target the app's minimum iOS, not the SDK's.
+      IPHONEOS_DEPLOYMENT_TARGET: "15.0"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: ${{ env.BUN_VERSION }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: notes/src-tauri -> target
+          key: ios-release
+      - run: bun install --frozen-lockfile
+      - run: bun run --cwd packages/kernel build
+      - name: Restore the App Store Connect key
+        run: |
+          mkdir -p ~/.appstoreconnect/private_keys
+          key=~/.appstoreconnect/private_keys/AuthKey_${APPLE_API_KEY}.p8
+          echo "${{ secrets.APPLE_API_KEY_P8 }}" > "$key"
+          echo "APPLE_API_KEY_PATH=$key" >> "$GITHUB_ENV"
+      - name: Generate the Xcode project
+        working-directory: notes
+        # The project is generated here, so its Info.plist takes the version
+        # from tauri.conf.json, not from the build's --config: stamp both, or
+        # every TestFlight build stays at the first version. A fresh project
+        # also carries Tauri's placeholder icon; put ours in.
+        run: |
+          jq '.version = "${{ needs.version.outputs.name }}"' src-tauri/tauri.conf.json > "$RUNNER_TEMP/tauri.conf.json"
+          mv "$RUNNER_TEMP/tauri.conf.json" src-tauri/tauri.conf.json
+          test -d src-tauri/gen/apple || bun run tauri ios init --ci
+          for plist in src-tauri/gen/apple/*_iOS/Info.plist; do
+            /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString ${{ needs.version.outputs.name }}" "$plist"
+            /usr/libexec/PlistBuddy -c "Set :CFBundleVersion ${{ needs.version.outputs.code }}" "$plist"
+          done
+          cp src-tauri/icons/ios/*.png src-tauri/gen/apple/Assets.xcassets/AppIcon.appiconset/
+      - name: Build the signed app
+        working-directory: notes
+        env:
+          VITE_BUILD_NUMBER: ${{ needs.version.outputs.code }}
+        # Signing is automatic: Xcode fetches certificates and profiles with the API key.
+        run: |
+          bun run tauri ios build --export-method app-store-connect --config \
+            '{"version":"${{ needs.version.outputs.name }}","bundle":{"iOS":{"bundleVersion":"${{ needs.version.outputs.code }}"}}}'
+      - name: Send to TestFlight
+        run: |
+          xcrun altool --upload-app --type ios \
+            --file "$(find notes/src-tauri/gen/apple/build -name '*.ipa' | head -1)" \
+            --apiKey "$APPLE_API_KEY" --apiIssuer "$APPLE_API_ISSUER"
 
   desktop:
-    needs: release
+    name: Desktop (${{ matrix.name }})
+    needs: version
+    if: github.event_name == 'push' || inputs.platforms == 'all' || inputs.platforms == 'desktop'
     strategy:
       fail-fast: false
       matrix:
         include:
-          - os: ubuntu-22.04
-            args: ""
-          - os: windows-latest
-            args: ""
-          - os: macos-latest
-            args: "--target universal-apple-darwin"
-    runs-on: ${{ matrix.os }}
+          - name: linux-x64
+            runner: ubuntu-24.04
+            target: x86_64-unknown-linux-gnu
+            bundles: deb,appimage
+          - name: windows-x64
+            runner: windows-2025
+            target: x86_64-pc-windows-msvc
+            bundles: nsis,msi
+    runs-on: ${{ matrix.runner }}
+    defaults:
+      run:
+        shell: bash
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: 1.4.4
+          bun-version: ${{ env.BUN_VERSION }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
       - uses: dtolnay/rust-toolchain@stable
         with:
-          targets: ${{ matrix.os == 'macos-latest' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+          targets: ${{ matrix.target }}
       - uses: swatinem/rust-cache@v2
         with:
-          workspaces: notes/src-tauri
-      - name: Linux system libraries
-        if: matrix.os == 'ubuntu-22.04'
+          workspaces: notes/src-tauri -> target
+          key: desktop-${{ matrix.name }}
+      - name: Install Linux packaging dependencies
+        if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf xdg-utils
+      - name: Configure Windows libclang
+        if: runner.os == 'Windows'
+        run: echo "LIBCLANG_PATH=C:/Program Files/LLVM/bin" >> "$GITHUB_ENV"
       - run: bun install --frozen-lockfile
       - run: bun run --cwd packages/kernel build
-      - uses: tauri-apps/tauri-action@v0
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        with:
-          projectPath: notes
-          releaseId: ${{ needs.release.outputs.id }}
-          args: ${{ matrix.args }}
-
-  android:
-    needs: release
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: 1.4.4
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: 17
-      - uses: android-actions/setup-android@v3
-      - name: NDK
-        run: |
-          sdkmanager "ndk;27.0.12077973"
-          echo "NDK_HOME=$ANDROID_HOME/ndk/27.0.12077973" >> "$GITHUB_ENV"
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: aarch64-linux-android,armv7-linux-androideabi,i686-linux-android,x86_64-linux-android
-      - uses: swatinem/rust-cache@v2
-        with:
-          workspaces: notes/src-tauri
-      - run: bun install --frozen-lockfile
-      - run: bun run --cwd packages/kernel build
-      - name: Build APK
+      - name: Build installers
         working-directory: notes
-        run: bun run tauri android build --apk
-      - name: Attach to the release
+        env:
+          RELEASE_VERSION: ${{ needs.version.outputs.name }}
+          VITE_BUILD_NUMBER: ${{ needs.version.outputs.code }}
+          DESKTOP_TARGET: ${{ matrix.target }}
+          DESKTOP_BUNDLES: ${{ matrix.bundles }}
+        run: |
+          bun run tauri build --target "$DESKTOP_TARGET" --bundles "$DESKTOP_BUNDLES" --config "{\"version\":\"$RELEASE_VERSION\"}"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: desktop-${{ needs.version.outputs.name }}-${{ matrix.name }}
+          if-no-files-found: error
+          path: |
+            notes/src-tauri/target/${{ matrix.target }}/release/bundle/deb/*.deb
+            notes/src-tauri/target/${{ matrix.target }}/release/bundle/appimage/*.AppImage
+            notes/src-tauri/target/${{ matrix.target }}/release/bundle/nsis/*.exe
+            notes/src-tauri/target/${{ matrix.target }}/release/bundle/msi/*.msi
+
+  desktop-release:
+    name: Collect desktop installers
+    needs: [version, desktop]
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - name: Collect assets in one preview release
         env:
           GH_TOKEN: ${{ github.token }}
+          RELEASE_VERSION: ${{ needs.version.outputs.name }}
+          GH_REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+          RELEASE_COMMIT: ${{ github.sha }}
         run: |
-          apk=$(find notes/src-tauri/gen/android/app/build/outputs/apk -name "*.apk" | head -n 1)
-          cp "$apk" "Notables-${GITHUB_REF_NAME}-android.apk"
-          gh release upload "$GITHUB_REF_NAME" "Notables-${GITHUB_REF_NAME}-android.apk" --clobber --repo "$GITHUB_REPOSITORY"
+          gh run download "$RUN_ID" --pattern "desktop-$RELEASE_VERSION-*" --dir installers
+          mkdir release-assets
+          while IFS= read -r -d '' file; do
+            artifact="${file#installers/}"
+            artifact="${artifact%%/*}"
+            cp "$file" "release-assets/$artifact-$(basename "$file")"
+          done < <(find installers -type f -print0)
+          (cd release-assets && sha256sum * > SHA256SUMS)
+          cat > "$RUNNER_TEMP/desktop-release.md" <<'NOTES'
+          Desktop build preview for Linux and Windows 11.
+
+          These installers have not received desktop functional acceptance testing.
+          Windows is not code signed. macOS packaging is deferred.
+          These are preview builds pending platform testing and signing.
+          Android and iOS use the same release version through their testing stores.
+          NOTES
+          if ! gh release view "v$RELEASE_VERSION" > /dev/null 2>&1; then
+            gh release create "v$RELEASE_VERSION" --target "$RELEASE_COMMIT" \
+              --title "Notables v$RELEASE_VERSION" --draft --prerelease \
+              --notes-file "$RUNNER_TEMP/desktop-release.md"
+          fi
+          gh release upload "v$RELEASE_VERSION" release-assets/* --clobber
+          gh release edit "v$RELEASE_VERSION" --draft=false --prerelease

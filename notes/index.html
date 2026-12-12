@@ -4,28 +4,44 @@
 <head>
   <meta charset="UTF-8" />
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <!-- The desktop window is a transparent, rounded frame. Say so before the first
-       paint, or the page shows as an opaque square for a moment and fades out. -->
+  <meta name="viewport"
+    content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <!--
+   The desktop window is a transparent, rounded frame. Say so before the first
+       paint, or the page shows as an opaque square for a moment and fades out.
+  -->
   <script>
     if (window.__TAURI_INTERNALS__ && !/Android|iPhone|iPad/i.test(navigator.userAgent)) {
       document.documentElement.setAttribute("data-desktop", "");
     }
   </script>
   <style>
-    html[data-desktop], html[data-desktop] body { 
-      background: transparent !important; 
+    html[data-desktop],
+    html[data-desktop] body {
+      background: transparent !important;
       transition: none !important;
     }
-    .boot-mark { position: fixed; inset: 0; display: grid; place-items: center; }
-    .boot-mark img { width: 72px; height: 72px; }
+
+    .boot-mark {
+      position: fixed;
+      inset: 0;
+      display: grid;
+      place-items: center;
+    }
+
+    .boot-mark img {
+      width: 72px;
+      height: 72px;
+    }
   </style>
   <link rel="stylesheet" href="./src/globals.css" />
 </head>
 
 <body class="bg-background typeset selection:bg-accent/20 wrap-anywhere duration-300">
-  <div id="root"><!-- Shown from the first paint, and replaced when the app mounts, so there is no blank between the system splash and the first screen. -->
-    <div class="boot-mark"><img src="/mark.svg" alt="" /></div></div>
+      <!-- Shown from the first paint, and replaced when the app mounts, so there is no blank between the system splash and the first screen. -->
+  <div id="root">
+    <div class="boot-mark"><img src="/mark.svg" alt="" />
+  </div>
   <script type="module" src="/src/router.tsx"></script>
 </body>
 

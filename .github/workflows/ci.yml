@@ -1,10 +1,10 @@
 name: CI
 
-# Runs only when asked (Actions tab or `gh workflow run ci.yml`), never on a
-# plain push: every push is checked locally first (see "Before every push" in
-# AGENTS.md). The desktop shells are slow, so they are opt-in.
+# Runs manually or when the pushed head commit has a build:test marker.
 
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
     inputs:
       native:
@@ -17,8 +17,41 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  request:
+    name: Select checks
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, 'build:test')
+    runs-on: ubuntu-24.04
+    outputs:
+      mode: ${{ steps.request.outputs.mode }}
+      native: ${{ steps.request.outputs.native }}
+    steps:
+      - id: request
+        env:
+          COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
+          REQUEST_NATIVE: ${{ inputs.native }}
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" ]]; then
+            mode=run
+            native="$REQUEST_NATIVE"
+          else
+            marker='^build:test(/(all|run|check))?[[:space:]]*$'
+            mode=
+            while IFS= read -r line; do
+              if [[ "$line" =~ $marker ]]; then
+                [[ -z "$mode" ]] || { echo "Use one test marker per commit" >&2; exit 1; }
+                mode="${BASH_REMATCH[2]:-all}"
+              fi
+            done <<< "$COMMIT_MESSAGE"
+            [[ -n "$mode" ]] || { echo "Expected build:test[/all|/run|/check] on its own line" >&2; exit 1; }
+            native=true
+            [[ "$mode" != check ]] || native=false
+          fi
+          echo "mode=$mode" >> "$GITHUB_OUTPUT"
+          echo "native=$native" >> "$GITHUB_OUTPUT"
+
   web:
     name: Lint, typecheck and build
+    needs: request
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
@@ -32,12 +65,13 @@ jobs:
       - run: bun run --cwd packages/kernel build
       - run: bun run lint
       - run: bun run typecheck
-      - run: bun run build
+      - if: needs.request.outputs.mode != 'check'
+        run: bun run build
 
   native:
     name: Native shell (${{ matrix.platform }})
-    needs: web
-    if: inputs.native
+    needs: [request, web]
+    if: needs.request.outputs.native == 'true'
     strategy:
       fail-fast: false
       matrix:
@@ -67,7 +101,7 @@ jobs:
       - name: Build the app (debug, no installer)
         working-directory: notes
         run: bun run tauri build --debug --no-bundle
-      - name: Check Rust formatting, lints and tests
+      - name: Check Rust formatting and lints
         if: runner.os == 'Linux'
         working-directory: notes/src-tauri
         run: |

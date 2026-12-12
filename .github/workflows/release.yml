@@ -3,9 +3,11 @@ name: Release
 # One vX.Y.Z tag builds the supported platforms. Desktop installers share one
 # GitHub release; mobile packages go to their existing testing channels.
 # Manual runs require an explicit version and can select a platform group.
+# Pushes to main select platforms with build:release[/platform] in the head commit.
 
 on:
   push:
+    branches: [main]
     tags: ["v*"]
   workflow_dispatch:
     inputs:
@@ -35,10 +37,12 @@ env:
 jobs:
   version:
     name: Version
+    if: github.event_name == 'workflow_dispatch' || github.ref_type == 'tag' || contains(github.event.head_commit.message, 'build:release')
     runs-on: ubuntu-24.04
     outputs:
       name: ${{ steps.version.outputs.name }}
       code: ${{ steps.version.outputs.code }}
+      platforms: ${{ steps.version.outputs.platforms }}
     steps:
       - uses: actions/checkout@v7
       - id: version
@@ -46,9 +50,27 @@ jobs:
         # upload a higher build number, as both stores require.
         env:
           REQUESTED_VERSION: ${{ inputs.version }}
+          REQUESTED_PLATFORMS: ${{ inputs.platforms }}
+          COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
         run: |
-          if [[ "$GITHUB_REF_TYPE" == "tag" ]]; then name="${GITHUB_REF_NAME#v}"
-          else name="$REQUESTED_VERSION"; fi
+          if [[ "$GITHUB_REF_TYPE" == "tag" ]]; then
+            name="${GITHUB_REF_NAME#v}"
+            platforms=all
+          elif [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" ]]; then
+            name="$REQUESTED_VERSION"
+            platforms="$REQUESTED_PLATFORMS"
+          else
+            marker='^build:release(/(all|mobile|desktop|android|ios))?([[:space:]]+([0-9]+\.[0-9]+\.[0-9]+))?[[:space:]]*$'
+            platforms=
+            while IFS= read -r line; do
+              if [[ "$line" =~ $marker ]]; then
+                [[ -z "$platforms" ]] || { echo "Use one release marker per commit" >&2; exit 1; }
+                platforms="${BASH_REMATCH[2]:-all}"
+                name="${BASH_REMATCH[4]:-$(cat .github/release-version)}"
+              fi
+            done <<< "$COMMIT_MESSAGE"
+            [[ -n "$platforms" ]] || { echo "Expected build:release[/platform] [X.Y.Z] on its own line" >&2; exit 1; }
+          fi
           [[ "$name" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Expected an X.Y.Z version" >&2; exit 1; }
           if [[ "$GITHUB_REF_TYPE" != "tag" ]]; then
             existing="$(git ls-remote --tags origin "refs/tags/v$name" "refs/tags/v$name^{}" | tail -1 | cut -f1)"
@@ -58,6 +80,7 @@ jobs:
             fi
           fi
           echo "name=$name" >> "$GITHUB_OUTPUT"
+          echo "platforms=$platforms" >> "$GITHUB_OUTPUT"
           # The old repository uploaded build 10033. Continue above it even
           # though this repository starts its own Actions run counter at one.
           echo "code=$((10033 + GITHUB_RUN_NUMBER))" >> "$GITHUB_OUTPUT"
@@ -66,8 +89,7 @@ jobs:
     name: Android (Google Play)
     needs: version
     if: >-
-      github.event_name == 'push' ||
-      contains(fromJSON('["all","mobile","android"]'), inputs.platforms)
+      contains(fromJSON('["all","mobile","android"]'), needs.version.outputs.platforms)
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
@@ -131,8 +153,7 @@ jobs:
     # then set the repository variable IOS_RELEASE to true.
     if: >-
       vars.IOS_RELEASE == 'true' && (
-      github.event_name == 'push' ||
-      contains(fromJSON('["all","mobile","ios"]'), inputs.platforms))
+      contains(fromJSON('["all","mobile","ios"]'), needs.version.outputs.platforms))
     runs-on: macos-latest
     env:
       APPLE_API_KEY: ${{ secrets.APPLE_API_KEY_ID }}
@@ -203,7 +224,7 @@ jobs:
   desktop:
     name: Desktop (${{ matrix.name }})
     needs: version
-    if: github.event_name == 'push' || inputs.platforms == 'all' || inputs.platforms == 'desktop'
+    if: needs.version.outputs.platforms == 'all' || needs.version.outputs.platforms == 'desktop'
     strategy:
       fail-fast: false
       matrix:

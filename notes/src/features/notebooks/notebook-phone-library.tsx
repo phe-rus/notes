@@ -121,13 +121,12 @@ function Fold({
 	);
 }
 
-/** One tall row of a card: icon, name, a count and a chevron. */
+/** A tree-sized row: icon, name, a count and an optional chevron. */
 function Row({
 	icon,
 	name,
 	count,
 	danger,
-	slim,
 	plain,
 	children,
 }: {
@@ -135,7 +134,6 @@ function Row({
 	name: string;
 	count?: number | string;
 	danger?: boolean;
-	slim?: boolean;
 	/** No chevron at the end, for rows that only show something. */
 	plain?: boolean;
 	children?: ReactNode;
@@ -143,8 +141,7 @@ function Row({
 	return (
 		<span
 			className={cn(
-				"flex h-10 items-center gap-2.5 font-normal border-separator/60 border-b ps-3.5 pe-3 text-subheadline text-label last:border-b-0",
-				slim && "h-9",
+				"flex h-11 items-center gap-2.5 px-2.5 font-normal text-body text-label",
 				danger && "text-danger",
 			)}
 		>
@@ -154,7 +151,9 @@ function Row({
 			<span className="min-w-0 grow truncate">{name}</span>
 			{children}
 			{count !== undefined && (
-				<span className="text-label-secondary tabular-nums">{count}</span>
+				<span className="text-caption text-label-secondary tabular-nums">
+					{count}
+				</span>
 			)}
 			{!plain && (
 				<ChevronRightIcon className="size-4 shrink-0 text-label-tertiary" />
@@ -509,7 +508,8 @@ export function NotebookPhoneLibrary({ notebook }: { notebook: Notebook }) {
 			new CustomEvent("notables:open-folder", { detail: id }),
 		),
 	);
-	const { artifacts, recent } = notebook;
+	const { artifacts } = notebook;
+	const recent = notebook.recent.slice(0, 6);
 	useWarmBodies(
 		recent.map((r) => r.artifact),
 		3,
@@ -597,8 +597,8 @@ export function NotebookPhoneLibrary({ notebook }: { notebook: Notebook }) {
 					</Button>
 				</SheetContent>
 			</Sheet>
-			<div className="shrink-0 px-4 pt-2">
-				<div className="flex items-center justify-between pb-0">
+			<header className="flex h-12 shrink-0 items-center px-4">
+				<div className="flex w-full items-center justify-between">
 					<Text
 						as="h1"
 						weight="bold"
@@ -617,11 +617,10 @@ export function NotebookPhoneLibrary({ notebook }: { notebook: Notebook }) {
 						</Link>
 					</span>
 				</div>
-
-				<ShortcutCarousel items={shortcuts} />
-			</div>
+			</header>
 
 			<div className="flex min-h-0 grow flex-col overflow-y-auto overscroll-contain px-4 pb-6 *:shrink-0">
+				<ShortcutCarousel items={shortcuts} />
 				{pinned.length > 0 && (
 					<>
 						<Label>Pinned</Label>
@@ -686,11 +685,10 @@ export function NotebookPhoneLibrary({ notebook }: { notebook: Notebook }) {
 				>
 					<div className="flex flex-col gap-px">
 						{recent.length === 0 && (
-							<div className={CARD}>
+							<div className="rounded-xl bg-fill/60">
 								<Row
 									icon={<ClockIcon className="size-4" />}
 									name="Nothing yet"
-									slim
 									plain
 								/>
 							</div>
@@ -699,15 +697,14 @@ export function NotebookPhoneLibrary({ notebook }: { notebook: Notebook }) {
 							<button
 								key={note.id}
 								type="button"
-								className={cn(CARD, "block w-full text-start")}
+								className="block w-full rounded-xl bg-fill/60 text-start active:bg-fill"
 								data-note-target={note.id}
 								onClick={() => notebook.select(note.id)}
 							>
 								<Row
-									icon={<NoteIcon className="size-4" />}
+									icon={<NoteIcon className="size-5" />}
 									name={note.name}
 									count={formatAge(at, Date.now())}
-									slim
 									plain
 								/>
 							</button>
@@ -716,13 +713,12 @@ export function NotebookPhoneLibrary({ notebook }: { notebook: Notebook }) {
 				</Fold>
 
 				{!kid && (
-					<div className={cn(CARD, "mt-4")}>
-						<Link to="/trash">
+					<div className="mt-4 rounded-xl bg-fill/60">
+						<Link to="/trash" className="block rounded-xl active:bg-fill">
 							<Row
-								icon={<TrashIcon className="size-[18px]" />}
+								icon={<TrashIcon className="size-5" />}
 								name="Recently deleted"
 								count="30d"
-								slim
 								plain
 								danger
 							/>

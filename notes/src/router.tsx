@@ -2,6 +2,7 @@ import { DefaultBoundary, NotFound } from "@passui/tanstack/route-boundary";
 import { createRouter, RouterProvider } from "@tanstack/react-router";
 import { StrictMode } from "react";
 import ReactDOM from "react-dom/client";
+import { LaunchScreen } from "@/components/launch-screen";
 import { QueryProvider } from "@/components/query-provider";
 import { artifactBodyQueryOptions } from "@/features/notebooks/notebook";
 import { watchPageOrigin } from "@/lib/page-transition";
@@ -22,10 +23,10 @@ export function getRouter() {
 		defaultStaleTime: 60_000,
 		defaultPendingMs: 1000,
 		defaultPendingMinMs: 0,
+		defaultPendingComponent: LaunchScreen,
 		scrollRestoration: true,
 		defaultStaleReloadMode: "background",
 		scrollRestorationBehavior: "instant",
-		rewrite: {}, // local rewrite
 		getScrollRestorationKey: (location) => location.pathname,
 		defaultErrorComponent: DefaultBoundary,
 		defaultNotFoundComponent: () => <NotFound />,

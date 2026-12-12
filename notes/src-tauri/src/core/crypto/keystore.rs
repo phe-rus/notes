@@ -54,7 +54,39 @@ mod os {
     }
 }
 
-#[cfg(any(target_os = "android", target_os = "ios"))]
+#[cfg(target_os = "ios")]
+mod ios {
+    use security_framework::passwords::{generic_password, set_generic_password, PasswordOptions};
+    use security_framework_sys::base::errSecItemNotFound;
+
+    use super::*;
+
+    const SERVICE: &str = "org.pherus.notables";
+
+    impl KeyStore for OsKeyStore {
+        fn load(&self, notebook_id: &str) -> Result<MasterKey, KeyStoreError> {
+            let account = format!("notebook:{notebook_id}");
+            let mut secret =
+                match generic_password(PasswordOptions::new_generic_password(SERVICE, &account)) {
+                    Ok(secret) => secret,
+                    Err(error) if error.code() == errSecItemNotFound => {
+                        return Err(KeyStoreError::Missing);
+                    }
+                    Err(_) => return Err(KeyStoreError::Unavailable),
+                };
+            let key = <[u8; 32]>::try_from(secret.as_slice()).map(MasterKey::from_bytes);
+            secret.zeroize();
+            key.map_err(|_| KeyStoreError::Missing)
+        }
+
+        fn store(&self, notebook_id: &str, key: &MasterKey) -> Result<(), KeyStoreError> {
+            set_generic_password(SERVICE, &format!("notebook:{notebook_id}"), key.as_bytes())
+                .map_err(|_| KeyStoreError::Unavailable)
+        }
+    }
+}
+
+#[cfg(target_os = "android")]
 mod phone {
     use std::path::PathBuf;
 
@@ -63,13 +95,17 @@ mod phone {
     /// The app's private folder. Android gives every app its own, closed to other apps and
     /// encrypted with the phone's lock. A hardware-backed Keystore wrap comes after this.
     fn key_file(notebook_id: &str) -> Result<PathBuf, KeyStoreError> {
-        let cmdline = std::fs::read("/proc/self/cmdline").map_err(|_| KeyStoreError::Unavailable)?;
+        let cmdline =
+            std::fs::read("/proc/self/cmdline").map_err(|_| KeyStoreError::Unavailable)?;
         let package = cmdline.split(|b| *b == 0).next().unwrap_or_default();
         let package = String::from_utf8_lossy(package).into_owned();
         if package.is_empty() || notebook_id.contains(['/', '.']) {
             return Err(KeyStoreError::Unavailable);
         }
-        let dir = PathBuf::from("/data/data").join(package).join("files").join("keys");
+        let dir = PathBuf::from("/data/data")
+            .join(package)
+            .join("files")
+            .join("keys");
         std::fs::create_dir_all(&dir).map_err(|_| KeyStoreError::Unavailable)?;
         Ok(dir.join(notebook_id))
     }
@@ -78,7 +114,9 @@ mod phone {
         fn load(&self, notebook_id: &str) -> Result<MasterKey, KeyStoreError> {
             let mut secret = match std::fs::read(key_file(notebook_id)?) {
                 Ok(secret) => secret,
-                Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Err(KeyStoreError::Missing),
+                Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+                    return Err(KeyStoreError::Missing)
+                }
                 Err(_) => return Err(KeyStoreError::Unavailable),
             };
             let key = <[u8; 32]>::try_from(secret.as_slice()).map(MasterKey::from_bytes);
@@ -87,7 +125,8 @@ mod phone {
         }
 
         fn store(&self, notebook_id: &str, key: &MasterKey) -> Result<(), KeyStoreError> {
-            std::fs::write(key_file(notebook_id)?, key.as_bytes()).map_err(|_| KeyStoreError::Unavailable)
+            std::fs::write(key_file(notebook_id)?, key.as_bytes())
+                .map_err(|_| KeyStoreError::Unavailable)
         }
     }
 }

@@ -58,7 +58,9 @@ jobs:
             fi
           fi
           echo "name=$name" >> "$GITHUB_OUTPUT"
-          echo "code=$((10000 + GITHUB_RUN_NUMBER))" >> "$GITHUB_OUTPUT"
+          # The old repository uploaded build 10033. Continue above it even
+          # though this repository starts its own Actions run counter at one.
+          echo "code=$((10033 + GITHUB_RUN_NUMBER))" >> "$GITHUB_OUTPUT"
 
   android:
     name: Android (Google Play)

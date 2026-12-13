@@ -192,7 +192,7 @@ export function NotebookFolderCard({
 }: Props & { contents: Artifact[] }) {
 	return (
 		<Link
-			to="/folder/$id"
+			to="/$id"
 			params={{ id: artifact.id }}
 			title={artifact.name}
 			aria-label={artifact.name}
@@ -257,7 +257,7 @@ export function NotebookNoteCard({ artifact, where, showTags }: Props) {
 
 	return (
 		<Link
-			to="/note/$id"
+			to="/$id"
 			params={{ id }}
 			title={name}
 			aria-label={name}

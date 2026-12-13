@@ -1,8 +1,8 @@
 import { TOGGLE_LINK_COMMAND } from "@lexical/link";
 import { useLexicalComposerContext } from "@lexical/react/LexicalComposerContext";
+import { INSERT_TABLE_COMMAND } from "@lexical/table";
 import { CheckListIcon } from "@passui/icons/check-list";
 import { GridIcon } from "@passui/icons/grid";
-import { INSERT_TABLE_COMMAND } from "@lexical/table";
 import { ImageIcon } from "@passui/icons/image";
 import { LinkIcon } from "@passui/icons/link";
 import { MicIcon } from "@passui/icons/mic";
@@ -48,9 +48,9 @@ import { INSERT_LINK_CARD_COMMAND } from "./blocks/link-card-node";
 import { setPenMode, usePenMode } from "./blocks/pen/pen-mode";
 import { sanitizeUrl, setBlockType } from "./document";
 import { FormatPanel } from "./format-panel";
-import { InsertSheet } from "./slash-plugin";
 import { FormatSheet } from "./format-sheet";
 import { useSelectionState } from "./selection";
+import { InsertSheet } from "./slash-plugin";
 import {
 	InsertTools,
 	LinkTools,
@@ -266,7 +266,7 @@ export function WritingTools() {
 	return (
 		<div
 			ref={tools}
-			className="absolute bottom-5 left-1/2 z-40 w-fit -translate-x-1/2"
+			className="absolute bottom-[max(0.75rem,env(safe-area-inset-bottom))] left-1/2 z-40 w-fit max-w-[calc(100%-1rem)] -translate-x-1/2 md:bottom-5"
 		>
 			{toolError && (
 				<p

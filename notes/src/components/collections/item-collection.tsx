@@ -7,6 +7,7 @@ import {
 } from "@passui/react/empty";
 import { useSelector } from "@tanstack/react-store";
 import { useRef } from "react";
+import { PhoneCollection } from "@/components/collections/phone-collection";
 import {
 	ALL_NOTES_ID,
 	type Artifact,
@@ -16,7 +17,7 @@ import {
 	NotebookFolderCard,
 	NotebookNoteCard,
 } from "@/features/notebooks/notebook-note-card";
-import { NotebookPhoneFolder } from "@/features/notebooks/notebook-phone-folder";
+import { NotebookNoteRow } from "@/features/notebooks/notebook-note-row";
 import { messageOf } from "@/features/security/status";
 import { preferences } from "@/features/settings/preferences";
 import { toast } from "@/lib/toast";
@@ -25,11 +26,12 @@ import { usePhone } from "@/lib/use-phone";
 
 type Props = { artifacts: Artifact[]; folderId: string };
 
-/** One level of the notebook, arranged by saved sibling order or modification time. */
-export function NotebookNoteList({ artifacts, folderId }: Props) {
+export function ItemCollection({ artifacts, folderId }: Props) {
 	const order = useSelector(preferences, (prefs) => prefs.galleryOrder);
+	const chosenView = useSelector(preferences, (prefs) => prefs.collectionView);
 	const { move } = useArtifacts();
 	const phone = usePhone();
+	const view = phone ? chosenView : "gallery";
 	const dragging = useRef<{
 		id: string;
 		x: number;
@@ -70,7 +72,7 @@ export function NotebookNoteList({ artifacts, folderId }: Props) {
 	return (
 		<>
 			{phone && !atRoot && folder && (
-				<NotebookPhoneFolder artifacts={artifacts} folder={folder} />
+				<PhoneCollection artifacts={artifacts} folder={folder} />
 			)}
 			{!(phone && !atRoot && folder) && (
 				<div
@@ -86,6 +88,16 @@ export function NotebookNoteList({ artifacts, folderId }: Props) {
 								<EmptyDescription>Notes you add show up here.</EmptyDescription>
 							</EmptyHeader>
 						</Empty>
+					) : view === "list" ? (
+						<div className="grid gap-1">
+							{items.map((item) => (
+								<NotebookNoteRow
+									key={item.id}
+									artifact={item}
+									where={undefined}
+								/>
+							))}
+						</div>
 					) : (
 						<div
 							ref={gallery}

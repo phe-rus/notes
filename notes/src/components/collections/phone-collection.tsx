@@ -9,8 +9,8 @@ import {
 	NotebookNoteCard,
 	NotePreview,
 } from "@/features/notebooks/notebook-note-card";
+import { useWarmBodies } from "@/features/notebooks/warm-bodies";
 import { preferences } from "@/features/settings/preferences";
-import { useWarmBodies } from "./warm-bodies";
 
 const CARD = "overflow-hidden rounded-2xl border border-separator/60 bg-paper";
 const DAY = 24 * 60 * 60 * 1000;
@@ -59,14 +59,14 @@ function preview(note: Artifact) {
  * A folder on a phone, as the Folder board draws it: a large title with how
  * much is inside, the folders in one card, then the notes by day as rows.
  */
-export function NotebookPhoneFolder({
+export function PhoneCollection({
 	artifacts,
 	folder,
 }: {
 	artifacts: Artifact[];
 	folder: Artifact;
 }) {
-	const view = useSelector(preferences, (prefs) => prefs.folderView);
+	const view = useSelector(preferences, (prefs) => prefs.collectionView);
 	const now = Date.now();
 	const inside = artifacts.filter((a) => a.parentId === folder.id);
 	const folders = inside.filter((a) => a.kind !== "file");
@@ -82,14 +82,7 @@ export function NotebookPhoneFolder({
 		.join(" · ");
 
 	return (
-		<div key={view} className="view-in px-4 pt-14 pb-8">
-			<Text
-				as="h1"
-				weight="bold"
-				className="px-1 text-[34px]! leading-[41px]! tracking-tight"
-			>
-				{folder.name}
-			</Text>
+		<div key={view} className="view-in px-4 pt-4 pb-8">
 			<Text as="p" size="body" tone="secondary" className="px-1 pb-3.5">
 				{subtitle}
 			</Text>
@@ -111,7 +104,7 @@ export function NotebookPhoneFolder({
 					{folders.map((child) => (
 						<Link
 							key={child.id}
-							to="/folder/$id"
+							to="/$id"
 							params={{ id: child.id }}
 							className="flex h-11 items-center gap-2.5 border-separator/60 border-b ps-3.5 pe-3 text-subheadline text-label last:border-b-0"
 						>
@@ -151,7 +144,7 @@ export function NotebookPhoneFolder({
 							{group.items.map((note) => (
 								<Link
 									key={note.id}
-									to="/note/$id"
+									to="/$id"
 									params={{ id: note.id }}
 									className="flex items-center gap-3 border-separator/60 border-b py-2 ps-4 pe-3 text-label last:border-b-0"
 								>

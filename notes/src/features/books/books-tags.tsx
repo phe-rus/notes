@@ -34,7 +34,8 @@ export function BooksTags({ books }: { books: BookContents[] }) {
 			>
 				<li>
 					<Link
-						to="/tags"
+						to="/search"
+						search={{ folder: "all" }}
 						className="flex rounded-full outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
 					>
 						<Badge

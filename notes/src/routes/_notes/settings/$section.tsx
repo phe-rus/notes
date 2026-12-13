@@ -41,7 +41,6 @@ export const Route = createFileRoute("/_notes/settings/$section")({
 function RouteComponent() {
 	const { section } = Route.useParams();
 	const { open } = Route.useSearch();
-	const current = SETTINGS_SECTIONS.find(({ id }) => id === section);
 	const profile = useProfile();
 
 	return (
@@ -124,9 +123,6 @@ function RouteComponent() {
 
 			<div className={cn("min-w-0 grow", !open && "max-md:hidden")}>
 				<div className="mx-auto flex w-full max-w-160 flex-col gap-5 px-4 pt-3 pb-24 sm:px-5">
-					<h2 className="px-1 text-title3 font-semibold max-md:text-[34px] max-md:leading-10.25 max-md:font-bold">
-						{current?.label}
-					</h2>
 					{section === "account" && <Account />}
 					{section === "appearance" && <Appearance />}
 					{section === "language" && <Language />}

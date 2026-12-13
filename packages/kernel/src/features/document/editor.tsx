@@ -105,6 +105,7 @@ import { SlashPlugin } from "./slash-plugin";
 import { EmojiPlugin, MentionPlugin } from "./suggest-plugins";
 import { WritingTools } from "./toolbar";
 import { typographyStyle, useTypography } from "./typography";
+import { useEditorViewport } from "./use-editor-viewport";
 
 type Props = NoteSaving & {
 	id: string;
@@ -404,9 +405,11 @@ export function NoteEditor({
 	const typography = useTypography();
 	// The page the drag handle sits in (it is placed against this box).
 	const [page, setPage] = useState<HTMLDivElement | null>(null);
+	const viewport = useEditorViewport();
 
 	return (
 		<article
+			ref={viewport}
 			key={id}
 			style={typographyStyle(typography)}
 			data-small-text={smallText || undefined}
@@ -473,11 +476,11 @@ export function NoteEditor({
 							{/* The page scrolls above the tools, so an open context row never covers a cell. */}
 							<div
 								data-note-scroll
-								className="@container min-h-0 flex-1 overflow-y-auto scroll-pt-16 scroll-pb-32"
+								className="@container min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-x-none scroll-pt-16 scroll-pb-32"
 							>
 								<div
 									className={cn(
-										"mx-auto flex w-11/12 flex-col gap-3 pt-24 pb-40",
+										"mx-auto flex w-11/12 min-w-0 flex-col gap-3 pt-24 pb-40 max-md:ms-14 max-md:me-4 max-md:w-auto",
 										width === "narrow"
 											? "md:max-w-2xl"
 											: width === "wide"
@@ -486,12 +489,15 @@ export function NoteEditor({
 									)}
 								>
 									{header}
-									<div ref={setPage} className="relative -mx-8 px-8">
+									<div
+										ref={setPage}
+										className="relative -mx-8 px-8 max-md:mx-0 max-md:px-0"
+									>
 										<RichTextPlugin
 											contentEditable={
 												<ContentEditable
 													aria-label="Note text"
-													className="outline-none"
+													className="min-w-0 break-words outline-none"
 													aria-placeholder={UNTITLED}
 													placeholder={() => null}
 												/>

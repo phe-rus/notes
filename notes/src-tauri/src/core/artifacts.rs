@@ -749,6 +749,22 @@ impl Artifacts {
         self.commit(row)
     }
 
+    /// A mind map exists only after its folder is explicitly opted in.
+    pub fn start_mind_map(&mut self, id: &str) -> Result<Artifact, Error> {
+        ensure_editable(id)?;
+        let mut row = self.get(id)?.clone();
+        if row.kind != Kind::Folder || row.sensitive {
+            return Err(Error::Protected);
+        }
+        if row.props.get("notables:mindmap") == Some(&serde_json::json!(true)) {
+            return Ok(row);
+        }
+        row.props
+            .insert("notables:mindmap".into(), serde_json::json!(true));
+        row.updated_at = now();
+        self.commit(row)
+    }
+
     /// A folder's saved search, so it shows the notes that match (like "#bills -paid") as well as its own.
     /// Empty text clears it.
     pub fn set_smart(&mut self, id: &str, query: String) -> Result<Artifact, Error> {

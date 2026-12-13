@@ -75,7 +75,7 @@ export function BookMatter({
 			})) as Artifact,
 		onSuccess: async (made) => {
 			await refreshNotebook(client);
-			void navigate({ to: "/note/$id", params: { id: made.id } });
+			void navigate({ to: "/$id", params: { id: made.id } });
 		},
 	});
 	const remove = useMutation({
@@ -87,7 +87,7 @@ export function BookMatter({
 	const page = (note: Artifact, label = ""): ReactNode => (
 		<div className="flex min-w-0 grow items-center justify-end gap-3">
 			<Link
-				to="/note/$id"
+				to="/$id"
 				params={{ id: note.id }}
 				className="min-w-0 truncate text-subheadline text-label-secondary no-underline"
 			>

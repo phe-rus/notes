@@ -202,6 +202,14 @@ pub fn set_invoice_paid(
 }
 
 #[tauri::command]
+pub fn start_mind_map(state: State<AppState>, id: String) -> Result<Artifact, Error> {
+    let mut items = unlocked(&state)?;
+    let item = items.start_mind_map(&id)?;
+    items.sync_mirror();
+    Ok(item)
+}
+
+#[tauri::command]
 pub fn set_smart_folder(
     state: State<AppState>,
     id: String,

@@ -2,12 +2,14 @@
 
 **Status**: Accepted · **Date**: 2026-12-05 · **Owner spec**: [0005](specs/0005-repo-and-code-structure/index.md) (layout and file names live there, the shape of code inside a file lives here)
 
+**Owner refinement, 2026-12-13:** [Route and feature ownership](route-structure.md) tightens the boundaries: features hold domain logic; reusable UI belongs in components; page markup belongs in routes. Migrate by responsibility, consolidating duplicate workflows rather than only moving files.
+
 Every file kind has one fixed shape, so you can open any file and know where things are. There are four kinds, each with its own rules:
 
 | Kind | Where | Holds |
 | --- | --- | --- |
 | Route file | `routes/**/*.tsx` | `Route` and `RouteComponent`, nothing else |
-| Component file | `components/`, `features/<area>/*.tsx`, `kernel` | one component, plus its private helpers |
+| Component file | `components/`, `kernel` | one reusable UI piece, plus its private helpers |
 | Logic file | `features/<area>/<area>.ts`, `lib/*.ts` | functions, types, constants, query options |
 | Server file | `*.functions.ts`, `*.server.ts`, `server.ts`, `start.ts` | server functions, server only code, entries |
 
@@ -27,7 +29,7 @@ The reader meets the entry point first and the details after it, like `restoreIp
 
 ## 1. Route files
 
-A route file contains exactly **two names**: `Route` and the route component. Nothing lives outside them: no types, no constants, no helpers, no extra components.
+A page route contains exactly **two names**: `Route` and the route component. Nothing lives outside them: no types, no constants, no helpers, no extra components. Remove obsolete routes and update their callers directly; do not retain compatibility wrapper files.
 
 - Every route component is called **`RouteComponent`**.
 - The root route (`__root.tsx`) is the only exception, and it is called **`RootComponent`**.
@@ -45,8 +47,8 @@ export const Route = createFileRoute("/_notes/note/$id")({ component: NotePage }
 ```tsx
 // Yes: the page is readable right here.
 import { createFileRoute } from "@tanstack/react-router";
-import { NoteBody } from "@/features/notes/note-body";
-import { NoteHeader } from "@/features/notes/note-header";
+import { NoteBody } from "@/components/notes/note-body";
+import { NoteHeader } from "@/components/notes/note-header";
 import { noteQueryOptions } from "@/features/notes/note";
 
 export const Route = createFileRoute("/_notes/note/$id")({
@@ -67,7 +69,7 @@ function RouteComponent() {
 }
 ```
 
-**Components are pieces, never whole routes.** `NoteHeader` and `NoteBody` are parts of a page. A component that is a full page, with its own data loading and layout, is a route in the wrong folder. Features follow the same rule: a feature folder holds the pieces and the logic of an area, and the route assembles them.
+**Components are pieces, never whole routes.** `NoteHeader` and `NoteBody` are reusable parts of a page. A component that is a full page, with its own data loading and layout, is a route in the wrong folder. A feature folder holds domain logic, queries, mutations, schemas and state. The route assembles components and owns the page's tags.
 
 ### TanStack does the work, so there is no `useState` or `useEffect`
 
@@ -127,7 +129,7 @@ A file in `www/src/routes/api/` is still `Route` and `RouteComponent`-free. It h
 - Inside the component: hooks first, then derived values, then handlers, then the `return`. No hook after an early `return`.
 - Handlers are named `on<Event>` (`onCreate`). Props that receive handlers are named the same (`onSelect`).
 - A component receives data and callbacks. It never imports `invoke`, `fetch` or Tauri. It uses the feature's `<area>.ts`.
-- `components/` is for pieces used in several areas. A piece used by one area lives in that area's `features/` folder.
+- `components/` is for reusable UI pieces. Group domain-specific pieces under `components/<area>/` when useful. One-off page markup stays in its route; feature folders hold logic, not TSX screens.
 
 ```tsx
 import { cn } from "@passui/react/cn";

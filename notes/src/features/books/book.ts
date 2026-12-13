@@ -207,7 +207,7 @@ export function useMakeBook() {
 		onSuccess: async (id) => {
 			await refreshNotebook(client);
 			void navigate({
-				to: "/folder/$id",
+				to: "/$id",
 				params: { id },
 				search: { book: true },
 			});

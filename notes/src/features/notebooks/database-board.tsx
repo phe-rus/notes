@@ -138,7 +138,7 @@ export function Board({
 									className="cursor-grab rounded-lg bg-surface p-2.5 font-sans shadow-[0_0_0_0.5px_var(--color-separator)] active:cursor-grabbing"
 								>
 									<Link
-										to="/note/$id"
+										to="/$id"
 										params={{ id: row.id }}
 										draggable={false}
 										className="block truncate text-subheadline font-medium text-label no-underline hover:text-accent-text"

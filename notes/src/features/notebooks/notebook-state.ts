@@ -10,8 +10,8 @@ import {
 } from "@/features/notebooks/notebook";
 import { recentAtom } from "@/features/notebooks/recent";
 import { addSubnoteBlock } from "@/features/notebooks/sub-note-block";
-import { useTrash } from "@/features/notebooks/trash";
 import { preferences } from "@/features/settings/preferences";
+import { useTrash } from "@/features/trash/trash";
 import { settledPath } from "@/lib/page-transition";
 import { toast } from "@/lib/toast";
 
@@ -39,12 +39,11 @@ export function useNotebook() {
 		move,
 	} = useArtifacts();
 	const { restore } = useTrash();
-	const open = useMatch({ from: "/_notes/note/$id", shouldThrow: false });
+	const open = useMatch({ from: "/_notes/$id", shouldThrow: false });
 	const visits = useSelector(recentAtom);
 	const atFront = useRouterState({
 		select: (state) => settledPath(state) === "/",
 	});
-	const inFolder = useMatch({ from: "/_notes/folder/$id", shouldThrow: false });
 	const [editingId, setEditingId] = useState<string | null>(null);
 
 	const byId = useMemo(
@@ -58,7 +57,16 @@ export function useNotebook() {
 		() => new Set(artifacts.flatMap((a) => (a.parentId ? [a.parentId] : []))),
 		[artifacts],
 	);
-	const selectedId = open && byId.has(open.params.id) ? open.params.id : null;
+	const childCounts = useMemo(() => {
+		const counts = new Map<string, number>();
+		for (const item of artifacts)
+			if (item.parentId)
+				counts.set(item.parentId, (counts.get(item.parentId) ?? 0) + 1);
+		return counts;
+	}, [artifacts]);
+	const current = open ? byId.get(open.params.id) : undefined;
+	const selectedId = current?.kind === "file" ? current.id : null;
+	const folderId = current?.kind === "folder" ? current.id : null;
 
 	const attempt = async <T>(work: () => Promise<T>) => {
 		try {
@@ -87,14 +95,14 @@ export function useNotebook() {
 			countOf: (artifact: Artifact) =>
 				artifact.id === ALL_NOTES_ID
 					? artifacts.length - 1
-					: childrenOf(artifact.id).length,
+					: (childCounts.get(artifact.id) ?? 0),
 
 			editingId,
 			selectedId,
 			/** True on the notebook's front page, where "All notes" is the current place. */
 			atFront,
 			/** The folder whose notes are listed, when a folder is open. */
-			folderId: inFolder?.params.id ?? null,
+			folderId,
 			recent: visits.flatMap(({ id, at }) => {
 				const artifact = byId.get(id);
 				return artifact ? [{ artifact, at }] : [];
@@ -103,14 +111,14 @@ export function useNotebook() {
 			/** Opens a note, or with `null` goes back to the notebook's front page. */
 			select(id: string | null) {
 				if (id === null || id === ALL_NOTES_ID) void navigate({ to: "/" });
-				else void navigate({ to: "/note/$id", params: { id } });
+				else void navigate({ to: "/$id", params: { id } });
 			},
 			startEditing: setEditingId,
 
 			/** Opens a folder's list of notes. "All notes" is the front page. */
 			openFolder(id: string) {
 				if (id === ALL_NOTES_ID) void navigate({ to: "/" });
-				else void navigate({ to: "/folder/$id", params: { id } });
+				else void navigate({ to: "/$id", params: { id } });
 			},
 			/** Creates a note, then drops it straight into rename. */
 			async create(parentId: string | null) {
@@ -139,7 +147,7 @@ export function useNotebook() {
 					const item = await attempt(() =>
 						createFromTemplate.mutateAsync({ templateId, parentId }),
 					);
-					if (item) void navigate({ to: "/note/$id", params: { id: item.id } });
+					if (item) void navigate({ to: "/$id", params: { id: item.id } });
 					return;
 				}
 				const created = await attempt(() =>
@@ -147,7 +155,7 @@ export function useNotebook() {
 				);
 				// On a phone there is no tree to rename in: the note opens, ready to type.
 				if (created && matchMedia("(max-width: 767px)").matches)
-					void navigate({ to: "/note/$id", params: { id: created.id } });
+					void navigate({ to: "/$id", params: { id: created.id } });
 				else if (created) setEditingId(created.id);
 			},
 
@@ -192,13 +200,13 @@ export function useNotebook() {
 				attempt(() => setTemplate.mutateAsync({ id, template })),
 			async duplicate(id: string) {
 				const item = await attempt(() => duplicate.mutateAsync(id));
-				if (item) void navigate({ to: "/note/$id", params: { id: item.id } });
+				if (item) void navigate({ to: "/$id", params: { id: item.id } });
 			},
 			async useTemplate(id: string, parentId: string | null) {
 				const item = await attempt(() =>
 					createFromTemplate.mutateAsync({ templateId: id, parentId }),
 				);
-				if (item) void navigate({ to: "/note/$id", params: { id: item.id } });
+				if (item) void navigate({ to: "/$id", params: { id: item.id } });
 			},
 
 			/** Deleting is recoverable, so it happens at once and the toast offers Undo. */
@@ -261,9 +269,10 @@ export function useNotebook() {
 			artifacts,
 			byId,
 			editingId,
+			childCounts,
 			selectedId,
 			atFront,
-			inFolder?.params.id,
+			folderId,
 			visits,
 			pending,
 			sensitivePending,

@@ -137,6 +137,7 @@ pub fn run() {
             commands::notebook::set_look,
             commands::notebook::set_comments,
             commands::notebook::set_smart_folder,
+            commands::notebook::start_mind_map,
             commands::notebook::set_invoice_paid,
             commands::notebook::set_paper_style,
             commands::notebook::seal_document,

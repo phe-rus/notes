@@ -68,7 +68,7 @@ export function NoteStartAs({ note }: { note: Artifact }) {
 			templateId: choice.template,
 			parentId: note.parentId,
 		});
-		await navigate({ to: "/note/$id", params: { id: made.id } });
+		await navigate({ to: "/$id", params: { id: made.id } });
 		// The empty note it replaces is not kept.
 		await invokeCommand("erase_artifact", { args: { id: note.id } });
 		await refreshNotebook(client);

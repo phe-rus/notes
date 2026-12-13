@@ -1,5 +1,6 @@
 import { useRouter, useRouterState } from "@tanstack/react-router";
 import { type RefObject, useEffect, useLayoutEffect, useRef } from "react";
+import { isNotePath, itemIdOf } from "@/features/notebooks/item";
 
 /**
  * Page motion without view-transition snapshots. The one page surface is animated
@@ -107,7 +108,7 @@ export function watchPageOrigin(warm?: (noteId: string) => void) {
 					: null;
 			const id =
 				source?.getAttribute("data-note-target") ??
-				source?.getAttribute("href")?.match(/^\/note\/([^/?#]+)/)?.[1];
+				itemIdOf(source?.getAttribute("href") ?? "");
 			if (id) warm?.(id);
 		},
 		true,
@@ -118,9 +119,10 @@ export function watchPageOrigin(warm?: (noteId: string) => void) {
 			const target = event.target;
 			if (!(target instanceof Element)) return;
 			const source = target.closest("a, button");
+			if (!source) return;
 			if (
 				!source?.hasAttribute("data-note-target") &&
-				!source?.getAttribute("href")?.startsWith("/note/")
+				!isNotePath(source.getAttribute("href") ?? "")
 			)
 				return;
 			origin = { rect: source.getBoundingClientRect(), at: performance.now() };
@@ -157,7 +159,7 @@ type Motion = { from: Pose; spring: Spring; origin: string };
 
 /** Where each note was last opened from, so going back can start shrinking toward it before the list is back on screen. */
 const openedFrom = new Map<string, { rect: DOMRect; page: string }>();
-const noteIdOf = (path: string) => path.slice("/note/".length).split("/")[0];
+const noteIdOf = (path: string) => itemIdOf(path) ?? "";
 
 /** The remembered row, but only when going back lands on the same screen the note was opened from. */
 function backTarget(note: string, landing: string) {
@@ -167,7 +169,7 @@ function backTarget(note: string, landing: string) {
 
 /** Where a note grows from, or shrinks back to: the row or card it belongs to. */
 function noteZoom(from: string, to: string) {
-	if (to.startsWith("/note/") && !from.startsWith("/note/")) {
+	if (isNotePath(to) && !isNotePath(from)) {
 		const pressed = origin;
 		origin = null;
 		if (pressed && performance.now() - pressed.at < 1000) {
@@ -176,10 +178,10 @@ function noteZoom(from: string, to: string) {
 		}
 		return null;
 	}
-	if (from.startsWith("/note/") && !to.startsWith("/note/")) {
-		const id = from.slice("/note/".length).split("/")[0];
+	if (isNotePath(from) && !isNotePath(to)) {
+		const id = noteIdOf(from);
 		const link = document.querySelector(
-			`a[href="/note/${CSS.escape(id)}"], [data-note-target="${CSS.escape(id)}"]`,
+			`a[href="/${CSS.escape(id)}"], [data-note-target="${CSS.escape(id)}"]`,
 		);
 		const rect = link?.getBoundingClientRect();
 		return { enter: false, rect: rect?.width ? rect : null };
@@ -450,8 +452,7 @@ function startEarlyBack(
 /** Phones push a screen in from the right and pop it back toward the right, the way the system does. */
 function phoneMotion(from: string, to: string, page: HTMLElement): Motion {
 	const width = page.getBoundingClientRect().width;
-	const back =
-		to === "/" || (from.startsWith("/note/") && !to.startsWith("/note/"));
+	const back = to === "/" || (isNotePath(from) && !isNotePath(to));
 	if (back)
 		// The screen underneath arrives from a little to the left, as if it had been pushed back.
 		return {
@@ -476,8 +477,8 @@ function motionFor(from: string, to: string, page: HTMLElement): Motion | null {
 			spring: { response: 0.2, damping: 1 },
 			origin: "center",
 		};
-	const intoNote = to.startsWith("/note/");
-	const outOfNote = from.startsWith("/note/");
+	const intoNote = isNotePath(to);
+	const outOfNote = isNotePath(from);
 	if (intoNote && outOfNote) return null;
 	if (intoNote) {
 		const opened = poseFromOrigin(page) ?? {
@@ -552,8 +553,8 @@ export function usePageMotion(
 					if (zoom?.enter && zoom.rect) {
 						started = startEarlyZoom(snap, zoom.rect, done);
 					} else if (
-						fromLocation.pathname.startsWith("/note/") &&
-						!toLocation.pathname.startsWith("/note/")
+						isNotePath(fromLocation.pathname) &&
+						!isNotePath(toLocation.pathname)
 					) {
 						started = startEarlyBack(
 							snap,
@@ -597,8 +598,7 @@ export function usePageMotion(
 		) {
 			const width = surface.getBoundingClientRect().width;
 			const back =
-				pathname === "/" ||
-				(before.startsWith("/note/") && !pathname.startsWith("/note/"));
+				pathname === "/" || (isNotePath(before) && !isNotePath(pathname));
 			const fill = getComputedStyle(snap.frame).backgroundColor;
 			snap.frame.setAttribute("data-sliding", "");
 			mountSnapshot(snap, back, fill);

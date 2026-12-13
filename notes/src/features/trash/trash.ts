@@ -5,13 +5,13 @@ import {
 	useQueryClient,
 } from "@tanstack/react-query";
 import { z } from "zod";
-import { invokeCommand } from "@/lib/platform";
 import {
 	artifactBodyQueryOptions,
 	artifactSchema,
 	artifactsSchema,
 	refreshNotebook,
-} from "./notebook";
+} from "@/features/notebooks/notebook";
+import { invokeCommand } from "@/lib/platform";
 
 const deletedArtifactSchema = artifactSchema.extend({
 	trashedAt: z.number(),

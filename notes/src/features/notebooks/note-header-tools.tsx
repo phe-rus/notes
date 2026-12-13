@@ -37,15 +37,15 @@ import {
 } from "@passui/react/sheet";
 import { Text } from "@passui/react/text";
 import { useMediaQuery } from "@passui/react/use-media-query";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
+import { useSelector } from "@tanstack/react-store";
 import { useEffect, useState } from "react";
+import { preferences, setPreference } from "@/features/settings/preferences";
 import { formatWhen } from "@/lib/format-age";
-import { invokeCommand } from "@/lib/platform";
 import { NoteHistory } from "./note-history";
 import { printNote, saveNoteAsPdf } from "./note-pdf";
 import { NotePublishing } from "./note-publishing";
-import { type Artifact, refreshNotebook } from "./notebook";
+import type { Artifact } from "./notebook";
 import type { Notebook } from "./notebook-state";
 
 const ROUND = "size-7! rounded-full";
@@ -102,20 +102,11 @@ export function NoteHeaderTools({
 	notebook: Notebook;
 }) {
 	const navigate = useNavigate();
-	const client = useQueryClient();
-	const look = useMutation({
-		mutationFn: (change: { width?: string; small?: string }) =>
-			invokeCommand("set_look", { args: { id: note.id, ...change } }),
-		onSuccess: () => refreshNotebook(client),
-	});
-	const width = ["narrow", "wide"].includes(
-		String(note.props["notables:width"]),
-	)
-		? String(note.props["notables:width"])
-		: "";
-	const small = note.props["notables:small"] === "1";
+	const appearance = useSelector(preferences);
+	const width = appearance.pageWidth;
+	const small = appearance.pageSmallText;
 	const words = note.text.trim() ? note.text.trim().split(/\s+/).length : 0;
-	const reopen = () => navigate({ to: "/note/$id", params: { id: note.id } });
+	const reopen = () => navigate({ to: "/$id", params: { id: note.id } });
 	const phone = useMediaQuery("(max-width: 767px)");
 	const [shareOpen, setShareOpen] = useState(false);
 	const writing = useWriting(phone);
@@ -277,7 +268,7 @@ export function NoteHeaderTools({
 								{(
 									[
 										["narrow", "Narrow page"],
-										["", "Standard page"],
+										["standard", "Standard page"],
 										["wide", "Wide page"],
 									] as const
 								).map(([value, label]) => (
@@ -285,7 +276,7 @@ export function NoteHeaderTools({
 										key={label}
 										value={`width-${value}`}
 										className="justify-between gap-3"
-										onSelect={() => look.mutate({ width: value })}
+										onSelect={() => setPreference("pageWidth", value)}
 									>
 										{label}
 										{width === value && <CheckIcon className="size-4" />}
@@ -295,7 +286,7 @@ export function NoteHeaderTools({
 								<DropdownMenuItem
 									value="small"
 									className="justify-between gap-3"
-									onSelect={() => look.mutate({ small: small ? "" : "1" })}
+									onSelect={() => setPreference("pageSmallText", !small)}
 								>
 									Small text
 									{small && <CheckIcon className="size-4" />}

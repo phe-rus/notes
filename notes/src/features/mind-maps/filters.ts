@@ -1,8 +1,8 @@
 import { createAtom, useSelector } from "@tanstack/react-store";
 
-export type GraphFilters = { query: string; tag: string; folder: string };
+export type GraphFilters = { query: string; tag: string };
 
-const none: GraphFilters = { query: "", tag: "", folder: "" };
+const none: GraphFilters = { query: "", tag: "" };
 
 /** The header holds the graph's filters and the canvas reads them, so they live outside both. */
 export const graphFilters = createAtom<GraphFilters>(none);

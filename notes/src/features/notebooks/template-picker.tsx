@@ -172,7 +172,7 @@ export function TemplatesPage() {
 				},
 			});
 			await refreshNotebook(client);
-			void navigate({ to: "/folder/$id", params: { id: folder.id } });
+			void navigate({ to: "/$id", params: { id: folder.id } });
 		} catch {
 			/* The error shows under the search field. */
 		}
@@ -186,7 +186,7 @@ export function TemplatesPage() {
 				templateId,
 				parentId: null,
 			});
-			void navigate({ to: "/note/$id", params: { id: item.id } });
+			void navigate({ to: "/$id", params: { id: item.id } });
 		} catch {
 			/* The error shows under the search field. */
 		}
@@ -195,14 +195,7 @@ export function TemplatesPage() {
 		"grid grid-cols-[repeat(auto-fill,minmax(9rem,1fr))] gap-x-5 gap-y-6 max-md:grid-cols-3 max-md:gap-x-2 max-md:gap-y-4";
 
 	return (
-		<div className="grid gap-6 px-5 pt-4 pb-10 max-md:px-3 max-md:pt-14">
-			<Text
-				as="h1"
-				weight="bold"
-				className="px-1 text-[34px]! leading-[41px]! tracking-tight md:hidden"
-			>
-				Templates
-			</Text>
+		<div className="grid gap-6 px-5 pt-4 pb-10 max-md:px-3">
 			{create.isError && (
 				<Text role="alert" size="caption" tone="danger">
 					{messageOf(create.error)}

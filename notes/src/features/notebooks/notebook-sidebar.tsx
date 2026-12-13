@@ -2,14 +2,22 @@ import { cn } from "@passui/react/cn";
 import { useMediaQuery } from "@passui/react/use-media-query";
 import { useQueryClient } from "@tanstack/react-query";
 import {
+	useMatch,
 	useMatches,
 	useNavigate,
-	useRouterState,
+	useSearch,
 } from "@tanstack/react-router";
 import { useSelector } from "@tanstack/react-store";
 import { type PropsWithChildren, useCallback, useEffect, useRef } from "react";
+import { BookPageButton } from "@/components/books/book-page-button";
+import { CollectionViewMenu } from "@/components/collections/collection-view-menu";
+import { MindMapButton } from "@/components/mind-maps/mind-map-button";
+import { MindMapTools } from "@/components/mind-maps/mind-map-tools";
+import { SearchQueryField } from "@/components/search-query-field";
+import { TrashHeaderTools } from "@/components/trash/trash-header-tools";
 import { WindowFrame } from "@/components/window-frame";
 import { BookActions } from "@/features/books/book-actions";
+import { hasMindMap } from "@/features/mind-maps/mind-maps";
 import { CalendarHeaderTools } from "@/features/notebooks/calendar-header-tools";
 import {
 	calendarControls,
@@ -20,11 +28,6 @@ import { ClientChooser } from "@/features/notebooks/client-chooser";
 import { DatabaseHeaderTools } from "@/features/notebooks/database-header-tools";
 import { upcomingOf } from "@/features/notebooks/dates";
 import { externalEdits } from "@/features/notebooks/external";
-import { GraphHeaderTools } from "@/features/notebooks/graph-header-tools";
-import {
-	BookPageButton,
-	MindMapButton,
-} from "@/features/notebooks/mind-map-button";
 import { NoteHeaderTools } from "@/features/notebooks/note-header-tools";
 import { printNote } from "@/features/notebooks/note-pdf";
 import {
@@ -36,14 +39,12 @@ import { NotebookLibrary } from "@/features/notebooks/notebook-library";
 import { NotebookPageHeader } from "@/features/notebooks/notebook-page-header";
 import { useNotebook } from "@/features/notebooks/notebook-state";
 import { useReminders } from "@/features/notebooks/reminders";
-import { SearchHeaderField } from "@/features/notebooks/search-page";
 import { sideAtom } from "@/features/notebooks/side";
-import { TrashHeaderTools } from "@/features/notebooks/trash-header-tools";
 import { preferences } from "@/features/settings/preferences";
+import { SETTINGS_SECTIONS } from "@/features/settings/settings";
 import { usePageMotion } from "@/lib/page-transition";
 import { invokeCommand } from "@/lib/platform";
 import { toast } from "@/lib/toast";
-import { GalleryArrangement } from "./gallery-arrangement";
 import { readPaper } from "./paper-model";
 import { PaperPane, paperOpen } from "./paper-pane";
 
@@ -70,26 +71,42 @@ const BOOKS_KEYS: Record<string, string> = {
 export function NotebookSidebar({ children }: PropsWithChildren) {
 	const notebook = useNotebook();
 	const navigate = useNavigate();
-	const { byId, selectedId, folderId, atFront } = notebook;
-	const settingsOpen = useRouterState({
-		select: (state) =>
-			state.location.pathname.startsWith("/settings/") &&
-			(state.location.search as { open?: boolean }).open === true,
+	const searchParams = useSearch({
+		from: "/_notes/search",
+		shouldThrow: false,
 	});
+	const { byId, selectedId, folderId, atFront } = notebook;
+	const homeSearch = useSearch({ from: "/_notes/", shouldThrow: false });
+	const mindMapSearch = useSearch({
+		from: "/_notes/graph",
+		shouldThrow: false,
+	});
+	const mindMap = byId.get(mindMapSearch?.map ?? "");
+	const homeOverview = atFront && homeSearch?.view !== "all";
+	const settingsMatch = useMatch({
+		from: "/_notes/settings/$section",
+		shouldThrow: false,
+	});
+	const settingsOpen = settingsMatch?.search.open === true;
 	const phone = useMediaQuery("(max-width: 767px)");
 	const leafMatch = useMatches().at(-1);
 	const leaf = leafMatch?.staticData;
-	const tagParam = (leafMatch?.params as { tag?: string } | undefined)?.tag;
 	const {
 		visible: calendarMonth,
 		view: calendarView,
 		selected: calendarDay,
 	} = useCalendar();
-	const pageTitle =
-		leaf?.title === "Calendar" && calendarMonth !== null
-			? calendarTitle(calendarView, calendarMonth, calendarDay)
-			: (leaf?.title ?? (tagParam ? `#${tagParam}` : undefined));
-	const showList = leaf?.list === true;
+	const pageTitle = hasMindMap(mindMap)
+		? `${mindMap?.name} mind map`
+		: settingsMatch && (!phone || settingsOpen)
+			? SETTINGS_SECTIONS.find(({ id }) => id === settingsMatch.params.section)
+					?.label
+			: atFront && homeSearch?.view === "all"
+				? "All notes"
+				: leaf?.title === "Calendar" && calendarMonth !== null
+					? calendarTitle(calendarView, calendarMonth, calendarDay)
+					: leaf?.title;
+	const showList = leaf?.list === true || folderId !== null;
 	// This is window presentation, not notebook state: leave the editor and tree mounted.
 	const setLibraryHidden = useCallback((hidden: boolean) => {
 		document.documentElement.toggleAttribute("data-library-hidden", hidden);
@@ -208,10 +225,8 @@ export function NotebookSidebar({ children }: PropsWithChildren) {
 				aria-label="Notebook"
 				className={cn(
 					"shrink-0 overflow-hidden select-none md:transition-[width] md:duration-(--spring-smooth-duration) md:ease-(--spring-smooth) motion-reduce:transition-none",
-					"max-md:flex max-md:min-h-0 max-md:w-full max-md:flex-col",
+					"max-md:hidden",
 					"md:w-64 md:in-data-library-hidden:w-0",
-					// On a phone the page takes the whole screen once you leave the front.
-					!atFront && "max-md:hidden",
 				)}
 			>
 				<NotebookLibrary notebook={notebook} onHide={hideLibrary} />
@@ -223,26 +238,48 @@ export function NotebookSidebar({ children }: PropsWithChildren) {
 					"squircle shadow-[inset_0_0_0_0.5px_color-mix(in_srgb,var(--color-glass-rim)_55%,transparent),inset_0_0.5px_0_var(--color-glass-specular)] [--squircle-radius:0.625rem] m-1.5 ms-0 flex min-w-0 flex-1 overflow-hidden bg-(--window) max-md:m-0 max-md:[--squircle-radius:0px]",
 					note ? "md:bg-paper" : "md:bg-background md:dark:bg-paper",
 					"md:in-data-library-hidden:ms-1.5",
-					atFront && "max-md:hidden",
 				)}
 			>
 				<div className="relative flex min-h-0 min-w-0 grow flex-col">
 					<NotebookPageHeader
-						title={leaf?.title === "Search" && phone ? "" : title}
+						hiddenOnPhone={homeOverview}
+						title={title}
 						onTitle={
 							leaf?.title === "Calendar" && calendarView !== "years"
 								? () => calendarControls.zoomOut()
 								: undefined
 						}
 						actions={
-							leaf?.title === "Search" && phone ? (
-								<span className="block w-[calc(100vw-5rem)] max-w-full">
-									<SearchHeaderField />
+							leaf?.title === "Search" ? (
+								<span
+									className={
+										phone
+											? "flex w-[min(55vw,24rem)] min-w-0 items-center gap-2"
+											: "inline-flex"
+									}
+								>
+									{phone && (
+										<SearchQueryField
+											value={searchParams?.q ?? ""}
+											className="h-9! min-w-0! flex-1! rounded-full!"
+											onChange={(q) =>
+												void navigate({
+													to: "/search",
+													search: (previous) => ({
+														...previous,
+														q: q || undefined,
+													}),
+													replace: true,
+												})
+											}
+										/>
+									)}
+									<CollectionViewMenu ordering={false} />
 								</span>
 							) : leaf?.title === "Calendar" ? (
 								<CalendarHeaderTools />
-							) : leaf?.title === "Graph" ? (
-								<GraphHeaderTools />
+							) : leaf?.title === "Mind maps" && hasMindMap(mindMap) ? (
+								<MindMapTools />
 							) : leaf?.title === "Recently deleted" ? (
 								<TrashHeaderTools />
 							) : showList && folder?.database?.enabled && !note ? (
@@ -254,13 +291,13 @@ export function NotebookSidebar({ children }: PropsWithChildren) {
 									{folderId && byId.get(folderId)?.book && (
 										<BookPageButton id={folderId} />
 									)}
-									{folderId && (
+									{folderId && hasMindMap(byId.get(folderId)) && (
 										<span className="contents max-md:hidden">
 											<MindMapButton id={folderId} />
 										</span>
 									)}
 									{!(folderId && byId.get(folderId)?.book) && (
-										<GalleryArrangement />
+										<CollectionViewMenu />
 									)}
 								</>
 							) : undefined
@@ -295,9 +332,9 @@ export function NotebookSidebar({ children }: PropsWithChildren) {
 											to: "/books/author/$name",
 											params: { name: id.slice(AUTHOR_CRUMB.length) },
 										})
-									: byId.get(id)?.kind === "file"
-										? void navigate({ to: "/note/$id", params: { id } })
-										: void navigate({ to: "/folder/$id", params: { id } })
+									: id === ALL_NOTES_ID
+										? notebook.select(null)
+										: void navigate({ to: "/$id", params: { id } })
 						}
 						backOnDesktop={note !== undefined}
 						onCreate={
@@ -314,26 +351,34 @@ export function NotebookSidebar({ children }: PropsWithChildren) {
 										to: "/settings/$section",
 										params: { section: "general" },
 									})
-								: note?.parentId
-									? byId.get(note.parentId)?.kind === "file"
-										? void navigate({
-												to: "/note/$id",
-												params: { id: note.parentId },
-											})
-										: void navigate({
-												to: "/folder/$id",
-												params: { id: note.parentId },
-											})
+								: (note?.parentId ?? byId.get(folderId ?? "")?.parentId) &&
+										(note?.parentId ?? byId.get(folderId ?? "")?.parentId) !==
+											ALL_NOTES_ID
+									? void navigate({
+											to: "/$id",
+											params: {
+												id:
+													note?.parentId ??
+													byId.get(folderId ?? "")?.parentId ??
+													"",
+											},
+										})
 									: notebook.select(null)
 						}
 						onShowLibrary={() => setLibraryHidden(false)}
 					/>
 					{/* The page runs up under the glass header, so it makes room for it at the top. */}
-					<div className="flex min-h-0 grow pt-(--notebook-safe-top)">
+					<div
+						className={cn(
+							"flex min-h-0 grow pt-(--notebook-safe-top)",
+							homeOverview && "max-md:pt-0",
+						)}
+					>
 						<div
 							className={cn(
 								"min-h-0 min-w-0 grow",
 								note ? "overflow-hidden" : "overflow-y-auto pt-12",
+								homeOverview && "max-md:overflow-hidden max-md:pt-0",
 							)}
 						>
 							{children}

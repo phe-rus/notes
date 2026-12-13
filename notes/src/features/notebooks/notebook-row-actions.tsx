@@ -10,6 +10,7 @@ import { FolderSearchIcon } from "@passui/icons/folder-search";
 import { LayoutIcon } from "@passui/icons/layout";
 import { LockIcon } from "@passui/icons/lock";
 import { MoreIcon } from "@passui/icons/more";
+import { NetworkIcon } from "@passui/icons/network";
 import { PdfIcon } from "@passui/icons/pdf";
 import { PinIcon } from "@passui/icons/pin";
 import { PlusIcon } from "@passui/icons/plus";
@@ -28,7 +29,9 @@ import {
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
+import { DatabaseSettings } from "@/components/collections/database-settings";
 import { useMakeBook } from "@/features/books/book";
+import { hasMindMap, useStartMindMap } from "@/features/mind-maps/mind-maps";
 import {
 	ALL_NOTES_ID,
 	type Artifact,
@@ -37,7 +40,6 @@ import {
 import type { Notebook } from "@/features/notebooks/notebook-state";
 import { checkLock, lockStateQuery } from "@/features/security/lock";
 import { UnlockPad } from "@/features/security/unlock-pad";
-import { DatabaseSettings } from "./database";
 import { printNote, saveNoteAsPdf } from "./note-pdf";
 import { SmartFolderDialog, smartQuery } from "./smart-folder";
 
@@ -52,6 +54,7 @@ type Props = {
 export function NotebookRowActions({ notebook, artifact, onAdd }: Props) {
 	const [databaseOpen, setDatabaseOpen] = useState(false);
 	const makeBook = useMakeBook();
+	const startMindMap = useStartMindMap();
 	const artifacts = useListedArtifacts();
 	const [smartOpen, setSmartOpen] = useState(false);
 	const navigate = useNavigate();
@@ -76,6 +79,16 @@ export function NotebookRowActions({ notebook, artifact, onAdd }: Props) {
 						<MoreIcon />
 					</DropdownMenuTrigger>
 					<DropdownMenuContent>
+						{artifact.kind === "folder" && !artifact.sensitive && (
+							<DropdownMenuItem
+								value="mind-map"
+								disabled={startMindMap.isPending}
+								onSelect={() => startMindMap.mutate(id)}
+							>
+								<NetworkIcon className="size-4" />
+								{hasMindMap(artifact) ? "Open mind map" : "Create mind map"}
+							</DropdownMenuItem>
+						)}
 						{artifact.kind === "folder" && (
 							<DropdownMenuItem
 								value="database"
@@ -102,7 +115,7 @@ export function NotebookRowActions({ notebook, artifact, onAdd }: Props) {
 								onSelect={() =>
 									artifact.book
 										? void navigate({
-												to: "/folder/$id",
+												to: "/$id",
 												params: { id: artifact.id },
 												search: { book: true },
 											})
@@ -209,7 +222,7 @@ export function NotebookRowActions({ notebook, artifact, onAdd }: Props) {
 								value="pdf"
 								onSelect={() => {
 									void saveNoteAsPdf(name, () =>
-										navigate({ to: "/note/$id", params: { id } }),
+										navigate({ to: "/$id", params: { id } }),
 									);
 								}}
 							>
@@ -222,7 +235,7 @@ export function NotebookRowActions({ notebook, artifact, onAdd }: Props) {
 								value="print"
 								onSelect={() => {
 									void printNote(() =>
-										navigate({ to: "/note/$id", params: { id } }),
+										navigate({ to: "/$id", params: { id } }),
 									);
 								}}
 							>

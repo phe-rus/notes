@@ -61,7 +61,7 @@ export function NoteBacklinks({ note }: { note: Artifact }) {
 				{incoming.map((a) => (
 					<Link
 						key={a.id}
-						to="/note/$id"
+						to="/$id"
 						params={{ id: a.id }}
 						className="truncate rounded-md px-2 py-1 text-callout text-label no-underline hover:bg-fill/40"
 					>
@@ -72,11 +72,9 @@ export function NoteBacklinks({ note }: { note: Artifact }) {
 					to="/graph"
 					className="mt-1 border-t border-separator/40 px-2 pt-1.5 text-caption text-accent-text no-underline"
 				>
-					Open graph
+					Mind maps
 				</Link>
 			</PopoverContent>
 		</Popover>
 	);
 }
-
-export { ConnectionsGraph } from "./connections-graph";

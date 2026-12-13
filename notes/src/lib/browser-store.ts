@@ -93,6 +93,14 @@ export const browserCommands: Record<string, (args: Args) => unknown> = {
 		items.push(artifact);
 		return artifact;
 	},
+	start_mind_map({ id }) {
+		guard(id);
+		const artifact = find(id);
+		if (artifact.kind !== "folder" || artifact.sensitive)
+			throw new Error("This folder cannot have a mind map");
+		artifact.props["notables:mindmap"] = true;
+		return artifact;
+	},
 	set_smart_folder({ id, query }) {
 		guard(id);
 		const artifact = find(id);

@@ -11,10 +11,9 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as NotesRouteRouteImport } from './routes/_notes/route'
 import { Route as NotesIndexRouteImport } from './routes/_notes/index'
-import { Route as NotesAllRouteImport } from './routes/_notes/all'
+import { Route as NotesIdRouteImport } from './routes/_notes/$id'
 import { Route as NotesGraphRouteImport } from './routes/_notes/graph'
 import { Route as NotesSearchRouteImport } from './routes/_notes/search'
-import { Route as NotesTagsRouteImport } from './routes/_notes/tags'
 import { Route as NotesTemplatesRouteImport } from './routes/_notes/templates'
 import { Route as NotesTrashRouteImport } from './routes/_notes/trash'
 import { Route as NotesUpcomingRouteImport } from './routes/_notes/upcoming'
@@ -23,10 +22,7 @@ import { Route as ProtectedWelcomeRouteImport } from './routes/_protected/welcom
 import { Route as NotesBooksIndexRouteImport } from './routes/_notes/books/index'
 import { Route as NotesBooksLibraryRouteImport } from './routes/_notes/books/library'
 import { Route as NotesBooksStoreRouteImport } from './routes/_notes/books/store'
-import { Route as NotesFolderIdRouteImport } from './routes/_notes/folder.$id'
-import { Route as NotesNoteIdRouteImport } from './routes/_notes/note.$id'
 import { Route as NotesSettingsSectionRouteImport } from './routes/_notes/settings/$section'
-import { Route as NotesTagTagRouteImport } from './routes/_notes/tag.$tag'
 import { Route as NotesBooksAuthorNameRouteImport } from './routes/_notes/books/author.$name'
 import { Route as NotesBooksBookIdRouteImport } from './routes/_notes/books/book.$id'
 import { Route as NotesBooksReadIdRouteImport } from './routes/_notes/books/read.$id'
@@ -40,9 +36,9 @@ const NotesIndexRoute = NotesIndexRouteImport.update({
   path: '/',
   getParentRoute: () => NotesRouteRoute,
 } as any)
-const NotesAllRoute = NotesAllRouteImport.update({
-  id: '/all',
-  path: '/all',
+const NotesIdRoute = NotesIdRouteImport.update({
+  id: '/$id',
+  path: '/$id',
   getParentRoute: () => NotesRouteRoute,
 } as any)
 const NotesGraphRoute = NotesGraphRouteImport.update({
@@ -53,11 +49,6 @@ const NotesGraphRoute = NotesGraphRouteImport.update({
 const NotesSearchRoute = NotesSearchRouteImport.update({
   id: '/search',
   path: '/search',
-  getParentRoute: () => NotesRouteRoute,
-} as any)
-const NotesTagsRoute = NotesTagsRouteImport.update({
-  id: '/tags',
-  path: '/tags',
   getParentRoute: () => NotesRouteRoute,
 } as any)
 const NotesTemplatesRoute = NotesTemplatesRouteImport.update({
@@ -100,24 +91,9 @@ const NotesBooksStoreRoute = NotesBooksStoreRouteImport.update({
   path: '/books/store',
   getParentRoute: () => NotesRouteRoute,
 } as any)
-const NotesFolderIdRoute = NotesFolderIdRouteImport.update({
-  id: '/folder/$id',
-  path: '/folder/$id',
-  getParentRoute: () => NotesRouteRoute,
-} as any)
-const NotesNoteIdRoute = NotesNoteIdRouteImport.update({
-  id: '/note/$id',
-  path: '/note/$id',
-  getParentRoute: () => NotesRouteRoute,
-} as any)
 const NotesSettingsSectionRoute = NotesSettingsSectionRouteImport.update({
   id: '/settings/$section',
   path: '/settings/$section',
-  getParentRoute: () => NotesRouteRoute,
-} as any)
-const NotesTagTagRoute = NotesTagTagRouteImport.update({
-  id: '/tag/$tag',
-  path: '/tag/$tag',
   getParentRoute: () => NotesRouteRoute,
 } as any)
 const NotesBooksAuthorNameRoute = NotesBooksAuthorNameRouteImport.update({
@@ -138,10 +114,9 @@ const NotesBooksReadIdRoute = NotesBooksReadIdRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof NotesIndexRoute
-  '/all': typeof NotesAllRoute
+  '/$id': typeof NotesIdRoute
   '/graph': typeof NotesGraphRoute
   '/search': typeof NotesSearchRoute
-  '/tags': typeof NotesTagsRoute
   '/templates': typeof NotesTemplatesRoute
   '/trash': typeof NotesTrashRoute
   '/upcoming': typeof NotesUpcomingRoute
@@ -149,20 +124,16 @@ export interface FileRoutesByFullPath {
   '/welcome': typeof ProtectedWelcomeRoute
   '/books/library': typeof NotesBooksLibraryRoute
   '/books/store': typeof NotesBooksStoreRoute
-  '/folder/$id': typeof NotesFolderIdRoute
-  '/note/$id': typeof NotesNoteIdRoute
   '/settings/$section': typeof NotesSettingsSectionRoute
-  '/tag/$tag': typeof NotesTagTagRoute
   '/books/': typeof NotesBooksIndexRoute
   '/books/author/$name': typeof NotesBooksAuthorNameRoute
   '/books/book/$id': typeof NotesBooksBookIdRoute
   '/books/read/$id': typeof NotesBooksReadIdRoute
 }
 export interface FileRoutesByTo {
-  '/all': typeof NotesAllRoute
+  '/$id': typeof NotesIdRoute
   '/graph': typeof NotesGraphRoute
   '/search': typeof NotesSearchRoute
-  '/tags': typeof NotesTagsRoute
   '/templates': typeof NotesTemplatesRoute
   '/trash': typeof NotesTrashRoute
   '/upcoming': typeof NotesUpcomingRoute
@@ -171,10 +142,7 @@ export interface FileRoutesByTo {
   '/': typeof NotesIndexRoute
   '/books/library': typeof NotesBooksLibraryRoute
   '/books/store': typeof NotesBooksStoreRoute
-  '/folder/$id': typeof NotesFolderIdRoute
-  '/note/$id': typeof NotesNoteIdRoute
   '/settings/$section': typeof NotesSettingsSectionRoute
-  '/tag/$tag': typeof NotesTagTagRoute
   '/books': typeof NotesBooksIndexRoute
   '/books/author/$name': typeof NotesBooksAuthorNameRoute
   '/books/book/$id': typeof NotesBooksBookIdRoute
@@ -183,10 +151,9 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_notes': typeof NotesRouteRouteWithChildren
-  '/_notes/all': typeof NotesAllRoute
+  '/_notes/$id': typeof NotesIdRoute
   '/_notes/graph': typeof NotesGraphRoute
   '/_notes/search': typeof NotesSearchRoute
-  '/_notes/tags': typeof NotesTagsRoute
   '/_notes/templates': typeof NotesTemplatesRoute
   '/_notes/trash': typeof NotesTrashRoute
   '/_notes/upcoming': typeof NotesUpcomingRoute
@@ -195,10 +162,7 @@ export interface FileRoutesById {
   '/_notes/': typeof NotesIndexRoute
   '/_notes/books/library': typeof NotesBooksLibraryRoute
   '/_notes/books/store': typeof NotesBooksStoreRoute
-  '/_notes/folder/$id': typeof NotesFolderIdRoute
-  '/_notes/note/$id': typeof NotesNoteIdRoute
   '/_notes/settings/$section': typeof NotesSettingsSectionRoute
-  '/_notes/tag/$tag': typeof NotesTagTagRoute
   '/_notes/books/': typeof NotesBooksIndexRoute
   '/_notes/books/author/$name': typeof NotesBooksAuthorNameRoute
   '/_notes/books/book/$id': typeof NotesBooksBookIdRoute
@@ -208,10 +172,9 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
-    | '/all'
+    | '/$id'
     | '/graph'
     | '/search'
-    | '/tags'
     | '/templates'
     | '/trash'
     | '/upcoming'
@@ -219,20 +182,16 @@ export interface FileRouteTypes {
     | '/welcome'
     | '/books/library'
     | '/books/store'
-    | '/folder/$id'
-    | '/note/$id'
     | '/settings/$section'
-    | '/tag/$tag'
     | '/books/'
     | '/books/author/$name'
     | '/books/book/$id'
     | '/books/read/$id'
   fileRoutesByTo: FileRoutesByTo
   to:
-    | '/all'
+    | '/$id'
     | '/graph'
     | '/search'
-    | '/tags'
     | '/templates'
     | '/trash'
     | '/upcoming'
@@ -241,10 +200,7 @@ export interface FileRouteTypes {
     | '/'
     | '/books/library'
     | '/books/store'
-    | '/folder/$id'
-    | '/note/$id'
     | '/settings/$section'
-    | '/tag/$tag'
     | '/books'
     | '/books/author/$name'
     | '/books/book/$id'
@@ -252,10 +208,9 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/_notes'
-    | '/_notes/all'
+    | '/_notes/$id'
     | '/_notes/graph'
     | '/_notes/search'
-    | '/_notes/tags'
     | '/_notes/templates'
     | '/_notes/trash'
     | '/_notes/upcoming'
@@ -264,10 +219,7 @@ export interface FileRouteTypes {
     | '/_notes/'
     | '/_notes/books/library'
     | '/_notes/books/store'
-    | '/_notes/folder/$id'
-    | '/_notes/note/$id'
     | '/_notes/settings/$section'
-    | '/_notes/tag/$tag'
     | '/_notes/books/'
     | '/_notes/books/author/$name'
     | '/_notes/books/book/$id'
@@ -296,11 +248,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof NotesIndexRouteImport
       parentRoute: typeof NotesRouteRoute
     }
-    '/_notes/all': {
-      id: '/_notes/all'
-      path: '/all'
-      fullPath: '/all'
-      preLoaderRoute: typeof NotesAllRouteImport
+    '/_notes/$id': {
+      id: '/_notes/$id'
+      path: '/$id'
+      fullPath: '/$id'
+      preLoaderRoute: typeof NotesIdRouteImport
       parentRoute: typeof NotesRouteRoute
     }
     '/_notes/graph': {
@@ -315,13 +267,6 @@ declare module '@tanstack/react-router' {
       path: '/search'
       fullPath: '/search'
       preLoaderRoute: typeof NotesSearchRouteImport
-      parentRoute: typeof NotesRouteRoute
-    }
-    '/_notes/tags': {
-      id: '/_notes/tags'
-      path: '/tags'
-      fullPath: '/tags'
-      preLoaderRoute: typeof NotesTagsRouteImport
       parentRoute: typeof NotesRouteRoute
     }
     '/_notes/templates': {
@@ -380,32 +325,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof NotesBooksStoreRouteImport
       parentRoute: typeof NotesRouteRoute
     }
-    '/_notes/folder/$id': {
-      id: '/_notes/folder/$id'
-      path: '/folder/$id'
-      fullPath: '/folder/$id'
-      preLoaderRoute: typeof NotesFolderIdRouteImport
-      parentRoute: typeof NotesRouteRoute
-    }
-    '/_notes/note/$id': {
-      id: '/_notes/note/$id'
-      path: '/note/$id'
-      fullPath: '/note/$id'
-      preLoaderRoute: typeof NotesNoteIdRouteImport
-      parentRoute: typeof NotesRouteRoute
-    }
     '/_notes/settings/$section': {
       id: '/_notes/settings/$section'
       path: '/settings/$section'
       fullPath: '/settings/$section'
       preLoaderRoute: typeof NotesSettingsSectionRouteImport
-      parentRoute: typeof NotesRouteRoute
-    }
-    '/_notes/tag/$tag': {
-      id: '/_notes/tag/$tag'
-      path: '/tag/$tag'
-      fullPath: '/tag/$tag'
-      preLoaderRoute: typeof NotesTagTagRouteImport
       parentRoute: typeof NotesRouteRoute
     }
     '/_notes/books/author/$name': {
@@ -433,20 +357,16 @@ declare module '@tanstack/react-router' {
 }
 
 interface NotesRouteRouteChildren {
-  NotesAllRoute: typeof NotesAllRoute
+  NotesIdRoute: typeof NotesIdRoute
   NotesGraphRoute: typeof NotesGraphRoute
   NotesSearchRoute: typeof NotesSearchRoute
-  NotesTagsRoute: typeof NotesTagsRoute
   NotesTemplatesRoute: typeof NotesTemplatesRoute
   NotesTrashRoute: typeof NotesTrashRoute
   NotesUpcomingRoute: typeof NotesUpcomingRoute
   NotesIndexRoute: typeof NotesIndexRoute
   NotesBooksLibraryRoute: typeof NotesBooksLibraryRoute
   NotesBooksStoreRoute: typeof NotesBooksStoreRoute
-  NotesFolderIdRoute: typeof NotesFolderIdRoute
-  NotesNoteIdRoute: typeof NotesNoteIdRoute
   NotesSettingsSectionRoute: typeof NotesSettingsSectionRoute
-  NotesTagTagRoute: typeof NotesTagTagRoute
   NotesBooksIndexRoute: typeof NotesBooksIndexRoute
   NotesBooksAuthorNameRoute: typeof NotesBooksAuthorNameRoute
   NotesBooksBookIdRoute: typeof NotesBooksBookIdRoute
@@ -454,20 +374,16 @@ interface NotesRouteRouteChildren {
 }
 
 const NotesRouteRouteChildren: NotesRouteRouteChildren = {
-  NotesAllRoute: NotesAllRoute,
+  NotesIdRoute: NotesIdRoute,
   NotesGraphRoute: NotesGraphRoute,
   NotesSearchRoute: NotesSearchRoute,
-  NotesTagsRoute: NotesTagsRoute,
   NotesTemplatesRoute: NotesTemplatesRoute,
   NotesTrashRoute: NotesTrashRoute,
   NotesUpcomingRoute: NotesUpcomingRoute,
   NotesIndexRoute: NotesIndexRoute,
   NotesBooksLibraryRoute: NotesBooksLibraryRoute,
   NotesBooksStoreRoute: NotesBooksStoreRoute,
-  NotesFolderIdRoute: NotesFolderIdRoute,
-  NotesNoteIdRoute: NotesNoteIdRoute,
   NotesSettingsSectionRoute: NotesSettingsSectionRoute,
-  NotesTagTagRoute: NotesTagTagRoute,
   NotesBooksIndexRoute: NotesBooksIndexRoute,
   NotesBooksAuthorNameRoute: NotesBooksAuthorNameRoute,
   NotesBooksBookIdRoute: NotesBooksBookIdRoute,

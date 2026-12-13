@@ -227,7 +227,7 @@ const DayCell = memo(function DayCell({
 function AgendaRow({ event }: { event: Event }) {
 	return (
 		<Link
-			to="/note/$id"
+			to="/$id"
 			params={{ id: event.noteId }}
 			className="group flex min-w-0 items-center gap-3 rounded-lg py-1.5 hover:bg-fill/40"
 		>
@@ -251,7 +251,7 @@ function AgendaRow({ event }: { event: Event }) {
 function TaskRow({ task }: { task: OpenTask }) {
 	return (
 		<Link
-			to="/note/$id"
+			to="/$id"
 			params={{ id: task.noteId }}
 			className="flex min-w-0 items-center gap-3 rounded-lg py-1.5 hover:bg-fill/40"
 		>
@@ -746,7 +746,7 @@ function TimeGrid({
 							(event) => (
 								<Link
 									key={event.key}
-									to="/note/$id"
+									to="/$id"
 									params={{ id: event.noteId }}
 									className="rounded-md px-2 py-1 text-caption leading-snug font-medium"
 									style={{
@@ -883,7 +883,7 @@ function TimeGrid({
 										{placed.map(({ e, start, lane }) => (
 											<Link
 												key={e.key}
-												to="/note/$id"
+												to="/$id"
 												params={{ id: e.noteId }}
 												draggable={false}
 												onPointerDown={(down) => onMove(down, e)}

@@ -38,7 +38,7 @@ export function NotebookSection({
 	};
 
 	return (
-		<SidebarGroup className={cn(className, shown && "pb-3")}>
+		<SidebarGroup className={cn(className, shown && "pb-1")}>
 			<Collapsible open={shown} onOpenChange={show}>
 				{/* data-sticky-head tells the scroll fade how tall the title is, so it is never faded. */}
 				<div

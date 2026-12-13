@@ -132,7 +132,18 @@ export function NotebookRow({
 							}
 							icon={icon}
 						>
-							<span className="truncate">{name}</span>
+							<span className="flex w-full min-w-0 items-center gap-2">
+								<span className="min-w-0 grow truncate">{name}</span>
+								{isFolder && (
+									<span
+										className="ms-auto shrink-0 text-caption text-label-secondary tabular-nums"
+										title={`${notebook.countOf(artifact)} items`}
+									>
+										{notebook.countOf(artifact)}
+										<span className="sr-only"> items</span>
+									</span>
+								)}
+							</span>
 						</SidebarMenuButton>
 					)}
 				</div>

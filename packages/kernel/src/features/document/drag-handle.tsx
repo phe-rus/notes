@@ -439,7 +439,7 @@ export function DragHandlePlugin({ anchor }: { anchor: HTMLElement }) {
 		const root = editor.getRootElement();
 		const scroller = anchor.parentElement;
 		if (!root || !scroller) return;
-		const move = (event: MouseEvent) => {
+		const move = (event: globalThis.PointerEvent) => {
 			const target = event.target;
 			if (!(target instanceof HTMLElement)) return;
 			if (menuOpen || target.closest("[data-drag-handle]")) return;
@@ -449,11 +449,13 @@ export function DragHandlePlugin({ anchor }: { anchor: HTMLElement }) {
 		const leave = () => {
 			if (!menuOpen) setBlock(null);
 		};
-		scroller.addEventListener("mousemove", move);
+		scroller.addEventListener("pointermove", move);
+		scroller.addEventListener("pointerdown", move);
 		scroller.addEventListener("mouseleave", leave);
 
 		return () => {
-			scroller.removeEventListener("mousemove", move);
+			scroller.removeEventListener("pointermove", move);
+			scroller.removeEventListener("pointerdown", move);
 			scroller.removeEventListener("mouseleave", leave);
 		};
 	}, [editor, anchor, menuOpen]);
@@ -477,7 +479,10 @@ export function DragHandlePlugin({ anchor }: { anchor: HTMLElement }) {
 			(height - (own.height || height)) / 2 -
 			page.top +
 			anchor.scrollTop;
-		const left = box.left - 4 - (own.width || 48) - page.left + 24;
+		const edge =
+			anchor.closest("[data-note-scroll]")?.getBoundingClientRect().left ?? 0;
+		const left =
+			Math.max(edge + 4, box.left - 4 - (own.width || 48)) - page.left;
 		menu.style.display = "flex";
 		menu.style.opacity = "1";
 		menu.style.transform = `translate(${left}px, ${top}px)`;
@@ -487,9 +492,11 @@ export function DragHandlePlugin({ anchor }: { anchor: HTMLElement }) {
 		<>
 			<div
 				ref={menuRef}
+				role="toolbar"
+				aria-label="Block controls"
 				data-drag-handle
 				data-menu-open={menuOpen || undefined}
-				className="absolute top-0 left-0 -ml-6 flex items-center cursor-grab touch-none opacity-0 will-change-transform select-none active:cursor-grabbing data-menu-open:flex!"
+				className="absolute top-0 left-0 flex items-center cursor-grab touch-none opacity-0 will-change-transform select-none active:cursor-grabbing data-menu-open:flex!"
 				onMouseDown={(event) => event.preventDefault()}
 				onPointerDown={onPointerDown}
 				onPointerMove={onPointerMove}
@@ -531,14 +538,7 @@ export function DragHandlePlugin({ anchor }: { anchor: HTMLElement }) {
 						<DragHandleIcon className="size-4" />
 					</DropdownMenuTrigger>
 					<DropdownMenuContent className={MENU_PANEL}>
-						<DropdownMenuSub
-							placement="right-start"
-							positioning={{
-								placement: "right-start",
-								offset: { mainAxis: 6 },
-								overflowPadding: 16,
-							}}
-						>
+						<DropdownMenuSub placement="right-start">
 							<DropdownMenuSubTrigger className="rounded-lg opacity-100!">
 								Turn into
 							</DropdownMenuSubTrigger>

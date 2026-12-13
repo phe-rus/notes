@@ -8,24 +8,17 @@ import { Text } from "@passui/react/text";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { messageOf } from "@/features/security/status";
-import { formatAge } from "@/lib/format-age";
-import { invokeCommand } from "@/lib/platform";
-import { useGraphFilters } from "./graph-filters";
-import { previewOf } from "./note-text";
+import { useGraphFilters } from "@/features/mind-maps/filters";
+import { mindMapQueryOptions } from "@/features/mind-maps/mind-maps";
+import { previewOf } from "@/features/notebooks/note-text";
 import {
 	ALL_NOTES_ID,
 	type Artifact,
-	GRAPH_QUERY_KEY,
 	isWithin,
 	useArtifacts,
-} from "./notebook";
-
-type Graph = {
-	nodes: Artifact[];
-	edges: [string, string][];
-	contains: [string, string][];
-};
+} from "@/features/notebooks/notebook";
+import { messageOf } from "@/features/security/status";
+import { formatAge } from "@/lib/format-age";
 
 const MAX_NODES = 200;
 
@@ -53,9 +46,10 @@ type Sim = {
 };
 
 /** Every note as a small dot in one swarm: links and folders draw it together, filters dim the rest. */
-export function ConnectionsGraph() {
+export function MindMap({ folderId }: { folderId: string }) {
 	const { artifacts } = useArtifacts();
-	const { query, tag, folder } = useGraphFilters();
+	const { query, tag } = useGraphFilters();
+	const folder = folderId;
 	const [selected, setSelected] = useState<string | null>(null);
 	const [hover, setHover] = useState<string | null>(null);
 	const sim = useRef<Sim | null>(null);
@@ -74,10 +68,7 @@ export function ConnectionsGraph() {
 		fromY: number;
 		moved: boolean;
 	} | null>(null);
-	const graph = useQuery({
-		queryKey: [GRAPH_QUERY_KEY],
-		queryFn: () => invokeCommand<Graph>("note_graph"),
-	});
+	const graph = useQuery(mindMapQueryOptions);
 	const data = graph.data;
 
 	// With a folder chosen the graph is that folder alone (a book's mind map), not the whole notebook dimmed.
@@ -165,7 +156,6 @@ export function ConnectionsGraph() {
 	const chosen = swarm?.nodes.find((note) => note.id === selected);
 
 	// The graph builds itself: every dot starts at the seed and the forces push the hive open.
-	// biome-ignore lint/correctness/useExhaustiveDependencies: the simulation restarts only when the notes change
 	useEffect(() => {
 		if (!swarm || swarm.nodes.length === 0) return;
 		const ids = swarm.nodes.map((node) => node.id);
@@ -643,7 +633,7 @@ export function ConnectionsGraph() {
 					)}
 					{chosen.kind === "folder" ? (
 						<Link
-							to="/folder/$id"
+							to="/$id"
 							params={{ id: chosen.id }}
 							className={buttonVariants({
 								size: "sm",
@@ -656,7 +646,7 @@ export function ConnectionsGraph() {
 						</Link>
 					) : (
 						<Link
-							to="/note/$id"
+							to="/$id"
 							params={{ id: chosen.id }}
 							className={buttonVariants({
 								size: "sm",

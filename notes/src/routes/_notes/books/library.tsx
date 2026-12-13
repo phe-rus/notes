@@ -64,7 +64,6 @@ function RouteComponent() {
 		<section className={`${BOOKS_PAGE} gap-4`}>
 			<div className="flex items-end justify-between gap-4">
 				<div className="flex items-baseline gap-3">
-					<h1 className="m-0 font-serif text-2xl font-medium">Library</h1>
 					{tag && (
 						<Link
 							to="/books/library"

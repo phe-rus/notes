@@ -1,4 +1,3 @@
-import { FolderIcon } from "@passui/icons/folder";
 import { TagIcon } from "@passui/icons/tag";
 import { SearchField } from "@passui/react/search-field";
 import { Select } from "@passui/react/select";
@@ -7,16 +6,17 @@ import {
 	clearGraphFilters,
 	setGraphFilters,
 	useGraphFilters,
-} from "./graph-filters";
-import { useArtifacts } from "./notebook";
+} from "@/features/mind-maps/filters";
+import { useArtifacts } from "@/features/notebooks/notebook";
 
 const slim =
 	"h-7! w-auto! [&_button]:h-7! [&_button]:gap-1.5! [&_button]:rounded-full! [&_button]:px-2.5! [&_button]:text-caption!";
 
 /** The graph's filters, in the page header beside the other screens' icons. */
-export function GraphHeaderTools() {
+export function MindMapTools() {
 	const { artifacts } = useArtifacts();
-	const { query, tag, folder } = useGraphFilters();
+	const { query, tag } = useGraphFilters();
+	// Release screen-local filters when the mind map header unmounts.
 	useEffect(() => clearGraphFilters, []);
 	const tags = [...new Set(artifacts.flatMap((note) => note.tags))].sort();
 
@@ -39,20 +39,6 @@ export function GraphHeaderTools() {
 				items={[
 					{ value: "", label: "All tags" },
 					...tags.map((value) => ({ value, label: value })),
-				]}
-			/>
-			<Select
-				aria-label="Filter graph by folder"
-				placeholder="Folder"
-				icon={<FolderIcon className="size-3.5" />}
-				className={`max-w-36 ${slim}`}
-				value={folder || null}
-				onValueChange={(value) => setGraphFilters({ folder: value ?? "" })}
-				items={[
-					{ value: "", label: "Every folder" },
-					...artifacts
-						.filter((note) => note.kind === "folder")
-						.map((note) => ({ value: note.id, label: note.name })),
 				]}
 			/>
 		</>

@@ -85,7 +85,7 @@ export function Manuscript({
 		onSuccess: async (made) => {
 			await refresh();
 			if (made.kind === "file")
-				void navigate({ to: "/note/$id", params: { id: made.id } });
+				void navigate({ to: "/$id", params: { id: made.id } });
 			else setRenaming(made.id);
 		},
 	});
@@ -172,7 +172,7 @@ export function Manuscript({
 			<span className={className}>{item.name}</span>
 		) : (
 			<Link
-				to="/note/$id"
+				to="/$id"
 				params={{ id: item.id }}
 				className={cn(className, "no-underline")}
 			>

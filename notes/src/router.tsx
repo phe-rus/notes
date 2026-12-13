@@ -4,7 +4,8 @@ import { StrictMode } from "react";
 import ReactDOM from "react-dom/client";
 import { LaunchScreen } from "@/components/launch-screen";
 import { QueryProvider } from "@/components/query-provider";
-import { artifactBodyQueryOptions } from "@/features/notebooks/notebook";
+import { homeSearchSchema } from "@/features/notebooks/home";
+import { warmNotebookItem } from "@/features/notebooks/item";
 import { watchPageOrigin } from "@/lib/page-transition";
 import { getContext } from "@/lib/query-client";
 import { lockZoom, watchWindow } from "@/lib/window";
@@ -27,7 +28,11 @@ export function getRouter() {
 		scrollRestoration: true,
 		defaultStaleReloadMode: "background",
 		scrollRestorationBehavior: "instant",
-		getScrollRestorationKey: (location) => location.pathname,
+		getScrollRestorationKey: (location) =>
+			location.pathname === "/" &&
+			homeSearchSchema.parse(location.search).view === "all"
+				? "/?view=all"
+				: location.pathname,
 		defaultErrorComponent: DefaultBoundary,
 		defaultNotFoundComponent: () => <NotFound />,
 		Wrap: ({ children }) => (
@@ -57,7 +62,7 @@ if (rootElement) {
 	lockZoom();
 	void watchWindow();
 	watchPageOrigin((id) => {
-		void getContext().prefetchQuery(artifactBodyQueryOptions(id));
+		void warmNotebookItem(getContext(), id);
 	});
 
 	root.render(

@@ -3,6 +3,8 @@
 **Date**: 2026-12-05
 **Status**: Accepted
 
+**Owner refinement, 2026-12-13:** [Route and feature ownership](../../route-structure.md) supersedes the older placement of UI components in feature folders below. Features hold domain logic; reusable UI lives in components; page markup lives in routes. Consolidate overlapping workflows (for example tags into Search) as each bounded slice is migrated.
+
 ## Summary
 
 Notables lives in one repository with four top level homes: `notes/` (the Tauri app, desktop and mobile), `www/` (the TanStack Start website on Cloudflare Workers), `packages/` (two shared libraries, `kernel` and `languages`), and `snapshot/` (all design files). This spec fixes every folder, the naming rules for TypeScript, TSX and Rust files, how PassUI is used, and how the six languages are stored. The aim is a tree where you can guess where a file lives and what it is called, and nothing exists "just for the sake of it". It replaces the layout block in spec 0001.

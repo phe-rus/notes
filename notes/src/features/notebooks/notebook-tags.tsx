@@ -24,7 +24,8 @@ export function NotebookTags({ notebook, className }: Props) {
 			>
 				<li className="p-0">
 					<Link
-						to="/tags"
+						to="/search"
+						search={{ folder: "all" }}
 						className="flex rounded-full outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
 					>
 						<Badge
@@ -38,8 +39,8 @@ export function NotebookTags({ notebook, className }: Props) {
 				{tags.map((tag) => (
 					<li key={tag} className="p-0">
 						<Link
-							to="/tag/$tag"
-							params={{ tag: tag.slice(1) }}
+							to="/search"
+							search={{ tag: tag.slice(1), folder: "all" }}
 							className="flex rounded-full outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
 						>
 							<Badge

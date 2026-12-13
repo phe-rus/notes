@@ -20,6 +20,8 @@ import { Fragment, type ReactNode } from "react";
 import { WindowControls } from "@/components/window-controls";
 
 type Props = {
+	/** Home supplies its own phone header inside the index route. */
+	hiddenOnPhone?: boolean;
 	/** What the page is: a note's name, or the name of a screen. */
 	title: string | undefined;
 	/** The folder a note sits in, shown as a chip beside the title. */
@@ -41,6 +43,7 @@ type Props = {
 
 /** The bar above the page: says what is open, or the app name when nothing is. */
 export function NotebookPageHeader({
+	hiddenOnPhone = false,
 	title,
 	folderName,
 	trail = [],
@@ -59,6 +62,7 @@ export function NotebookPageHeader({
 			className={cn(
 				// The same glass covers the status bar and the controls, which stay below its safe inset.
 				"notebook-header absolute inset-x-0 top-0 z-20 flex items-center gap-2 px-5 select-none max-md:px-4",
+				hiddenOnPhone && "max-md:hidden",
 			)}
 		>
 			{!folderName && trail.length === 0 && (
@@ -143,12 +147,9 @@ export function NotebookPageHeader({
 					</BreadcrumbList>
 				</Breadcrumb>
 			)}
-			{title !== "" && trail.length === 0 && (
+			{title !== "" && (
 				<span
-					className={cn(
-						"grid min-w-0",
-						(onCreate || history) && "max-md:hidden",
-					)}
+					className={cn("grid min-w-0 flex-1", trail.length > 0 && "md:hidden")}
 					data-tauri-drag-region
 				>
 					<Text

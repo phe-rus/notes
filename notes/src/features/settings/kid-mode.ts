@@ -7,14 +7,7 @@ const KID_KEY = "notables-kid-mode";
 export const KID_SCALE = 1.3;
 
 /** Screens a child never lands on: the ones that explain themselves in grown-up words. */
-const GROWN_UP_PATHS = [
-	"/settings",
-	"/graph",
-	"/tags",
-	"/tag/",
-	"/templates",
-	"/trash",
-];
+const GROWN_UP_PATHS = ["/settings", "/graph", "/templates", "/trash"];
 
 export const kidMode = createAtom<boolean>(
 	typeof localStorage !== "undefined" && localStorage.getItem(KID_KEY) === "on",

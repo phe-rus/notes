@@ -16,7 +16,7 @@ type Props = {
 
 /** One note or folder in a list: its name, then time and the start of its text, then where it lives. Flat, with no divider. */
 export function NotebookNoteRow({ artifact, where }: Props) {
-	const { id, name, kind, text, updatedAt } = artifact;
+	const { id, name, text, updatedAt } = artifact;
 	const preview = previewOf(text);
 	const content = (
 		<>
@@ -55,12 +55,8 @@ export function NotebookNoteRow({ artifact, where }: Props) {
 		</>
 	);
 
-	return kind === "folder" ? (
-		<Link to="/folder/$id" params={{ id }} className={row}>
-			{content}
-		</Link>
-	) : (
-		<Link to="/note/$id" params={{ id }} className={row}>
+	return (
+		<Link to="/$id" params={{ id }} className={row}>
 			{content}
 		</Link>
 	);

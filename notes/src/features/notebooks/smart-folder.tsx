@@ -7,13 +7,11 @@ import {
 	DialogTitle,
 } from "@passui/react/dialog";
 import { Input } from "@passui/react/input";
-import { Text } from "@passui/react/text";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { messageOf } from "@/features/security/status";
 import { invokeCommand } from "@/lib/platform";
 import { type Artifact, refreshNotebook } from "./notebook";
-import { NotebookNoteRow } from "./notebook-note-row";
 
 const SMART_KEY = "notables:smart";
 
@@ -57,47 +55,6 @@ export function smartMatches(artifacts: Artifact[], query: string) {
 }
 
 /** A folder made of a search: its matching notes, newest first, with the rule on top. */
-export function SmartFolderPage({
-	folder,
-	artifacts,
-}: {
-	folder: Artifact;
-	artifacts: Artifact[];
-}) {
-	const [editing, setEditing] = useState(false);
-	const query = smartQuery(folder);
-	const found = smartMatches(artifacts, query);
-	const own = artifacts.filter(
-		(note) => note.parentId === folder.id && note.kind === "file",
-	);
-	const rows = [...own, ...found.filter((note) => note.parentId !== folder.id)];
-
-	return (
-		<div className="grid gap-2 px-5 pt-4 pb-10">
-			<div className="flex items-center justify-between gap-3 px-3">
-				<Text size="footnote" tone="secondary">
-					Smart folder: notes matching{" "}
-					<span className="font-medium text-label">{query}</span>
-				</Text>
-				<Button size="sm" variant="ghost" onClick={() => setEditing(true)}>
-					Change rule
-				</Button>
-			</div>
-			{rows.length === 0 ? (
-				<Text tone="secondary" className="px-3 py-8">
-					No notes match yet.
-				</Text>
-			) : (
-				rows.map((note) => (
-					<NotebookNoteRow key={note.id} artifact={note} where={undefined} />
-				))
-			)}
-			{editing && (
-				<SmartFolderDialog folder={folder} onClose={() => setEditing(false)} />
-			)}
-		</div>
-	);
-}
 
 /** Set or clear a folder's saved search. */
 export function SmartFolderDialog({

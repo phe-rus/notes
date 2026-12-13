@@ -11,6 +11,7 @@ import { useSelector } from "@tanstack/react-store";
 import { type PropsWithChildren, useCallback, useEffect, useRef } from "react";
 import { BookPageButton } from "@/components/books/book-page-button";
 import { CollectionViewMenu } from "@/components/collections/collection-view-menu";
+import { ItemActions } from "@/components/collections/item-actions";
 import { MindMapButton } from "@/components/mind-maps/mind-map-button";
 import { MindMapTools } from "@/components/mind-maps/mind-map-tools";
 import { SearchQueryField } from "@/components/search-query-field";
@@ -305,6 +306,17 @@ export function NotebookSidebar({ children }: PropsWithChildren) {
 						history={
 							bookItem && bookTitle ? (
 								<BookActions id={bookItem.id} title={bookTitle} />
+							) : folder && !note ? (
+								<ItemActions
+									inline
+									artifact={folder}
+									notebook={notebook}
+									onAdd={(kind) =>
+										kind === "file"
+											? void notebook.create(folder.id)
+											: void notebook.createFolder(folder.id)
+									}
+								/>
 							) : note ? (
 								<NoteHeaderTools note={note} notebook={notebook} />
 							) : undefined
@@ -338,7 +350,7 @@ export function NotebookSidebar({ children }: PropsWithChildren) {
 						}
 						backOnDesktop={note !== undefined}
 						onCreate={
-							showList && !(folderId && byId.get(folderId)?.book)
+							showList && !folder && !(folderId && byId.get(folderId)?.book)
 								? () =>
 										notebook.create(
 											listFolderId === ALL_NOTES_ID ? null : listFolderId,

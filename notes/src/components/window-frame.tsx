@@ -1,5 +1,6 @@
 import { cn } from "@passui/react/cn";
 import type { PropsWithChildren } from "react";
+import { useAppViewport } from "@/lib/use-app-viewport";
 
 /**
  * The window: PassUI's default page background, and in the desktop app a
@@ -9,8 +10,12 @@ import type { PropsWithChildren } from "react";
  * room, the shadow and the corners all go. Every top level layout sits in one.
  */
 export function WindowFrame({ children }: PropsWithChildren) {
+	const viewport = useAppViewport();
 	return (
-		<div className="h-dvh bg-(--window) in-data-desktop:bg-transparent in-data-desktop:p-2 in-data-maximized:p-0">
+		<div
+			ref={viewport}
+			className="fixed inset-x-0 top-0 h-dvh overflow-hidden bg-(--window) in-data-desktop:bg-transparent in-data-desktop:p-2 in-data-maximized:p-0"
+		>
 			<div
 				className={cn(
 					"relative flex h-full overflow-hidden bg-(--window) text-label",

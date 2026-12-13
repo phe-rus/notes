@@ -91,7 +91,12 @@ export function NoteHistory({ note, className }: Props) {
 		}
 	};
 	const button = (
-		<IconButton label="History" className={className} disabled={concealed} />
+		<IconButton
+			label="History"
+			className={className}
+			disabled={concealed}
+			onPointerDown={(event) => event.preventDefault()}
+		/>
 	);
 	const Title = phone ? SheetTitle : PopoverTitle;
 	const Description = phone ? SheetDescription : PopoverDescription;
@@ -99,9 +104,7 @@ export function NoteHistory({ note, className }: Props) {
 		<>
 			<div className="flex items-center justify-between gap-2 px-1">
 				<div className="min-w-0">
-					<Title className="text-subheadline! font-semibold! max-md:text-title2!">
-						Details
-					</Title>
+					<Title className="text-subheadline! font-semibold!">Details</Title>
 					<Description className="sr-only">{note.name}</Description>
 				</div>
 				<Button
@@ -161,6 +164,7 @@ export function NoteHistory({ note, className }: Props) {
 			<>
 				<IconButton
 					label="History"
+					onPointerDown={(event) => event.preventDefault()}
 					className={className}
 					disabled={concealed}
 					onClick={() => void change(true)}
@@ -172,9 +176,7 @@ export function NoteHistory({ note, className }: Props) {
 					side="bottom"
 					onOpenChange={({ open: next }) => void change(next)}
 				>
-					<SheetContent className="max-h-[85dvh]! gap-2 px-4 [&>*]:[zoom:1.15]">
-						{body}
-					</SheetContent>
+					<SheetContent className="floating-sheet">{body}</SheetContent>
 				</Sheet>
 			</>
 		);
@@ -191,7 +193,7 @@ export function NoteHistory({ note, className }: Props) {
 			<PopoverTrigger render={button}>
 				<HistoryIcon />
 			</PopoverTrigger>
-			<PopoverContent className="grid w-68! max-w-[calc(100vw-2rem)] gap-1.5 rounded-lg! p-2! [--squircle-radius:0.5rem]!">
+			<PopoverContent className="grid w-80! max-w-[calc(100vw-2rem)] gap-3 rounded-2xl! p-4! [--squircle-radius:1rem]!">
 				{body}
 			</PopoverContent>
 		</Popover>

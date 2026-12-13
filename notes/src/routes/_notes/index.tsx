@@ -20,7 +20,6 @@ import { Text } from "@passui/react/text";
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { useSelector } from "@tanstack/react-store";
 import type { ComponentProps } from "react";
-import { CollectionViewMenu } from "@/components/collections/collection-view-menu";
 import { ItemCollection } from "@/components/collections/item-collection";
 import { HomeLabel } from "@/components/home/home-label";
 import { HomeRow } from "@/components/home/home-row";
@@ -153,7 +152,7 @@ function RouteComponent() {
 	const cardClassName =
 		"overflow-hidden rounded-2xl border border-separator/60 bg-paper";
 	const roundButtonClassName =
-		"grid size-8 shrink-0 place-items-center rounded-full bg-paper text-label shadow-[0_0_0_0.5px_rgba(40,30,0,0.14),0_2px_8px_rgba(40,30,0,0.08)]";
+		"grid size-9 shrink-0 place-items-center rounded-full bg-paper text-label shadow-[0_0_0_0.5px_rgba(40,30,0,0.14),0_2px_8px_rgba(40,30,0,0.08)]";
 	const recent = notebook.recent.slice(0, 6);
 	const onMakeFolder = () => {
 		if (!folderName.trim()) return;
@@ -206,7 +205,6 @@ function RouteComponent() {
 									Notables
 								</Text>
 								<span className="flex gap-1.5">
-									<CollectionViewMenu />
 									<Link
 										to="/settings/$section"
 										params={{ section: "general" }}
@@ -219,7 +217,7 @@ function RouteComponent() {
 							</div>
 						</header>
 
-						<div className="flex min-h-0 grow flex-col overflow-y-auto overscroll-contain px-4 pt-[calc(3rem+var(--notebook-safe-top))] pb-6 *:shrink-0">
+						<div className="flex min-h-0 grow flex-col overflow-y-auto overscroll-contain px-4 pt-[calc(3rem+var(--notebook-safe-top))] pb-[calc(3rem+env(safe-area-inset-bottom))] *:shrink-0">
 							<ShortcutCarousel items={shortcuts} />
 							{pinned.length > 0 && (
 								<>

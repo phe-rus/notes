@@ -114,6 +114,8 @@ export function useNotebook() {
 				else void navigate({ to: "/$id", params: { id } });
 			},
 			startEditing: setEditingId,
+			rename: (artifact: Artifact, name: string) =>
+				attempt(() => rename.mutateAsync({ ...artifact, name: name.trim() })),
 
 			/** Opens a folder's list of notes. "All notes" is the front page. */
 			openFolder(id: string) {

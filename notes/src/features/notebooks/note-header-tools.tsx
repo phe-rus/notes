@@ -69,9 +69,11 @@ function useWriting(enabled: boolean) {
 				!!document.activeElement?.closest?.('[contenteditable="true"]'),
 			);
 		document.addEventListener("focusin", check);
-		document.addEventListener("focusout", () => setTimeout(check, 0));
+		const afterBlur = () => setTimeout(check, 0);
+		document.addEventListener("focusout", afterBlur);
 		return () => {
 			document.removeEventListener("focusin", check);
+			document.removeEventListener("focusout", afterBlur);
 		};
 	}, [enabled]);
 	return writing && enabled;
@@ -123,42 +125,27 @@ export function NoteHeaderTools({
 					<CheckIcon />
 				</IconButton>
 			)}
-			<span
-				className={cn(
-					"flex items-center gap-1",
-					writing &&
-						"rounded-full bg-paper p-0.5 shadow-[0_0_0_0.5px_rgba(40,30,0,0.14),0_2px_8px_rgba(40,30,0,0.08)]",
-				)}
-			>
+			<span className="flex items-center gap-1.5">
 				{writing && (
 					<IconButton
 						label="Undo"
-						className={cn(ROUND, "max-md:size-8!")}
+						className={cn(ROUND, PHONE_ROUND)}
 						onPointerDown={(e) => e.preventDefault()}
 						onClick={undoLast}
 					>
 						<UndoIcon />
 					</IconButton>
 				)}
-				<Text
-					as="span"
-					size="caption2"
-					tone="tertiary"
-					className="me-1.5 tabular-nums max-lg:hidden"
-				>
-					Edited {formatWhen(note.updatedAt, Date.now())}
-				</Text>
 				{phone && (
 					<>
 						<Button
 							variant="secondary"
 							size="xs"
 							aria-label="Share"
+							onPointerDown={(event) => event.preventDefault()}
 							className={cn(
 								"rounded-full bg-accent-soft! px-3.5 text-accent-text! max-md:p-0",
-								writing
-									? "order-1 max-md:size-8!"
-									: "max-md:size-9! max-md:shadow-[0_0_0_0.5px_rgba(40,30,0,0.14),0_2px_8px_rgba(40,30,0,0.08)]",
+								PHONE_ROUND,
 							)}
 							onClick={() => setShareOpen(true)}
 						>
@@ -169,7 +156,7 @@ export function NoteHeaderTools({
 							side="bottom"
 							onOpenChange={({ open }) => setShareOpen(open)}
 						>
-							<SheetContent className="max-h-[85dvh]! gap-2 px-4 [&>*]:[zoom:1.15]">
+							<SheetContent className="floating-sheet">
 								<SheetTitle className="text-title2!">Share</SheetTitle>
 								<SheetDescription className="sr-only">
 									{note.name}
@@ -219,17 +206,15 @@ export function NoteHeaderTools({
 				<NoteHistory
 					key={note.id}
 					note={note}
-					className={cn(ROUND, writing ? "max-md:size-8!" : PHONE_ROUND)}
+					className={cn(ROUND, PHONE_ROUND)}
 				/>
 				<DropdownMenu placement="bottom-end">
 					<DropdownMenuTrigger
 						render={
 							<IconButton
 								label="More"
-								className={cn(
-									ROUND,
-									writing ? "order-2 max-md:size-8!" : PHONE_ROUND,
-								)}
+								className={cn(ROUND, PHONE_ROUND)}
+								onMouseDown={(event) => event.preventDefault()}
 							/>
 						}
 					>

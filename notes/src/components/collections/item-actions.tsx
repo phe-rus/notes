@@ -26,24 +26,29 @@ import {
 	DropdownMenuItem,
 	DropdownMenuTrigger,
 } from "@passui/react/dropdown-menu";
+import { Input } from "@passui/react/input";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { DatabaseSettings } from "@/components/collections/database-settings";
 import { useMakeBook } from "@/features/books/book";
 import { hasMindMap, useStartMindMap } from "@/features/mind-maps/mind-maps";
+import { printNote, saveNoteAsPdf } from "@/features/notebooks/note-pdf";
 import {
 	ALL_NOTES_ID,
 	type Artifact,
 	useListedArtifacts,
 } from "@/features/notebooks/notebook";
 import type { Notebook } from "@/features/notebooks/notebook-state";
+import {
+	SmartFolderDialog,
+	smartQuery,
+} from "@/features/notebooks/smart-folder";
 import { checkLock, lockStateQuery } from "@/features/security/lock";
 import { UnlockPad } from "@/features/security/unlock-pad";
-import { printNote, saveNoteAsPdf } from "./note-pdf";
-import { SmartFolderDialog, smartQuery } from "./smart-folder";
 
 type Props = {
+	inline?: boolean;
 	notebook: Notebook;
 	artifact: Artifact;
 	/** Makes a note or a folder inside this row. */
@@ -51,8 +56,15 @@ type Props = {
 };
 
 /** The options menu and the add button that appear at the end of a row. */
-export function NotebookRowActions({ notebook, artifact, onAdd }: Props) {
+export function ItemActions({
+	notebook,
+	artifact,
+	onAdd,
+	inline = false,
+}: Props) {
 	const [databaseOpen, setDatabaseOpen] = useState(false);
+	const [naming, setNaming] = useState<"create" | "rename" | null>(null);
+	const [draft, setDraft] = useState("");
 	const makeBook = useMakeBook();
 	const startMindMap = useStartMindMap();
 	const artifacts = useListedArtifacts();
@@ -64,7 +76,13 @@ export function NotebookRowActions({ notebook, artifact, onAdd }: Props) {
 	const fixed = id === ALL_NOTES_ID;
 
 	return (
-		<div className="absolute inset-y-0 inset-e-1 flex items-center gap-0.5 opacity-0 transition-opacity group-has-focus-visible/row:opacity-100 group-hover/row:opacity-100 has-data-[state=open]:opacity-100 max-md:opacity-100">
+		<div
+			className={
+				inline
+					? "flex items-center gap-1.5 [&>button]:size-9! [&>button]:rounded-full [&>button]:bg-paper"
+					: "absolute inset-y-0 inset-e-1 flex items-center gap-0.5 opacity-0 transition-opacity group-has-focus-visible/row:opacity-100 group-hover/row:opacity-100 has-data-[state=open]:opacity-100 max-md:opacity-100"
+			}
+		>
 			{!fixed && (
 				<DropdownMenu placement="bottom-end">
 					<DropdownMenuTrigger
@@ -245,7 +263,12 @@ export function NotebookRowActions({ notebook, artifact, onAdd }: Props) {
 						)}
 						<DropdownMenuItem
 							value="rename"
-							onSelect={() => notebook.startEditing(id)}
+							onSelect={() => {
+								if (inline) {
+									setDraft(name);
+									setNaming("rename");
+								} else notebook.startEditing(id);
+							}}
 						>
 							<RenameIcon className="size-4" />
 							Rename
@@ -295,7 +318,12 @@ export function NotebookRowActions({ notebook, artifact, onAdd }: Props) {
 						<DropdownMenuItem
 							className="gap-2 text-footnote!"
 							value="folder"
-							onSelect={() => onAdd("folder")}
+							onSelect={() => {
+								if (inline) {
+									setDraft("");
+									setNaming("create");
+								} else onAdd("folder");
+							}}
 						>
 							<FolderAddIcon className="size-4" />
 							New folder
@@ -303,6 +331,45 @@ export function NotebookRowActions({ notebook, artifact, onAdd }: Props) {
 					</DropdownMenuContent>
 				</DropdownMenu>
 			)}
+			<Dialog
+				open={naming !== null}
+				onOpenChange={({ open }) => !open && setNaming(null)}
+			>
+				<DialogContent className="w-[calc(100%-2rem)]! max-w-sm! gap-4! rounded-3xl! p-5!">
+					<DialogTitle>
+						{naming === "rename" ? "Rename folder" : "New folder"}
+					</DialogTitle>
+					<form
+						className="grid gap-4"
+						onSubmit={async (event) => {
+							event.preventDefault();
+							if (!draft.trim()) return;
+							if (naming === "create") await notebook.createFolder(id, draft);
+							else await notebook.rename(artifact, draft);
+							setNaming(null);
+						}}
+					>
+						<Input
+							autoFocus
+							aria-label="Folder name"
+							value={draft}
+							onChange={(event) => setDraft(event.target.value)}
+						/>
+						<div className="flex justify-end gap-2">
+							<Button
+								type="button"
+								variant="ghost"
+								onClick={() => setNaming(null)}
+							>
+								Cancel
+							</Button>
+							<Button type="submit" disabled={!draft.trim()}>
+								{naming === "rename" ? "Save" : "Create"}
+							</Button>
+						</div>
+					</form>
+				</DialogContent>
+			</Dialog>
 			{smartOpen && (
 				<SmartFolderDialog
 					folder={artifact}

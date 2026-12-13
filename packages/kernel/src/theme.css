@@ -437,3 +437,25 @@
 [data-small-text] .typeset.typeset-lg {
 	--typeset-size: 1rem;
 }
+
+/* Editor panels float clear of the screen and home indicator, with one inset rhythm. */
+[data-slot="sheet-content"].floating-sheet {
+	width: calc(100% - 1.5rem);
+	max-width: 32rem;
+	max-height: min(80dvh, calc(var(--visual-viewport-height, 100dvh) - 2rem));
+	margin-inline: auto;
+	margin-bottom: max(0.75rem, env(safe-area-inset-bottom));
+	padding: 1.25rem;
+	gap: 1rem;
+	--squircle-radius: 1.5rem;
+}
+
+@layer utilities {
+	[data-slot="sheet-content"].floating-sheet {
+		border-radius: 1.5rem !important;
+	}
+}
+
+[data-block-dragging] {
+	opacity: 0.45;
+}

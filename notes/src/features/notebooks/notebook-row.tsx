@@ -9,9 +9,9 @@ import {
 } from "@passui/react/sidebar";
 import { type Atom, useSelector } from "@tanstack/react-store";
 import { type ReactNode, useState } from "react";
+import { ItemActions } from "@/components/collections/item-actions";
 import { ALL_NOTES_ID, type Artifact } from "@/features/notebooks/notebook";
 import type { useTreeDrag } from "@/features/notebooks/notebook-drag";
-import { NotebookRowActions } from "@/features/notebooks/notebook-row-actions";
 import type { Notebook } from "@/features/notebooks/notebook-state";
 import { INDENT, treeClock } from "@/features/notebooks/notebook-styles";
 
@@ -149,7 +149,7 @@ export function NotebookRow({
 				</div>
 
 				{!fixed && notebook.editingId !== id && (
-					<NotebookRowActions
+					<ItemActions
 						notebook={notebook}
 						artifact={artifact}
 						onAdd={(kind) => {

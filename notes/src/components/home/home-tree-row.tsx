@@ -3,10 +3,10 @@ import { FolderIcon } from "@passui/icons/folder";
 import { NoteIcon } from "@passui/icons/note";
 import { cn } from "@passui/react/cn";
 import { useEffect, useRef } from "react";
+import { ItemActions } from "@/components/collections/item-actions";
 import { useFolded } from "@/features/notebooks/home";
 import type { Artifact } from "@/features/notebooks/notebook";
 import type { useTreeDrag } from "@/features/notebooks/notebook-drag";
-import { NotebookRowActions } from "@/features/notebooks/notebook-row-actions";
 import type { Notebook } from "@/features/notebooks/notebook-state";
 
 type Props = {
@@ -95,7 +95,7 @@ export function HomeTreeRow({ folder, depth, notebook, dragFor }: Props) {
 					</button>
 				)}
 				{actions && (
-					<NotebookRowActions
+					<ItemActions
 						notebook={notebook}
 						artifact={folder}
 						onAdd={(kind) =>

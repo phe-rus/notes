@@ -105,7 +105,6 @@ import { SlashPlugin } from "./slash-plugin";
 import { EmojiPlugin, MentionPlugin } from "./suggest-plugins";
 import { WritingTools } from "./toolbar";
 import { typographyStyle, useTypography } from "./typography";
-import { useEditorViewport } from "./use-editor-viewport";
 
 type Props = NoteSaving & {
 	id: string;
@@ -405,11 +404,9 @@ export function NoteEditor({
 	const typography = useTypography();
 	// The page the drag handle sits in (it is placed against this box).
 	const [page, setPage] = useState<HTMLDivElement | null>(null);
-	const viewport = useEditorViewport();
 
 	return (
 		<article
-			ref={viewport}
 			key={id}
 			style={typographyStyle(typography)}
 			data-small-text={smallText || undefined}
@@ -480,7 +477,7 @@ export function NoteEditor({
 							>
 								<div
 									className={cn(
-										"mx-auto flex w-11/12 min-w-0 flex-col gap-3 pt-24 pb-40 max-md:ms-14 max-md:me-4 max-md:w-auto",
+										"mx-auto flex w-11/12 min-w-0 flex-col gap-3 pt-16 pb-40 max-md:ms-14 max-md:me-4 max-md:w-auto",
 										width === "narrow"
 											? "md:max-w-2xl"
 											: width === "wide"

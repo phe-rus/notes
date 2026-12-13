@@ -69,7 +69,7 @@ export function NoteVersions({
 					{messageOf(error)}
 				</Text>
 			)}
-			<div className="max-h-[min(22rem,60vh)] overflow-y-auto rounded-md bg-surface glass-rim">
+			<div className="max-h-[min(22rem,60vh)] overflow-y-auto rounded-xl bg-surface glass-rim">
 				<div ref={setGraphRoot} className="relative">
 					<HistoryGraph
 						root={graphRoot}
@@ -81,7 +81,7 @@ export function NoteVersions({
 						<Collapsible>
 							<div
 								data-history-node="current"
-								className="flex min-h-7 items-center gap-1.5"
+								className="flex min-h-9 items-center gap-1.5"
 							>
 								<Text
 									size="caption"
@@ -176,11 +176,11 @@ export function NoteVersions({
 								key={saved.id}
 								value={saved.id}
 								disabled={busy}
-								className="relative border-0! px-2.5 ps-12 data-[state=open]:bg-accent/5"
+								className="relative border-0! px-3 ps-12 data-[state=open]:bg-accent/5"
 							>
 								<AccordionTrigger
 									data-history-node={saved.id}
-									className="min-h-7 gap-1.5! rounded-none! py-1! [&>svg]:hidden"
+									className="min-h-9 gap-1.5! rounded-none! py-2! [&>svg]:hidden"
 								>
 									<Text
 										as="span"

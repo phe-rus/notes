@@ -173,7 +173,14 @@ export function DragHandlePlugin({ anchor }: { anchor: HTMLElement }) {
 		if (!state.moving) {
 			if (Math.abs(event.clientY - state.startY) < 5) return;
 			state.moving = true;
+			state.block.setAttribute("data-block-dragging", "");
 			justDragged.current = true;
+		}
+		const scroller = anchor.closest<HTMLElement>("[data-note-scroll]");
+		if (scroller) {
+			const bounds = scroller.getBoundingClientRect();
+			if (event.clientY < bounds.top + 40) scroller.scrollTop -= 12;
+			else if (event.clientY > bounds.bottom - 40) scroller.scrollTop += 12;
 		}
 		// Over a column the block would land in that column; a row of columns never goes inside one.
 		const column = state.block.classList.contains("note-columns")
@@ -242,15 +249,19 @@ export function DragHandlePlugin({ anchor }: { anchor: HTMLElement }) {
 
 	const onPointerUp = (event: PointerEvent<HTMLDivElement>) => {
 		const state = drag.current;
+		state?.block.removeAttribute("data-block-dragging");
 		drag.current = null;
 		hideLine();
-		const trigger = event.currentTarget.querySelector("button");
+		const trigger = [...event.currentTarget.querySelectorAll("button")].find(
+			(button) => button.hasPointerCapture(event.pointerId),
+		);
 		if (trigger?.hasPointerCapture(event.pointerId))
 			trigger.releasePointerCapture(event.pointerId);
 		window.setTimeout(() => {
 			justDragged.current = false;
 		}, 0);
-		if (!state?.moving || !state.target) return;
+		if (event.type === "pointercancel" || !state?.moving || !state.target)
+			return;
 		const { el, after, side } = state.target;
 		editor.update(() => {
 			const moved = $getNearestNodeFromDOMNode(
@@ -496,7 +507,7 @@ export function DragHandlePlugin({ anchor }: { anchor: HTMLElement }) {
 				aria-label="Block controls"
 				data-drag-handle
 				data-menu-open={menuOpen || undefined}
-				className="absolute top-0 left-0 flex items-center cursor-grab touch-none opacity-0 will-change-transform select-none active:cursor-grabbing data-menu-open:flex!"
+				className="absolute top-0 left-0 flex items-center cursor-grab touch-none opacity-0 will-change-transform select-none active:cursor-grabbing data-menu-open:flex! max-md:flex-col"
 				onMouseDown={(event) => event.preventDefault()}
 				onPointerDown={onPointerDown}
 				onPointerMove={onPointerMove}
@@ -512,7 +523,7 @@ export function DragHandlePlugin({ anchor }: { anchor: HTMLElement }) {
 					type="button"
 					data-add-block
 					aria-label="Add a block below"
-					className="grid size-6 cursor-pointer place-items-center rounded-md text-label-tertiary outline-none transition-colors hover:bg-fill hover:text-label"
+					className="grid size-6 cursor-pointer place-items-center rounded-md text-label-tertiary outline-none transition-colors hover:bg-fill hover:text-label max-md:size-10"
 					onClick={addBelow}
 				>
 					<PlusIcon className="size-4" />
@@ -531,7 +542,7 @@ export function DragHandlePlugin({ anchor }: { anchor: HTMLElement }) {
 							<button
 								type="button"
 								aria-label="Block options"
-								className="grid size-6 place-items-center rounded-md text-label-tertiary outline-none transition-colors hover:bg-fill hover:text-label data-[state=open]:bg-fill"
+								className="grid size-6 place-items-center rounded-md text-label-tertiary outline-none transition-colors hover:bg-fill hover:text-label data-[state=open]:bg-fill max-md:size-10"
 							/>
 						}
 					>

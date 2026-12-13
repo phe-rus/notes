@@ -142,7 +142,7 @@ export function ShortcutCarousel({ items }: Props) {
 					<span
 						key={item.to}
 						aria-hidden
-						className="absolute top-0 h-full snap-center snap-always"
+						className="absolute top-0 h-full snap-center"
 						style={{ left: i * stride + (view - stride) / 2, width: stride }}
 					/>
 				))}

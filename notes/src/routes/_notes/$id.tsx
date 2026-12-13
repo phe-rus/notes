@@ -1,4 +1,3 @@
-import { FolderIcon } from "@passui/icons/folder";
 import { LockIcon } from "@passui/icons/lock";
 import { Button } from "@passui/react/button";
 import {
@@ -36,7 +35,6 @@ import {
 import { checkLock, lockStateQuery } from "@/features/security/lock";
 import { messageOf } from "@/features/security/status";
 import { UnlockPad } from "@/features/security/unlock-pad";
-import { formatWhen } from "@/lib/format-age";
 
 export const Route = createFileRoute("/_notes/$id")({
 	validateSearch: itemSearchSchema,
@@ -63,7 +61,6 @@ function RouteComponent() {
 		...artifactBodyQueryOptions(id),
 		enabled: note?.kind === "file" && !concealed,
 	});
-	const folderName = artifacts.find((item) => item.id === note?.parentId)?.name;
 	const onReveal = () => revealedSensitiveNote.set(id);
 	const onUnlock = async (secret: string) => {
 		const { ok, wait } = await checkLock(secret);
@@ -146,30 +143,7 @@ function RouteComponent() {
 					header={
 						<>
 							<NoteLook note={note} />
-							{folderName && (
-								<div className="flex min-w-0 items-center justify-between gap-4 font-sans">
-									<span className="flex min-w-0 items-center gap-1.5">
-										<FolderIcon
-											className="size-3 shrink-0 text-label-tertiary"
-											aria-hidden
-										/>
-										<Text as="span" size="caption" tone="secondary" truncate>
-											{folderName}
-										</Text>
-									</span>
-									<span className="flex shrink-0 items-center gap-1">
-										<NoteBacklinks note={note} />
-										<Text
-											as="span"
-											size="caption2"
-											tone="tertiary"
-											className="tabular-nums"
-										>
-											Updated {formatWhen(note.updatedAt, Date.now())}
-										</Text>
-									</span>
-								</div>
-							)}
+							<NoteBacklinks note={note} />
 							<InvoiceBar note={note} />
 							<NoteSummary note={note} />
 							<NoteProperties

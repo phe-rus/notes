@@ -266,7 +266,7 @@ export function WritingTools() {
 	return (
 		<div
 			ref={tools}
-			className="absolute bottom-[max(0.75rem,env(safe-area-inset-bottom))] left-1/2 z-40 w-fit max-w-[calc(100%-1rem)] -translate-x-1/2 md:bottom-5"
+			className="absolute bottom-[max(0.75rem,env(safe-area-inset-bottom))] left-1/2 z-40 w-fit max-w-[calc(100%-1rem)] -translate-x-1/2 md:bottom-5 in-data-keyboard:bottom-0! in-data-keyboard:w-full in-data-keyboard:max-w-none"
 		>
 			{toolError && (
 				<p
@@ -289,7 +289,7 @@ export function WritingTools() {
 						key="writing"
 						role="toolbar"
 						aria-label="Writing tools"
-						className="flex w-fit flex-col items-center rounded-3xl"
+						className="flex w-fit flex-col items-center rounded-3xl in-data-keyboard:w-full in-data-keyboard:rounded-none!"
 					>
 						<AnimatePresence initial={false}>
 							{context && (

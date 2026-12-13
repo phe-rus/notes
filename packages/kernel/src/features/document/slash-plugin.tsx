@@ -1,10 +1,4 @@
 import { useLexicalComposerContext } from "@lexical/react/LexicalComposerContext";
-import {
-	Sheet,
-	SheetContent,
-	SheetHeader,
-	SheetTitle,
-} from "@passui/react/sheet";
 import { INSERT_HORIZONTAL_RULE_COMMAND } from "@lexical/react/LexicalHorizontalRuleNode";
 import {
 	LexicalTypeaheadMenuPlugin,
@@ -35,6 +29,12 @@ import { TagIcon } from "@passui/icons/tag";
 import { VideoIcon } from "@passui/icons/video";
 import { Button } from "@passui/react/button";
 import { cn } from "@passui/react/cn";
+import {
+	Sheet,
+	SheetContent,
+	SheetHeader,
+	SheetTitle,
+} from "@passui/react/sheet";
 import { Text } from "@passui/react/text";
 import {
 	$createTextNode,
@@ -934,7 +934,7 @@ export function InsertSheet({
 				if (!next) onClose();
 			}}
 		>
-			<SheetContent data-editor-panel className="max-h-[78dvh]! px-4">
+			<SheetContent data-editor-panel className="floating-sheet">
 				<SheetHeader className="px-1 pb-2">
 					<SheetTitle>Insert</SheetTitle>
 				</SheetHeader>

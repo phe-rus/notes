@@ -288,7 +288,7 @@ function startEarlyZoom(
 ): Early {
 	const { frame, rect: box } = snap;
 	const fill = getComputedStyle(frame).backgroundColor;
-	const spring: Spring = { response: 0.42, damping: 1 };
+	const spring: Spring = { response: 0.3, damping: 1 };
 	frame.setAttribute("data-sliding", "");
 	mountSnapshot(snap, false, fill);
 	const room = frame.getBoundingClientRect();
@@ -378,7 +378,7 @@ function startEarlyBack(
 ): Early {
 	const { frame } = snap;
 	const fill = getComputedStyle(frame).backgroundColor;
-	const spring: Spring = { response: 0.42, damping: 1 };
+	const spring: Spring = { response: 0.3, damping: 1 };
 	frame.setAttribute("data-sliding", "");
 	mountSnapshot(snap, true, fill);
 	const length = settleTime(spring) * 1000;
@@ -462,7 +462,7 @@ function phoneMotion(from: string, to: string, page: HTMLElement): Motion {
 		};
 	return {
 		from: { ...REST, x: width * 0.42, opacity: 0 },
-		spring: { response: 0.36, damping: 0.92 },
+		spring: { response: 0.32, damping: 1 },
 		origin: "center",
 	};
 }
@@ -604,8 +604,8 @@ export function usePageMotion(
 			mountSnapshot(snap, back, fill);
 			const zoom = noteZoom(before, pathname);
 			const spring: Spring = zoom
-				? { response: 0.42, damping: 1 }
-				: { response: 0.46, damping: 1 };
+				? { response: 0.3, damping: 1 }
+				: { response: 0.32, damping: 1 };
 			const box = surface.getBoundingClientRect();
 			const still = (duration: number) => ({
 				frames: [{ transform: "none" }, { transform: "none" }] as Keyframe[],

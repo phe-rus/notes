@@ -33,7 +33,7 @@ export function FormatSheet({
 				if (!next) onClose();
 			}}
 		>
-			<SheetContent data-editor-panel className="max-h-[78dvh]! px-4">
+			<SheetContent data-editor-panel className="floating-sheet">
 				<SheetHeader className="px-1 pb-2">
 					<SheetTitle>Format</SheetTitle>
 				</SheetHeader>

@@ -16,10 +16,23 @@ export const readingStateSchema = z
 				chapterId: z.string(),
 				block: z.number(),
 				ratio: z.number(),
+				quote: z.string().optional(),
 			})
 			.nullable()
 			.default(null),
 		finished: z.array(z.string()).default([]),
+		annotations: z
+			.array(
+				z.object({
+					id: z.string(),
+					chapterId: z.string(),
+					quote: z.string(),
+					note: z.string().default(""),
+					kind: z.enum(["bookmark", "highlight", "note"]),
+					at: z.number(),
+				}),
+			)
+			.default([]),
 		/** Liked books sit on the Saved shelf. */
 		liked: z.boolean().default(false),
 		updatedAt: z.number().default(0),

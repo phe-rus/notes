@@ -1,5 +1,8 @@
 # 0009 Rationale: Books, reading and listening
 
+> Owner direction updated2026-12-13: [Consumer Books plan](consumer-books-plan.md) supersedes conflicting folder/import/publishing assumptions below. Books is the reading side; Notes owns authoring and www owns publication. The updated implementation plan is pending approval.
+
+
 ## Context
 
 > ⚠️ Premise note: this topic spans several separate decisions (the book model, the reader, file formats, the voice, manga, periodicals). Left as one build it would produce a long stretch with nothing finished to check. The spec therefore fixes the shared model and the first four slices in full, and leaves manga and periodicals to child specs when their slices start.

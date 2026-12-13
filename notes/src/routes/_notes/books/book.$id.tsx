@@ -1,250 +1,280 @@
-import { BookIcon } from "@passui/icons/book";
-import { CheckmarkCircleIcon } from "@passui/icons/checkmark-circle";
-import { HeadphonesIcon } from "@passui/icons/headphones";
-import { StarIcon } from "@passui/icons/star";
 import { Button } from "@passui/react/button";
-import {
-	Empty,
-	EmptyDescription,
-	EmptyHeader,
-	EmptyTitle,
-} from "@passui/react/empty";
+import { Dialog, DialogContent, DialogTitle } from "@passui/react/dialog";
+import { Input } from "@passui/react/input";
 import { Text } from "@passui/react/text";
+import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { openUrl } from "@tauri-apps/plugin-opener";
 import { useState } from "react";
-import { z } from "zod";
-import { BookActions } from "@/components/books/book-actions";
-import { BookChapters } from "@/components/books/book-chapters";
 import { BookCover } from "@/components/books/book-cover";
-import { BookSetup } from "@/components/books/book-setup";
-import { BOOKS_PAGE } from "@/components/books/styles";
-import { booksBy } from "@/features/books/author";
 import {
-	BOOK_KINDS,
-	readingTime,
-	useBook,
-	useBooks,
-} from "@/features/books/book";
-import { useReadingAll } from "@/features/books/reading-all";
-
+	permissionsQueryOptions,
+	publicationQueryOptions,
+	useLibraryMutation,
+} from "@/features/books/library";
+import { useReadingState } from "@/features/books/reading-state";
+import { messageOf } from "@/features/security/status";
 export const Route = createFileRoute("/_notes/books/book/$id")({
-	staticData: { title: "Library" },
-	// Where you came from (an author), so the way back is the way you came.
-	validateSearch: z.object({ from: z.string().optional() }),
+	staticData: { title: "Book" },
+	validateSearch: (s: Record<string, unknown>) => ({
+		from: typeof s.from === "string" ? s.from : undefined,
+	}),
+	loader: ({ context, params }) =>
+		context.queryClient.query({
+			...publicationQueryOptions(params.id),
+			staleTime: "static",
+		}),
 	component: RouteComponent,
 });
-
-/** About 230 words a minute, spoken as hours and minutes. */
-
-/**
- * A book's own page, for reading: the cover, the title and author, Read and
- * Listen, the story and the facts, then the chapters. Like and Share live in
- * the header, with the way back to the Library.
- */
 function RouteComponent() {
 	const { id } = Route.useParams();
-	const { from } = Route.useSearch();
-	const { data } = useBook(id);
-	const [more, setMore] = useState(false);
-	const [editing, setEditing] = useState(false);
-	const [item] = useReadingAll(data ? [data] : []);
-	const { data: library = [] } = useBooks();
-
-	if (!data || !item)
+	const navigate = Route.useNavigate();
+	const { data: entry } = useSuspenseQuery(publicationQueryOptions(id));
+	const { data: permissions } = useSuspenseQuery(
+		permissionsQueryOptions(entry),
+	);
+	const { state, save } = useReadingState(id);
+	const [panel, setPanel] = useState<
+		"permissions" | "remove" | "collection" | null
+	>(null);
+	const [collection, setCollection] = useState("");
+	const remove = useLibraryMutation("books_remove");
+	const collections = useLibraryMutation("books_collection");
+	const exporting = useLibraryMutation("books_export");
+	if (!entry)
 		return (
-			<article className="p-4">
-				<Empty>
-					<EmptyHeader>
-						<EmptyTitle>This book is not available</EmptyTitle>
-						<EmptyDescription>
-							The reader opens books from your library.
-						</EmptyDescription>
-					</EmptyHeader>
-				</Empty>
-			</article>
+			<Text className="p-6" tone="secondary">
+				This book is not in your library.
+			</Text>
 		);
-
-	const { book, chapters, words } = data;
-	const config = book.book;
-	const title = config?.title || book.name;
-	const kind = BOOK_KINDS.find((k) => k.value === config?.kind)?.label;
-	const started = item.at > 0 && !item.finished;
-	const others = config?.penName
-		? booksBy(library, config.penName).filter((b) => b.book.id !== id)
-		: [];
-	const volumes = new Set(
-		chapters.flatMap((c) => (c.volume ? [c.volume.id] : [])),
-	).size;
-	const facts = [
-		["Kind", kind],
-		["Length", `${words.toLocaleString()} words · ${readingTime(words)}`],
-		[
-			"Chapters",
-			volumes > 0
-				? `${chapters.length.toLocaleString()} in ${volumes} volumes`
-				: chapters.length.toLocaleString(),
-		],
-		["Language", config?.language],
-	].filter((f): f is [string, string] => Boolean(f[1]));
-
 	return (
-		<article className={`${BOOKS_PAGE} gap-9`}>
-			<div className="grid items-start gap-6 md:grid-cols-[9rem_1fr]">
+		<section className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 pt-5 pb-24 sm:px-6">
+			<div className="flex gap-5">
 				<BookCover
-					title={title}
-					author={config?.penName}
-					feature
-					className="w-36"
+					title={entry.title}
+					author={entry.author}
+					image={entry.cover ?? undefined}
+					className="w-28 sm:w-36"
 				/>
-				<div className="grid min-w-0 gap-2">
-					<h1 className="m-0 font-serif text-2xl leading-tight font-medium">
-						{title}
-					</h1>
-					{config?.penName && (
-						<Link
-							to="/books/author/$name"
-							params={{ name: config.penName }}
-							className="w-fit text-subheadline font-medium text-accent-text no-underline"
-						>
-							{config.penName}
-						</Link>
-					)}
-					<div className="flex flex-wrap items-center gap-2 pt-1.5">
-						<Link
-							to="/books/read/$id"
-							params={{ id }}
-							search={{ from }}
-							className="inline-flex h-8 items-center gap-1.5 rounded-full bg-accent px-3.5 text-footnote font-semibold text-on-accent no-underline shadow-sm"
-						>
-							<BookIcon className="size-3.5" />
-							{started
-								? `Continue · ${item.chapter}`
-								: item.finished
-									? "Read again"
-									: "Read"}
-						</Link>
-						<Button
-							variant="secondary"
-							disabled
-							title="Narration is coming"
-							className="h-8 rounded-full px-3.5 text-footnote"
-						>
-							<HeadphonesIcon className="size-3.5" />
-							Listen
-						</Button>
-						<BookActions id={id} title={title} large />
-					</div>
-
-					{config?.synopsis ? (
-						<div className="max-w-prose pt-1.5 font-serif text-subheadline leading-relaxed text-label">
-							<p className={more ? "m-0" : "m-0 line-clamp-3"}>
-								{config.synopsis}
-							</p>
-							{config.synopsis.length > 180 && !more && (
-								<button
-									type="button"
-									onClick={() => setMore(true)}
-									className="border-0 bg-transparent p-0 text-footnote font-semibold text-accent-text"
-								>
-									more
-								</button>
-							)}
-						</div>
-					) : (
-						<button
-							type="button"
-							onClick={() => setEditing(true)}
-							className="w-fit border-0 bg-transparent p-0 pt-1 text-footnote font-semibold text-accent-text"
-						>
-							Add a description
-						</button>
-					)}
-
-					<div className="m-0 flex flex-wrap gap-x-6 gap-y-2 pt-2">
-						{facts.map(([label, value]) => (
-							<div key={label} className="grid gap-px">
-								<span className="text-caption text-label-secondary">
-									{label}
-								</span>
-								<span className="text-footnote">{value}</span>
-							</div>
-						))}
-					</div>
-
-					{config?.originality?.basis === "own" && (
-						<div className="flex pt-1">
-							<span className="inline-flex items-center gap-1 rounded-full bg-success/15 px-2 py-0.5 text-caption font-semibold text-success">
-								<CheckmarkCircleIcon className="size-3" />
-								Original
-							</span>
-						</div>
-					)}
+				<div className="flex min-w-0 flex-1 flex-col items-start gap-2">
+					<Text size="title3" weight="semibold" className="whitespace-normal">
+						{entry.title}
+					</Text>
+					<Text tone="secondary">{entry.author || "Unknown author"}</Text>
+					<Text size="caption" tone="secondary">
+						{entry.origin === "preview"
+							? "Your manuscript preview"
+							: entry.origin === "import"
+								? "Imported for personal reading"
+								: "From your source"}{" "}
+						· {entry.format.toUpperCase()}
+					</Text>
+					<Link
+						to="/books/read/$id"
+						params={{ id }}
+						className="mt-2 inline-flex rounded-full bg-accent px-5 py-2 text-footnote font-semibold text-on-accent no-underline"
+					>
+						{state.position ? "Continue reading" : "Read"}
+					</Link>
+					<Button
+						size="xs"
+						variant="secondary"
+						onClick={() => save({ liked: !state.liked })}
+					>
+						{state.liked ? "Saved" : "Save to Library shelf"}
+					</Button>
 				</div>
 			</div>
-
-			<section className="grid gap-2">
-				<div className="flex items-baseline gap-3">
-					<h2 className="m-0 font-serif text-lg font-medium">Chapters</h2>
-					<Text size="caption" tone="secondary">
-						{chapters.length.toLocaleString()}
-					</Text>
-				</div>
-				<BookChapters bookId={id} chapters={chapters} from={from} />
-			</section>
-
-			{others.length > 0 && config?.penName && (
-				<section className="grid gap-3">
-					<div className="flex items-baseline justify-between gap-3">
-						<h2 className="m-0 font-serif text-lg font-medium">
-							More by {config.penName}
-						</h2>
-						<Link
-							to="/books/author/$name"
-							params={{ name: config.penName }}
-							className="text-footnote font-semibold text-accent-text no-underline"
-						>
-							See all
-						</Link>
-					</div>
-					<div className="grid grid-cols-[repeat(auto-fill,minmax(6.5rem,1fr))] gap-4">
-						{others.slice(0, 6).map((other) => (
-							<Link
-								key={other.book.id}
-								to="/books/book/$id"
-								params={{ id: other.book.id }}
-								search={{ from: config.penName }}
-								className="grid content-start gap-1.5 no-underline"
-							>
-								<BookCover
-									title={other.book.book?.title || other.book.name}
-									author={other.book.book?.penName}
-								/>
-								<Text size="footnote" weight="semibold" truncate>
-									{other.book.book?.title || other.book.name}
-								</Text>
-							</Link>
-						))}
-					</div>
-				</section>
+			{entry.description && (
+				<Text size="footnote" className="whitespace-normal">
+					{entry.description.replace(/<[^>]*>/g, " ")}
+				</Text>
 			)}
-
-			<section className="grid gap-2">
-				<h2 className="m-0 font-serif text-lg font-medium">
-					Ratings &amp; reviews
-				</h2>
-				<div className="flex items-center gap-3">
-					<span className="flex gap-0.5 text-accent-text" aria-hidden="true">
-						{[1, 2, 3, 4, 5].map((n) => (
-							<StarIcon key={n} className="size-3.5 opacity-40" />
-						))}
-					</span>
-					<Text size="caption" tone="secondary">
-						No ratings yet
-					</Text>
-				</div>
+			<div className="flex flex-wrap gap-2">
+				<Button
+					size="sm"
+					variant="secondary"
+					onClick={() => setPanel("permissions")}
+				>
+					Permissions
+				</Button>
+				{entry.origin !== "preview" && (
+					<>
+						<Button
+							size="sm"
+							variant="secondary"
+							onClick={() => {
+								setCollection(entry.collections.join(", "));
+								setPanel("collection");
+							}}
+						>
+							Collections
+						</Button>
+						<Button
+							size="sm"
+							variant="ghost"
+							onClick={() => setPanel("remove")}
+						>
+							Remove download
+						</Button>
+					</>
+				)}
+				{entry.canonicalUrl && (
+					<Button
+						size="sm"
+						variant="ghost"
+						onClick={() => void openUrl(entry.canonicalUrl!)}
+					>
+						Source / report
+					</Button>
+				)}
+				{permissions.export && (
+					<Button
+						size="sm"
+						variant="secondary"
+						onClick={() => exporting.mutate({ id })}
+					>
+						Export permitted copy
+					</Button>
+				)}
+				{permissions.shareLink && entry.canonicalUrl && (
+					<Button
+						size="sm"
+						variant="secondary"
+						onClick={() =>
+							void navigator.clipboard.writeText(entry.canonicalUrl!)
+						}
+					>
+						Copy public link
+					</Button>
+				)}
+			</div>
+			<Text size="caption" tone="secondary">
+				{entry.chapters.length} sections · {entry.words.toLocaleString()} words
+			</Text>
+			<section className="flex flex-col divide-y divide-separator/50 rounded-xl bg-paper px-4">
+				{entry.chapters.map((chapter, index) => (
+					<Link
+						key={chapter.id}
+						to="/books/read/$id"
+						params={{ id }}
+						search={{ c: chapter.id }}
+						className="flex min-h-12 items-center gap-3 py-2 text-footnote text-label no-underline"
+					>
+						<span className="text-label-tertiary">{index + 1}</span>
+						<span className="min-w-0 flex-1 truncate">{chapter.title}</span>
+					</Link>
+				))}
 			</section>
-
-			{editing && <BookSetup folder={book} onClose={() => setEditing(false)} />}
-		</article>
+			<Text size="footnote" tone="secondary" className="whitespace-normal">
+				{entry.origin === "preview"
+					? "This preview is private. Publication is managed on the Notables website."
+					: "Private notes and highlights stay with your library. Public comments and reports require a connected publication service; a local file is not a published book."}
+			</Text>
+			<Dialog
+				open={panel !== null}
+				onOpenChange={({ open }) => {
+					if (!open) setPanel(null);
+				}}
+			>
+				<DialogContent className="mx-4 w-[calc(100%-2rem)] max-w-lg rounded-2xl p-5">
+					<DialogTitle>
+						{panel === "permissions"
+							? "Book permissions"
+							: panel === "collection"
+								? "Collections"
+								: "Remove this download?"}
+					</DialogTitle>
+					{panel === "permissions" ? (
+						<div className="flex flex-col gap-3">
+							<Text size="footnote" weight="semibold">
+								{permissions.verified
+									? "Grant signature and asset verified"
+									: "Redistribution permission is not verified"}
+							</Text>
+							<Text
+								size="footnote"
+								tone="secondary"
+								className="whitespace-normal"
+							>
+								{entry.licence.statement ||
+									"No source licence statement is attached."}
+							</Text>
+							<Text size="footnote" className="whitespace-normal">
+								Reading: allowed. File export:{" "}
+								{permissions.export ? "permitted" : "unavailable"}. Public link
+								sharing: {permissions.shareLink ? "permitted" : "unavailable"}.
+								This app does not publish books.
+							</Text>
+							{entry.licence.evidenceUrl && (
+								<Button
+									size="sm"
+									variant="secondary"
+									onClick={() => void openUrl(entry.licence.evidenceUrl!)}
+								>
+									View licence evidence
+								</Button>
+							)}
+						</div>
+					) : panel === "collection" ? (
+						<form
+							className="flex flex-col gap-3"
+							onSubmit={(e) => {
+								e.preventDefault();
+								collections.mutate(
+									{
+										id,
+										collections: collection
+											.split(",")
+											.map((s) => s.trim())
+											.filter(Boolean),
+									},
+									{ onSuccess: () => setPanel(null) },
+								);
+							}}
+						>
+							<Input
+								aria-label="Collection names"
+								placeholder="Fiction, Favourites…"
+								value={collection}
+								onChange={(e) => setCollection(e.target.value)}
+							/>
+							<Text size="caption" tone="secondary">
+								Separate collection names with commas.
+							</Text>
+							<Button size="sm" disabled={collections.isPending}>
+								Save collections
+							</Button>
+						</form>
+					) : (
+						<div className="flex flex-col gap-3">
+							<Text size="footnote" className="whitespace-normal">
+								This removes the library download. Your original file and Notes
+								manuscripts are not changed.
+							</Text>
+							<Button
+								size="sm"
+								disabled={remove.isPending}
+								onClick={() =>
+									remove.mutate(
+										{ id },
+										{
+											onSuccess: () => void navigate({ to: "/books/library" }),
+										},
+									)
+								}
+							>
+								Remove book
+							</Button>
+						</div>
+					)}
+				</DialogContent>
+			</Dialog>
+			{(remove.isError || collections.isError || exporting.isError) && (
+				<Text role="alert" tone="danger">
+					{messageOf(remove.error ?? collections.error ?? exporting.error)}
+				</Text>
+			)}
+		</section>
 	);
 }

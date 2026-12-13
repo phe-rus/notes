@@ -5,3 +5,5 @@ pub mod history;
 pub mod lock;
 pub mod notebook;
 pub mod privacy;
+
+pub mod books;

@@ -1715,3 +1715,5 @@ fn with_logo(body: &str, logo: &str) -> Option<String> {
     );
     serde_json::to_string(&json).ok()
 }
+
+impl Artifacts { pub fn books_store(&self)->Result<&Notebook,Error>{self.store.as_ref().ok_or(Error::NotANotebook)} }

@@ -11,7 +11,7 @@ import { Text } from "@passui/react/text";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import { BookCover } from "@/components/books/book-cover";
-import { BookOverview, BookPublishing } from "@/components/books/book-details";
+import { BookOverview } from "@/components/books/book-details";
 import { BookExport } from "@/components/books/book-export";
 import { CoverPicker } from "@/components/books/book-form";
 import { Manuscript, UNITS } from "@/components/books/book-manuscript";
@@ -184,7 +184,7 @@ function RouteComponent() {
 										<TabsTrigger value="overview">Overview</TabsTrigger>
 										<TabsTrigger value="manuscript">Manuscript</TabsTrigger>
 										<TabsTrigger value="matter">Front and back</TabsTrigger>
-										<TabsTrigger value="publishing">Publishing</TabsTrigger>
+										<TabsTrigger value="publishing">Export</TabsTrigger>
 										<TabsTrigger value="preview">Preview</TabsTrigger>
 									</TabsList>
 									<TabsContent value="overview" className="pt-6">
@@ -196,11 +196,6 @@ function RouteComponent() {
 									<TabsContent value="publishing" className="pt-6">
 										<div className="grid max-w-2xl gap-6">
 											<BookExport folder={folder} artifacts={artifacts} />
-											<BookPublishing
-												draft={draft}
-												ready={ready}
-												total={chapters.length}
-											/>
 										</div>
 									</TabsContent>
 									<TabsContent value="preview" className="pt-6">

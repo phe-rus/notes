@@ -22,6 +22,7 @@ export function BookCover({
 	compact,
 	feature,
 	imageId,
+	image: suppliedImage,
 }: {
 	title: string;
 	author?: string;
@@ -33,9 +34,11 @@ export function BookCover({
 	feature?: boolean;
 	/** A picture the author chose, drawn instead of the title on a wash of colour. */
 	imageId?: string | null;
+	image?: string;
 }) {
 	const hue = tagHue(title);
-	const image = useBlobUrl(imageId ?? "", "image/png", "");
+	const blobImage = useBlobUrl(imageId ?? "", "image/png", "");
+	const image = suppliedImage ?? blobImage;
 	return (
 		<div
 			role="img"

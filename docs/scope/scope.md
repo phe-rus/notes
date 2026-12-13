@@ -233,6 +233,8 @@ Allow development hosts and optional service endpoints to change without hardcod
 - [ ] Design it (spec): `/architect service addresses and credential settings`
 
 ### 26. Books, reading and listening · in-progress
+
+Owner direction2026-12-13: Books is the Apple Books inspired reader/library with independent imports, additive sources and explicit licence evidence; Notes owns authoring and www owns publishing. See the [consumer Books plan](../specs/0009-books-reading-listening/consumer-books-plan.md). The older folder-based build slices below are historical where they conflict.
 A book is a folder and its notes are the chapters. Add a Book setup and contents, a page flip reader that resumes, bookmarks and highlights, imports (EPUB, text, DOCX, MOBI, PDF), exports (EPUB, DOCX, PDF, Markdown, text), manga pages, periodicals and a natural offline voice, in five slices.
 **Done when:** a user can add, read and resume a real book, create a real manuscript output, and play and resume supported audio with no placeholder success states.
 - [x] Design it (spec): `/architect books reading and listening`

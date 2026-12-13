@@ -9,6 +9,21 @@ export type Place = { block: number; ratio: number };
 function Runs({ block }: { block: Block }) {
 	return block.runs.map((run, i) => {
 		let node: React.ReactNode = run.text;
+		for (const quote of block.highlights ?? []) {
+			const offset = run.text.indexOf(quote);
+			if (offset >= 0) {
+				node = (
+					<>
+						{run.text.slice(0, offset)}
+						<mark className="rounded-sm bg-accent/25 text-inherit">
+							{quote}
+						</mark>
+						{run.text.slice(offset + quote.length)}
+					</>
+				);
+				break;
+			}
+		}
 		if (run.code) node = <code className="font-mono text-[0.9em]">{node}</code>;
 		if (run.bold) node = <strong>{node}</strong>;
 		if (run.italic) node = <em>{node}</em>;
@@ -38,6 +53,21 @@ export function BlockView({
 	);
 	const common = { "data-b": index, style: { color: "inherit" } } as const;
 	switch (block.kind) {
+		case "image":
+			return (
+				<figure {...common} className="my-4 flex max-w-full flex-col gap-2">
+					<img
+						src={block.image}
+						alt={block.alt ?? "Book illustration"}
+						className="mx-auto max-h-96 max-w-full object-contain"
+					/>
+					{block.alt && (
+						<figcaption className="text-center text-footnote opacity-70">
+							{block.alt}
+						</figcaption>
+					)}
+				</figure>
+			);
 		case "h1":
 			return (
 				<div

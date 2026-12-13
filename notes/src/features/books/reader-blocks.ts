@@ -9,8 +9,11 @@ export type Run = {
 };
 
 export type Block = {
-	kind: "p" | "h1" | "h2" | "h3" | "quote" | "li" | "hr";
+	kind: "p" | "h1" | "h2" | "h3" | "quote" | "li" | "hr" | "image";
 	runs: Run[];
+	image?: string;
+	alt?: string;
+	highlights?: string[];
 	/** For list items: the number to show, or 0 for a bullet. */
 	number?: number;
 };

@@ -1,5 +1,8 @@
 # 0009. Books, reading and listening
 
+> Owner direction updated2026-12-13: [Consumer Books plan](consumer-books-plan.md) supersedes conflicting folder/import/publishing assumptions below. Books is the reading side; Notes owns authoring and www owns publication. The updated implementation plan is pending approval.
+
+
 **Date**: 2026-12-08
 **Status**: Proposed
 

@@ -186,7 +186,7 @@ function Choice({
 }
 
 /** Page turning, text size, font and page colour behind one Aa button. */
-function TextOptions({ look }: { look: ReaderLook }) {
+export function TextOptions({ look }: { look: ReaderLook }) {
 	const TINT = tint(THEMES[look.theme].ink);
 	return (
 		<Popover placement="bottom-end">

@@ -210,3 +210,5 @@ pub fn open_notebook(root: &Path, key: MasterKey) -> Result<Notebook, Error> {
         sealer: KeySealer::new(key, header.notebook_id, header.active_key_id),
     })
 }
+
+mod books;

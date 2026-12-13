@@ -1,143 +1,83 @@
-import { PlayIcon } from "@passui/icons/play";
-import {
-	Empty,
-	EmptyDescription,
-	EmptyHeader,
-	EmptyTitle,
-} from "@passui/react/empty";
 import { Text } from "@passui/react/text";
+import { useSuspenseQueries } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { BookCard } from "@/components/books/book-card";
-import { BookCover } from "@/components/books/book-cover";
-import { Featured, NextUp } from "@/components/books/recommendations";
-import { BOOKS_PAGE } from "@/components/books/styles";
-import { useBooks } from "@/features/books/book";
-import {
-	onShelf,
-	recommendPair,
-	titleOf,
-	useReadingAll,
-} from "@/features/books/reading-all";
-
+import { LibraryActions } from "@/components/books/library-actions";
+import { PublicationCard } from "@/components/books/publication-card";
+import { useLibrary } from "@/features/books/library";
+import { readingStateQueryOptions } from "@/features/books/reading-state";
 export const Route = createFileRoute("/_notes/books/")({
-	staticData: { title: "Home" },
+	staticData: { title: "Books" },
 	component: RouteComponent,
 });
-
-/** The ink on the pastel feature card, the same in light and dark. */
-
-/**
- * Books Home, as the design draws it. The cards on top are recommendations,
- * chosen for you; where you stopped is under Continue; then your shelf. A book
- * opens on its own page, never straight into the reader.
- */
 function RouteComponent() {
-	const { data: books = [] } = useBooks();
-	const all = useReadingAll(books);
-	const reading = onShelf("reading", all)
-		.slice()
-		.sort((a, b) => b.at - a.at);
-	const picks = recommendPair(all);
-
-	if (all.length === 0)
-		return (
-			<section className="grid p-4">
-				<Empty>
-					<EmptyHeader>
-						<EmptyTitle>Nothing to read yet</EmptyTitle>
-						<EmptyDescription>
-							Books you write or add appear here. Start one from Library.
-						</EmptyDescription>
-					</EmptyHeader>
-				</Empty>
-			</section>
-		);
-
+	const { data } = useLibrary();
+	const states = useSuspenseQueries({
+		queries: data.entries.map((e) => readingStateQueryOptions(e.id)),
+	});
+	const books = data.entries.map((entry, i) => ({
+		entry,
+		state: states[i].data,
+	}));
+	const recent = books
+		.filter((b) => b.state.position)
+		.sort((a, b) => b.state.updatedAt - a.state.updatedAt);
 	return (
-		<section className={`${BOOKS_PAGE} gap-7`}>
-			<div
-				className={
-					picks.length > 1
-						? "grid gap-3 lg:grid-cols-[1.9fr_1fr]"
-						: "grid gap-3"
-				}
-			>
-				{picks[0] && <Featured pick={picks[0]} />}
-				{picks[1] && <NextUp pick={picks[1]} />}
-			</div>
-
-			{reading.length > 0 && (
-				<div className="grid gap-4">
-					<div className="flex items-baseline gap-3">
-						<h2 className="m-0 font-serif text-xl font-medium">Continue</h2>
-						<Text size="footnote" tone="secondary">
-							Pick up where you left off
-						</Text>
-					</div>
-					<div className="grid grid-cols-[repeat(auto-fill,minmax(17rem,1fr))] gap-x-8 gap-y-5">
-						{reading.map((item) => (
-							<div
-								key={item.contents.book.id}
-								className="grid grid-cols-[1fr_auto] items-center gap-3"
-							>
-								<Link
-									to="/books/book/$id"
-									params={{ id: item.contents.book.id }}
-									className="grid min-w-0 grid-cols-[auto_1fr] items-center gap-3 no-underline"
-								>
-									<BookCover title={titleOf(item)} small className="w-11" />
-									<div className="grid min-w-0 gap-1">
-										<Text
-											as="span"
-											className="truncate font-serif text-base leading-tight"
-										>
-											{titleOf(item)}
-										</Text>
-										<Text size="caption" tone="secondary" truncate>
-											{item.chapter} · {item.percent}%
-										</Text>
-										<div className="h-[3px] overflow-hidden rounded-full bg-separator">
-											<div
-												className="h-full rounded-full bg-accent"
-												style={{ width: `${Math.max(item.percent, 2)}%` }}
-											/>
-										</div>
-									</div>
-								</Link>
-								<Link
-									to="/books/read/$id"
-									params={{ id: item.contents.book.id }}
-									aria-label={`Continue ${titleOf(item)}`}
-									className="grid size-8 shrink-0 place-items-center rounded-full bg-accent text-on-accent"
-								>
-									<PlayIcon className="size-3.5" />
-								</Link>
-							</div>
-						))}
-					</div>
-				</div>
-			)}
-
-			<div className="grid gap-4">
-				<div className="flex items-baseline justify-between gap-3">
-					<h2 className="m-0 font-serif text-xl font-medium">Your books</h2>
+		<section className="mx-auto flex w-full max-w-6xl flex-col gap-7 px-4 pt-4 pb-24 sm:px-6">
+			<LibraryActions />
+			{!books.length ? (
+				<div className="flex flex-col items-center gap-3 rounded-2xl bg-paper px-5 py-12 text-center">
+					<Text size="title3" weight="semibold">
+						Your next read starts here
+					</Text>
+					<Text tone="secondary" className="max-w-sm whitespace-normal">
+						Import a book you already have, or discover books from your sources.
+						Your reading library stays separate from your notes.
+					</Text>
 					<Link
-						to="/books/library"
-						className="text-footnote text-accent-text no-underline"
+						to="/books/store"
+						className="rounded-full bg-accent px-4 py-2 text-footnote text-on-accent no-underline"
 					>
-						See all
+						Discover books
 					</Link>
 				</div>
-				<div className="grid grid-cols-[repeat(auto-fill,minmax(7.5rem,1fr))] gap-x-3 gap-y-5">
-					{all.map((item) => (
-						<BookCard key={item.contents.book.id} item={item} />
-					))}
-				</div>
-			</div>
+			) : (
+				<>
+					{recent.length > 0 && (
+						<section className="flex flex-col gap-3">
+							<Text size="title3" weight="semibold">
+								Continue reading
+							</Text>
+							<div className="books-library-grid">
+								{recent.slice(0, 6).map(({ entry, state }) => (
+									<PublicationCard
+										key={entry.id}
+										entry={entry}
+										progress={Math.round((state.position?.ratio ?? 0) * 100)}
+									/>
+								))}
+							</div>
+						</section>
+					)}
+					<section className="flex flex-col gap-3">
+						<div className="flex items-center justify-between">
+							<Text size="title3" weight="semibold">
+								Recently added
+							</Text>
+							<Link to="/books/library" className="text-footnote text-accent">
+								See all
+							</Link>
+						</div>
+						<div className="books-library-grid">
+							{[...books]
+								.sort((a, b) => b.entry.addedAt - a.entry.addedAt)
+								.slice(0, 12)
+								.map(({ entry }) => (
+									<PublicationCard key={entry.id} entry={entry} />
+								))}
+						</div>
+					</section>
+				</>
+			)}
 		</section>
 	);
 }
-
-/** The lead recommendation: its cover on a wash of its own colour. The whole card opens the book page. */
-
-/** The second recommendation, on a deep wash of its colour. */

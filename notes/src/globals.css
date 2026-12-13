@@ -422,3 +422,8 @@ html[data-desktop]:not([data-maximized]) [data-slot="sheet-content"] {
 	height: 0;
 	overflow: hidden;
 }
+
+/* Books covers follow the available pane, including tablet and split-window widths. */
+.books-library-grid {display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));align-items:start;gap:24px 16px;}
+@media(width < 48rem){.books-library-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:20px 12px;}}
+[data-book-reading] main .notebook-header{display:none;}

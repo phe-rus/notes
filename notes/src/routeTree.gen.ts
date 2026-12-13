@@ -23,6 +23,7 @@ import { Route as ProtectedIntroductionRouteRouteImport } from './routes/_protec
 import { Route as ProtectedUnlockRouteImport } from './routes/_protected/unlock'
 import { Route as NotesBooksIndexRouteImport } from './routes/_notes/books/index'
 import { Route as NotesBooksLibraryRouteImport } from './routes/_notes/books/library'
+import { Route as NotesBooksSourcesRouteImport } from './routes/_notes/books/sources'
 import { Route as NotesBooksStoreRouteImport } from './routes/_notes/books/store'
 import { Route as NotesSettingsIndexRouteImport } from './routes/_notes/settings/index'
 import { Route as NotesSettingsAboutRouteImport } from './routes/_notes/settings/about'
@@ -113,6 +114,11 @@ const NotesBooksIndexRoute = NotesBooksIndexRouteImport.update({
 const NotesBooksLibraryRoute = NotesBooksLibraryRouteImport.update({
   id: '/library',
   path: '/library',
+  getParentRoute: () => NotesBooksRouteRoute,
+} as any)
+const NotesBooksSourcesRoute = NotesBooksSourcesRouteImport.update({
+  id: '/sources',
+  path: '/sources',
   getParentRoute: () => NotesBooksRouteRoute,
 } as any)
 const NotesBooksStoreRoute = NotesBooksStoreRouteImport.update({
@@ -241,6 +247,7 @@ export interface FileRoutesByFullPath {
   '/upcoming': typeof NotesUpcomingRoute
   '/unlock': typeof ProtectedUnlockRoute
   '/books/library': typeof NotesBooksLibraryRoute
+  '/books/sources': typeof NotesBooksSourcesRoute
   '/books/store': typeof NotesBooksStoreRoute
   '/settings/about': typeof NotesSettingsAboutRoute
   '/settings/account': typeof NotesSettingsAccountRoute
@@ -274,6 +281,7 @@ export interface FileRoutesByTo {
   '/unlock': typeof ProtectedUnlockRoute
   '/': typeof NotesIndexRoute
   '/books/library': typeof NotesBooksLibraryRoute
+  '/books/sources': typeof NotesBooksSourcesRoute
   '/books/store': typeof NotesBooksStoreRoute
   '/settings/about': typeof NotesSettingsAboutRoute
   '/settings/account': typeof NotesSettingsAccountRoute
@@ -312,6 +320,7 @@ export interface FileRoutesById {
   '/_protected/unlock': typeof ProtectedUnlockRoute
   '/_notes/': typeof NotesIndexRoute
   '/_notes/books/library': typeof NotesBooksLibraryRoute
+  '/_notes/books/sources': typeof NotesBooksSourcesRoute
   '/_notes/books/store': typeof NotesBooksStoreRoute
   '/_notes/settings/about': typeof NotesSettingsAboutRoute
   '/_notes/settings/account': typeof NotesSettingsAccountRoute
@@ -350,6 +359,7 @@ export interface FileRouteTypes {
     | '/upcoming'
     | '/unlock'
     | '/books/library'
+    | '/books/sources'
     | '/books/store'
     | '/settings/about'
     | '/settings/account'
@@ -383,6 +393,7 @@ export interface FileRouteTypes {
     | '/unlock'
     | '/'
     | '/books/library'
+    | '/books/sources'
     | '/books/store'
     | '/settings/about'
     | '/settings/account'
@@ -420,6 +431,7 @@ export interface FileRouteTypes {
     | '/_protected/unlock'
     | '/_notes/'
     | '/_notes/books/library'
+    | '/_notes/books/sources'
     | '/_notes/books/store'
     | '/_notes/settings/about'
     | '/_notes/settings/account'
@@ -548,6 +560,13 @@ declare module '@tanstack/react-router' {
       path: '/library'
       fullPath: '/books/library'
       preLoaderRoute: typeof NotesBooksLibraryRouteImport
+      parentRoute: typeof NotesBooksRouteRoute
+    }
+    '/_notes/books/sources': {
+      id: '/_notes/books/sources'
+      path: '/sources'
+      fullPath: '/books/sources'
+      preLoaderRoute: typeof NotesBooksSourcesRouteImport
       parentRoute: typeof NotesBooksRouteRoute
     }
     '/_notes/books/store': {
@@ -702,6 +721,7 @@ declare module '@tanstack/react-router' {
 
 interface NotesBooksRouteRouteChildren {
   NotesBooksLibraryRoute: typeof NotesBooksLibraryRoute
+  NotesBooksSourcesRoute: typeof NotesBooksSourcesRoute
   NotesBooksStoreRoute: typeof NotesBooksStoreRoute
   NotesBooksIndexRoute: typeof NotesBooksIndexRoute
   NotesBooksAuthorNameRoute: typeof NotesBooksAuthorNameRoute
@@ -711,6 +731,7 @@ interface NotesBooksRouteRouteChildren {
 
 const NotesBooksRouteRouteChildren: NotesBooksRouteRouteChildren = {
   NotesBooksLibraryRoute: NotesBooksLibraryRoute,
+  NotesBooksSourcesRoute: NotesBooksSourcesRoute,
   NotesBooksStoreRoute: NotesBooksStoreRoute,
   NotesBooksIndexRoute: NotesBooksIndexRoute,
   NotesBooksAuthorNameRoute: NotesBooksAuthorNameRoute,

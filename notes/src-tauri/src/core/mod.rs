@@ -14,3 +14,5 @@ pub mod search;
 pub mod seal;
 pub mod starter;
 pub mod startup;
+
+pub mod books;

@@ -1,3 +1,5 @@
+import {useQuery} from "@tanstack/react-query";
+import {libraryQueryOptions} from "@/features/books/library";
 import { cn } from "@passui/react/cn";
 import { useMediaQuery } from "@passui/react/use-media-query";
 import { useQueryClient } from "@tanstack/react-query";
@@ -90,6 +92,7 @@ export function NotebookSidebar({ children }: PropsWithChildren) {
 	const settingsOpen = settingsMatch?.search.open === true;
 	const phone = useMediaQuery("(max-width: 767px)");
 	const leafMatch = useMatches().at(-1);
+const consumerBooks=useQuery({...libraryQueryOptions,enabled:leafMatch?.pathname.startsWith("/books")===true});
 	const leaf = leafMatch?.staticData;
 	const {
 		visible: calendarMonth,
@@ -196,7 +199,7 @@ export function NotebookSidebar({ children }: PropsWithChildren) {
 			: undefined
 	) as string | undefined;
 	const bookItem = bookId ? byId.get(bookId) : undefined;
-	const bookTitle = bookItem?.book?.title || bookItem?.name;
+	const bookTitle=consumerBooks.data?.entries.find(entry=>entry.id===bookId)?.title || bookItem?.book?.title || bookItem?.name;
 	// An author you came through to reach this book sits between the Library and it.
 	const fromAuthor = bookItem
 		? (leafMatch?.search as { from?: string } | undefined)?.from

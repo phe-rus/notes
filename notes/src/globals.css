@@ -3,6 +3,23 @@
 @source "**/**/**.{ts,tsx}";
 @source "../../packages/kernel/src";
 
+/* Collection columns follow the available pane width, including between device breakpoints. */
+.collection-gallery {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(min(100%, 112px), 1fr));
+	align-items: start;
+	gap: clamp(12px, 2vw, 24px);
+}
+.collection-gallery > * {
+	min-width: 0;
+	width: 100%;
+}
+@media (width < 48rem) {
+	.collection-gallery {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+	}
+}
+
 /* PassUI paints html and body with the page colour. A transparent desktop
    window needs them clear, so the rounded frame shows its own corners. */
 html[data-desktop],

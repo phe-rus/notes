@@ -297,7 +297,7 @@ export function NotebookSidebar({ children }: PropsWithChildren) {
 											<MindMapButton id={folderId} />
 										</span>
 									)}
-									{!(folderId && byId.get(folderId)?.book) && (
+									{!folder && !(folderId && byId.get(folderId)?.book) && (
 										<CollectionViewMenu />
 									)}
 								</>

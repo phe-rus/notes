@@ -68,19 +68,15 @@ function RouteComponent() {
 				</Empty>
 			) : (
 				<ul
-					className={
-						gallery
-							? "flex flex-wrap items-start gap-x-6 gap-y-3"
-							: "grid gap-2"
-					}
+					className={gallery ? "collection-gallery" : "grid gap-2"}
 					aria-label="Deleted items"
 				>
-					{entries.map(({ artifact, count }) => (
+					{entries.map(({ artifact }) => (
 						<li
 							key={artifact.id}
 							className={
 								gallery
-									? `flex min-h-52 min-w-0 shrink-0 flex-col gap-3 rounded-xl border border-separator/60 bg-paper p-3 ${artifact.kind === "folder" ? "w-26" : "w-33"}`
+									? "flex min-h-52 min-w-0 flex-col gap-3 rounded-xl border border-separator/60 bg-paper p-3"
 									: "flex min-w-0 items-center gap-3 squircle rounded-xl bg-fill/40 py-2.5 ps-3 pe-2 [--squircle-radius:0.75rem]"
 							}
 						>
@@ -107,8 +103,6 @@ function RouteComponent() {
 									<time dateTime={new Date(artifact.trashedAt).toISOString()}>
 										{formatWhen(artifact.trashedAt, Date.now())}
 									</time>
-									{count > 1 &&
-										` · ${count - 1} ${count === 2 ? "item" : "items"} inside`}
 								</Text>
 							</div>
 							{gallery && artifact.kind === "file" && !artifact.sensitive && (

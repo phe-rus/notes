@@ -149,7 +149,11 @@ export function NotebookPageHeader({
 			)}
 			{title !== "" && (
 				<span
-					className={cn("grid min-w-0 flex-1", trail.length > 0 && "md:hidden")}
+					className={cn(
+						"grid min-w-0 flex-1",
+						title === "Search" && "min-w-12",
+						trail.length > 0 && "md:hidden",
+					)}
 					data-tauri-drag-region
 				>
 					<Text
@@ -178,7 +182,9 @@ export function NotebookPageHeader({
 			)}
 			{history && !folderName && <span className="ms-auto">{history}</span>}
 			{!onCreate && actions && (
-				<span className="ms-auto flex items-center gap-1">{actions}</span>
+				<span className="ms-auto flex min-w-0 items-center gap-1">
+					{actions}
+				</span>
 			)}
 			{onCreate && (
 				<span className="ms-auto flex items-center gap-1">

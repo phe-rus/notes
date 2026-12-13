@@ -65,15 +65,6 @@ export function HomeTreeRow({ folder, depth, notebook, dragFor }: Props) {
 						<NoteIcon className="size-5 shrink-0 text-label-tertiary" />
 					)}
 					<span className="min-w-0 grow truncate">{folder.name}</span>
-					{isFolder && (
-						<span
-							className="shrink-0 text-caption text-label-secondary tabular-nums"
-							title={`${notebook.countOf(folder)} items`}
-						>
-							{notebook.countOf(folder)}
-							<span className="sr-only"> items</span>
-						</span>
-					)}
 				</button>
 				{inside.length > 0 && (
 					<button

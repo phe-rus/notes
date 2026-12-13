@@ -30,6 +30,7 @@ import { Input } from "@passui/react/input";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
+import { CollectionViewOptions } from "@/components/collections/collection-view-options";
 import { DatabaseSettings } from "@/components/collections/database-settings";
 import { useMakeBook } from "@/features/books/book";
 import { hasMindMap, useStartMindMap } from "@/features/mind-maps/mind-maps";
@@ -97,6 +98,10 @@ export function ItemActions({
 						<MoreIcon />
 					</DropdownMenuTrigger>
 					<DropdownMenuContent>
+						{inline &&
+							artifact.kind === "folder" &&
+							!artifact.database?.enabled &&
+							!artifact.book && <CollectionViewOptions />}
 						{artifact.kind === "folder" && !artifact.sensitive && (
 							<DropdownMenuItem
 								value="mind-map"

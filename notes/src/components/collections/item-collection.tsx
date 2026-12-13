@@ -99,16 +99,13 @@ export function ItemCollection({ artifacts, folderId }: Props) {
 							))}
 						</div>
 					) : (
-						<div
-							ref={gallery}
-							className="flex flex-wrap items-start gap-x-6 gap-y-3"
-						>
+						<div ref={gallery} className="collection-gallery">
 							{items.map((item, index) => (
 								// biome-ignore lint/a11y/noStaticElementInteractions: pointer arrangement supplements the native link and keyboard reorder shortcut
 								<div
 									key={item.id}
 									data-gallery-item={item.id}
-									className={`min-w-0 shrink-0 select-none rounded-xl data-[dragging]:opacity-50 data-[drop=before]:shadow-[-2px_0_0_var(--color-accent)] data-[drop=after]:shadow-[2px_0_0_var(--color-accent)] ${item.kind === "folder" ? "w-26" : "w-33"}`}
+									className="min-w-0 select-none rounded-xl data-[dragging]:opacity-50 data-[drop=before]:shadow-[-2px_0_0_var(--color-accent)] data-[drop=after]:shadow-[2px_0_0_var(--color-accent)]"
 									onDragStart={(event) => event.preventDefault()}
 									onPointerDown={(event) => {
 										if (

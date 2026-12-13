@@ -56,8 +56,7 @@ function preview(note: Artifact) {
 }
 
 /**
- * A folder on a phone, as the Folder board draws it: a large title with how
- * much is inside, the folders in one card, then the notes by day as rows.
+ * A folder on a phone: folders in one card, then notes grouped by day.
  */
 export function PhoneCollection({
 	artifacts,
@@ -72,23 +71,11 @@ export function PhoneCollection({
 	const folders = inside.filter((a) => a.kind !== "file");
 	const notes = inside.filter((a) => a.kind === "file");
 	useWarmBodies(notes);
-	const subtitle = [
-		`${notes.length} ${notes.length === 1 ? "note" : "notes"}`,
-		folders.length > 0
-			? `${folders.length} ${folders.length === 1 ? "folder" : "folders"}`
-			: null,
-	]
-		.filter(Boolean)
-		.join(" · ");
 
 	return (
 		<div key={view} className="view-in px-4 pt-4 pb-8">
-			<Text as="p" size="body" tone="secondary" className="px-1 pb-3.5">
-				{subtitle}
-			</Text>
-
 			{folders.length > 0 && view === "gallery" && (
-				<div className="grid grid-cols-3 items-start justify-items-center gap-x-2 gap-y-4">
+				<div className="collection-gallery">
 					{folders.map((child) => (
 						<NotebookFolderCard
 							key={child.id}
@@ -110,9 +97,6 @@ export function PhoneCollection({
 						>
 							<FolderIcon className="size-[18px] shrink-0 fill-accent text-accent" />
 							<span className="min-w-0 grow truncate">{child.name}</span>
-							<span className="text-label-secondary tabular-nums">
-								{artifacts.filter((a) => a.parentId === child.id).length}
-							</span>
 							<ChevronRightIcon className="size-4 shrink-0 text-label-tertiary" />
 						</Link>
 					))}
@@ -130,7 +114,7 @@ export function PhoneCollection({
 						{group.label}
 					</Text>
 					{view === "gallery" ? (
-						<div className="grid grid-cols-3 items-start justify-items-center gap-x-2 gap-y-4">
+						<div className="collection-gallery">
 							{group.items.map((note) => (
 								<NotebookNoteCard
 									key={note.id}

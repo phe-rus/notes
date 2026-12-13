@@ -6,6 +6,7 @@ import { cn } from "@passui/react/cn";
 import { Text } from "@passui/react/text";
 import { Link } from "@tanstack/react-router";
 import type { CSSProperties } from "react";
+import { PreviewFrame } from "@/components/preview-frame";
 import {
 	type Budget,
 	budgetOf,
@@ -198,46 +199,48 @@ export function NotebookFolderCard({
 			aria-label={artifact.name}
 			className="group grid grid-cols-1 min-w-0 content-start justify-items-center gap-1 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
 		>
-			<div
-				aria-hidden
-				className="relative mx-auto h-[87px] w-full max-w-26 origin-bottom max-md:[zoom:0.8] transition-transform duration-300 group-hover:-translate-y-1 motion-reduce:transform-none"
-			>
-				<span className="absolute inset-x-0 top-[11px] bottom-0 rounded-lg bg-accent/85 shadow" />
-				{contents
-					.filter((item) => item.kind === "file" && !item.sensitive)
-					.slice(0, 4)
-					.reverse()
-					.map((item, reverseIndex, previews) => {
-						const peek = FOLDER_PEEKS[previews.length - 1 - reverseIndex];
-						const scale = ((PEEK_WIDTH / 100) * 104) / 200;
-						return (
-							<div
-								key={item.id}
-								className="absolute z-5 origin-bottom overflow-hidden rounded-sm bg-surface shadow-sm rotate-[var(--peek-tilt)] transition-[rotate,translate,box-shadow] duration-300 ease-standard group-hover:-translate-y-1 group-hover:rotate-[calc(var(--peek-tilt)*1.6)] group-hover:shadow-md group-focus-visible:-translate-y-1 group-focus-visible:rotate-[calc(var(--peek-tilt)*1.6)] motion-reduce:transition-none motion-reduce:translate-none"
-								style={
-									{
-										"--peek-tilt": `${peek.tilt}deg`,
-										left: `${peek.left}%`,
-										bottom: "50px",
-										width: `${PEEK_WIDTH}%`,
-										height: `${scale * 132}px`,
-										transitionDelay: `${reverseIndex * 25}ms`,
-									} as CSSProperties
-								}
-							>
+			<PreviewFrame width={104} height={87} maxWidth={130} fraction={130 / 165}>
+				<div
+					aria-hidden
+					className="relative mx-auto h-[87px] w-full origin-bottom transition-transform duration-300 group-hover:-translate-y-1 motion-reduce:transform-none"
+				>
+					<span className="absolute inset-x-0 top-[11px] bottom-0 rounded-lg bg-accent/85 shadow" />
+					{contents
+						.filter((item) => item.kind === "file" && !item.sensitive)
+						.slice(0, 4)
+						.reverse()
+						.map((item, reverseIndex, previews) => {
+							const peek = FOLDER_PEEKS[previews.length - 1 - reverseIndex];
+							const scale = ((PEEK_WIDTH / 100) * 104) / 200;
+							return (
 								<div
-									className="w-50 origin-top-left"
-									style={{
-										transform: `scale(${scale})`,
-									}}
+									key={item.id}
+									className="absolute z-5 origin-bottom overflow-hidden rounded-sm bg-surface shadow-sm rotate-[var(--peek-tilt)] transition-[rotate,translate,box-shadow] duration-300 ease-standard group-hover:-translate-y-1 group-hover:rotate-[calc(var(--peek-tilt)*1.6)] group-hover:shadow-md group-focus-visible:-translate-y-1 group-focus-visible:rotate-[calc(var(--peek-tilt)*1.6)] motion-reduce:transition-none motion-reduce:translate-none"
+									style={
+										{
+											"--peek-tilt": `${peek.tilt}deg`,
+											left: `${peek.left}%`,
+											bottom: "50px",
+											width: `${PEEK_WIDTH}%`,
+											height: `${scale * 132}px`,
+											transitionDelay: `${reverseIndex * 25}ms`,
+										} as CSSProperties
+									}
 								>
-									<NotePreview artifact={item} />
+									<div
+										className="w-50 origin-top-left"
+										style={{
+											transform: `scale(${scale})`,
+										}}
+									>
+										<NotePreview artifact={item} />
+									</div>
 								</div>
-							</div>
-						);
-					})}
-				<span className="absolute inset-x-0 top-[19px] bottom-0 z-10 rounded-lg bg-accent shadow" />
-			</div>
+							);
+						})}
+					<span className="absolute inset-x-0 top-[19px] bottom-0 z-10 rounded-lg bg-accent shadow" />
+				</div>
+			</PreviewFrame>
 			<Text
 				as="span"
 				size="footnote"
@@ -263,12 +266,9 @@ export function NotebookNoteCard({ artifact, where, showTags }: Props) {
 			aria-label={name}
 			className="group grid grid-cols-1 min-w-0 content-start justify-items-center gap-1 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
 		>
-			{/* One preview size everywhere a note shows as a card, so the same note never looks bigger on another page. */}
-			<div className="relative mx-auto h-[87px] w-33 min-w-0 max-md:[zoom:0.8]">
-				<div className="absolute bottom-0 left-0 w-50 origin-bottom-left scale-[0.66]">
-					<NotePreview artifact={artifact} />
-				</div>
-			</div>
+			<PreviewFrame>
+				<NotePreview artifact={artifact} />
+			</PreviewFrame>
 
 			<Text
 				as="span"
@@ -340,11 +340,9 @@ export function TemplateCard({
 			onClick={onUse}
 			className="group grid grid-cols-1 min-w-0 content-start justify-items-center gap-1 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-accent/70 disabled:opacity-60"
 		>
-			<div className="relative mx-auto h-[106px] w-33 max-md:h-[82px] max-md:w-25 min-w-0">
-				<div className="absolute bottom-0 left-0 w-50 origin-bottom-left scale-[0.66] max-md:scale-[0.5]">
-					<NotePreview artifact={{ name, text, sensitive: false }} tall />
-				</div>
-			</div>
+			<PreviewFrame height={160}>
+				<NotePreview artifact={{ name, text, sensitive: false }} tall />
+			</PreviewFrame>
 			<Text
 				as="span"
 				size="caption"

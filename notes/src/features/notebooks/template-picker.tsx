@@ -191,8 +191,7 @@ export function TemplatesPage() {
 			/* The error shows under the search field. */
 		}
 	};
-	const grid =
-		"grid grid-cols-[repeat(auto-fill,minmax(9rem,1fr))] gap-x-5 gap-y-6 max-md:grid-cols-3 max-md:gap-x-2 max-md:gap-y-4";
+	const grid = "collection-gallery";
 
 	return (
 		<div className="grid gap-6 px-5 pt-4 pb-10 max-md:px-3">

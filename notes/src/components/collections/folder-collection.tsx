@@ -77,7 +77,7 @@ export function FolderCollection({ folder, artifacts }: Props) {
 							</Table>
 						</div>
 					) : config.view === "gallery" ? (
-						<div className="grid grid-cols-[repeat(auto-fill,minmax(9rem,1fr))] gap-5">
+						<div className="collection-gallery">
 							{rows.map((row) => (
 								<NotebookNoteCard
 									key={row.id}

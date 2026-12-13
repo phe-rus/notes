@@ -249,7 +249,7 @@ function RouteComponent() {
 								</div>
 							)}
 							{gallery && (
-								<div className="grid grid-cols-[repeat(auto-fill,minmax(9rem,1fr))] gap-x-5 gap-y-6">
+								<div className="collection-gallery">
 									{tagged.map((note) => (
 										<NotebookNoteCard
 											key={note.id}
@@ -280,10 +280,7 @@ function RouteComponent() {
 					</EmptyHeader>
 				</Empty>
 			) : gallery ? (
-				<section
-					aria-label="Search results"
-					className="grid grid-cols-[repeat(auto-fill,minmax(9rem,1fr))] gap-5"
-				>
+				<section aria-label="Search results" className="collection-gallery">
 					{showBooks &&
 						bookHits.map(({ book, chapters }) => (
 							<Link

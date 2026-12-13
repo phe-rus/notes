@@ -57,13 +57,6 @@ export function useNotebook() {
 		() => new Set(artifacts.flatMap((a) => (a.parentId ? [a.parentId] : []))),
 		[artifacts],
 	);
-	const childCounts = useMemo(() => {
-		const counts = new Map<string, number>();
-		for (const item of artifacts)
-			if (item.parentId)
-				counts.set(item.parentId, (counts.get(item.parentId) ?? 0) + 1);
-		return counts;
-	}, [artifacts]);
 	const current = open ? byId.get(open.params.id) : undefined;
 	const selectedId = current?.kind === "file" ? current.id : null;
 	const folderId = current?.kind === "folder" ? current.id : null;
@@ -91,11 +84,6 @@ export function useNotebook() {
 			childrenOf,
 			/** True when something sits inside it: a folder's items, or a note's sub-notes. */
 			holds: (id: string) => parents.has(id),
-			/** What is inside it. "All notes" holds every other note. */
-			countOf: (artifact: Artifact) =>
-				artifact.id === ALL_NOTES_ID
-					? artifacts.length - 1
-					: (childCounts.get(artifact.id) ?? 0),
 
 			editingId,
 			selectedId,
@@ -271,7 +259,6 @@ export function useNotebook() {
 			artifacts,
 			byId,
 			editingId,
-			childCounts,
 			selectedId,
 			atFront,
 			folderId,

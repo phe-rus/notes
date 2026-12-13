@@ -6,13 +6,22 @@ import {
 	EmptyHeader,
 	EmptyTitle,
 } from "@passui/react/empty";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@passui/react/tabs";
 import { Text } from "@passui/react/text";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, notFound } from "@tanstack/react-router";
+import { BookCover } from "@/components/books/book-cover";
+import { BookOverview, BookPublishing } from "@/components/books/book-details";
+import { BookExport } from "@/components/books/book-export";
+import { CoverPicker } from "@/components/books/book-form";
+import { Manuscript, UNITS } from "@/components/books/book-manuscript";
+import { BookMatter } from "@/components/books/book-matter";
+import { BookPreview } from "@/components/books/book-preview";
 import { FolderCollection } from "@/components/collections/folder-collection";
 import { NoteProperties } from "@/components/collections/note-properties";
 import { NotebookEditor } from "@/components/editor/notebook-editor";
-import { BookPage } from "@/features/books/book-page";
+import { BOOK_KINDS, contentsOf, useSetBook } from "@/features/books/book";
+import { useBookDraft } from "@/features/books/book-draft";
 import { NoteBacklinks } from "@/features/notebooks/connections";
 import { InvoiceBar } from "@/features/notebooks/invoice-bar";
 import {
@@ -74,7 +83,18 @@ function RouteComponent() {
 				? "Wrong passcode"
 				: "Wrong password";
 	};
+	const draft = useBookDraft(note?.book && book && !concealed ? note : null);
+	const setBook = useSetBook();
 	if (!note) return null;
+	const folder = note;
+	const config = note.book;
+	const { chapters, words } = config
+		? contentsOf(artifacts, note)
+		: { chapters: [], words: 0 };
+	const kind = BOOK_KINDS.find((k) => k.value === config?.kind)?.label;
+	const ready = chapters.filter((c) => c.ready).length;
+	const unit = UNITS[config?.kind ?? "novel"] ?? UNITS.novel;
+
 	return (
 		<article
 			key={id}
@@ -114,8 +134,88 @@ function RouteComponent() {
 				)
 			) : note.kind === "folder" ? (
 				<section aria-label={note.name}>
-					{note.book && book ? (
-						<BookPage folder={note} artifacts={artifacts} />
+					{note.book && book && config ? (
+						<div className="min-h-0 grow overflow-y-auto px-8 pt-12 pb-12">
+							<div className="mx-auto grid max-w-3xl gap-7">
+								<div className="flex items-center gap-5">
+									<CoverPicker
+										label="Change the cover"
+										hasImage={Boolean(config.coverBlobId)}
+										onPick={(coverBlobId) =>
+											setBook.mutate({
+												id: folder.id,
+												book: { ...config, coverBlobId },
+											})
+										}
+										onClear={() =>
+											setBook.mutate({
+												id: folder.id,
+												book: { ...config, coverBlobId: null },
+											})
+										}
+									>
+										<BookCover
+											title={config.title || folder.name}
+											author={config.penName || undefined}
+											imageId={config.coverBlobId}
+											className="w-20 shrink-0"
+										/>
+									</CoverPicker>
+									<div className="grid min-w-0 gap-1 pb-1">
+										<h1 className="m-0 truncate font-serif text-2xl leading-tight font-medium">
+											{config.title || folder.name}
+										</h1>
+										{config.subtitle && (
+											<Text size="subheadline" tone="secondary" truncate>
+												{config.subtitle}
+											</Text>
+										)}
+										<Text size="footnote" tone="secondary">
+											{[
+												kind,
+												`${chapters.length.toLocaleString()} ${chapters.length === 1 ? unit[0] : unit[1]}, ${ready} ready`,
+												`${words.toLocaleString()} words`,
+											].join(" · ")}
+										</Text>
+									</div>
+								</div>
+								<Tabs defaultValue="overview" variant="line">
+									<TabsList>
+										<TabsTrigger value="overview">Overview</TabsTrigger>
+										<TabsTrigger value="manuscript">Manuscript</TabsTrigger>
+										<TabsTrigger value="matter">Front and back</TabsTrigger>
+										<TabsTrigger value="publishing">Publishing</TabsTrigger>
+										<TabsTrigger value="preview">Preview</TabsTrigger>
+									</TabsList>
+									<TabsContent value="overview" className="pt-6">
+										<BookOverview draft={draft} />
+									</TabsContent>
+									<TabsContent value="matter" className="pt-6">
+										<BookMatter folder={folder} artifacts={artifacts} />
+									</TabsContent>
+									<TabsContent value="publishing" className="pt-6">
+										<div className="grid max-w-2xl gap-6">
+											<BookExport folder={folder} artifacts={artifacts} />
+											<BookPublishing
+												draft={draft}
+												ready={ready}
+												total={chapters.length}
+											/>
+										</div>
+									</TabsContent>
+									<TabsContent value="preview" className="pt-6">
+										<BookPreview
+											folder={folder}
+											artifacts={artifacts}
+											book={draft.book}
+										/>
+									</TabsContent>
+									<TabsContent value="manuscript" className="pt-6">
+										<Manuscript folder={folder} artifacts={artifacts} />
+									</TabsContent>
+								</Tabs>
+							</div>
+						</div>
 					) : (
 						<FolderCollection key={id} folder={note} artifacts={artifacts} />
 					)}

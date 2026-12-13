@@ -1,4 +1,9 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+	queryOptions,
+	useMutation,
+	useQueryClient,
+	useSuspenseQuery,
+} from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import {
 	type Artifact,
@@ -64,21 +69,23 @@ export function contentsOf(list: Artifact[], book: Artifact): BookContents {
 	};
 }
 
-export function useBooks() {
-	return useQuery({
-		...artifactsQueryOptions,
-		select: (list) => booksIn(list).map((book) => contentsOf(list, book)),
-	});
-}
-
-export function useBook(id: string) {
-	return useQuery({
+export const booksQueryOptions = queryOptions({
+	...artifactsQueryOptions,
+	select: (list) => booksIn(list).map((book) => contentsOf(list, book)),
+});
+export const bookQueryOptions = (id: string) =>
+	queryOptions({
 		...artifactsQueryOptions,
 		select: (list) => {
 			const book = list.find((a) => a.id === id && a.book);
 			return book ? contentsOf(list, book) : null;
 		},
 	});
+export function useBooks() {
+	return useSuspenseQuery(booksQueryOptions);
+}
+export function useBook(id: string) {
+	return useSuspenseQuery(bookQueryOptions(id));
 }
 
 export function useSetBook() {
@@ -213,4 +220,11 @@ export function useMakeBook() {
 			});
 		},
 	});
+}
+
+export function readingTime(words: number) {
+	const minutes = Math.max(1, Math.round(words / 230));
+	return minutes < 60
+		? `${minutes} min`
+		: `${Math.floor(minutes / 60)} h ${minutes % 60} min`;
 }

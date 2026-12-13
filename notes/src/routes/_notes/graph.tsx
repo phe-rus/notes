@@ -19,7 +19,10 @@ import {
 export const Route = createFileRoute("/_notes/graph")({
 	validateSearch: mindMapSearchSchema,
 	loader: ({ context }) =>
-		context.queryClient.ensureQueryData(artifactsQueryOptions),
+		context.queryClient.query({
+			...artifactsQueryOptions,
+			staleTime: "static",
+		}),
 	staticData: { title: "Mind maps" },
 	component: RouteComponent,
 });
@@ -29,6 +32,7 @@ function RouteComponent() {
 	const artifacts = useListedArtifacts();
 	const current = artifacts.find((item) => item.id === map);
 	const maps = artifacts.filter(hasMindMap);
+
 	return (
 		<section className="h-full min-h-0" aria-label="Mind maps">
 			{hasMindMap(current) && current ? (

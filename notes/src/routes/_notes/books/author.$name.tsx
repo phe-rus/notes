@@ -7,10 +7,10 @@ import {
 } from "@passui/react/empty";
 import { Text } from "@passui/react/text";
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { BookCard } from "@/components/books/book-card";
+import { BOOKS_PAGE } from "@/components/books/styles";
 import { booksBy } from "@/features/books/author";
 import { useBooks } from "@/features/books/book";
-import { BookCard } from "@/features/books/book-card";
-import { BOOKS_PAGE } from "@/features/books/books-page";
 import { useReadingAll } from "@/features/books/reading-all";
 
 export const Route = createFileRoute("/_notes/books/author/$name")({
@@ -18,13 +18,13 @@ export const Route = createFileRoute("/_notes/books/author/$name")({
 	component: RouteComponent,
 });
 
-const day = new Intl.DateTimeFormat(undefined, {
-	month: "short",
-	day: "numeric",
-});
-
 /** An author: who they are in your library, their books, and what changed last. */
 function RouteComponent() {
+	const day = new Intl.DateTimeFormat(undefined, {
+		month: "short",
+		day: "numeric",
+	});
+
 	const { name } = Route.useParams();
 	const { data: all = [] } = useBooks();
 	const books = booksBy(all, name);

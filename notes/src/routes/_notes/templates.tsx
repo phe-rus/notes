@@ -5,6 +5,9 @@ import { TemplatesPage } from "@/features/notebooks/template-picker";
 export const Route = createFileRoute("/_notes/templates")({
 	staticData: { title: "Templates", list: true },
 	loader: ({ context }) =>
-		context.queryClient.ensureQueryData(artifactsQueryOptions),
+		context.queryClient.query({
+			...artifactsQueryOptions,
+			staleTime: "static",
+		}),
 	component: TemplatesPage,
 });

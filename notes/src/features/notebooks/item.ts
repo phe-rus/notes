@@ -34,10 +34,16 @@ export function isNotePath(path: string) {
 
 /** Collections need metadata; an ordinary note also loads its own body. */
 export async function loadNotebookItem(client: QueryClient, id: string) {
-	const items = await client.ensureQueryData(artifactsQueryOptions);
+	const items = await client.query({
+		...artifactsQueryOptions,
+		staleTime: "static",
+	});
 	const item = items.find((item) => item.id === id);
 	if (item?.kind === "file" && !item.sensitive)
-		await client.ensureQueryData(artifactBodyQueryOptions(id));
+		await client.query({
+			...artifactBodyQueryOptions(id),
+			staleTime: "static",
+		});
 	return item;
 }
 
@@ -47,7 +53,7 @@ export function warmNotebookItem(client: QueryClient, id: string) {
 		.getQueryData(artifactsQueryOptions.queryKey)
 		?.find((item) => item.id === id);
 	if (item?.kind === "file" && !item.sensitive)
-		return client.prefetchQuery(artifactBodyQueryOptions(id));
+		return client.query(artifactBodyQueryOptions(id)).catch(() => undefined);
 }
 
 /** Only notes join Recents; Reveal never carries over to a different item. */

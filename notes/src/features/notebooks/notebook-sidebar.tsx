@@ -17,9 +17,9 @@ import { MindMapTools } from "@/components/mind-maps/mind-map-tools";
 import { SearchQueryField } from "@/components/search-query-field";
 import { TrashHeaderTools } from "@/components/trash/trash-header-tools";
 import { WindowFrame } from "@/components/window-frame";
-import { BookActions } from "@/features/books/book-actions";
+import { BookActions } from "@/components/books/book-actions";
 import { hasMindMap } from "@/features/mind-maps/mind-maps";
-import { CalendarHeaderTools } from "@/features/notebooks/calendar-header-tools";
+import { CalendarHeaderTools } from "@/components/calendar/header-tools";
 import {
 	calendarControls,
 	calendarTitle,
@@ -42,7 +42,6 @@ import { useNotebook } from "@/features/notebooks/notebook-state";
 import { useReminders } from "@/features/notebooks/reminders";
 import { sideAtom } from "@/features/notebooks/side";
 import { preferences } from "@/features/settings/preferences";
-import { SETTINGS_SECTIONS } from "@/features/settings/settings";
 import { usePageMotion } from "@/lib/page-transition";
 import { invokeCommand } from "@/lib/platform";
 import { toast } from "@/lib/toast";
@@ -85,7 +84,7 @@ export function NotebookSidebar({ children }: PropsWithChildren) {
 	const mindMap = byId.get(mindMapSearch?.map ?? "");
 	const homeOverview = atFront && homeSearch?.view !== "all";
 	const settingsMatch = useMatch({
-		from: "/_notes/settings/$section",
+		from: "/_notes/settings",
 		shouldThrow: false,
 	});
 	const settingsOpen = settingsMatch?.search.open === true;
@@ -100,13 +99,14 @@ export function NotebookSidebar({ children }: PropsWithChildren) {
 	const pageTitle = hasMindMap(mindMap)
 		? `${mindMap?.name} mind map`
 		: settingsMatch && (!phone || settingsOpen)
-			? SETTINGS_SECTIONS.find(({ id }) => id === settingsMatch.params.section)
-					?.label
-			: atFront && homeSearch?.view === "all"
-				? "All notes"
-				: leaf?.title === "Calendar" && calendarMonth !== null
-					? calendarTitle(calendarView, calendarMonth, calendarDay)
-					: leaf?.title;
+			? leaf?.title
+			: settingsMatch
+				? "Settings"
+				: atFront && homeSearch?.view === "all"
+					? "All notes"
+					: leaf?.title === "Calendar" && calendarMonth !== null
+						? calendarTitle(calendarView, calendarMonth, calendarDay)
+						: leaf?.title;
 	const showList = leaf?.list === true || folderId !== null;
 	// This is window presentation, not notebook state: leave the editor and tree mounted.
 	const setLibraryHidden = useCallback((hidden: boolean) => {
@@ -360,8 +360,7 @@ export function NotebookSidebar({ children }: PropsWithChildren) {
 						onBack={() =>
 							settingsOpen
 								? void navigate({
-										to: "/settings/$section",
-										params: { section: "general" },
+										to: "/settings",
 									})
 								: (note?.parentId ?? byId.get(folderId ?? "")?.parentId) &&
 										(note?.parentId ?? byId.get(folderId ?? "")?.parentId) !==

@@ -1,4 +1,9 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+	queryOptions,
+	useQuery,
+	useQueryClient,
+	useSuspenseQuery,
+} from "@tanstack/react-query";
 import { useCallback, useEffect, useRef } from "react";
 import { z } from "zod";
 import { invokeCommand } from "@/lib/platform";
@@ -24,9 +29,8 @@ export type ReadingState = z.infer<typeof readingStateSchema>;
 
 const key = (bookId: string) => ["reading", bookId];
 
-export function useReadingState(bookId: string) {
-	const client = useQueryClient();
-	const query = useQuery({
+export const readingStateQueryOptions = (bookId: string) =>
+	queryOptions({
 		queryKey: key(bookId),
 		queryFn: async () =>
 			readingStateSchema.parse(
@@ -37,6 +41,10 @@ export function useReadingState(bookId: string) {
 			),
 		staleTime: Number.POSITIVE_INFINITY,
 	});
+
+export function useReadingState(bookId: string) {
+	const client = useQueryClient();
+	const query = useSuspenseQuery(readingStateQueryOptions(bookId));
 	const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 	const pending = useRef<ReadingState | null>(null);
 
@@ -74,15 +82,5 @@ export function useReadingState(bookId: string) {
 
 /** The saved state of one book, for lists that only show it. */
 export function useReadingValue(bookId: string) {
-	return useQuery({
-		queryKey: key(bookId),
-		queryFn: async () =>
-			readingStateSchema.parse(
-				(await invokeCommand<unknown>("reading_state_get", {
-					args: { bookId },
-					fallback: null,
-				})) ?? {},
-			),
-		staleTime: Number.POSITIVE_INFINITY,
-	}).data;
+	return useQuery(readingStateQueryOptions(bookId)).data;
 }

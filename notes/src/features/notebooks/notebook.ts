@@ -328,7 +328,7 @@ export function useArtifacts() {
 			);
 			const bodyQuery = artifactBodyQueryOptions(saved.id);
 			await queryClient.cancelQueries({ queryKey: bodyQuery.queryKey });
-			await queryClient.fetchQuery({ ...bodyQuery, staleTime: 0 });
+			await queryClient.query({ ...bodyQuery, staleTime: 0 });
 			await refreshDerived(queryClient);
 		},
 		onError: onSuccess,

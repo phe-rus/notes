@@ -1,22 +1,25 @@
 import { Text } from "@passui/react/text";
-import { useQuery } from "@tanstack/react-query";
+import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useCallback, useMemo, useState } from "react";
 import { z } from "zod";
-import { useBook } from "@/features/books/book";
-import { BookSpread } from "@/features/books/book-spread";
-import { ChapterScroll, type Place } from "@/features/books/chapter-pages";
-import { blocksOf } from "@/features/books/reader-blocks";
+import { BookSpread } from "@/components/books/book-spread";
+import { ChapterScroll, type Place } from "@/components/books/chapter-pages";
 import {
 	ContentsPanel,
 	ReaderProgress,
 	ReaderTop,
-	useImmersive,
-} from "@/features/books/reader-chrome";
+} from "@/components/books/reader-chrome";
+import { bookQueryOptions, useBook } from "@/features/books/book";
+import { blocksOf } from "@/features/books/reader-blocks";
 import { useReaderLook } from "@/features/books/reader-look";
+import { readerBodyQueryOptions } from "@/features/books/reader-query";
 import { THEMES } from "@/features/books/reader-theme";
-import { useReadingState } from "@/features/books/reading-state";
-import { invokeCommand } from "@/lib/platform";
+import {
+	readingStateQueryOptions,
+	useReadingState,
+} from "@/features/books/reading-state";
+import { useImmersive } from "@/features/books/use-immersive";
 
 export const Route = createFileRoute("/_notes/books/read/$id")({
 	staticData: { title: "Library" },
@@ -24,6 +27,24 @@ export const Route = createFileRoute("/_notes/books/read/$id")({
 		c: z.string().optional(),
 		from: z.string().optional(),
 	}),
+	loaderDeps: ({ search }) => ({ c: search.c }),
+	loader: async ({ context, params, deps }) => {
+		const contents = await context.queryClient.query({
+			...bookQueryOptions(params.id),
+			staleTime: "static",
+		});
+		const state = await context.queryClient.query({
+			...readingStateQueryOptions(params.id),
+			staleTime: "static",
+		});
+		const chapterId =
+			deps.c ?? state.position?.chapterId ?? contents?.chapters[0]?.note.id;
+		const chapter = contents?.chapters.find((ch) => ch.note.id === chapterId);
+		await context.queryClient.query({
+			...readerBodyQueryOptions(params.id, chapter?.note.id),
+			staleTime: "static",
+		});
+	},
 	component: RouteComponent,
 });
 
@@ -44,14 +65,7 @@ function RouteComponent() {
 	const index = chapters.findIndex((ch) => ch.note.id === chapterId);
 	const chapter = chapters[index];
 
-	const body = useQuery({
-		queryKey: ["artifact-body", chapter?.note.id],
-		enabled: !!chapter,
-		queryFn: () =>
-			invokeCommand<string>("get_artifact_body", {
-				args: { id: chapter?.note.id },
-			}),
-	});
+	const body = useSuspenseQuery(readerBodyQueryOptions(id, chapter?.note.id));
 	const blocks = useMemo(() => blocksOf(body.data ?? ""), [body.data]);
 
 	// Where to open: the saved place if it is in this chapter, else the start.

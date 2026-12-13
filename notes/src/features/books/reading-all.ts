@@ -1,7 +1,6 @@
-import { useQueries } from "@tanstack/react-query";
-import { invokeCommand } from "@/lib/platform";
+import { useSuspenseQueries } from "@tanstack/react-query";
 import type { BookContents } from "./book";
-import { readingStateSchema } from "./reading-state";
+import { readingStateQueryOptions } from "./reading-state";
 
 export type Shelf = "reading" | "saved" | "following" | "finished";
 
@@ -18,18 +17,8 @@ export type ShelfBook = {
 
 /** Every book with how far you are in it, read from the sealed reading state. */
 export function useReadingAll(books: BookContents[]): ShelfBook[] {
-	const states = useQueries({
-		queries: books.map(({ book }) => ({
-			queryKey: ["reading", book.id],
-			queryFn: async () =>
-				readingStateSchema.parse(
-					(await invokeCommand<unknown>("reading_state_get", {
-						args: { bookId: book.id },
-						fallback: null,
-					})) ?? {},
-				),
-			staleTime: Number.POSITIVE_INFINITY,
-		})),
+	const states = useSuspenseQueries({
+		queries: books.map(({ book }) => readingStateQueryOptions(book.id)),
 	});
 	return books.map((contents, i) => {
 		const state = states[i]?.data;
@@ -113,3 +102,15 @@ export function recommendPair(all: ShelfBook[], limit = 2): Recommendation[] {
 		.map((item) => ({ item, reason: "From your library" }));
 	return [...picks, ...rest].slice(0, limit);
 }
+
+export const titleOf = (item: ShelfBook) =>
+	item.contents.book.book?.title || item.contents.book.name;
+
+export const TABS = [
+	["all", "All"],
+	["reading", "Reading"],
+	["saved", "Saved"],
+	["finished", "Finished"],
+] as const;
+export type Tab = (typeof TABS)[number][0];
+export const IDS = TABS.map(([id]) => id) as readonly string[];

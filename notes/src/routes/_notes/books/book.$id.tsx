@@ -13,13 +13,18 @@ import { Text } from "@passui/react/text";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { z } from "zod";
+import { BookActions } from "@/components/books/book-actions";
+import { BookChapters } from "@/components/books/book-chapters";
+import { BookCover } from "@/components/books/book-cover";
+import { BookSetup } from "@/components/books/book-setup";
+import { BOOKS_PAGE } from "@/components/books/styles";
 import { booksBy } from "@/features/books/author";
-import { BOOK_KINDS, useBook, useBooks } from "@/features/books/book";
-import { BookActions } from "@/features/books/book-actions";
-import { BookChapters } from "@/features/books/book-chapters";
-import { BookCover } from "@/features/books/book-cover";
-import { BookSetup } from "@/features/books/book-setup";
-import { BOOKS_PAGE } from "@/features/books/books-page";
+import {
+	BOOK_KINDS,
+	readingTime,
+	useBook,
+	useBooks,
+} from "@/features/books/book";
 import { useReadingAll } from "@/features/books/reading-all";
 
 export const Route = createFileRoute("/_notes/books/book/$id")({
@@ -30,12 +35,6 @@ export const Route = createFileRoute("/_notes/books/book/$id")({
 });
 
 /** About 230 words a minute, spoken as hours and minutes. */
-function readingTime(words: number) {
-	const minutes = Math.max(1, Math.round(words / 230));
-	return minutes < 60
-		? `${minutes} min`
-		: `${Math.floor(minutes / 60)} h ${minutes % 60} min`;
-}
 
 /**
  * A book's own page, for reading: the cover, the title and author, Read and

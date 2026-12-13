@@ -5,7 +5,7 @@ import {
 	EmptyTitle,
 } from "@passui/react/empty";
 import { createFileRoute } from "@tanstack/react-router";
-import { BOOKS_PAGE } from "@/features/books/books-page";
+import { BOOKS_PAGE } from "@/components/books/styles";
 
 export const Route = createFileRoute("/_notes/books/store")({
 	staticData: { title: "Store" },

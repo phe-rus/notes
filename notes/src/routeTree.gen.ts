@@ -12,17 +12,35 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as NotesRouteRouteImport } from './routes/_notes/route'
 import { Route as NotesIndexRouteImport } from './routes/_notes/index'
 import { Route as NotesIdRouteImport } from './routes/_notes/$id'
+import { Route as NotesBooksRouteRouteImport } from './routes/_notes/books/route'
 import { Route as NotesGraphRouteImport } from './routes/_notes/graph'
 import { Route as NotesSearchRouteImport } from './routes/_notes/search'
+import { Route as NotesSettingsRouteRouteImport } from './routes/_notes/settings/route'
 import { Route as NotesTemplatesRouteImport } from './routes/_notes/templates'
 import { Route as NotesTrashRouteImport } from './routes/_notes/trash'
 import { Route as NotesUpcomingRouteImport } from './routes/_notes/upcoming'
+import { Route as ProtectedIntroductionRouteRouteImport } from './routes/_protected/introduction/route'
 import { Route as ProtectedUnlockRouteImport } from './routes/_protected/unlock'
-import { Route as ProtectedWelcomeRouteImport } from './routes/_protected/welcome'
 import { Route as NotesBooksIndexRouteImport } from './routes/_notes/books/index'
 import { Route as NotesBooksLibraryRouteImport } from './routes/_notes/books/library'
 import { Route as NotesBooksStoreRouteImport } from './routes/_notes/books/store'
-import { Route as NotesSettingsSectionRouteImport } from './routes/_notes/settings/$section'
+import { Route as NotesSettingsIndexRouteImport } from './routes/_notes/settings/index'
+import { Route as NotesSettingsAboutRouteImport } from './routes/_notes/settings/about'
+import { Route as NotesSettingsAccountRouteImport } from './routes/_notes/settings/account'
+import { Route as NotesSettingsAppearanceRouteImport } from './routes/_notes/settings/appearance'
+import { Route as NotesSettingsLanguageRouteImport } from './routes/_notes/settings/language'
+import { Route as NotesSettingsLicensesRouteImport } from './routes/_notes/settings/licenses'
+import { Route as NotesSettingsReadingRouteImport } from './routes/_notes/settings/reading'
+import { Route as NotesSettingsSecurityRouteImport } from './routes/_notes/settings/security'
+import { Route as NotesSettingsStorageRouteImport } from './routes/_notes/settings/storage'
+import { Route as NotesSettingsSyncRouteImport } from './routes/_notes/settings/sync'
+import { Route as ProtectedIntroductionIndexRouteImport } from './routes/_protected/introduction/index'
+import { Route as ProtectedIntroductionBackupRouteImport } from './routes/_protected/introduction/backup'
+import { Route as ProtectedIntroductionDoneRouteImport } from './routes/_protected/introduction/done'
+import { Route as ProtectedIntroductionLicenseRouteImport } from './routes/_protected/introduction/license'
+import { Route as ProtectedIntroductionLookRouteImport } from './routes/_protected/introduction/look'
+import { Route as ProtectedIntroductionNameRouteImport } from './routes/_protected/introduction/name'
+import { Route as ProtectedIntroductionPermissionsRouteImport } from './routes/_protected/introduction/permissions'
 import { Route as NotesBooksAuthorNameRouteImport } from './routes/_notes/books/author.$name'
 import { Route as NotesBooksBookIdRouteImport } from './routes/_notes/books/book.$id'
 import { Route as NotesBooksReadIdRouteImport } from './routes/_notes/books/read.$id'
@@ -41,6 +59,11 @@ const NotesIdRoute = NotesIdRouteImport.update({
   path: '/$id',
   getParentRoute: () => NotesRouteRoute,
 } as any)
+const NotesBooksRouteRoute = NotesBooksRouteRouteImport.update({
+  id: '/books',
+  path: '/books',
+  getParentRoute: () => NotesRouteRoute,
+} as any)
 const NotesGraphRoute = NotesGraphRouteImport.update({
   id: '/graph',
   path: '/graph',
@@ -49,6 +72,11 @@ const NotesGraphRoute = NotesGraphRouteImport.update({
 const NotesSearchRoute = NotesSearchRouteImport.update({
   id: '/search',
   path: '/search',
+  getParentRoute: () => NotesRouteRoute,
+} as any)
+const NotesSettingsRouteRoute = NotesSettingsRouteRouteImport.update({
+  id: '/settings',
+  path: '/settings',
   getParentRoute: () => NotesRouteRoute,
 } as any)
 const NotesTemplatesRoute = NotesTemplatesRouteImport.update({
@@ -66,54 +94,145 @@ const NotesUpcomingRoute = NotesUpcomingRouteImport.update({
   path: '/upcoming',
   getParentRoute: () => NotesRouteRoute,
 } as any)
+const ProtectedIntroductionRouteRoute =
+  ProtectedIntroductionRouteRouteImport.update({
+    id: '/_protected/introduction',
+    path: '/introduction',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ProtectedUnlockRoute = ProtectedUnlockRouteImport.update({
   id: '/_protected/unlock',
   path: '/unlock',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ProtectedWelcomeRoute = ProtectedWelcomeRouteImport.update({
-  id: '/_protected/welcome',
-  path: '/welcome',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const NotesBooksIndexRoute = NotesBooksIndexRouteImport.update({
-  id: '/books/',
-  path: '/books/',
-  getParentRoute: () => NotesRouteRoute,
+  id: '/',
+  path: '/',
+  getParentRoute: () => NotesBooksRouteRoute,
 } as any)
 const NotesBooksLibraryRoute = NotesBooksLibraryRouteImport.update({
-  id: '/books/library',
-  path: '/books/library',
-  getParentRoute: () => NotesRouteRoute,
+  id: '/library',
+  path: '/library',
+  getParentRoute: () => NotesBooksRouteRoute,
 } as any)
 const NotesBooksStoreRoute = NotesBooksStoreRouteImport.update({
-  id: '/books/store',
-  path: '/books/store',
-  getParentRoute: () => NotesRouteRoute,
+  id: '/store',
+  path: '/store',
+  getParentRoute: () => NotesBooksRouteRoute,
 } as any)
-const NotesSettingsSectionRoute = NotesSettingsSectionRouteImport.update({
-  id: '/settings/$section',
-  path: '/settings/$section',
-  getParentRoute: () => NotesRouteRoute,
+const NotesSettingsIndexRoute = NotesSettingsIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => NotesSettingsRouteRoute,
 } as any)
+const NotesSettingsAboutRoute = NotesSettingsAboutRouteImport.update({
+  id: '/about',
+  path: '/about',
+  getParentRoute: () => NotesSettingsRouteRoute,
+} as any)
+const NotesSettingsAccountRoute = NotesSettingsAccountRouteImport.update({
+  id: '/account',
+  path: '/account',
+  getParentRoute: () => NotesSettingsRouteRoute,
+} as any)
+const NotesSettingsAppearanceRoute = NotesSettingsAppearanceRouteImport.update({
+  id: '/appearance',
+  path: '/appearance',
+  getParentRoute: () => NotesSettingsRouteRoute,
+} as any)
+const NotesSettingsLanguageRoute = NotesSettingsLanguageRouteImport.update({
+  id: '/language',
+  path: '/language',
+  getParentRoute: () => NotesSettingsRouteRoute,
+} as any)
+const NotesSettingsLicensesRoute = NotesSettingsLicensesRouteImport.update({
+  id: '/licenses',
+  path: '/licenses',
+  getParentRoute: () => NotesSettingsRouteRoute,
+} as any)
+const NotesSettingsReadingRoute = NotesSettingsReadingRouteImport.update({
+  id: '/reading',
+  path: '/reading',
+  getParentRoute: () => NotesSettingsRouteRoute,
+} as any)
+const NotesSettingsSecurityRoute = NotesSettingsSecurityRouteImport.update({
+  id: '/security',
+  path: '/security',
+  getParentRoute: () => NotesSettingsRouteRoute,
+} as any)
+const NotesSettingsStorageRoute = NotesSettingsStorageRouteImport.update({
+  id: '/storage',
+  path: '/storage',
+  getParentRoute: () => NotesSettingsRouteRoute,
+} as any)
+const NotesSettingsSyncRoute = NotesSettingsSyncRouteImport.update({
+  id: '/sync',
+  path: '/sync',
+  getParentRoute: () => NotesSettingsRouteRoute,
+} as any)
+const ProtectedIntroductionIndexRoute =
+  ProtectedIntroductionIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => ProtectedIntroductionRouteRoute,
+  } as any)
+const ProtectedIntroductionBackupRoute =
+  ProtectedIntroductionBackupRouteImport.update({
+    id: '/backup',
+    path: '/backup',
+    getParentRoute: () => ProtectedIntroductionRouteRoute,
+  } as any)
+const ProtectedIntroductionDoneRoute =
+  ProtectedIntroductionDoneRouteImport.update({
+    id: '/done',
+    path: '/done',
+    getParentRoute: () => ProtectedIntroductionRouteRoute,
+  } as any)
+const ProtectedIntroductionLicenseRoute =
+  ProtectedIntroductionLicenseRouteImport.update({
+    id: '/license',
+    path: '/license',
+    getParentRoute: () => ProtectedIntroductionRouteRoute,
+  } as any)
+const ProtectedIntroductionLookRoute =
+  ProtectedIntroductionLookRouteImport.update({
+    id: '/look',
+    path: '/look',
+    getParentRoute: () => ProtectedIntroductionRouteRoute,
+  } as any)
+const ProtectedIntroductionNameRoute =
+  ProtectedIntroductionNameRouteImport.update({
+    id: '/name',
+    path: '/name',
+    getParentRoute: () => ProtectedIntroductionRouteRoute,
+  } as any)
+const ProtectedIntroductionPermissionsRoute =
+  ProtectedIntroductionPermissionsRouteImport.update({
+    id: '/permissions',
+    path: '/permissions',
+    getParentRoute: () => ProtectedIntroductionRouteRoute,
+  } as any)
 const NotesBooksAuthorNameRoute = NotesBooksAuthorNameRouteImport.update({
-  id: '/books/author/$name',
-  path: '/books/author/$name',
-  getParentRoute: () => NotesRouteRoute,
+  id: '/author/$name',
+  path: '/author/$name',
+  getParentRoute: () => NotesBooksRouteRoute,
 } as any)
 const NotesBooksBookIdRoute = NotesBooksBookIdRouteImport.update({
-  id: '/books/book/$id',
-  path: '/books/book/$id',
-  getParentRoute: () => NotesRouteRoute,
+  id: '/book/$id',
+  path: '/book/$id',
+  getParentRoute: () => NotesBooksRouteRoute,
 } as any)
 const NotesBooksReadIdRoute = NotesBooksReadIdRouteImport.update({
-  id: '/books/read/$id',
-  path: '/books/read/$id',
-  getParentRoute: () => NotesRouteRoute,
+  id: '/read/$id',
+  path: '/read/$id',
+  getParentRoute: () => NotesBooksRouteRoute,
 } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof NotesIndexRoute
+  '/books': typeof NotesBooksRouteRouteWithChildren
+  '/settings': typeof NotesSettingsRouteRouteWithChildren
+  '/introduction': typeof ProtectedIntroductionRouteRouteWithChildren
   '/$id': typeof NotesIdRoute
   '/graph': typeof NotesGraphRoute
   '/search': typeof NotesSearchRoute
@@ -121,11 +240,26 @@ export interface FileRoutesByFullPath {
   '/trash': typeof NotesTrashRoute
   '/upcoming': typeof NotesUpcomingRoute
   '/unlock': typeof ProtectedUnlockRoute
-  '/welcome': typeof ProtectedWelcomeRoute
   '/books/library': typeof NotesBooksLibraryRoute
   '/books/store': typeof NotesBooksStoreRoute
-  '/settings/$section': typeof NotesSettingsSectionRoute
+  '/settings/about': typeof NotesSettingsAboutRoute
+  '/settings/account': typeof NotesSettingsAccountRoute
+  '/settings/appearance': typeof NotesSettingsAppearanceRoute
+  '/settings/language': typeof NotesSettingsLanguageRoute
+  '/settings/licenses': typeof NotesSettingsLicensesRoute
+  '/settings/reading': typeof NotesSettingsReadingRoute
+  '/settings/security': typeof NotesSettingsSecurityRoute
+  '/settings/storage': typeof NotesSettingsStorageRoute
+  '/settings/sync': typeof NotesSettingsSyncRoute
+  '/introduction/backup': typeof ProtectedIntroductionBackupRoute
+  '/introduction/done': typeof ProtectedIntroductionDoneRoute
+  '/introduction/license': typeof ProtectedIntroductionLicenseRoute
+  '/introduction/look': typeof ProtectedIntroductionLookRoute
+  '/introduction/name': typeof ProtectedIntroductionNameRoute
+  '/introduction/permissions': typeof ProtectedIntroductionPermissionsRoute
   '/books/': typeof NotesBooksIndexRoute
+  '/settings/': typeof NotesSettingsIndexRoute
+  '/introduction/': typeof ProtectedIntroductionIndexRoute
   '/books/author/$name': typeof NotesBooksAuthorNameRoute
   '/books/book/$id': typeof NotesBooksBookIdRoute
   '/books/read/$id': typeof NotesBooksReadIdRoute
@@ -138,12 +272,27 @@ export interface FileRoutesByTo {
   '/trash': typeof NotesTrashRoute
   '/upcoming': typeof NotesUpcomingRoute
   '/unlock': typeof ProtectedUnlockRoute
-  '/welcome': typeof ProtectedWelcomeRoute
   '/': typeof NotesIndexRoute
   '/books/library': typeof NotesBooksLibraryRoute
   '/books/store': typeof NotesBooksStoreRoute
-  '/settings/$section': typeof NotesSettingsSectionRoute
+  '/settings/about': typeof NotesSettingsAboutRoute
+  '/settings/account': typeof NotesSettingsAccountRoute
+  '/settings/appearance': typeof NotesSettingsAppearanceRoute
+  '/settings/language': typeof NotesSettingsLanguageRoute
+  '/settings/licenses': typeof NotesSettingsLicensesRoute
+  '/settings/reading': typeof NotesSettingsReadingRoute
+  '/settings/security': typeof NotesSettingsSecurityRoute
+  '/settings/storage': typeof NotesSettingsStorageRoute
+  '/settings/sync': typeof NotesSettingsSyncRoute
+  '/introduction/backup': typeof ProtectedIntroductionBackupRoute
+  '/introduction/done': typeof ProtectedIntroductionDoneRoute
+  '/introduction/license': typeof ProtectedIntroductionLicenseRoute
+  '/introduction/look': typeof ProtectedIntroductionLookRoute
+  '/introduction/name': typeof ProtectedIntroductionNameRoute
+  '/introduction/permissions': typeof ProtectedIntroductionPermissionsRoute
   '/books': typeof NotesBooksIndexRoute
+  '/settings': typeof NotesSettingsIndexRoute
+  '/introduction': typeof ProtectedIntroductionIndexRoute
   '/books/author/$name': typeof NotesBooksAuthorNameRoute
   '/books/book/$id': typeof NotesBooksBookIdRoute
   '/books/read/$id': typeof NotesBooksReadIdRoute
@@ -151,6 +300,9 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_notes': typeof NotesRouteRouteWithChildren
+  '/_notes/books': typeof NotesBooksRouteRouteWithChildren
+  '/_notes/settings': typeof NotesSettingsRouteRouteWithChildren
+  '/_protected/introduction': typeof ProtectedIntroductionRouteRouteWithChildren
   '/_notes/$id': typeof NotesIdRoute
   '/_notes/graph': typeof NotesGraphRoute
   '/_notes/search': typeof NotesSearchRoute
@@ -158,12 +310,27 @@ export interface FileRoutesById {
   '/_notes/trash': typeof NotesTrashRoute
   '/_notes/upcoming': typeof NotesUpcomingRoute
   '/_protected/unlock': typeof ProtectedUnlockRoute
-  '/_protected/welcome': typeof ProtectedWelcomeRoute
   '/_notes/': typeof NotesIndexRoute
   '/_notes/books/library': typeof NotesBooksLibraryRoute
   '/_notes/books/store': typeof NotesBooksStoreRoute
-  '/_notes/settings/$section': typeof NotesSettingsSectionRoute
+  '/_notes/settings/about': typeof NotesSettingsAboutRoute
+  '/_notes/settings/account': typeof NotesSettingsAccountRoute
+  '/_notes/settings/appearance': typeof NotesSettingsAppearanceRoute
+  '/_notes/settings/language': typeof NotesSettingsLanguageRoute
+  '/_notes/settings/licenses': typeof NotesSettingsLicensesRoute
+  '/_notes/settings/reading': typeof NotesSettingsReadingRoute
+  '/_notes/settings/security': typeof NotesSettingsSecurityRoute
+  '/_notes/settings/storage': typeof NotesSettingsStorageRoute
+  '/_notes/settings/sync': typeof NotesSettingsSyncRoute
+  '/_protected/introduction/backup': typeof ProtectedIntroductionBackupRoute
+  '/_protected/introduction/done': typeof ProtectedIntroductionDoneRoute
+  '/_protected/introduction/license': typeof ProtectedIntroductionLicenseRoute
+  '/_protected/introduction/look': typeof ProtectedIntroductionLookRoute
+  '/_protected/introduction/name': typeof ProtectedIntroductionNameRoute
+  '/_protected/introduction/permissions': typeof ProtectedIntroductionPermissionsRoute
   '/_notes/books/': typeof NotesBooksIndexRoute
+  '/_notes/settings/': typeof NotesSettingsIndexRoute
+  '/_protected/introduction/': typeof ProtectedIntroductionIndexRoute
   '/_notes/books/author/$name': typeof NotesBooksAuthorNameRoute
   '/_notes/books/book/$id': typeof NotesBooksBookIdRoute
   '/_notes/books/read/$id': typeof NotesBooksReadIdRoute
@@ -172,6 +339,9 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/books'
+    | '/settings'
+    | '/introduction'
     | '/$id'
     | '/graph'
     | '/search'
@@ -179,11 +349,26 @@ export interface FileRouteTypes {
     | '/trash'
     | '/upcoming'
     | '/unlock'
-    | '/welcome'
     | '/books/library'
     | '/books/store'
-    | '/settings/$section'
+    | '/settings/about'
+    | '/settings/account'
+    | '/settings/appearance'
+    | '/settings/language'
+    | '/settings/licenses'
+    | '/settings/reading'
+    | '/settings/security'
+    | '/settings/storage'
+    | '/settings/sync'
+    | '/introduction/backup'
+    | '/introduction/done'
+    | '/introduction/license'
+    | '/introduction/look'
+    | '/introduction/name'
+    | '/introduction/permissions'
     | '/books/'
+    | '/settings/'
+    | '/introduction/'
     | '/books/author/$name'
     | '/books/book/$id'
     | '/books/read/$id'
@@ -196,18 +381,36 @@ export interface FileRouteTypes {
     | '/trash'
     | '/upcoming'
     | '/unlock'
-    | '/welcome'
     | '/'
     | '/books/library'
     | '/books/store'
-    | '/settings/$section'
+    | '/settings/about'
+    | '/settings/account'
+    | '/settings/appearance'
+    | '/settings/language'
+    | '/settings/licenses'
+    | '/settings/reading'
+    | '/settings/security'
+    | '/settings/storage'
+    | '/settings/sync'
+    | '/introduction/backup'
+    | '/introduction/done'
+    | '/introduction/license'
+    | '/introduction/look'
+    | '/introduction/name'
+    | '/introduction/permissions'
     | '/books'
+    | '/settings'
+    | '/introduction'
     | '/books/author/$name'
     | '/books/book/$id'
     | '/books/read/$id'
   id:
     | '__root__'
     | '/_notes'
+    | '/_notes/books'
+    | '/_notes/settings'
+    | '/_protected/introduction'
     | '/_notes/$id'
     | '/_notes/graph'
     | '/_notes/search'
@@ -215,12 +418,27 @@ export interface FileRouteTypes {
     | '/_notes/trash'
     | '/_notes/upcoming'
     | '/_protected/unlock'
-    | '/_protected/welcome'
     | '/_notes/'
     | '/_notes/books/library'
     | '/_notes/books/store'
-    | '/_notes/settings/$section'
+    | '/_notes/settings/about'
+    | '/_notes/settings/account'
+    | '/_notes/settings/appearance'
+    | '/_notes/settings/language'
+    | '/_notes/settings/licenses'
+    | '/_notes/settings/reading'
+    | '/_notes/settings/security'
+    | '/_notes/settings/storage'
+    | '/_notes/settings/sync'
+    | '/_protected/introduction/backup'
+    | '/_protected/introduction/done'
+    | '/_protected/introduction/license'
+    | '/_protected/introduction/look'
+    | '/_protected/introduction/name'
+    | '/_protected/introduction/permissions'
     | '/_notes/books/'
+    | '/_notes/settings/'
+    | '/_protected/introduction/'
     | '/_notes/books/author/$name'
     | '/_notes/books/book/$id'
     | '/_notes/books/read/$id'
@@ -228,8 +446,8 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   NotesRouteRoute: typeof NotesRouteRouteWithChildren
+  ProtectedIntroductionRouteRoute: typeof ProtectedIntroductionRouteRouteWithChildren
   ProtectedUnlockRoute: typeof ProtectedUnlockRoute
-  ProtectedWelcomeRoute: typeof ProtectedWelcomeRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -255,6 +473,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof NotesIdRouteImport
       parentRoute: typeof NotesRouteRoute
     }
+    '/_notes/books': {
+      id: '/_notes/books'
+      path: '/books'
+      fullPath: '/books'
+      preLoaderRoute: typeof NotesBooksRouteRouteImport
+      parentRoute: typeof NotesRouteRoute
+    }
     '/_notes/graph': {
       id: '/_notes/graph'
       path: '/graph'
@@ -267,6 +492,13 @@ declare module '@tanstack/react-router' {
       path: '/search'
       fullPath: '/search'
       preLoaderRoute: typeof NotesSearchRouteImport
+      parentRoute: typeof NotesRouteRoute
+    }
+    '/_notes/settings': {
+      id: '/_notes/settings'
+      path: '/settings'
+      fullPath: '/settings'
+      preLoaderRoute: typeof NotesSettingsRouteRouteImport
       parentRoute: typeof NotesRouteRoute
     }
     '/_notes/templates': {
@@ -290,6 +522,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof NotesUpcomingRouteImport
       parentRoute: typeof NotesRouteRoute
     }
+    '/_protected/introduction': {
+      id: '/_protected/introduction'
+      path: '/introduction'
+      fullPath: '/introduction'
+      preLoaderRoute: typeof ProtectedIntroductionRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_protected/unlock': {
       id: '/_protected/unlock'
       path: '/unlock'
@@ -297,66 +536,224 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProtectedUnlockRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/_protected/welcome': {
-      id: '/_protected/welcome'
-      path: '/welcome'
-      fullPath: '/welcome'
-      preLoaderRoute: typeof ProtectedWelcomeRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/_notes/books/': {
       id: '/_notes/books/'
-      path: '/books'
+      path: '/'
       fullPath: '/books/'
       preLoaderRoute: typeof NotesBooksIndexRouteImport
-      parentRoute: typeof NotesRouteRoute
+      parentRoute: typeof NotesBooksRouteRoute
     }
     '/_notes/books/library': {
       id: '/_notes/books/library'
-      path: '/books/library'
+      path: '/library'
       fullPath: '/books/library'
       preLoaderRoute: typeof NotesBooksLibraryRouteImport
-      parentRoute: typeof NotesRouteRoute
+      parentRoute: typeof NotesBooksRouteRoute
     }
     '/_notes/books/store': {
       id: '/_notes/books/store'
-      path: '/books/store'
+      path: '/store'
       fullPath: '/books/store'
       preLoaderRoute: typeof NotesBooksStoreRouteImport
-      parentRoute: typeof NotesRouteRoute
+      parentRoute: typeof NotesBooksRouteRoute
     }
-    '/_notes/settings/$section': {
-      id: '/_notes/settings/$section'
-      path: '/settings/$section'
-      fullPath: '/settings/$section'
-      preLoaderRoute: typeof NotesSettingsSectionRouteImport
-      parentRoute: typeof NotesRouteRoute
+    '/_notes/settings/': {
+      id: '/_notes/settings/'
+      path: '/'
+      fullPath: '/settings/'
+      preLoaderRoute: typeof NotesSettingsIndexRouteImport
+      parentRoute: typeof NotesSettingsRouteRoute
+    }
+    '/_notes/settings/about': {
+      id: '/_notes/settings/about'
+      path: '/about'
+      fullPath: '/settings/about'
+      preLoaderRoute: typeof NotesSettingsAboutRouteImport
+      parentRoute: typeof NotesSettingsRouteRoute
+    }
+    '/_notes/settings/account': {
+      id: '/_notes/settings/account'
+      path: '/account'
+      fullPath: '/settings/account'
+      preLoaderRoute: typeof NotesSettingsAccountRouteImport
+      parentRoute: typeof NotesSettingsRouteRoute
+    }
+    '/_notes/settings/appearance': {
+      id: '/_notes/settings/appearance'
+      path: '/appearance'
+      fullPath: '/settings/appearance'
+      preLoaderRoute: typeof NotesSettingsAppearanceRouteImport
+      parentRoute: typeof NotesSettingsRouteRoute
+    }
+    '/_notes/settings/language': {
+      id: '/_notes/settings/language'
+      path: '/language'
+      fullPath: '/settings/language'
+      preLoaderRoute: typeof NotesSettingsLanguageRouteImport
+      parentRoute: typeof NotesSettingsRouteRoute
+    }
+    '/_notes/settings/licenses': {
+      id: '/_notes/settings/licenses'
+      path: '/licenses'
+      fullPath: '/settings/licenses'
+      preLoaderRoute: typeof NotesSettingsLicensesRouteImport
+      parentRoute: typeof NotesSettingsRouteRoute
+    }
+    '/_notes/settings/reading': {
+      id: '/_notes/settings/reading'
+      path: '/reading'
+      fullPath: '/settings/reading'
+      preLoaderRoute: typeof NotesSettingsReadingRouteImport
+      parentRoute: typeof NotesSettingsRouteRoute
+    }
+    '/_notes/settings/security': {
+      id: '/_notes/settings/security'
+      path: '/security'
+      fullPath: '/settings/security'
+      preLoaderRoute: typeof NotesSettingsSecurityRouteImport
+      parentRoute: typeof NotesSettingsRouteRoute
+    }
+    '/_notes/settings/storage': {
+      id: '/_notes/settings/storage'
+      path: '/storage'
+      fullPath: '/settings/storage'
+      preLoaderRoute: typeof NotesSettingsStorageRouteImport
+      parentRoute: typeof NotesSettingsRouteRoute
+    }
+    '/_notes/settings/sync': {
+      id: '/_notes/settings/sync'
+      path: '/sync'
+      fullPath: '/settings/sync'
+      preLoaderRoute: typeof NotesSettingsSyncRouteImport
+      parentRoute: typeof NotesSettingsRouteRoute
+    }
+    '/_protected/introduction/': {
+      id: '/_protected/introduction/'
+      path: '/'
+      fullPath: '/introduction/'
+      preLoaderRoute: typeof ProtectedIntroductionIndexRouteImport
+      parentRoute: typeof ProtectedIntroductionRouteRoute
+    }
+    '/_protected/introduction/backup': {
+      id: '/_protected/introduction/backup'
+      path: '/backup'
+      fullPath: '/introduction/backup'
+      preLoaderRoute: typeof ProtectedIntroductionBackupRouteImport
+      parentRoute: typeof ProtectedIntroductionRouteRoute
+    }
+    '/_protected/introduction/done': {
+      id: '/_protected/introduction/done'
+      path: '/done'
+      fullPath: '/introduction/done'
+      preLoaderRoute: typeof ProtectedIntroductionDoneRouteImport
+      parentRoute: typeof ProtectedIntroductionRouteRoute
+    }
+    '/_protected/introduction/license': {
+      id: '/_protected/introduction/license'
+      path: '/license'
+      fullPath: '/introduction/license'
+      preLoaderRoute: typeof ProtectedIntroductionLicenseRouteImport
+      parentRoute: typeof ProtectedIntroductionRouteRoute
+    }
+    '/_protected/introduction/look': {
+      id: '/_protected/introduction/look'
+      path: '/look'
+      fullPath: '/introduction/look'
+      preLoaderRoute: typeof ProtectedIntroductionLookRouteImport
+      parentRoute: typeof ProtectedIntroductionRouteRoute
+    }
+    '/_protected/introduction/name': {
+      id: '/_protected/introduction/name'
+      path: '/name'
+      fullPath: '/introduction/name'
+      preLoaderRoute: typeof ProtectedIntroductionNameRouteImport
+      parentRoute: typeof ProtectedIntroductionRouteRoute
+    }
+    '/_protected/introduction/permissions': {
+      id: '/_protected/introduction/permissions'
+      path: '/permissions'
+      fullPath: '/introduction/permissions'
+      preLoaderRoute: typeof ProtectedIntroductionPermissionsRouteImport
+      parentRoute: typeof ProtectedIntroductionRouteRoute
     }
     '/_notes/books/author/$name': {
       id: '/_notes/books/author/$name'
-      path: '/books/author/$name'
+      path: '/author/$name'
       fullPath: '/books/author/$name'
       preLoaderRoute: typeof NotesBooksAuthorNameRouteImport
-      parentRoute: typeof NotesRouteRoute
+      parentRoute: typeof NotesBooksRouteRoute
     }
     '/_notes/books/book/$id': {
       id: '/_notes/books/book/$id'
-      path: '/books/book/$id'
+      path: '/book/$id'
       fullPath: '/books/book/$id'
       preLoaderRoute: typeof NotesBooksBookIdRouteImport
-      parentRoute: typeof NotesRouteRoute
+      parentRoute: typeof NotesBooksRouteRoute
     }
     '/_notes/books/read/$id': {
       id: '/_notes/books/read/$id'
-      path: '/books/read/$id'
+      path: '/read/$id'
       fullPath: '/books/read/$id'
       preLoaderRoute: typeof NotesBooksReadIdRouteImport
-      parentRoute: typeof NotesRouteRoute
+      parentRoute: typeof NotesBooksRouteRoute
     }
   }
 }
 
+interface NotesBooksRouteRouteChildren {
+  NotesBooksLibraryRoute: typeof NotesBooksLibraryRoute
+  NotesBooksStoreRoute: typeof NotesBooksStoreRoute
+  NotesBooksIndexRoute: typeof NotesBooksIndexRoute
+  NotesBooksAuthorNameRoute: typeof NotesBooksAuthorNameRoute
+  NotesBooksBookIdRoute: typeof NotesBooksBookIdRoute
+  NotesBooksReadIdRoute: typeof NotesBooksReadIdRoute
+}
+
+const NotesBooksRouteRouteChildren: NotesBooksRouteRouteChildren = {
+  NotesBooksLibraryRoute: NotesBooksLibraryRoute,
+  NotesBooksStoreRoute: NotesBooksStoreRoute,
+  NotesBooksIndexRoute: NotesBooksIndexRoute,
+  NotesBooksAuthorNameRoute: NotesBooksAuthorNameRoute,
+  NotesBooksBookIdRoute: NotesBooksBookIdRoute,
+  NotesBooksReadIdRoute: NotesBooksReadIdRoute,
+}
+
+const NotesBooksRouteRouteWithChildren = NotesBooksRouteRoute._addFileChildren(
+  NotesBooksRouteRouteChildren,
+)
+
+interface NotesSettingsRouteRouteChildren {
+  NotesSettingsAboutRoute: typeof NotesSettingsAboutRoute
+  NotesSettingsAccountRoute: typeof NotesSettingsAccountRoute
+  NotesSettingsAppearanceRoute: typeof NotesSettingsAppearanceRoute
+  NotesSettingsLanguageRoute: typeof NotesSettingsLanguageRoute
+  NotesSettingsLicensesRoute: typeof NotesSettingsLicensesRoute
+  NotesSettingsReadingRoute: typeof NotesSettingsReadingRoute
+  NotesSettingsSecurityRoute: typeof NotesSettingsSecurityRoute
+  NotesSettingsStorageRoute: typeof NotesSettingsStorageRoute
+  NotesSettingsSyncRoute: typeof NotesSettingsSyncRoute
+  NotesSettingsIndexRoute: typeof NotesSettingsIndexRoute
+}
+
+const NotesSettingsRouteRouteChildren: NotesSettingsRouteRouteChildren = {
+  NotesSettingsAboutRoute: NotesSettingsAboutRoute,
+  NotesSettingsAccountRoute: NotesSettingsAccountRoute,
+  NotesSettingsAppearanceRoute: NotesSettingsAppearanceRoute,
+  NotesSettingsLanguageRoute: NotesSettingsLanguageRoute,
+  NotesSettingsLicensesRoute: NotesSettingsLicensesRoute,
+  NotesSettingsReadingRoute: NotesSettingsReadingRoute,
+  NotesSettingsSecurityRoute: NotesSettingsSecurityRoute,
+  NotesSettingsStorageRoute: NotesSettingsStorageRoute,
+  NotesSettingsSyncRoute: NotesSettingsSyncRoute,
+  NotesSettingsIndexRoute: NotesSettingsIndexRoute,
+}
+
+const NotesSettingsRouteRouteWithChildren =
+  NotesSettingsRouteRoute._addFileChildren(NotesSettingsRouteRouteChildren)
+
 interface NotesRouteRouteChildren {
+  NotesBooksRouteRoute: typeof NotesBooksRouteRouteWithChildren
+  NotesSettingsRouteRoute: typeof NotesSettingsRouteRouteWithChildren
   NotesIdRoute: typeof NotesIdRoute
   NotesGraphRoute: typeof NotesGraphRoute
   NotesSearchRoute: typeof NotesSearchRoute
@@ -364,16 +761,11 @@ interface NotesRouteRouteChildren {
   NotesTrashRoute: typeof NotesTrashRoute
   NotesUpcomingRoute: typeof NotesUpcomingRoute
   NotesIndexRoute: typeof NotesIndexRoute
-  NotesBooksLibraryRoute: typeof NotesBooksLibraryRoute
-  NotesBooksStoreRoute: typeof NotesBooksStoreRoute
-  NotesSettingsSectionRoute: typeof NotesSettingsSectionRoute
-  NotesBooksIndexRoute: typeof NotesBooksIndexRoute
-  NotesBooksAuthorNameRoute: typeof NotesBooksAuthorNameRoute
-  NotesBooksBookIdRoute: typeof NotesBooksBookIdRoute
-  NotesBooksReadIdRoute: typeof NotesBooksReadIdRoute
 }
 
 const NotesRouteRouteChildren: NotesRouteRouteChildren = {
+  NotesBooksRouteRoute: NotesBooksRouteRouteWithChildren,
+  NotesSettingsRouteRoute: NotesSettingsRouteRouteWithChildren,
   NotesIdRoute: NotesIdRoute,
   NotesGraphRoute: NotesGraphRoute,
   NotesSearchRoute: NotesSearchRoute,
@@ -381,23 +773,43 @@ const NotesRouteRouteChildren: NotesRouteRouteChildren = {
   NotesTrashRoute: NotesTrashRoute,
   NotesUpcomingRoute: NotesUpcomingRoute,
   NotesIndexRoute: NotesIndexRoute,
-  NotesBooksLibraryRoute: NotesBooksLibraryRoute,
-  NotesBooksStoreRoute: NotesBooksStoreRoute,
-  NotesSettingsSectionRoute: NotesSettingsSectionRoute,
-  NotesBooksIndexRoute: NotesBooksIndexRoute,
-  NotesBooksAuthorNameRoute: NotesBooksAuthorNameRoute,
-  NotesBooksBookIdRoute: NotesBooksBookIdRoute,
-  NotesBooksReadIdRoute: NotesBooksReadIdRoute,
 }
 
 const NotesRouteRouteWithChildren = NotesRouteRoute._addFileChildren(
   NotesRouteRouteChildren,
 )
 
+interface ProtectedIntroductionRouteRouteChildren {
+  ProtectedIntroductionBackupRoute: typeof ProtectedIntroductionBackupRoute
+  ProtectedIntroductionDoneRoute: typeof ProtectedIntroductionDoneRoute
+  ProtectedIntroductionLicenseRoute: typeof ProtectedIntroductionLicenseRoute
+  ProtectedIntroductionLookRoute: typeof ProtectedIntroductionLookRoute
+  ProtectedIntroductionNameRoute: typeof ProtectedIntroductionNameRoute
+  ProtectedIntroductionPermissionsRoute: typeof ProtectedIntroductionPermissionsRoute
+  ProtectedIntroductionIndexRoute: typeof ProtectedIntroductionIndexRoute
+}
+
+const ProtectedIntroductionRouteRouteChildren: ProtectedIntroductionRouteRouteChildren =
+  {
+    ProtectedIntroductionBackupRoute: ProtectedIntroductionBackupRoute,
+    ProtectedIntroductionDoneRoute: ProtectedIntroductionDoneRoute,
+    ProtectedIntroductionLicenseRoute: ProtectedIntroductionLicenseRoute,
+    ProtectedIntroductionLookRoute: ProtectedIntroductionLookRoute,
+    ProtectedIntroductionNameRoute: ProtectedIntroductionNameRoute,
+    ProtectedIntroductionPermissionsRoute:
+      ProtectedIntroductionPermissionsRoute,
+    ProtectedIntroductionIndexRoute: ProtectedIntroductionIndexRoute,
+  }
+
+const ProtectedIntroductionRouteRouteWithChildren =
+  ProtectedIntroductionRouteRoute._addFileChildren(
+    ProtectedIntroductionRouteRouteChildren,
+  )
+
 const rootRouteChildren: RootRouteChildren = {
   NotesRouteRoute: NotesRouteRouteWithChildren,
+  ProtectedIntroductionRouteRoute: ProtectedIntroductionRouteRouteWithChildren,
   ProtectedUnlockRoute: ProtectedUnlockRoute,
-  ProtectedWelcomeRoute: ProtectedWelcomeRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

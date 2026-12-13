@@ -11,13 +11,13 @@ import {
 import { Text } from "@passui/react/text";
 import { useSelector } from "@tanstack/react-store";
 import { useRef, useState } from "react";
+import { GROUP } from "@/components/settings/rows";
 import { shrinkLogo } from "@/features/settings/logo";
 import {
 	type Client,
 	preferences,
 	setPreference,
 } from "@/features/settings/preferences";
-import { GROUP } from "@/features/settings/rows";
 import { owedByClient, owedLine } from "./client-balance";
 import { useArtifacts } from "./notebook";
 

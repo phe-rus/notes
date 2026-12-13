@@ -17,7 +17,9 @@ export function useWarmBodies(notes: Artifact[], limit = 6) {
 		if (!ids) return;
 		const timer = setTimeout(() => {
 			for (const id of ids.split(","))
-				void queryClient.prefetchQuery(artifactBodyQueryOptions(id));
+				void queryClient
+					.query(artifactBodyQueryOptions(id))
+					.catch(() => undefined);
 		}, 200);
 		return () => clearTimeout(timer);
 	}, [ids, queryClient]);

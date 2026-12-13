@@ -490,8 +490,9 @@
 		display: none;
 	}
 	.writing-tools-frame {
-		/* Eight 36px controls, seven 2px gaps and the surface's 14px inset. */
-		width: min(calc(100% - 16px), 316px);
+		/* Match the document's w-11/12 content edges rather than a fixed bar width. */
+		width: calc(100% * 11 / 12);
+		max-width: none;
 	}
 	.writing-tools-frame > [aria-label="Writing tools"] {
 		width: 100%;
@@ -500,7 +501,6 @@
 		bottom: 4px;
 	}
 	.writing-tools-scroll {
-		max-width: 384px;
 		gap: 2px;
 		padding-inline: 0;
 	}

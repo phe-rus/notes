@@ -41,7 +41,6 @@ type OnboardingState = {
 type PermissionStates = Record<PermissionKind, PermissionState>;
 
 export const onboardingSearchSchema = z.object({
-	step: z.enum(ONBOARDING_STEPS).optional().catch(undefined),
 	direction: z.enum(["forward", "back"]).optional().catch(undefined),
 });
 

@@ -46,7 +46,7 @@ export function useReschedule() {
 		const moved = moveLine(line, day, time);
 		if (moved === null) return false;
 
-		const raw = await client.fetchQuery(artifactBodyQueryOptions(note.id));
+		const raw = await client.query(artifactBodyQueryOptions(note.id));
 		const body = JSON.parse(raw) as { root: Node };
 		const block = blockOf(
 			body.root,

@@ -23,18 +23,18 @@ import {
 import { Text } from "@passui/react/text";
 import { Link, useCanGoBack, useRouter } from "@tanstack/react-router";
 import { memo } from "react";
+import { KidExit } from "@/components/settings/kid-exit";
 import { useScrollFade } from "@/components/use-scroll-fade";
 import { WindowControls } from "@/components/window-controls";
-import { BooksSidebar } from "@/features/books/books-sidebar";
+import { BooksSidebar } from "@/components/books/books-sidebar";
 import { NotebookPinned } from "@/features/notebooks/notebook-pinned";
 import { NotebookRecent } from "@/features/notebooks/notebook-recent";
 import type { Notebook } from "@/features/notebooks/notebook-state";
 import { NotebookTags } from "@/features/notebooks/notebook-tags";
 import { NotebookTree } from "@/features/notebooks/notebook-tree";
-import { useDueCount } from "@/features/notebooks/upcoming-page";
-import { useProfile } from "@/features/settings/account";
-import { KidExit } from "@/features/settings/kid-exit";
+import { useDueCount } from "@/features/notebooks/calendar-layout";
 import { useKidMode } from "@/features/settings/kid-mode";
+import { useProfile } from "@/features/settings/profile";
 import { useSide } from "./side";
 
 type Props = {
@@ -222,8 +222,7 @@ function NotebookLibraryView({ notebook, onHide }: Props) {
 						<KidExit />
 					) : (
 						<Link
-							to="/settings/$section"
-							params={{ section: "general" }}
+							to="/settings"
 							aria-label="Settings"
 							className={buttonVariants({
 								variant: "ghost",

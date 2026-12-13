@@ -20,7 +20,8 @@ import { usePhone } from "@/lib/use-phone";
 
 export const Route = createFileRoute("/_notes/trash")({
 	staticData: { title: "Recently deleted" },
-	loader: ({ context }) => context.queryClient.prefetchQuery(trashQueryOptions),
+	loader: ({ context }) =>
+		context.queryClient.query(trashQueryOptions).catch(() => undefined),
 	component: RouteComponent,
 });
 

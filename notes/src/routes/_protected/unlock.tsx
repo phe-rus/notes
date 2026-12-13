@@ -32,9 +32,7 @@ const REASONS: Record<LockReason, string> = {
 export const Route = createFileRoute("/_protected/unlock")({
 	staticData: { title: "Unlock" },
 	beforeLoad: async ({ context }) => {
-		const status = await context.queryClient.fetchQuery(
-			cryptoStatusQueryOptions,
-		);
+		const status = await context.queryClient.query(cryptoStatusQueryOptions);
 		if (status.state === "unlocked") throw redirect({ to: "/" });
 	},
 	component: () => (

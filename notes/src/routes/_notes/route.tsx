@@ -16,19 +16,17 @@ export const Route = createFileRoute("/_notes")({
 			cryptoStatusQueryOptions.queryKey,
 		);
 		if (known?.state === "unlocked") {
-			if (!onboarded() && !kidMode.get()) throw redirect({ to: "/welcome" });
+			if (!onboarded() && !kidMode.get()) throw redirect({ to: "/introduction" });
 			void context.queryClient
-				.fetchQuery(cryptoStatusQueryOptions)
+				.query(cryptoStatusQueryOptions)
 				.then((status) => {
 					if (status.state === "locked") void navigate({ to: "/unlock" });
 				});
 			return;
 		}
-		const status = await context.queryClient.fetchQuery(
-			cryptoStatusQueryOptions,
-		);
+		const status = await context.queryClient.query(cryptoStatusQueryOptions);
 		if (status.state === "locked") throw redirect({ to: "/unlock" });
-		if (!onboarded() && !kidMode.get()) throw redirect({ to: "/welcome" });
+		if (!onboarded() && !kidMode.get()) throw redirect({ to: "/introduction" });
 	},
 	component: RouteComponent,
 });

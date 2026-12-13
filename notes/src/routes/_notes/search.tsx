@@ -98,6 +98,7 @@ function RouteComponent() {
 			replace: true,
 		});
 	const onQuery = (q: string) => onFilter({ q: q || undefined });
+
 	return (
 		<div className="mx-auto flex w-full max-w-3xl flex-col gap-4 px-5 py-4 max-md:px-4 max-md:pb-8">
 			<SearchQueryField

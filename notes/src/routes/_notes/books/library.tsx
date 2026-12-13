@@ -9,24 +9,18 @@ import { Select } from "@passui/react/select";
 import { Tabs, TabsList, TabsTrigger } from "@passui/react/tabs";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
+import { BookCard } from "@/components/books/book-card";
+import { NewBook } from "@/components/books/new-book";
+import { BOOKS_PAGE } from "@/components/books/styles";
 import { useBooks } from "@/features/books/book";
-import { BookCard } from "@/features/books/book-card";
-import { BOOKS_PAGE } from "@/features/books/books-page";
-import { NewBook } from "@/features/books/new-book";
+import type { Tab } from "@/features/books/reading-all";
 import {
+	IDS,
 	onShelf,
 	type Shelf,
+	TABS,
 	useReadingAll,
 } from "@/features/books/reading-all";
-
-const TABS = [
-	["all", "All"],
-	["reading", "Reading"],
-	["saved", "Saved"],
-	["finished", "Finished"],
-] as const;
-type Tab = (typeof TABS)[number][0];
-const IDS = TABS.map(([id]) => id) as readonly string[];
 
 export const Route = createFileRoute("/_notes/books/library")({
 	staticData: { title: "Library" },

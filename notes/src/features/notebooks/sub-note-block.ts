@@ -47,7 +47,7 @@ export async function addSubnoteBlock(
 		targetId: childId,
 		mode: "page",
 	};
-	const body = await queryClient.fetchQuery({
+	const body = await queryClient.query({
 		...artifactBodyQueryOptions(parent.id),
 		staleTime: 0,
 	});

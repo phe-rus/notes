@@ -47,7 +47,7 @@ import {
 import { useTreeDrag } from "@/features/notebooks/notebook-drag";
 import { useNotebook } from "@/features/notebooks/notebook-state";
 import { NotebookTags } from "@/features/notebooks/notebook-tags";
-import { useDueCount } from "@/features/notebooks/upcoming-page";
+import { useDueCount } from "@/features/notebooks/calendar-layout";
 import { useWarmBodies } from "@/features/notebooks/warm-bodies";
 import { useKidMode } from "@/features/settings/kid-mode";
 import { formatAge } from "@/lib/format-age";
@@ -59,7 +59,10 @@ export const Route = createFileRoute("/_notes/")({
 			throw redirect({ to: "/books" });
 	},
 	loader: ({ context }) =>
-		context.queryClient.ensureQueryData(artifactsQueryOptions),
+		context.queryClient.query({
+			...artifactsQueryOptions,
+			staleTime: "static",
+		}),
 	staticData: { title: "Home", list: true },
 	onLeave: resetHomeDraft,
 	onStay: ({ search }) => {
@@ -206,8 +209,7 @@ function RouteComponent() {
 								</Text>
 								<span className="flex gap-1.5">
 									<Link
-										to="/settings/$section"
-										params={{ section: "general" }}
+										to="/settings"
 										aria-label="Settings"
 										className={roundButtonClassName}
 									>

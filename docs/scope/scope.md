@@ -235,11 +235,17 @@ Allow development hosts and optional service endpoints to change without hardcod
 ### 26. Books, reading and listening · in-progress
 
 Owner direction2026-12-13: Books is the Apple Books inspired reader/library with independent imports, additive sources and explicit licence evidence; Notes owns authoring and www owns publishing. See the [consumer Books plan](../specs/0009-books-reading-listening/consumer-books-plan.md). The older folder-based build slices below are historical where they conflict.
+Owner accepted the restored original design after rejecting its replacement. Preserve that design during implementation. Current state, dirty-tree warning and next bounded integration are in the [Books resume checkpoint](../books-current-handoff.md).
 A book is a folder and its notes are the chapters. Add a Book setup and contents, a page flip reader that resumes, bookmarks and highlights, imports (EPUB, text, DOCX, MOBI, PDF), exports (EPUB, DOCX, PDF, Markdown, text), manga pages, periodicals and a natural offline voice, in five slices.
 **Done when:** a user can add, read and resume a real book, create a real manuscript output, and play and resume supported audio with no placeholder success states.
 - [x] Design it (spec): `/architect books reading and listening`
 Spec [0009](../specs/0009-books-reading-listening/index.md)
 - [ ] Build it: `/develop books reading and listening`
+  - [x] Consumer Stage 1: independent Library/sidebar cards, shelves and progress in the accepted design, native import entry point and persistent Save/Finished actions. Implemented 2026-12-13, owner approved continuation. See `notes/src/features/books/publication-shelves.ts` and current handoff.
+  - [x] Consumer Stage 2: transactional EPUB/text/Markdown import, duplicates, cancellation, format/size rejection and failure cleanup. Implemented 2026-12-13, owner review pending.
+  - [x] Consumer Stage 3: real publication details/author/contents, flip and scroll reading, durable native close/resume, and Home Continue using the independent library. Implemented 2026-12-14, owner review pending.
+  - [x] Consumer Stage 4: Internet Archive search/availability, additive sources, EPUB acquisition and repeat-open flow. Actual native download/read, disabled-source reading and per-source error isolation verified 2026-12-14. PDF availability is displayed; native PDF reading remains pending.
+  - [x] Consumer Stage 5: PDF local import and Archive acquisition, original-page reading and durable page resume. Mobile book grids must be exactly three columns; Library controls/navigation and desktop modal/frame clipping repaired. iOS Files storage/metadata repair is local, physical delivery remains pending. Implemented 2026-12-14.
   - [ ] Slice 1, write, read, resume and export: book setup, contents, Library/Home/Search, reader, reading state, bookmarks and highlights, EPUB/DOCX/Markdown/text export, PDF export spike against the size budget, originality (AC-1 to AC-10, AC-21, AC-23)
   - [ ] Slice 2, imports: EPUB, text, DOCX, MOBI, PDF reader and text copy, safe all or nothing import (AC-11 to AC-13)
   - [ ] Slice 4, listening: voice pack manager, runtime and synthesis, player with follow along, sleep timer and media keys (AC-15 to AC-20)

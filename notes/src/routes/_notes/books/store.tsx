@@ -1,247 +1,148 @@
 import { Button } from "@passui/react/button";
-import { Dialog, DialogContent, DialogTitle } from "@passui/react/dialog";
 import { Input } from "@passui/react/input";
+import { Select } from "@passui/react/select";
 import { Text } from "@passui/react/text";
-import { useMutation, useQueries } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { openUrl } from "@tauri-apps/plugin-opener";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { CatalogueItem } from "@/components/books/catalogue-item";
+import { CatalogueSource } from "@/components/books/catalogue-source";
+import { BOOKS_PAGE } from "@/components/books/styles";
+import { useRefreshCatalogue } from "@/features/books/catalogue";
 import {
+	type BookSource,
 	type CatalogItem,
-	catalogQueryOptions,
 	useLibrary,
 	useLibraryMutation,
 } from "@/features/books/library";
 import { messageOf } from "@/features/security/status";
-import { invokeCommand } from "@/lib/platform";
+
 export const Route = createFileRoute("/_notes/books/store")({
-	staticData: { title: "Discover" },
+	staticData: { title: "Store" },
+	validateSearch: (s: Record<string, unknown>) => ({
+		q: typeof s.q === "string" ? s.q.slice(0, 500) : "",
+		source: typeof s.source === "string" ? s.source : "all",
+		run: s.run === true,
+	}),
 	component: RouteComponent,
 });
 function RouteComponent() {
-	const { data } = useLibrary();
-	const [search, setSearch] = useState("");
-	const [query, setQuery] = useState("");
-	const [pages, setPages] = useState<Record<string, string | undefined>>({});
+	const { data: library } = useLibrary();
+	const search = Route.useSearch();
+	const navigate = Route.useNavigate();
+	const refresh = useRefreshCatalogue();
+	const [query, setQuery] = useState(search.q);
 	const [selected, setSelected] = useState<{
-		sourceId: string;
+		source: BookSource;
 		item: CatalogItem;
 	} | null>(null);
-	const sources = data.sources.filter((s) => s.enabled && s.endpoint);
-	const results = useQueries({
-		queries: sources.map((source) =>
-			catalogQueryOptions(source, query, pages[source.id]),
-		),
-	});
-	const details = useMutation({
-		mutationFn: ({ sourceId, item }: { sourceId: string; item: CatalogItem }) =>
-			invokeCommand<CatalogItem>("books_source_item", {
-				args: { sourceId, item },
-			}),
-	});
-	const acquire = useLibraryMutation("books_acquire");
-	const item = details.data ?? selected?.item;
+	const connect = useLibraryMutation<BookSource>("books_source_save");
+	useEffect(() => setQuery(search.q), [search.q]);
+	const enabled = library.sources.filter((source) => source.enabled);
+	const sources = enabled.filter(
+		(source) => search.source === "all" || source.id === search.source,
+	);
+	const browseArchive = async () => {
+		const archive =
+			enabled.find((source) => source.kind === "archive") ??
+			(await connect.mutateAsync({
+				source: {
+					id: "",
+					name: "Internet Archive",
+					kind: "archive",
+					endpoint: "https://archive.org",
+					enabled: true,
+					builtin: false,
+				},
+			}));
+		void navigate({ search: { q: "", source: archive.id, run: true } });
+	};
 	return (
-		<section className="mx-auto flex w-full max-w-5xl flex-col gap-5 px-4 pt-4 pb-24 sm:px-6">
+		<section className={`${BOOKS_PAGE} gap-7`}>
+			<div className="flex flex-wrap items-center justify-between gap-3">
+				<Button
+					size="sm"
+					variant="secondary"
+					disabled={connect.isPending}
+					onClick={() => void browseArchive().catch(() => {})}
+				>
+					{connect.isPending ? "Connecting…" : "Browse Internet Archive"}
+				</Button>
+				<Link
+					to="/books/sources"
+					className="text-footnote font-semibold text-accent-text no-underline"
+				>
+					Sources
+				</Link>
+			</div>
 			<form
-				className="flex gap-2"
-				onSubmit={(e) => {
-					e.preventDefault();
-					setPages({});
-					setQuery(search.trim());
+				className="flex flex-wrap items-center gap-2"
+				onSubmit={(event) => {
+					event.preventDefault();
+					if (search.run && query.trim() === search.q) void refresh();
+					void navigate({
+						search: { q: query.trim(), source: search.source, run: true },
+					});
 				}}
 			>
 				<Input
-					aria-label="Search book sources"
-					placeholder="Search your sources"
-					value={search}
-					onChange={(e) => setSearch(e.target.value)}
-					className="min-w-0 flex-1"
+					aria-label="Search books"
+					placeholder="Title or author"
+					maxLength={500}
+					value={query}
+					onChange={(event) => setQuery(event.target.value)}
+					className="min-w-40 flex-1"
 				/>
-				<Button size="sm">Search</Button>
-			</form>
-			<Link
-				to="/books/sources"
-				className="self-start text-footnote text-accent"
-			>
-				Manage sources
-			</Link>
-			{!sources.length && (
-				<div className="rounded-2xl bg-paper p-6">
-					<Text size="title3" weight="semibold">
-						Connect a source to discover books
-					</Text>
-					<Text tone="secondary" className="mt-2 whitespace-normal">
-						The Notables catalogue will appear here when connected. You can add
-						other compatible catalogues now, or import books from Library.
-					</Text>
-					<Link
-						to="/books/sources"
-						className="mt-4 inline-flex rounded-full bg-accent px-4 py-2 text-footnote text-on-accent no-underline"
-					>
-						Add a source
-					</Link>
-				</div>
-			)}
-			{sources.map((source, index) => {
-				const result = results[index];
-				return (
-					<section key={source.id} className="flex flex-col gap-3">
-						<Text size="title3" weight="semibold">
-							{source.name}
-						</Text>
-						{result.isPending ? (
-							<Text role="status" tone="secondary">
-								Looking for books…
-							</Text>
-						) : result.isError ? (
-							<Text role="alert" tone="danger">
-								{messageOf(result.error)}
-							</Text>
-						) : (
-							<>
-								{query && !result.data?.remoteSearch && (
-									<Text size="caption" tone="secondary">
-										Filtering this catalogue page
-									</Text>
-								)}
-								<div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-									{result.data?.items.map((book) => (
-										<button
-											key={book.remoteId}
-											type="button"
-											className="flex min-w-0 flex-col gap-1 rounded-xl bg-paper p-4 text-start ring-1 ring-separator/50 hover:bg-fill"
-											onClick={() => {
-												details.reset();
-												acquire.reset();
-												setSelected({ sourceId: source.id, item: book });
-												details.mutate({ sourceId: source.id, item: book });
-											}}
-										>
-											<span className="line-clamp-2 text-subheadline font-semibold">
-												{book.title}
-											</span>
-											<span className="line-clamp-2 text-footnote text-label-secondary">
-												{book.author || "Unknown author"}
-											</span>
-											<span className="mt-2 text-caption text-label-tertiary">
-												View availability and permissions
-											</span>
-										</button>
-									))}
-								</div>
-								{!result.data?.items.length && (
-									<Text tone="secondary">No books found on this page.</Text>
-								)}
-								{result.data?.next && (
-									<Button
-										size="sm"
-										variant="secondary"
-										className="self-start"
-										onClick={() =>
-											setPages({ ...pages, [source.id]: result.data?.next! })
-										}
-									>
-										Next page
-									</Button>
-								)}
-							</>
-						)}
-					</section>
-				);
-			})}
-			<Dialog
-				open={!!selected}
-				onOpenChange={({ open }) => {
-					if (!open) {
-						setSelected(null);
-						details.reset();
+				<Select
+					aria-label="Book source"
+					value={search.source}
+					onValueChange={(source) =>
+						void navigate({ search: { ...search, source: source ?? "all" } })
 					}
-				}}
-			>
-				<DialogContent className="mx-4 max-h-[80dvh] w-[calc(100%-2rem)] max-w-lg overflow-y-auto rounded-2xl p-5">
-					<DialogTitle>{item?.title ?? "Book details"}</DialogTitle>
-					{details.isPending && (
-						<Text role="status">Checking the edition…</Text>
-					)}
-					{details.isError && (
-						<Text role="alert" tone="danger">
-							{messageOf(details.error)}
-						</Text>
-					)}
-					{item && (
-						<div className="flex flex-col gap-3">
-							<Text tone="secondary">{item.author}</Text>
-							<Text
-								size="footnote"
-								className="max-h-40 overflow-y-auto whitespace-normal"
-							>
-								{item.description.replace(/<[^>]*>/g, " ")}
-							</Text>
-							<div className="rounded-xl bg-fill/50 p-3">
-								<Text size="footnote" weight="semibold">
-									Source licence statement
-								</Text>
-								<Text
-									size="footnote"
-									tone="secondary"
-									className="whitespace-normal"
-								>
-									{item.licence.statement || "No licence evidence supplied."}
-								</Text>
-								<Text
-									size="caption"
-									tone="secondary"
-									className="mt-2 whitespace-normal"
-								>
-									Source metadata is not verified permission to redistribute.
-									Import is for your reading library; sharing and export require
-									a verified grant.
-								</Text>
-							</div>
-							{item.downloadUrl && !details.isPending && !details.isError ? (
-								<Button
-									size="sm"
-									disabled={acquire.isPending || acquire.isSuccess}
-									onClick={() =>
-										acquire.mutate({ sourceId: selected?.sourceId, item })
-									}
-								>
-									{acquire.isPending
-										? "Downloading and importing…"
-										: acquire.isSuccess
-											? "Added to Library"
-											: "Add EPUB to Library"}
-								</Button>
-							) : (
-								<Text size="footnote" tone="secondary">
-									This edition has no supported open EPUB download. Protected
-									loans stay with their authorised reading service.
-								</Text>
-							)}
-							{item.canonicalUrl && (
-								<Button
-									size="sm"
-									variant="secondary"
-									onClick={() => void openUrl(item.canonicalUrl!)}
-								>
-									Open source record
-								</Button>
-							)}
-							{acquire.isSuccess && (
-								<Link to="/books/library" className="text-footnote text-accent">
-									Open Library
-								</Link>
-							)}
-							{acquire.isError && (
-								<Text role="alert" tone="danger">
-									{messageOf(acquire.error)}
-								</Text>
-							)}
-						</div>
-					)}
-				</DialogContent>
-			</Dialog>
+					items={[
+						{ value: "all", label: "All sources" },
+						...enabled.map((source) => ({
+							value: source.id,
+							label: source.name,
+						})),
+					]}
+					className="w-auto! min-w-36"
+				/>
+				<Button type="submit" size="sm">
+					Search
+				</Button>
+			</form>
+			{!library.sources.find((source) => source.id === "notables")
+				?.endpoint && (
+				<Text size="caption" tone="secondary">
+					Notables catalogue is not connected. Added sources remain independent.
+				</Text>
+			)}
+			{connect.isError && (
+				<Text role="alert" tone="danger">
+					{messageOf(connect.error)}
+				</Text>
+			)}
+			{sources.map((source) => (
+				<CatalogueSource
+					key={source.id}
+					source={source}
+					query={search.q}
+					enabled={search.run}
+					onSelect={(item) => setSelected({ source, item })}
+				/>
+			))}
+			{sources.length === 0 && (
+				<Text tone="secondary">
+					This source is disabled or no longer available. Choose another source.
+				</Text>
+			)}
+			{selected && (
+				<CatalogueItem
+					key={`${selected.source.id}:${selected.item.remoteId}`}
+					{...selected}
+					onClose={() => setSelected(null)}
+				/>
+			)}
 		</section>
 	);
 }

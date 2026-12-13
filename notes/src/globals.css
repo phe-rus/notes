@@ -76,6 +76,8 @@ html[data-desktop] body {
 /* The window layer, under the page: the sidebar beige in light, as the first Notables had it;
    in dark PassUI's page black, so the lighter page above it still reads as its own layer. */
 :root {
+	--app-window-inset: 0.5rem;
+	--app-window-radius: 0.75rem;
 	--window: var(--color-sidebar);
 	--notebook-safe-top: env(safe-area-inset-top, 0px);
 	--notebook-header-base: var(--window);
@@ -368,21 +370,39 @@ html[data-kid] .typeset.typeset-lg {
 	--squircle-radius: 0.875rem;
 }
 
-/* A sheet stays inside the desktop window's rounded frame (8px in, the frame's own corner radius),
-   instead of covering the whole transparent window and cutting its corners. Maximized, it fills. */
-html[data-desktop]:not([data-maximized]) [data-slot="sheet-overlay"] {
-	inset: 0.5rem;
-	border-radius: 0.75rem;
+/* Portalled modal layers follow the same boundary as the desktop frame. */
+html[data-desktop]:not([data-maximized]) :is(
+	[data-slot="sheet-overlay"],
+	[data-slot="dialog-overlay"],
+	[data-slot="alert-dialog-overlay"]
+) {
+	inset: var(--app-window-inset);
+	border-radius: var(--app-window-radius);
+	clip-path: inset(0 round var(--app-window-radius));
 }
-html[data-desktop]:not([data-maximized]) :has(> [data-slot="sheet-content"]) {
-	inset: 0.5rem !important;
+html[data-desktop]:not([data-maximized]) :has(> :is(
+	[data-slot="sheet-content"],
+	[data-slot="dialog-content"],
+	[data-slot="alert-dialog-content"]
+)) {
+	inset: var(--app-window-inset) !important;
 	height: auto !important;
-	border-radius: 0.75rem;
+	border-radius: var(--app-window-radius);
 	overflow: hidden;
 	pointer-events: none;
 }
-html[data-desktop]:not([data-maximized]) [data-slot="sheet-content"] {
+html[data-desktop]:not([data-maximized]) :is(
+	[data-slot="sheet-content"],
+	[data-slot="dialog-content"],
+	[data-slot="alert-dialog-content"]
+) {
 	pointer-events: auto;
+}
+
+/* A dialog is a paper surface in either appearance, independent of the page behind it. */
+:is([data-slot="dialog-content"], [data-slot="alert-dialog-content"]) {
+	background-color: var(--color-paper);
+	background-image: none;
 }
 
 /* Rows lifted by a long press must not pop the system text or image menu. */
@@ -424,6 +444,18 @@ html[data-desktop]:not([data-maximized]) [data-slot="sheet-content"] {
 }
 
 /* Books covers follow the available pane, including tablet and split-window widths. */
+html[data-desktop]:not([data-maximized]) .books-mobile-nav {
+	left: var(--app-window-inset);
+	right: var(--app-window-inset);
+	bottom: var(--app-window-inset);
+	border-radius: 0 0 var(--app-window-radius) var(--app-window-radius);
+}
+@media (width < 48rem) {
+	.books-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+	.books-grid > * { min-width: 0; }
+	.books-grid [data-book-cover] { padding: 8px 8px 8px 12px; }
+	.books-grid [data-book-cover-title] { font-size: clamp(var(--text-caption2), 2.7vw, var(--text-caption)); }
+}
 .books-library-grid {display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));align-items:start;gap:24px 16px;}
 @media(width < 48rem){.books-library-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:20px 12px;}}
 [data-book-reading] main .notebook-header{display:none;}

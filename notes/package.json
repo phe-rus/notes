@@ -25,6 +25,7 @@
     "@tauri-apps/plugin-opener": "^2.7.3",
     "date-holidays": "3.37.0",
     "motion": "15.0.2",
+    "pdfjs-dist": "6.5.438",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "tailwindcss": "4.3.5",

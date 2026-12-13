@@ -1,9 +1,11 @@
 # Books reader and source plan
 
-Date: 2026-12-13. Status: reviewed against source; proposal awaiting owner approval before implementation.
+Date: 2026-12-13. Status: owner approved implementation and confirmed the original design is restored. Preserve that accepted design exactly while integrating functionality; the owner has now authorized committing the restoration and working consumer integration. Resume from [the current handoff](../../books-current-handoff.md), which supersedes historical implementation-status descriptions below.
 
 ## Owner decisions
 
+- Mobile book cover grids must have exactly three columns. The owner explicitly requested responsive Library controls/cards and matching dialog/window backgrounds and corner clipping on 2026-12-14. Preserve those repairs when resuming.
+- The original Books design is accepted. The replacement interface was rejected; the owner confirmed “yes its restored” after restoration from0d58e38. Keep its cards, serif headings, shelves, sidebar, book page and reader design. Integrate data/behaviour through those screens, not a new layout.
 - One Notables app and design system, with different uses. Books follows the Apple Books reading model. Notes is the writing/organising side, with Royal Road inspired serial/chapter features. This is not an instruction to integrate Royal Road's service.
 - Books is for discovering, importing, reading, resuming, saving/liking, commenting and reporting. Publishing and public distribution happen on www, never through the app's Books screens.
 - A reader's library entry is not a notebook folder or a collection of editable notes. Imported and external books must not appear in the Notebook tree, note search, recents or readable mirror. Sharing editor/rendering code does not mean sharing the content model.

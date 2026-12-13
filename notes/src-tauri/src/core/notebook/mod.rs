@@ -119,12 +119,17 @@ fn write_atomic_in(tmp: &Path, path: &Path, bytes: &[u8]) -> Result<(), Error> {
         fs::create_dir_all(parent)?;
     }
     let temp = tmp.join(format!("{}.tmp", random_hex_id()?));
-    let mut file = fs::File::create(&temp)?;
-    file.write_all(bytes)?;
-    file.sync_all()?;
-    fs::rename(&temp, path)?;
-
-    Ok(())
+    let result = (|| {
+        let mut file = fs::File::create(&temp)?;
+        file.write_all(bytes)?;
+        file.sync_all()?;
+        fs::rename(&temp, path)?;
+        Ok(())
+    })();
+    if result.is_err() {
+        let _ = fs::remove_file(&temp);
+    }
+    result
 }
 
 /// Makes a new notebook in `root` with the given master key.

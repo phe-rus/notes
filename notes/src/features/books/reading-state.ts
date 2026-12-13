@@ -4,9 +4,12 @@ import {
 	useQueryClient,
 	useSuspenseQuery,
 } from "@tanstack/react-query";
+import { getCurrentWindow } from "@tauri-apps/api/window";
 import { useCallback, useEffect, useRef } from "react";
 import { z } from "zod";
-import { invokeCommand } from "@/lib/platform";
+import { messageOf } from "@/features/security/status";
+import { invokeCommand, isDesktopApp } from "@/lib/platform";
+import { toast } from "@/lib/toast";
 
 /** Where the person stopped, kept sealed in the notebook, one record per book (spec 0009, AC-5). */
 export const readingStateSchema = z
@@ -16,23 +19,10 @@ export const readingStateSchema = z
 				chapterId: z.string(),
 				block: z.number(),
 				ratio: z.number(),
-				quote: z.string().optional(),
 			})
 			.nullable()
 			.default(null),
 		finished: z.array(z.string()).default([]),
-		annotations: z
-			.array(
-				z.object({
-					id: z.string(),
-					chapterId: z.string(),
-					quote: z.string(),
-					note: z.string().default(""),
-					kind: z.enum(["bookmark", "highlight", "note"]),
-					at: z.number(),
-				}),
-			)
-			.default([]),
 		/** Liked books sit on the Saved shelf. */
 		liked: z.boolean().default(false),
 		updatedAt: z.number().default(0),
@@ -41,6 +31,7 @@ export const readingStateSchema = z
 export type ReadingState = z.infer<typeof readingStateSchema>;
 
 const key = (bookId: string) => ["reading", bookId];
+const writes = new Map<string, Promise<void>>();
 
 export const readingStateQueryOptions = (bookId: string) =>
 	queryOptions({
@@ -61,18 +52,34 @@ export function useReadingState(bookId: string) {
 	const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 	const pending = useRef<ReadingState | null>(null);
 
-	const flush = useCallback(() => {
+	const flush = useCallback((): Promise<void> => {
 		clearTimeout(timer.current);
 		const next = pending.current;
 		pending.current = null;
-		if (next)
-			void invokeCommand("reading_state_put", {
-				args: { bookId, value: next },
-				fallback: undefined,
-			}).catch(() => {});
+		const previous = writes.get(bookId) ?? Promise.resolve();
+		if (!next) return previous;
+		const write = previous
+			.catch(() => {})
+			.then(async () => {
+				await invokeCommand("reading_state_put", {
+					args: { bookId, value: next },
+				});
+			});
+		writes.set(bookId, write);
+		return write.catch((error) => {
+			toast.error("Reading position could not be saved", {
+				description: messageOf(error),
+			});
+			throw error;
+		});
 	}, [bookId]);
 
-	useEffect(() => flush, [flush]);
+	useEffect(
+		() => () => {
+			void flush().catch(() => {});
+		},
+		[flush],
+	);
 
 	/** Merges a change in now and writes it a moment later, so turning pages stays smooth. */
 	const save = useCallback(
@@ -85,15 +92,51 @@ export function useReadingState(bookId: string) {
 			pending.current = next;
 			client.setQueryData(key(bookId), next);
 			clearTimeout(timer.current);
-			timer.current = setTimeout(flush, 600);
+			timer.current = setTimeout(() => {
+				void flush().catch(() => {});
+			}, 600);
 		},
 		[bookId, client, flush],
 	);
 
-	return { state: query.data, loading: query.isPending, save };
+	return { state: query.data, loading: query.isPending, save, flush };
 }
 
 /** The saved state of one book, for lists that only show it. */
 export function useReadingValue(bookId: string) {
 	return useQuery(readingStateQueryOptions(bookId)).data;
+}
+
+/** Finish the last position write before a native close; backgrounding also flushes it. */
+export function useReaderPersistence(flush: () => Promise<void>) {
+	useEffect(() => {
+		const background = () => {
+			if (document.visibilityState === "hidden") void flush().catch(() => {});
+		};
+		window.addEventListener("pagehide", background);
+		document.addEventListener("visibilitychange", background);
+		let active = true;
+		let closing = false;
+		const windowHandle = isDesktopApp() ? getCurrentWindow() : null;
+		const off = windowHandle?.onCloseRequested(async (event) => {
+			if (closing) return;
+			event.preventDefault();
+			try {
+				await flush();
+				closing = true;
+				await windowHandle.close();
+			} catch {
+				/* Keep the book open when its last position could not be saved. */
+			}
+		});
+		void off?.then((unlisten) => {
+			if (!active) unlisten();
+		});
+		return () => {
+			active = false;
+			window.removeEventListener("pagehide", background);
+			document.removeEventListener("visibilitychange", background);
+			void off?.then((unlisten) => unlisten());
+		};
+	}, [flush]);
 }

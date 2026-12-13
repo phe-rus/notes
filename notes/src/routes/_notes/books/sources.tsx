@@ -5,6 +5,7 @@ import { Switch } from "@passui/react/switch";
 import { Text } from "@passui/react/text";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
+import { SourceCredential } from "@/components/books/source-credential";
 import {
 	type BookSource,
 	useLibrary,
@@ -50,6 +51,9 @@ function RouteComponent() {
 								</Text>
 							)}
 						</div>
+						{source.endpoint && source.kind !== "archive" && (
+							<SourceCredential source={source} />
+						)}
 						{!source.builtin && (
 							<>
 								<Switch
@@ -129,7 +133,7 @@ function RouteComponent() {
 					A catalogue connection does not grant redistribution rights. Each book
 					keeps its own source and licence evidence.
 				</Text>
-				<Button size="sm" disabled={save.isPending}>
+				<Button type="submit" size="sm" disabled={save.isPending}>
 					{save.isPending ? "Saving…" : "Add source"}
 				</Button>
 			</form>

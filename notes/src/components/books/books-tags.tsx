@@ -14,9 +14,13 @@ export function tagsOfBooks(books: BookContents[]): string[] {
 }
 
 /** The Tags group of the Books side: the same pills as the Notes side, narrowing the library. */
-export function BooksTags({ books }: { books: BookContents[] }) {
-	const tags = tagsOfBooks(books);
-
+export function BooksTags({
+	books = [],
+	tags = tagsOfBooks(books),
+}: {
+	books?: BookContents[];
+	tags?: string[];
+}) {
 	return (
 		<SidebarGroup>
 			<Text
@@ -34,8 +38,7 @@ export function BooksTags({ books }: { books: BookContents[] }) {
 			>
 				<li>
 					<Link
-						to="/search"
-						search={{ folder: "all" }}
+						to="/books/library"
 						className="flex rounded-full outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
 					>
 						<Badge

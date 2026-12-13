@@ -17,8 +17,20 @@ export type Licence = {
 	evidenceUrl: string | null;
 	grant: { payload: string; signature: string } | null;
 };
-export type LibraryChapter = { id: string; title: string; words: number };
+export type LibraryChapter = {
+	id: string;
+	title: string;
+	words: number;
+	updatedAt?: number;
+	volume?: { id: string; name: string } | null;
+};
+export type SocialLinks = {
+	comments: string | null;
+	like: string | null;
+	report: string | null;
+};
 export type LibraryEntry = {
+	social?: SocialLinks | null;
 	id: string;
 	title: string;
 	author: string;
@@ -50,20 +62,34 @@ export type LibraryIndex = {
 	entries: LibraryEntry[];
 	sources: BookSource[];
 };
+export type BookImportResult = {
+	added: number;
+	existing: number;
+	cancelled: boolean;
+};
+export function useCancelBookImport() {
+	return useMutation({
+		mutationFn: () => invokeCommand("books_cancel_import"),
+	});
+}
 export type BookPermissions = {
 	read: boolean;
+	copyText: boolean;
 	export: boolean;
 	shareFile: boolean;
 	shareLink: boolean;
 	verified: boolean;
 };
 export type CatalogItem = {
+	formats?: string[];
+	social?: SocialLinks | null;
 	remoteId: string;
 	title: string;
 	author: string;
 	description: string;
 	canonicalUrl: string | null;
 	downloadUrl: string | null;
+	pdfDownloadUrl?: string | null;
 	previewUrl: string | null;
 	licence: Licence;
 };
@@ -113,6 +139,8 @@ export const publicationQueryOptions = (id: string) =>
 					id: c.note.id,
 					title: c.note.name,
 					words: c.note.words,
+					updatedAt: c.note.updatedAt,
+					volume: c.volume ? { id: c.volume.id, name: c.volume.name } : null,
 				}));
 			return {
 				id,
@@ -120,7 +148,7 @@ export const publicationQueryOptions = (id: string) =>
 				author: folder.book.penName,
 				description: folder.book.synopsis,
 				language: folder.book.language,
-				cover: null,
+				cover: folder.book.coverBlobId,
 				format: "manuscript",
 				origin: "preview",
 				sourceId: null,
@@ -154,12 +182,17 @@ export const chapterQueryOptions = (
 			if (!entry || !chapterId)
 				return { id: "", title: "", words: 0, blocks: [] };
 			if (entry.origin === "preview") {
+				const chapter = entry.chapters.find((c) => c.id === chapterId);
+				if (!chapter)
+					throw new Error(
+						"This chapter is not part of this manuscript preview.",
+					);
 				const body = await getContext().query({
 					...artifactBodyQueryOptions(chapterId),
 					staleTime: "static",
 				});
 				return {
-					...entry.chapters.find((c) => c.id === chapterId)!,
+					...chapter,
 					blocks: blocksOf(body),
 				};
 			}
@@ -175,6 +208,7 @@ export const permissionsQueryOptions = (entry: LibraryEntry | null) =>
 			!entry || entry.origin === "preview"
 				? Promise.resolve<BookPermissions>({
 						read: true,
+						copyText: entry?.origin === "preview",
 						export: false,
 						shareFile: false,
 						shareLink: false,
@@ -205,14 +239,35 @@ export function useLibrary() {
 export function useLibraryMutation<T>(command: string) {
 	const client = useQueryClient();
 	return useMutation({
-		mutationFn: (args: Record<string, unknown>) =>
-			invokeCommand<T>(command, { args }),
-		onSuccess: async () => {
+		mutationFn: async (args: Record<string, unknown>) => {
+			const result = await invokeCommand<T>(command, { args });
+			// Read the native index after a mutation so imports appear without
+			// reopening Library, including when its route was loaded from cache.
+			const library = await invokeCommand<LibraryIndex>("books_library");
+			client.setQueryData(libraryQueryOptions.queryKey, library);
 			await Promise.all([
-				client.invalidateQueries({ queryKey: ["books-library"] }),
 				client.invalidateQueries({ queryKey: ["publication"] }),
 				client.invalidateQueries({ queryKey: ["book-permissions"] }),
+				...(command.startsWith("books_source")
+					? [
+							client.invalidateQueries({ queryKey: ["book-catalogue-pages"] }),
+							client.invalidateQueries({ queryKey: ["book-catalogue-item"] }),
+						]
+					: []),
 			]);
+			return result;
 		},
 	});
+}
+
+/** Source identity remains visible even when two editions have the same title. */
+export function publicationSourceName(
+	entry: LibraryEntry,
+	sources: BookSource[],
+) {
+	if (entry.origin === "preview") return "Private preview";
+	if (entry.origin === "import") return "Imported";
+	return (
+		sources.find((source) => source.id === entry.sourceId)?.name ?? "Downloaded"
+	);
 }

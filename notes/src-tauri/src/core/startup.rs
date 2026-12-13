@@ -79,13 +79,25 @@ pub fn move_legacy_default(
     destination: &Path,
 ) -> Result<(), Error> {
     let mut config = read_config(config_dir);
-    if legacy == destination || destination.exists() || !has_notebook(legacy) {
+    if legacy == destination || !has_notebook(legacy) {
         return Ok(());
     }
-    if config.notebook_path.as_deref() != Some(legacy)
+    if config.notebook_path.is_some()
+        && config.notebook_path.as_deref() != Some(legacy)
         && config.notebook_path.as_deref() != Some(destination)
+        && config.notebook_path.as_deref() != Some(Path::new(DEFAULT_NOTEBOOK))
+        && !config
+            .notebook_path
+            .as_deref()
+            .is_some_and(|saved| !saved.exists() && moved_container_default(saved, legacy))
     {
         return Ok(());
+    }
+    if destination.exists() {
+        return Err(Error::Preview(
+            "The notebook remains in its previous folder because the destination already exists."
+                .into(),
+        ));
     }
     if let Some(parent) = destination.parent() {
         fs::create_dir_all(parent)?;

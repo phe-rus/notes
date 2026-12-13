@@ -41,6 +41,7 @@ export function BookCover({
 	const image = suppliedImage ?? blobImage;
 	return (
 		<div
+			data-book-cover
 			role="img"
 			aria-label={title}
 			style={{
@@ -65,6 +66,7 @@ export function BookCover({
 			/>
 			{!image && (
 				<span
+					data-book-cover-title
 					className={cn(
 						"line-clamp-4 font-serif leading-tight text-[oklch(0.28_0.06_30)]",
 						small ? "text-[0.34rem]" : compact ? "text-[0.55rem]" : "text-sm",
@@ -74,7 +76,7 @@ export function BookCover({
 				</span>
 			)}
 			{!image && !small && !compact && author && (
-				<span className="text-[0.5rem] font-semibold uppercase tracking-widest text-[oklch(0.3_0.05_30)]/80">
+				<span className="line-clamp-2 text-[0.5rem] font-semibold uppercase tracking-widest text-[oklch(0.3_0.05_30)]/80">
 					{author}
 				</span>
 			)}

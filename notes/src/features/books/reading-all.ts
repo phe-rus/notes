@@ -42,7 +42,9 @@ export function useReadingAll(books: BookContents[]): ShelfBook[] {
 }
 
 /** Which books sit on a shelf. Following fills as those features arrive. */
-export function onShelf(shelf: Shelf, all: ShelfBook[]): ShelfBook[] {
+export function onShelf<
+	T extends { at: number; finished: boolean; liked: boolean },
+>(shelf: Shelf, all: T[]): T[] {
 	if (shelf === "reading") return all.filter((b) => b.at > 0 && !b.finished);
 	if (shelf === "finished") return all.filter((b) => b.finished);
 	if (shelf === "saved") return all.filter((b) => b.liked);

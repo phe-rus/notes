@@ -29,8 +29,12 @@ import {
 import { BookChapters } from "@/components/books/book-chapters";
 import { BookCover } from "@/components/books/book-cover";
 import { ChapterComments } from "@/components/books/chapter-comments";
+import { PublicationCover } from "@/components/books/publication-cover";
 import { WindowControls } from "@/components/window-controls";
-import type { Chapter } from "@/features/books/book";
+import type {
+	LibraryChapter as Chapter,
+	LibraryEntry,
+} from "@/features/books/library";
 import { type ReaderLook, setReaderLook } from "@/features/books/reader-look";
 import { THEMES } from "@/features/books/reader-theme";
 import { useReadingValue } from "@/features/books/reading-state";
@@ -66,6 +70,7 @@ export function ReaderTop({
 	look,
 	onContents,
 	onComments,
+	fixedLayout = false,
 }: {
 	bookId: string;
 	from?: string;
@@ -74,7 +79,8 @@ export function ReaderTop({
 	volume?: string;
 	look: ReaderLook;
 	onContents: () => void;
-	onComments: () => void;
+	onComments?: () => void;
+	fixedLayout?: boolean;
 }) {
 	const ink = THEMES[look.theme].ink;
 	const TINT = tint(ink);
@@ -107,23 +113,27 @@ export function ReaderTop({
 				className="min-w-0 grow **:text-(--ink)! [&_a]:opacity-60"
 				data-tauri-drag-region
 			>
-				<BreadcrumbList className="flex-nowrap gap-1.5 px-0 text-subheadline">
+				<BreadcrumbList className="min-w-0! flex-nowrap! gap-1.5 px-0 text-subheadline">
 					{trail.map((crumb) => (
 						<Fragment key={crumb.key}>
-							<BreadcrumbItem className="px-0">
-								<BreadcrumbLink render={crumb.link} className="px-0">
+							<BreadcrumbItem className="hidden! min-w-0 px-0 md:flex!">
+								<BreadcrumbLink
+									render={crumb.link}
+									className="block max-w-full truncate px-0"
+									title={crumb.name}
+								>
 									{crumb.name}
 								</BreadcrumbLink>
 							</BreadcrumbItem>
-							<BreadcrumbSeparator />
+							<BreadcrumbSeparator className="hidden md:flex" />
 						</Fragment>
 					))}
 					{volume && (
 						<>
-							<BreadcrumbItem className="px-0 opacity-60">
+							<BreadcrumbItem className="hidden! min-w-0 px-0 opacity-60 md:flex!">
 								{volume}
 							</BreadcrumbItem>
-							<BreadcrumbSeparator />
+							<BreadcrumbSeparator className="hidden md:flex" />
 						</>
 					)}
 					<BreadcrumbItem className="min-w-0 px-0">
@@ -134,7 +144,13 @@ export function ReaderTop({
 				</BreadcrumbList>
 			</Breadcrumb>
 			<IconButton
-				label="Comments"
+				label="Private comments"
+				disabled={!onComments}
+				title={
+					onComments
+						? "Private comments"
+						: "Discussion is not available for this edition"
+				}
 				className={ROUND}
 				style={TINT}
 				onClick={onComments}
@@ -149,7 +165,7 @@ export function ReaderTop({
 			>
 				<ListIcon />
 			</IconButton>
-			<TextOptions look={look} />
+			{!fixedLayout && <TextOptions look={look} />}
 		</header>
 	);
 }
@@ -186,7 +202,7 @@ function Choice({
 }
 
 /** Page turning, text size, font and page colour behind one Aa button. */
-export function TextOptions({ look }: { look: ReaderLook }) {
+function TextOptions({ look }: { look: ReaderLook }) {
 	const TINT = tint(THEMES[look.theme].ink);
 	return (
 		<Popover placement="bottom-end">
@@ -315,6 +331,7 @@ export function ContentsPanel({
 	title,
 	author,
 	chapters,
+	entry,
 	chapterId,
 	start,
 	onClose,
@@ -326,6 +343,7 @@ export function ContentsPanel({
 	title: string;
 	author?: string;
 	chapters: Chapter[];
+	entry?: LibraryEntry;
 	onClose: () => void;
 }) {
 	const state = useReadingValue(bookId);
@@ -347,7 +365,7 @@ export function ContentsPanel({
 	}, [onClose]);
 	const [tab, setTab] = useState<"all" | "unread">("all");
 	const read = useMemo(() => new Set(state?.finished ?? []), [state]);
-	const unread = chapters.filter((c) => !read.has(c.note.id)).length;
+	const unread = chapters.filter((c) => !read.has(c.id)).length;
 	useEffect(() => {
 		const onKey = (event: KeyboardEvent) => {
 			if (event.key === "Escape") close();
@@ -379,7 +397,7 @@ export function ContentsPanel({
 			>
 				<div className="flex items-center justify-between px-4 pt-3">
 					<Text size="subheadline" weight="semibold">
-						{start === "comments" ? "Comments" : "Contents"}
+						{start === "comments" ? "Private comments" : "Contents"}
 					</Text>
 					<IconButton
 						label="Close contents"
@@ -393,17 +411,19 @@ export function ContentsPanel({
 					<ChapterComments
 						bookId={bookId}
 						chapterId={chapterId}
-						chapterNumber={
-							chapters.findIndex((c) => c.note.id === chapterId) + 1
-						}
-						ids={chapters.map((c) => c.note.id)}
+						chapterNumber={chapters.findIndex((c) => c.id === chapterId) + 1}
+						ids={chapters.map((c) => c.id)}
 						from={from}
 					/>
 				) : (
 					<>
 						<div className="flex items-center gap-3 px-4 pt-3 pb-3">
 							<div className="w-10 shrink-0">
-								<BookCover title={title} author={author} small />
+								{entry ? (
+									<PublicationCover entry={entry} small />
+								) : (
+									<BookCover title={title} author={author} small />
+								)}
 							</div>
 							<div className="grid min-w-0 gap-0.5">
 								<span className="truncate font-serif text-base leading-tight">

@@ -4,6 +4,7 @@ import tailwindcss from "@tailwindcss/vite"
 import react from "@vitejs/plugin-react"
 import { defineConfig } from "vite"
 import process from "node:process"
+import { readFileSync, readdirSync } from "node:fs"
 
 const host = process.env.TAURI_DEV_HOST
 export default defineConfig(({ command }) => ({
@@ -21,6 +22,18 @@ export default defineConfig(({ command }) => ({
     dedupe: ["react", "react-dom"],
   },
   plugins: [
+    {
+      name: "pdf-local-assets",
+      generateBundle() {
+        for (const directory of ["cmaps", "standard_fonts", "wasm", "iccs"]) {
+          const base = new URL(`./node_modules/pdfjs-dist/${directory}/`, import.meta.url);
+          for (const file of readdirSync(base)) {
+            if (file.endsWith(".map") || file === "LICENSE") continue;
+            this.emitFile({ type: "asset", fileName: `pdf/${directory}/${file}`, source: readFileSync(new URL(file, base)) });
+          }
+        }
+      },
+    },
     tailwindcss(),
     tanstackRouter({
       target: 'react',

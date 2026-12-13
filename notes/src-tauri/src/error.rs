@@ -3,6 +3,8 @@ use serde::{Serialize, Serializer};
 
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
+    #[error("Import cancelled. No books were added.")]
+    Cancelled,
     #[error("the artifact name is empty")]
     EmptyName,
     #[error("the artifact was not found")]
@@ -65,6 +67,7 @@ impl From<std::io::Error> for Error {
 impl Error {
     fn code(&self) -> &'static str {
         match self {
+            Error::Cancelled => "cancelled",
             Error::EmptyName => "empty_name",
             Error::NotFound => "not_found",
             Error::Protected => "protected",

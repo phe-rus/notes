@@ -1,9 +1,12 @@
-import { queryOptions } from "@tanstack/react-query";
-import { artifactBodyQueryOptions } from "@/features/notebooks/notebook";
-export const readerBodyQueryOptions = (bookId: string, chapterId?: string) =>
-	chapterId
-		? artifactBodyQueryOptions(chapterId)
-		: queryOptions({
-				queryKey: ["reader-empty-body", bookId],
-				queryFn: () => "",
-			});
+import type { LibraryEntry } from "./library";
+
+/** A removed/stale chapter link never strands the reader on an empty page. */
+export function readerChapterId(
+	entry: LibraryEntry | null,
+	requested?: string,
+	saved?: string,
+) {
+	return [requested, saved, entry?.chapters[0]?.id].find(
+		(id) => id && entry?.chapters.some((chapter) => chapter.id === id),
+	);
+}

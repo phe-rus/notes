@@ -1,8 +1,6 @@
-import {useQuery} from "@tanstack/react-query";
-import {libraryQueryOptions} from "@/features/books/library";
 import { cn } from "@passui/react/cn";
 import { useMediaQuery } from "@passui/react/use-media-query";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
 	useMatch,
 	useMatches,
@@ -11,7 +9,9 @@ import {
 } from "@tanstack/react-router";
 import { useSelector } from "@tanstack/react-store";
 import { type PropsWithChildren, useCallback, useEffect, useRef } from "react";
+import { BookActions } from "@/components/books/book-actions";
 import { BookPageButton } from "@/components/books/book-page-button";
+import { CalendarHeaderTools } from "@/components/calendar/header-tools";
 import { CollectionViewMenu } from "@/components/collections/collection-view-menu";
 import { ItemActions } from "@/components/collections/item-actions";
 import { MindMapButton } from "@/components/mind-maps/mind-map-button";
@@ -19,9 +19,8 @@ import { MindMapTools } from "@/components/mind-maps/mind-map-tools";
 import { SearchQueryField } from "@/components/search-query-field";
 import { TrashHeaderTools } from "@/components/trash/trash-header-tools";
 import { WindowFrame } from "@/components/window-frame";
-import { BookActions } from "@/components/books/book-actions";
+import { libraryQueryOptions } from "@/features/books/library";
 import { hasMindMap } from "@/features/mind-maps/mind-maps";
-import { CalendarHeaderTools } from "@/components/calendar/header-tools";
 import {
 	calendarControls,
 	calendarTitle,
@@ -92,7 +91,10 @@ export function NotebookSidebar({ children }: PropsWithChildren) {
 	const settingsOpen = settingsMatch?.search.open === true;
 	const phone = useMediaQuery("(max-width: 767px)");
 	const leafMatch = useMatches().at(-1);
-const consumerBooks=useQuery({...libraryQueryOptions,enabled:leafMatch?.pathname.startsWith("/books")===true});
+	const consumerBooks = useQuery({
+		...libraryQueryOptions,
+		enabled: leafMatch?.pathname.startsWith("/books") === true,
+	});
 	const leaf = leafMatch?.staticData;
 	const {
 		visible: calendarMonth,
@@ -199,7 +201,10 @@ const consumerBooks=useQuery({...libraryQueryOptions,enabled:leafMatch?.pathname
 			: undefined
 	) as string | undefined;
 	const bookItem = bookId ? byId.get(bookId) : undefined;
-	const bookTitle=consumerBooks.data?.entries.find(entry=>entry.id===bookId)?.title || bookItem?.book?.title || bookItem?.name;
+	const bookTitle =
+		consumerBooks.data?.entries.find((entry) => entry.id === bookId)?.title ||
+		bookItem?.book?.title ||
+		bookItem?.name;
 	// An author you came through to reach this book sits between the Library and it.
 	const fromAuthor = bookItem
 		? (leafMatch?.search as { from?: string } | undefined)?.from

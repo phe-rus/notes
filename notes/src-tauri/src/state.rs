@@ -15,6 +15,7 @@ pub struct AppState {
     /// Whether the notebook is open. Nothing is read or written while it is not.
     pub status: Mutex<Status>,
     pub places: Mutex<Option<Places>>,
+    pub book_import: Mutex<Option<std::sync::Arc<std::sync::atomic::AtomicBool>>>,
 }
 
 impl Default for AppState {
@@ -25,6 +26,7 @@ impl Default for AppState {
                 reason: LockReason::NotebookMissing,
             }),
             places: Mutex::new(None),
+            book_import: Mutex::new(None),
         }
     }
 }

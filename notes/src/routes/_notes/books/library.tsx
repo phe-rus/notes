@@ -1,93 +1,131 @@
-import { Input } from "@passui/react/input";
+import { tagHue } from "@notables/kernel/utils/tag-hue";
+import {
+	Empty,
+	EmptyDescription,
+	EmptyHeader,
+	EmptyTitle,
+} from "@passui/react/empty";
 import { Select } from "@passui/react/select";
-import { Text } from "@passui/react/text";
-import { useSuspenseQueries } from "@tanstack/react-query";
-import { createFileRoute } from "@tanstack/react-router";
+import { Tabs, TabsList, TabsTrigger } from "@passui/react/tabs";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { LibraryActions } from "@/components/books/library-actions";
 import { PublicationCard } from "@/components/books/publication-card";
+import { BOOKS_PAGE } from "@/components/books/styles";
 import { useLibrary } from "@/features/books/library";
-import { readingStateQueryOptions } from "@/features/books/reading-state";
+import { usePublicationShelves } from "@/features/books/publication-shelves";
+import type { Tab } from "@/features/books/reading-all";
+import { IDS, onShelf, type Shelf, TABS } from "@/features/books/reading-all";
+
 export const Route = createFileRoute("/_notes/books/library")({
 	staticData: { title: "Library" },
-	validateSearch: (s: Record<string, unknown>) => ({
-		shelf: typeof s.shelf === "string" ? s.shelf : undefined,
+	validateSearch: (
+		search: Record<string, unknown>,
+	): { shelf?: Tab; tag?: string } => ({
+		tag: typeof search.tag === "string" ? search.tag : undefined,
+		shelf:
+			typeof search.shelf === "string" && IDS.includes(search.shelf)
+				? (search.shelf as Tab)
+				: undefined,
 	}),
 	component: RouteComponent,
 });
+
+/** Every book you have, in tabs by where you are with it. */
 function RouteComponent() {
-	const { data } = useLibrary();
-	const { shelf } = Route.useSearch();
-	const [query, setQuery] = useState("");
-	const [collection, setCollection] = useState("all");
+	const { shelf = "all", tag } = Route.useSearch();
+	const navigate = Route.useNavigate();
 	const [sort, setSort] = useState("recent");
-	const states = useSuspenseQueries({
-		queries: data.entries.map((e) => readingStateQueryOptions(e.id)),
-	});
-	const shown = data.entries
-		.map((entry, i) => ({ entry, state: states[i].data }))
-		.filter(
-			({ entry, state }) =>
-				(!query ||
-					`${entry.title} ${entry.author}`
-						.toLowerCase()
-						.includes(query.toLowerCase())) &&
-				(shelf !== "saved" || state.liked) &&
-				(collection === "all" || entry.collections.includes(collection)),
-		)
+	const { data: library } = useLibrary();
+	const all = usePublicationShelves(library.entries);
+	const shown = (shelf === "all" ? all : onShelf(shelf as Shelf, all))
+		.filter((b) => !tag || b.entry.collections.includes(tag))
+		.slice()
 		.sort((a, b) =>
 			sort === "title"
 				? a.entry.title.localeCompare(b.entry.title)
-				: b.entry.addedAt - a.entry.addedAt,
+				: b.at - a.at || b.entry.addedAt - a.entry.addedAt,
 		);
-	const collections = [...new Set(data.entries.flatMap((e) => e.collections))];
+
 	return (
-		<section className="mx-auto flex w-full max-w-6xl flex-col gap-4 px-4 pt-4 pb-24 sm:px-6">
-			<LibraryActions />
-			<Input
-				aria-label="Search library"
-				placeholder="Search your library"
-				value={query}
-				onChange={(e) => setQuery(e.target.value)}
-			/>
-			<div className="flex flex-wrap gap-2">
-				<Select
-					aria-label="Sort books"
-					value={sort}
-					onValueChange={(v) => setSort(v ?? "recent")}
-					items={[
-						{ value: "recent", label: "Recently added" },
-						{ value: "title", label: "Title" },
-					]}
-				/>
-				{collections.length > 0 && (
+		<section className={`${BOOKS_PAGE} gap-4`}>
+			<div className="flex min-w-0 flex-wrap items-start justify-between gap-3">
+				{tag && (
+					<div className="flex min-w-0 items-baseline gap-3">
+						{tag && (
+							<Link
+								to="/books/library"
+								search={(prev) => ({ ...prev, tag: undefined })}
+								aria-label={`Clear ${tag}`}
+								className="rounded-full px-2 py-0.5 text-footnote no-underline"
+								style={{
+									background: `oklch(0.94 0.045 ${tagHue(tag)})`,
+									color: `oklch(0.42 0.13 ${tagHue(tag)})`,
+								}}
+							>
+								{tag} ×
+							</Link>
+						)}
+					</div>
+				)}
+				<div className="grid w-full min-w-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-2 md:ms-auto md:w-auto">
 					<Select
-						aria-label="Collection"
-						value={collection}
-						onValueChange={(v) => setCollection(v ?? "all")}
+						className="min-w-0! w-full! max-md:min-h-10! md:w-auto! md:min-w-36!"
+						aria-label="Sort books"
+						value={sort}
+						onValueChange={(v) => setSort(v ?? "recent")}
 						items={[
-							{ value: "all", label: "All collections" },
-							...collections.map((v) => ({ value: v, label: v })),
+							{ value: "recent", label: "Recently read" },
+							{ value: "title", label: "Title" },
 						]}
 					/>
-				)}
+					<LibraryActions />
+				</div>
 			</div>
-			{shown.length ? (
-				<div className="books-library-grid">
-					{shown.map(({ entry, state }) => (
-						<PublicationCard
-							key={entry.id}
-							entry={entry}
-							progress={Math.round((state.position?.ratio ?? 0) * 100)}
-						/>
+			<Tabs
+				variant="line"
+				tone="accent"
+				value={shelf}
+				onValueChange={(value) =>
+					void navigate({
+						search: (prev) => ({
+							...prev,
+							shelf: value === "all" ? undefined : (value as Tab),
+						}),
+					})
+				}
+			>
+				<TabsList className="w-full!">
+					{TABS.map(([id, label]) => (
+						<TabsTrigger
+							key={id}
+							value={id}
+							className="min-w-0 flex-1 px-2! max-md:min-h-10!"
+						>
+							{label}
+						</TabsTrigger>
+					))}
+				</TabsList>
+			</Tabs>
+			{shown.length === 0 ? (
+				<Empty>
+					<EmptyHeader>
+						<EmptyTitle>
+							{shelf === "all" ? "Your library is empty" : "Nothing here yet"}
+						</EmptyTitle>
+						<EmptyDescription>
+							{shelf === "all"
+								? "Import a book to keep it in your private library."
+								: "Books appear here as you read and save."}
+						</EmptyDescription>
+					</EmptyHeader>
+				</Empty>
+			) : (
+				<div className="books-grid grid grid-cols-[repeat(auto-fill,minmax(7.5rem,1fr))] max-md:grid-cols-3 gap-x-3 gap-y-5">
+					{shown.map((item) => (
+						<PublicationCard key={item.entry.id} item={item} />
 					))}
 				</div>
-			) : (
-				<Text tone="secondary" className="py-10 text-center">
-					{query
-						? "No books match your search."
-						: "No books here yet. Import a book or browse your sources."}
-				</Text>
 			)}
 		</section>
 	);

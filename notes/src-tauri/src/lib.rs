@@ -14,8 +14,8 @@ fn greet(name: &str) -> String {
 }
 
 /// Where this device keeps its config and makes its first notebook: the OS's own
-/// Documents folder, in a folder named `notables` (the phone builds keep it in the
-/// app's private storage until they are given a place). Debug builds can set
+/// Documents folder, in a folder named `notables` (Android keeps it in app storage).
+/// iOS Documents is exposed in Files. Debug builds can set
 /// `NOTABLES_HOME` to work in a throwaway folder, config and notebook both.
 fn places(app: &tauri::App) -> Option<state::Places> {
     use tauri::Manager;
@@ -28,21 +28,28 @@ fn places(app: &tauri::App) -> Option<state::Places> {
         });
     }
     let paths = app.path();
-    #[cfg(not(any(target_os = "android", target_os = "ios")))]
+    #[cfg(not(target_os = "android"))]
     let base = paths
         .document_dir()
         .or_else(|_| paths.home_dir().map(|home| home.join("Documents")));
-    #[cfg(any(target_os = "android", target_os = "ios"))]
+    #[cfg(target_os = "android")]
     let base = paths.app_data_dir();
 
     let config_dir = paths.app_config_dir().ok()?;
-    let default_root = base.ok()?.join("notables");
-    #[cfg(not(any(target_os = "android", target_os = "ios")))]
+    #[allow(unused_mut)]
+    let mut default_root = base.ok()?.join("notables");
+    #[cfg(not(target_os = "android"))]
     if let Ok(legacy) = paths.app_data_dir() {
         if let Err(error) =
             core::startup::move_legacy_default(&config_dir, &legacy.join("notables"), &default_root)
         {
             eprintln!("notebook remains in its previous folder: {error}");
+            // In particular a relative default must keep resolving to the old
+            // iOS notebook if a move cannot complete. Never create a replacement.
+            #[cfg(target_os = "ios")]
+            {
+                default_root = legacy.join("notables");
+            }
         }
     }
 
@@ -61,6 +68,7 @@ pub fn run() {
     builder
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_notification::init())
         .manage(state::AppState::default())
         .setup(|app| {
@@ -77,9 +85,11 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             greet,
             commands::books::books_library,
-commands::books::books_social,
-commands::books::books_source_credential,
-commands::books::books_search_text,
+            commands::books::books_pdf,
+            commands::books::books_cover,
+            commands::books::books_social,
+            commands::books::books_source_credential,
+            commands::books::books_search_text,
             commands::books::books_chapter,
             commands::books::books_permissions,
             commands::books::books_remove,
@@ -90,6 +100,7 @@ commands::books::books_search_text,
             commands::books::books_source_item,
             commands::books::books_acquire,
             commands::books::books_import,
+            commands::books::books_cancel_import,
             commands::books::books_export,
             commands::crypto::crypto_status,
             commands::lock::lock_state,

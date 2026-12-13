@@ -1,16 +1,18 @@
 import { tagHue } from "@notables/kernel/utils/tag-hue";
 import { Text } from "@passui/react/text";
 import { Link } from "@tanstack/react-router";
-import { BookCover } from "@/components/books/book-cover";
-import type { Recommendation, ShelfBook } from "@/features/books/reading-all";
+import { PublicationCover } from "@/components/books/publication-cover";
+import type {
+	PublicationRecommendation as Recommendation,
+	PublicationShelf as ShelfBook,
+} from "@/features/books/publication-shelves";
 
 const INK = "oklch(0.25 0.05 30)";
 
-const titleOf = (item: ShelfBook) =>
-	item.contents.book.book?.title || item.contents.book.name;
+const titleOf = (item: ShelfBook) => item.entry.title;
 
 export function Featured({ pick: { item, reason } }: { pick: Recommendation }) {
-	const { book } = item.contents;
+	const book = item.entry;
 	const hue = tagHue(titleOf(item));
 	return (
 		<Link
@@ -42,9 +44,7 @@ export function Featured({ pick: { item, reason } }: { pick: Recommendation }) {
 					style={{ color: INK }}
 					className="line-clamp-2 max-w-md text-footnote opacity-75"
 				>
-					{[book.book?.penName, book.book?.synopsis]
-						.filter(Boolean)
-						.join(" · ")}
+					{[book.author, book.description].filter(Boolean).join(" · ")}
 				</div>
 				<span
 					style={{ backgroundColor: INK }}
@@ -54,18 +54,13 @@ export function Featured({ pick: { item, reason } }: { pick: Recommendation }) {
 				</span>
 			</div>
 			<div className="hidden items-center justify-center md:flex">
-				<BookCover
-					title={titleOf(item)}
-					author={book.book?.penName}
-					feature
-					className="w-36"
-				/>
+				<PublicationCover entry={book} feature className="w-36" />
 			</div>
 		</Link>
 	);
 }
 export function NextUp({ pick: { item, reason } }: { pick: Recommendation }) {
-	const { book } = item.contents;
+	const book = item.entry;
 	const hue = tagHue(titleOf(item));
 	return (
 		<Link
@@ -76,12 +71,7 @@ export function NextUp({ pick: { item, reason } }: { pick: Recommendation }) {
 				backgroundImage: `linear-gradient(160deg, oklch(0.36 0.09 ${hue}), oklch(0.26 0.07 ${(hue + 25) % 360}))`,
 			}}
 		>
-			<BookCover
-				title={titleOf(item)}
-				author={book.book?.penName}
-				feature
-				className="mx-auto w-28"
-			/>
+			<PublicationCover entry={book} feature className="mx-auto w-28" />
 			<div className="grid gap-1">
 				<Text
 					as="span"
@@ -94,8 +84,8 @@ export function NextUp({ pick: { item, reason } }: { pick: Recommendation }) {
 				<span className="font-serif text-xl leading-tight">
 					{titleOf(item)}
 				</span>
-				{book.book?.penName && (
-					<span className="text-footnote opacity-70">{book.book.penName}</span>
+				{book.author && (
+					<span className="text-footnote opacity-70">{book.author}</span>
 				)}
 			</div>
 		</Link>

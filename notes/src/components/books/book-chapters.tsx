@@ -3,7 +3,7 @@ import { ChevronDownIcon } from "@passui/icons/chevron-down";
 import { Text } from "@passui/react/text";
 import { Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
-import type { Chapter } from "@/features/books/book";
+import type { LibraryChapter as Chapter } from "@/features/books/library";
 import { useReadingValue } from "@/features/books/reading-state";
 
 /** A first look, then more on request: a long book is never drawn whole. */
@@ -25,7 +25,7 @@ function groupsOf(
 ): Group[] {
 	const groups: Group[] = [];
 	chapters.forEach((chapter, index) => {
-		if (show && !show(chapter.note.id)) return;
+		if (show && !show(chapter.id)) return;
 		const id = chapter.volume?.id ?? "";
 		let group = groups.at(-1);
 		if (!group || group.id !== id) {
@@ -91,7 +91,7 @@ export function BookChapters({
 					current={current}
 					startOpen={
 						current
-							? group.entries.some((e) => e.chapter.note.id === current)
+							? group.entries.some((e) => e.chapter.id === current)
 							: i === 0
 					}
 				/>
@@ -118,7 +118,7 @@ function Volume({
 	const [open, setOpen] = useState(startOpen);
 	const first = group.entries[0]?.number ?? 0;
 	const last = group.entries.at(-1)?.number ?? 0;
-	const done = group.entries.filter((e) => read.has(e.chapter.note.id)).length;
+	const done = group.entries.filter((e) => read.has(e.chapter.id)).length;
 	return (
 		<div className="border-b border-separator">
 			<button
@@ -167,7 +167,7 @@ function Rows({
 	current: string | null;
 }) {
 	// Open far enough to show the chapter you are on.
-	const at = entries.findIndex((e) => e.chapter.note.id === current);
+	const at = entries.findIndex((e) => e.chapter.id === current);
 	const [count, setCount] = useState(Math.max(FIRST, at + 1));
 	const shown = entries.slice(0, count);
 	const left = entries.length - shown.length;
@@ -175,7 +175,7 @@ function Rows({
 		<div className="grid pb-2">
 			<ol className="m-0 grid list-none p-0">
 				{shown.map(({ chapter, number }) => {
-					const { note } = chapter;
+					const note = chapter;
 					const isCurrent = note.id === current;
 					return (
 						<li key={note.id} className="[content-visibility:auto]">
@@ -195,11 +195,13 @@ function Rows({
 										weight={isCurrent ? "semibold" : undefined}
 										truncate
 									>
-										{note.name}
+										{note.title}
 									</Text>
 									<Text as="span" size="caption" tone="secondary">
-										{day.format(note.updatedAt)} · {note.words.toLocaleString()}{" "}
-										words
+										{note.updatedAt ? `${day.format(note.updatedAt)} · ` : ""}
+										{note.words > 0
+											? `${note.words.toLocaleString()} words`
+											: ""}
 									</Text>
 								</span>
 								<span className="flex items-center gap-2">

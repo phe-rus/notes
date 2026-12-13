@@ -7,8 +7,8 @@ import { Text } from "@passui/react/text";
 /** The unpublished state of the publishing board, awaiting a connected host. */
 export function NotePublishing({ sensitive }: { sensitive: boolean }) {
 	return (
-		<div className="flex flex-col gap-2">
-			<div className="flex flex-col gap-2 rounded-md bg-surface p-2 glass-rim">
+		<div className="note-publishing flex flex-col gap-2">
+			<div className="publishing-card flex flex-col gap-2 rounded-md bg-surface p-2 glass-rim">
 				<div className="flex items-center gap-1.5">
 					<span
 						aria-hidden
@@ -31,7 +31,7 @@ export function NotePublishing({ sensitive }: { sensitive: boolean }) {
 					<Button
 						size="xs"
 						variant="secondary"
-						className="h-6! flex-1 rounded-md!"
+						className="details-compact-action h-6! flex-1 rounded-md!"
 						disabled
 					>
 						Publish
@@ -39,7 +39,7 @@ export function NotePublishing({ sensitive }: { sensitive: boolean }) {
 					<Button
 						size="xs"
 						variant="secondary"
-						className="h-6! flex-1 rounded-md!"
+						className="details-compact-action h-6! flex-1 rounded-md!"
 						disabled
 					>
 						Copy link
@@ -50,11 +50,11 @@ export function NotePublishing({ sensitive }: { sensitive: boolean }) {
 				Who can see it
 			</Text>
 			<div className="divide-y divide-separator overflow-hidden rounded-md bg-surface glass-rim">
-				<div className="flex min-h-8 items-center gap-2 px-2">
+				<div className="publishing-option flex min-h-8 items-center gap-2 px-2">
 					<LockIcon aria-hidden className="size-3.5 text-label-secondary" />
 					<Text size="caption">Only you</Text>
 				</div>
-				<div className="flex min-h-8 items-center justify-between gap-2 px-2">
+				<div className="publishing-option flex min-h-8 items-center justify-between gap-2 px-2">
 					<Text size="caption" tone="secondary">
 						Require password
 					</Text>
@@ -65,7 +65,7 @@ export function NotePublishing({ sensitive }: { sensitive: boolean }) {
 						size="sm"
 					/>
 				</div>
-				<div className="flex min-h-8 items-center justify-between gap-2 px-2">
+				<div className="publishing-option flex min-h-8 items-center justify-between gap-2 px-2">
 					<Text size="caption" tone="secondary">
 						Follow latest draft
 					</Text>

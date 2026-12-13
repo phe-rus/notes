@@ -21,7 +21,7 @@ export function CollectionViewMenu({ ordering = true }: Props) {
 						size="icon-xs"
 						aria-label="View and arrange"
 						className={cn(
-							"max-md:size-9! max-md:rounded-full max-md:bg-paper max-md:shadow-[0_0_0_0.5px_rgba(40,30,0,0.14),0_2px_8px_rgba(40,30,0,0.08)]",
+							"max-md:size-8! max-md:rounded-full max-md:bg-paper max-md:shadow-[0_0_0_0.5px_rgba(40,30,0,0.14),0_2px_8px_rgba(40,30,0,0.08)]",
 							!ordering && "md:hidden",
 						)}
 					/>

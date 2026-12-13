@@ -7,14 +7,14 @@ import {
 	$getState,
 	$isRangeSelection,
 	$setState,
-	createState,
+	COMMAND_PRIORITY_EDITOR,
 } from "lexical";
 import { useEffect } from "react";
-
-/** Saved with the heading in the note, so a folded section stays folded. */
-export const collapsedState = createState("collapsed", {
-	parse: (value) => value === true,
-});
+import {
+	$toggleHeadingFold,
+	collapsedState,
+	TOGGLE_HEADING_FOLD_COMMAND,
+} from "./heading-fold-state";
 
 /** The space left of a heading that its arrow lives in. */
 const ARROW_ZONE = 28;
@@ -71,11 +71,25 @@ export function HeadingFoldPlugin() {
 		return editor.registerUpdateListener(apply);
 	}, [editor]);
 
+	useEffect(
+		() =>
+			editor.registerCommand(
+				TOGGLE_HEADING_FOLD_COMMAND,
+				() => {
+					$toggleHeadingFold();
+					return true;
+				},
+				COMMAND_PRIORITY_EDITOR,
+			),
+		[editor],
+	);
+
 	// A press on the arrow folds or opens the section.
 	useEffect(() => {
 		const root = editor.getRootElement();
 		if (!root) return;
 		const press = (event: MouseEvent) => {
+			if (matchMedia("(max-width: 767px), (pointer: coarse)").matches) return;
 			const heading = (event.target as Element).closest("[data-foldable]");
 			if (!heading || !root.contains(heading)) return;
 			const box = heading.getBoundingClientRect();
@@ -100,39 +114,6 @@ export function HeadingFoldPlugin() {
 		root.addEventListener("mousedown", press);
 
 		return () => root.removeEventListener("mousedown", press);
-	}, [editor]);
-
-	// The arrow takes the slot beside a heading, so the + and grip step left
-	// for it: "+ grip arrow Heading", with no overlap.
-	useEffect(() => {
-		const root = editor.getRootElement();
-		if (!root) return;
-		let frame = 0;
-		let lastY = -1;
-		const move = (event: MouseEvent) => {
-			lastY = event.clientY;
-			if (frame) return;
-			frame = requestAnimationFrame(() => {
-				frame = 0;
-				const handle =
-					document.querySelector<HTMLElement>("[data-drag-handle]");
-				if (!handle) return;
-				const block = [...root.children].find((child) => {
-					const rect = child.getBoundingClientRect();
-					return lastY >= rect.top && lastY <= rect.bottom;
-				});
-				const foldable = block?.hasAttribute("data-foldable") ?? false;
-				handle.style.translate = foldable
-					? `${getComputedStyle(root).direction === "rtl" ? "" : "-"}1.4rem 0`
-					: "";
-			});
-		};
-		document.addEventListener("mousemove", move);
-
-		return () => {
-			document.removeEventListener("mousemove", move);
-			cancelAnimationFrame(frame);
-		};
 	}, [editor]);
 
 	return null;

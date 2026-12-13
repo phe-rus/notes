@@ -2,6 +2,8 @@ import { TOGGLE_LINK_COMMAND } from "@lexical/link";
 import { useLexicalComposerContext } from "@lexical/react/LexicalComposerContext";
 import { INSERT_TABLE_COMMAND } from "@lexical/table";
 import { CheckListIcon } from "@passui/icons/check-list";
+import { ChevronDownIcon } from "@passui/icons/chevron-down";
+import { ChevronRightIcon } from "@passui/icons/chevron-right";
 import { GridIcon } from "@passui/icons/grid";
 import { ImageIcon } from "@passui/icons/image";
 import { LinkIcon } from "@passui/icons/link";
@@ -41,6 +43,7 @@ import { useScale } from "../../hooks/use-scale";
 import { keepBlob, pickImages, toDataUrl } from "../../utils/blobs";
 import { rowMotion } from "../../utils/motion";
 import { INSERT_AUDIO_COMMAND } from "./blocks/audio-node";
+import { TOGGLE_HEADING_FOLD_COMMAND } from "./blocks/heading-fold-state";
 import { INSERT_IMAGE_GRID_COMMAND } from "./blocks/image-grid-node";
 import type { ImagePayload } from "./blocks/image-node";
 import { useInkOpen } from "./blocks/ink/ink-activity";
@@ -266,7 +269,8 @@ export function WritingTools() {
 	return (
 		<div
 			ref={tools}
-			className="absolute bottom-[max(0.75rem,env(safe-area-inset-bottom))] left-1/2 z-40 w-fit max-w-[calc(100%-1rem)] -translate-x-1/2 md:bottom-5 in-data-keyboard:bottom-0! in-data-keyboard:w-full in-data-keyboard:max-w-none"
+			data-writing-tools-frame
+			className="writing-tools-frame absolute bottom-[max(0.75rem,env(safe-area-inset-bottom))] left-1/2 z-40 w-fit max-w-[calc(100%-1rem)] -translate-x-1/2 md:bottom-5"
 		>
 			{toolError && (
 				<p
@@ -289,7 +293,7 @@ export function WritingTools() {
 						key="writing"
 						role="toolbar"
 						aria-label="Writing tools"
-						className="flex w-fit flex-col items-center rounded-3xl in-data-keyboard:w-full in-data-keyboard:rounded-none!"
+						className="flex w-fit max-w-full min-w-0 flex-col items-center overflow-hidden rounded-3xl"
 					>
 						<AnimatePresence initial={false}>
 							{context && (
@@ -306,13 +310,13 @@ export function WritingTools() {
 								</motion.div>
 							)}
 						</AnimatePresence>
-						<div className="flex items-center gap-0.5 px-0.5">
+						<div className="writing-tools-scroll flex w-full min-w-0 max-w-full items-center gap-0.5 overflow-x-auto overscroll-x-contain px-0.5 [scrollbar-width:none]">
 							<IconButton
 								tipOffset={tip}
 								tier="tool"
 								label="Undo"
 								disabled={!history.undo}
-								className="max-sm:hidden"
+								className="writing-tools-desktop"
 								onMouseDown={(event) => event.preventDefault()}
 								onClick={() => editor.dispatchCommand(UNDO_COMMAND, undefined)}
 							>
@@ -323,7 +327,7 @@ export function WritingTools() {
 								tier="tool"
 								label="Redo"
 								disabled={!history.redo}
-								className="max-sm:hidden"
+								className="writing-tools-desktop"
 								onMouseDown={(event) => event.preventDefault()}
 								onClick={() => editor.dispatchCommand(REDO_COMMAND, undefined)}
 							>
@@ -331,7 +335,7 @@ export function WritingTools() {
 							</IconButton>
 							<span
 								aria-hidden
-								className="mx-1 h-5 w-px bg-separator/70 max-sm:hidden"
+								className="mx-1 h-5 w-px bg-separator/70 writing-tools-desktop"
 							/>
 							<Button
 								variant="ghost"
@@ -339,7 +343,7 @@ export function WritingTools() {
 								aria-label="Text style"
 								onMouseDown={(event) => event.preventDefault()}
 								onClick={() => setFormatOpen(true)}
-								className={cn(LENS, "sm:hidden")}
+								className={cn(LENS, "writing-tools-mobile")}
 							>
 								<Text
 									as="span"
@@ -350,7 +354,7 @@ export function WritingTools() {
 									Aa
 								</Text>
 							</Button>
-							<span className="contents max-sm:hidden">
+							<span className="contents writing-tools-desktop">
 								<Popover
 									placement="top"
 									offset={14}
@@ -393,7 +397,7 @@ export function WritingTools() {
 									</PopoverContent>
 								</Popover>
 							</span>
-							<span className="contents max-sm:hidden">
+							<span className="contents writing-tools-desktop">
 								<ListChoices block={on.block} tip={tip} />
 							</span>
 							<IconButton
@@ -413,7 +417,7 @@ export function WritingTools() {
 								label="Insert"
 								onMouseDown={(event) => event.preventDefault()}
 								onClick={() => setInsertOpen(true)}
-								className={cn(LENS, "sm:hidden")}
+								className={cn(LENS, "writing-tools-mobile")}
 							>
 								<PlusSignIcon />
 							</IconButton>
@@ -430,11 +434,11 @@ export function WritingTools() {
 										includeHeaders: { rows: true, columns: false },
 									})
 								}
-								className={cn(LENS, "sm:hidden")}
+								className={cn(LENS, "writing-tools-mobile")}
 							>
 								<GridIcon />
 							</IconButton>
-							<span className="contents max-sm:hidden">
+							<span className="contents writing-tools-desktop">
 								<InsertTools inTable={on.inTable} tip={tip} />
 							</span>
 							<Popover
@@ -511,6 +515,21 @@ export function WritingTools() {
 								)}
 							</IconButton>
 							<span aria-hidden className="mx-1 h-5 w-px bg-separator/70" />
+							{on.foldable && (
+								<IconButton
+									tier="tool"
+									label={on.collapsed ? "Expand section" : "Collapse section"}
+									onPointerDown={(event) => event.preventDefault()}
+									onClick={() =>
+										editor.dispatchCommand(
+											TOGGLE_HEADING_FOLD_COMMAND,
+											undefined,
+										)
+									}
+								>
+									{on.collapsed ? <ChevronRightIcon /> : <ChevronDownIcon />}
+								</IconButton>
+							)}
 							<IconButton
 								tipOffset={tip}
 								tier="tool"
@@ -520,6 +539,26 @@ export function WritingTools() {
 								onClick={() => setPenMode(!penOn)}
 							>
 								<PenIcon />
+							</IconButton>
+							<IconButton
+								tier="tool"
+								label="Undo"
+								className="writing-tools-mobile"
+								disabled={!history.undo}
+								onPointerDown={(event) => event.preventDefault()}
+								onClick={() => editor.dispatchCommand(UNDO_COMMAND, undefined)}
+							>
+								<UndoIcon />
+							</IconButton>
+							<IconButton
+								tier="tool"
+								label="Redo"
+								className="writing-tools-mobile"
+								disabled={!history.redo}
+								onPointerDown={(event) => event.preventDefault()}
+								onClick={() => editor.dispatchCommand(REDO_COMMAND, undefined)}
+							>
+								<RedoIcon />
 							</IconButton>
 						</div>
 					</FloatingSurface>

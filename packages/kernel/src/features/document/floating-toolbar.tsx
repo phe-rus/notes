@@ -34,15 +34,16 @@ import {
 	type ReactNode,
 	useContext,
 	useEffect,
+	useLayoutEffect,
 	useRef,
 	useState,
 } from "react";
 import { createPortal } from "react-dom";
 import { FloatingSurface } from "../../components/floating-surface";
 import { IconButton } from "../../components/icon-button";
-import { $commentSelection, CommentsContext } from "./margin-comments";
 import { sanitizeUrl, setBlockType } from "./document";
 import { TURN_INTO } from "./drag-handle";
+import { $commentSelection, CommentsContext } from "./margin-comments";
 import { useSelectionState } from "./selection";
 import {
 	backgroundColorValue,
@@ -93,6 +94,41 @@ export function FloatingToolbar() {
 	const [editor] = useLexicalComposerContext();
 	const on = useSelectionState();
 	const [box, setBox] = useState<DOMRect | null>(null);
+	const surface = useRef<HTMLDivElement>(null);
+	useLayoutEffect(() => {
+		const element = surface.current;
+		const pane = editor.getRootElement()?.closest("article");
+		if (!box || !element || !pane) return;
+		const place = () => {
+			const bounds = pane.getBoundingClientRect();
+			const viewport = window.visualViewport;
+			const left = Math.max(bounds.left, viewport?.offsetLeft ?? 0) + 8;
+			const right =
+				Math.min(
+					bounds.right,
+					(viewport?.offsetLeft ?? 0) + (viewport?.width ?? innerWidth),
+				) - 8;
+			const top = Math.max(bounds.top + 48, viewport?.offsetTop ?? 0) + 8;
+			const bottom =
+				Math.min(
+					bounds.bottom,
+					(viewport?.offsetTop ?? 0) + (viewport?.height ?? innerHeight),
+				) - 8;
+			element.style.maxWidth = `${Math.max(0, right - left)}px`;
+			element.style.maxHeight = `${Math.max(0, bottom - top)}px`;
+			const width = element.offsetWidth;
+			const height = element.offsetHeight;
+			const above = box.top - height - 8;
+			element.style.left = `${Math.max(left, Math.min(box.left + box.width / 2 - width / 2, right - width))}px`;
+			element.style.top = `${Math.max(top, Math.min(above >= top ? above : box.bottom + 8, bottom - height))}px`;
+			element.style.visibility = "visible";
+		};
+		place();
+		const observer = new ResizeObserver(place);
+		observer.observe(element);
+		observer.observe(pane);
+		return () => observer.disconnect();
+	}, [box, editor]);
 	const [linking, setLinking] = useState(false);
 	const [colouring, setColouring] = useState(false);
 	const [turning, setTurning] = useState(false);
@@ -159,6 +195,9 @@ export function FloatingToolbar() {
 		document.addEventListener("mousedown", down);
 		document.addEventListener("mouseup", up);
 		window.addEventListener("scroll", place, true);
+		window.addEventListener("resize", place);
+		window.visualViewport?.addEventListener("resize", place);
+		window.visualViewport?.addEventListener("scroll", place);
 		const stop = editor.registerUpdateListener(place);
 
 		return () => {
@@ -167,6 +206,9 @@ export function FloatingToolbar() {
 			document.removeEventListener("mousedown", down);
 			document.removeEventListener("mouseup", up);
 			window.removeEventListener("scroll", place, true);
+			window.removeEventListener("resize", place);
+			window.visualViewport?.removeEventListener("resize", place);
+			window.visualViewport?.removeEventListener("scroll", place);
 			stop();
 		};
 	}, [editor]);
@@ -224,21 +266,17 @@ export function FloatingToolbar() {
 		<AnimatePresence>
 			{box && (
 				<div
+					ref={surface}
 					key="floating"
 					data-floating-toolbar
-					className="fixed z-50"
+					className="fixed z-50 w-max rounded-2xl"
 					style={{
-						left: Math.min(
-							Math.max(box.left + box.width / 2, 170),
-							window.innerWidth - 170,
-						),
-						top: Math.max(box.top - 8, 56),
-						translate: "-50% -100%",
+						visibility: "hidden",
 					}}
 				>
 					<FloatingSurface
 						from="below"
-						className="flex items-center gap-0.5 rounded-xl p-1"
+						className="flex max-h-[inherit] max-w-full min-w-0 items-center gap-0.5 overflow-auto rounded-2xl p-1 [scrollbar-width:none]"
 					>
 						{commenting ? (
 							<form

@@ -17,7 +17,7 @@ export function BookActions({
 	large?: boolean;
 }) {
 	const size = large
-		? "size-9! rounded-full border border-separator bg-transparent!"
+		? "size-8! rounded-full border border-separator bg-transparent!"
 		: "size-7! rounded-full bg-fill!";
 	const { state, save } = useReadingState(id);
 	const liked = state?.liked === true;

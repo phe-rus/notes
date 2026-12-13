@@ -240,7 +240,7 @@ export function NoteOutline({ note, headings, onClose }: Props) {
 						type="submit"
 						size="xs"
 						variant="secondary"
-						className="h-6! rounded-lg!"
+						className="details-compact-action h-6! rounded-lg!"
 						disabled={save.isPending}
 					>
 						{save.isPending ? "Saving…" : "Save"}
@@ -256,7 +256,7 @@ export function NoteOutline({ note, headings, onClose }: Props) {
 				<Button
 					size="xs"
 					variant="secondary"
-					className="h-6! flex-1 rounded-md!"
+					className="details-compact-action h-6! flex-1 rounded-md!"
 					onClick={() => {
 						onClose();
 						requestAnimationFrame(() => noteHeadingInserters.get(note.id)?.());
@@ -268,7 +268,7 @@ export function NoteOutline({ note, headings, onClose }: Props) {
 				<Button
 					size="xs"
 					variant="ghost"
-					className="h-6! flex-1 rounded-md!"
+					className="details-compact-action h-6! flex-1 rounded-md!"
 					disabled={branches.length === 0}
 					onClick={() =>
 						setCollapsed(

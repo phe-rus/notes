@@ -234,7 +234,7 @@ export function NoteVersions({
 												<Button
 													size="xs"
 													variant="ghost"
-													className="h-5! gap-1! rounded-md! bg-fill/60! px-1.5! font-mono text-caption2! font-normal!"
+													className="details-compact-action h-5! gap-1! rounded-md! bg-fill/60! px-1.5! font-mono text-caption2! font-normal!"
 													aria-label={`Copy version ${saved.id.slice(0, 7)}`}
 													onClick={async () => {
 														if (await copyText(saved.id))
@@ -269,7 +269,7 @@ export function NoteVersions({
 														<Button
 															size="xs"
 															variant="secondary"
-															className="h-6! flex-1 rounded-md! bg-accent-soft! font-medium! text-accent-text!"
+															className="details-compact-action h-6! flex-1 rounded-md! bg-accent-soft! font-medium! text-accent-text!"
 															disabled={busy || version.isFetching}
 															onClick={() => restore.mutate()}
 														>

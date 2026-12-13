@@ -49,6 +49,7 @@ import {
 	type CSSProperties,
 	Fragment,
 	type ReactNode,
+	useEffect,
 	useLayoutEffect,
 	useMemo,
 	useRef,
@@ -651,18 +652,39 @@ export function placeBesideCaret(): CSSProperties {
 		)?.getBoundingClientRect();
 	const top = box?.top ?? 0;
 	const bottom = box?.bottom ?? 0;
-	const left = Math.max(
-		GAP,
-		Math.min(box?.left ?? 0, window.innerWidth - MENU_WIDTH - GAP),
-	);
-	const below = window.innerHeight - bottom - GAP * 2;
-	const above = top - GAP * 2;
-
+	const element = node instanceof Element ? node : node?.parentElement;
+	const pane = element?.closest("article")?.getBoundingClientRect();
+	const viewport = window.visualViewport;
+	const leftEdge = Math.max(pane?.left ?? 0, viewport?.offsetLeft ?? 0) + GAP;
+	const rightEdge =
+		Math.min(
+			pane?.right ?? innerWidth,
+			(viewport?.offsetLeft ?? 0) + (viewport?.width ?? innerWidth),
+		) - GAP;
+	const topEdge =
+		Math.max((pane?.top ?? 0) + 48, viewport?.offsetTop ?? 0) + GAP;
+	const bottomEdge =
+		Math.min(
+			pane?.bottom ?? innerHeight,
+			(viewport?.offsetTop ?? 0) + (viewport?.height ?? innerHeight),
+		) - GAP;
+	const width = Math.min(MENU_WIDTH, Math.max(0, rightEdge - leftEdge));
+	const left = Math.max(leftEdge, Math.min(box?.left ?? 0, rightEdge - width));
+	const below = Math.max(0, bottomEdge - bottom - GAP);
+	const above = Math.max(0, top - topEdge - GAP);
 	return below >= Math.min(MENU_MAX, above) || below >= 180
-		? { left, top: bottom + GAP, maxHeight: Math.min(MENU_MAX, below) }
+		? {
+				left,
+				width,
+				maxWidth: width,
+				top: bottom + GAP,
+				maxHeight: Math.min(MENU_MAX, below),
+			}
 		: {
 				left,
-				bottom: window.innerHeight - top + GAP,
+				width,
+				maxWidth: width,
+				bottom: innerHeight - top + GAP,
 				maxHeight: Math.min(MENU_MAX, above),
 			};
 }
@@ -679,8 +701,24 @@ function SlashMenu({
 	onPick: (option: SlashOption) => void;
 	onHover: (index: number) => void;
 }) {
-	// Placed once as it opens, so it does not hop while you type.
-	const [place] = useState(placeBesideCaret);
+	// Keep the caret anchor while typing; refresh its bounds when the pane or keyboard moves.
+	const [place, setPlace] = useState(placeBesideCaret);
+	useEffect(() => {
+		let frame = 0;
+		const update = () => {
+			cancelAnimationFrame(frame);
+			frame = requestAnimationFrame(() => setPlace(placeBesideCaret()));
+		};
+		window.addEventListener("resize", update);
+		window.addEventListener("scroll", update, true);
+		window.visualViewport?.addEventListener("resize", update);
+		return () => {
+			cancelAnimationFrame(frame);
+			window.removeEventListener("resize", update);
+			window.removeEventListener("scroll", update, true);
+			window.visualViewport?.removeEventListener("resize", update);
+		};
+	}, []);
 	const from = "bottom" in place ? "above" : "below";
 	const list = useRef<HTMLDivElement>(null);
 	useLayoutEffect(() => {

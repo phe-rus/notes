@@ -14,6 +14,52 @@
 	min-width: 0;
 	width: 100%;
 }
+
+/* Details is a touch panel; the page header keeps its compact controls. */
+@layer utilities {
+	@media (width < 48rem), (pointer: coarse) {
+		.note-details [data-slot="button"]:not(.details-compact-action) {
+			min-height: 40px !important;
+			height: auto !important;
+			font-size: var(--text-footnote) !important;
+		}
+		.note-details [data-slot="button"][data-size^="icon"] {
+			width: 40px !important;
+		}
+		.note-details [role="tab"] {
+			min-height: 28px;
+			height: 28px;
+			padding-block: 0;
+			font-size: var(--text-footnote);
+		}
+		.note-details [role="tablist"] {
+			height: 32px;
+			padding: 2px;
+		}
+		.note-details [data-slot="input"] {
+			min-height: 32px !important;
+			height: 32px !important;
+			font-size: var(--text-footnote) !important;
+		}
+	}
+}
+@media (width < 48rem), (pointer: coarse) {
+	.note-details [data-history-node] {
+		min-height: 44px;
+	}
+	.note-details .text-caption {
+		font-size: var(--text-footnote);
+	}
+	.note-details .publishing-card {
+		padding: 12px;
+		gap: 12px;
+		border-radius: 12px;
+	}
+	.note-details .publishing-option {
+		min-height: 44px;
+		padding-inline: 12px;
+	}
+}
 @media (width < 48rem) {
 	.collection-gallery {
 		grid-template-columns: repeat(3, minmax(0, 1fr));

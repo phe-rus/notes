@@ -176,7 +176,9 @@ export function NoteHistory({ note, className }: Props) {
 					side="bottom"
 					onOpenChange={({ open: next }) => void change(next)}
 				>
-					<SheetContent className="floating-sheet">{body}</SheetContent>
+					<SheetContent className="floating-sheet note-details">
+						{body}
+					</SheetContent>
 				</Sheet>
 			</>
 		);

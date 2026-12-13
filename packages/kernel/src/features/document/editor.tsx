@@ -477,7 +477,7 @@ export function NoteEditor({
 							>
 								<div
 									className={cn(
-										"mx-auto flex w-11/12 min-w-0 flex-col gap-3 pt-16 pb-40 max-md:ms-14 max-md:me-4 max-md:w-auto",
+										"mx-auto flex w-11/12 min-w-0 flex-col gap-3 pt-16 pb-40",
 										width === "narrow"
 											? "md:max-w-2xl"
 											: width === "wide"

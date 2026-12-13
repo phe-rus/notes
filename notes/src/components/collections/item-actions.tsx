@@ -80,7 +80,7 @@ export function ItemActions({
 		<div
 			className={
 				inline
-					? "flex items-center gap-1.5 [&>button]:size-9! [&>button]:rounded-full [&>button]:bg-paper"
+					? "flex items-center gap-1.5 [&>button]:size-8! [&>button]:rounded-full [&>button]:bg-paper"
 					: "absolute inset-y-0 inset-e-1 flex items-center gap-0.5 opacity-0 transition-opacity group-has-focus-visible/row:opacity-100 group-hover/row:opacity-100 has-data-[state=open]:opacity-100 max-md:opacity-100"
 			}
 		>

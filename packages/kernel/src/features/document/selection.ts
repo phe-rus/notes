@@ -7,6 +7,7 @@ import { TableCellNode } from "@lexical/table";
 import { $getNearestNodeOfType, mergeRegister } from "@lexical/utils";
 import {
 	$getSelection,
+	$getState,
 	$isElementNode,
 	$isRangeSelection,
 	COMMAND_PRIORITY_LOW,
@@ -14,6 +15,7 @@ import {
 	SELECTION_CHANGE_COMMAND,
 } from "lexical";
 import { useEffect, useState } from "react";
+import { collapsedState } from "./blocks/heading-fold-state";
 import type { BlockType } from "./document";
 
 export type SelectionState = {
@@ -30,6 +32,8 @@ export type SelectionState = {
 	/** How the block is aligned; an unset block reads as left. */
 	align: "left" | "center" | "right" | "justify";
 	link: string | null;
+	foldable: boolean;
+	collapsed: boolean;
 };
 
 const INITIAL: SelectionState = {
@@ -45,6 +49,8 @@ const INITIAL: SelectionState = {
 	superscript: false,
 	align: "left",
 	link: null,
+	foldable: false,
+	collapsed: false,
 };
 
 function alignOf(element: LexicalNode): SelectionState["align"] {
@@ -100,6 +106,8 @@ function $read(): SelectionState | null {
 		superscript: selection.hasFormat("superscript"),
 		align: alignOf(element),
 		link: link ? link.getURL() : null,
+		foldable: $isHeadingNode(element) && element.getIndexWithinParent() > 0,
+		collapsed: $isHeadingNode(element) && $getState(element, collapsedState),
 	};
 }
 

@@ -28,7 +28,13 @@ import {
 	type LexicalNode,
 	type SerializedLexicalNode,
 } from "lexical";
-import { type PointerEvent, useEffect, useRef, useState } from "react";
+import {
+	type PointerEvent,
+	useEffect,
+	useLayoutEffect,
+	useRef,
+	useState,
+} from "react";
 import { createPortal } from "react-dom";
 import { tintState } from "./blocks/block-tint";
 import {
@@ -44,6 +50,7 @@ import {
 	NOTE_COLORS,
 	type NoteColor,
 } from "./text-colors";
+import { useBlockHold } from "./use-block-hold";
 
 /** How close to the page's left or right edge a drop makes a column instead of a line. */
 const SIDE = 56;
@@ -129,6 +136,7 @@ export function DragHandlePlugin({ anchor }: { anchor: HTMLElement }) {
 		block: HTMLElement;
 		startY: number;
 		moving: boolean;
+		verticalOnly?: boolean;
 		target: { el: HTMLElement; after: boolean; side?: "left" | "right" } | null;
 	} | null>(null);
 	const justDragged = useRef(false);
@@ -165,7 +173,7 @@ export function DragHandlePlugin({ anchor }: { anchor: HTMLElement }) {
 			?.setPointerCapture(event.pointerId);
 	};
 
-	const onPointerMove = (event: PointerEvent<HTMLDivElement>) => {
+	const onPointerMove = (event: { clientX: number; clientY: number }) => {
 		const state = drag.current;
 		const root = editor.getRootElement();
 		const line = lineRef.current;
@@ -213,7 +221,9 @@ export function DragHandlePlugin({ anchor }: { anchor: HTMLElement }) {
 		// Near the page's left or right edge, over a block: a drop there makes columns (or adds one).
 		const edge = root.getBoundingClientRect();
 		const side =
-			!column && !state.block.classList.contains("note-columns")
+			!state.verticalOnly &&
+			!column &&
+			!state.block.classList.contains("note-columns")
 				? event.clientX >= edge.left && event.clientX <= edge.left + SIDE
 					? "left"
 					: event.clientX <= edge.right && event.clientX >= edge.right - SIDE
@@ -247,21 +257,15 @@ export function DragHandlePlugin({ anchor }: { anchor: HTMLElement }) {
 		line.style.opacity = "1";
 	};
 
-	const onPointerUp = (event: PointerEvent<HTMLDivElement>) => {
+	const finishDrag = (cancelled: boolean) => {
 		const state = drag.current;
 		state?.block.removeAttribute("data-block-dragging");
 		drag.current = null;
 		hideLine();
-		const trigger = [...event.currentTarget.querySelectorAll("button")].find(
-			(button) => button.hasPointerCapture(event.pointerId),
-		);
-		if (trigger?.hasPointerCapture(event.pointerId))
-			trigger.releasePointerCapture(event.pointerId);
 		window.setTimeout(() => {
 			justDragged.current = false;
 		}, 0);
-		if (event.type === "pointercancel" || !state?.moving || !state.target)
-			return;
+		if (cancelled || !state?.moving || !state.target) return;
 		const { el, after, side } = state.target;
 		editor.update(() => {
 			const moved = $getNearestNodeFromDOMNode(
@@ -299,6 +303,27 @@ export function DragHandlePlugin({ anchor }: { anchor: HTMLElement }) {
 			else beside.insertBefore(moved);
 		});
 	};
+	const onPointerUp = (event: PointerEvent<HTMLDivElement>) => {
+		const trigger = [...event.currentTarget.querySelectorAll("button")].find(
+			(button) => button.hasPointerCapture(event.pointerId),
+		);
+		trigger?.releasePointerCapture(event.pointerId);
+		finishDrag(event.type === "pointercancel");
+	};
+	useBlockHold({
+		editor,
+		onStart: (held, point) => {
+			drag.current = {
+				block: held,
+				startY: point.clientY,
+				moving: false,
+				target: null,
+				verticalOnly: true,
+			};
+		},
+		onMove: onPointerMove,
+		onDrop: finishDrag,
+	});
 
 	/** Runs an edit on the block the grip is beside, with the caret placed across it. */
 	const onBlock = (run: (node: LexicalNode) => void, select = true) => {
@@ -471,32 +496,59 @@ export function DragHandlePlugin({ anchor }: { anchor: HTMLElement }) {
 		};
 	}, [editor, anchor, menuOpen]);
 
-	// ... and sits left of that block, level with its first line.
-	useEffect(() => {
+	// Reposition after layout, scrolling and page motion rather than retaining old coordinates.
+	useLayoutEffect(() => {
 		const menu = menuRef.current;
 		if (!menu) return;
 		if (!block) {
 			menu.style.display = "none";
-
 			return;
 		}
-		const box = block.getBoundingClientRect();
-		const page = anchor.getBoundingClientRect();
-		const line = Number.parseInt(getComputedStyle(block).lineHeight, 10);
-		const height = Number.isNaN(line) ? box.height : line;
-		const own = menu.getBoundingClientRect();
-		const top =
-			box.top +
-			(height - (own.height || height)) / 2 -
-			page.top +
-			anchor.scrollTop;
-		const edge =
-			anchor.closest("[data-note-scroll]")?.getBoundingClientRect().left ?? 0;
-		const left =
-			Math.max(edge + 4, box.left - 4 - (own.width || 48)) - page.left;
-		menu.style.display = "flex";
-		menu.style.opacity = "1";
-		menu.style.transform = `translate(${left}px, ${top}px)`;
+		const scroller = anchor.closest<HTMLElement>("[data-note-scroll]");
+		let active = true;
+		let frame = 0;
+		const place = () => {
+			if (!active) return;
+			menu.style.display = "flex";
+			menu.style.translate = "";
+			const box = block.getBoundingClientRect();
+			const page = anchor.getBoundingClientRect();
+			const bounds = scroller?.getBoundingClientRect();
+			const line = Number.parseFloat(getComputedStyle(block).lineHeight);
+			const own = menu.getBoundingClientRect();
+			const sx = page.width / (anchor.offsetWidth || page.width || 1);
+			const sy = page.height / (anchor.offsetHeight || page.height || 1);
+			const arrow = block.hasAttribute("data-foldable") ? 28 : 0;
+			const x = Math.max(
+				(bounds?.left ?? 0) + 4,
+				box.left - own.width - 4 - arrow,
+			);
+			const y =
+				box.top +
+				((Number.isNaN(line) ? box.height : line * sy) - own.height) / 2;
+			menu.style.opacity = "1";
+			menu.style.transform = `translate(${(x - page.left) / sx}px, ${(y - page.top) / sy + anchor.scrollTop}px)`;
+		};
+		const schedule = () => {
+			cancelAnimationFrame(frame);
+			frame = requestAnimationFrame(place);
+		};
+		place();
+		const observer = new ResizeObserver(schedule);
+		observer.observe(anchor);
+		if (scroller) observer.observe(scroller);
+		scroller?.addEventListener("scroll", schedule, { passive: true });
+		window.addEventListener("resize", schedule);
+		for (let node: HTMLElement | null = anchor; node; node = node.parentElement)
+			for (const animation of node.getAnimations())
+				void animation.finished.then(schedule, () => {});
+		return () => {
+			active = false;
+			cancelAnimationFrame(frame);
+			observer.disconnect();
+			scroller?.removeEventListener("scroll", schedule);
+			window.removeEventListener("resize", schedule);
+		};
 	}, [block, anchor]);
 
 	return createPortal(
@@ -507,7 +559,7 @@ export function DragHandlePlugin({ anchor }: { anchor: HTMLElement }) {
 				aria-label="Block controls"
 				data-drag-handle
 				data-menu-open={menuOpen || undefined}
-				className="absolute top-0 left-0 flex items-center cursor-grab touch-none opacity-0 will-change-transform select-none active:cursor-grabbing data-menu-open:flex! max-md:flex-col"
+				className="absolute top-0 left-0 flex items-center cursor-grab touch-none opacity-0 will-change-transform select-none active:cursor-grabbing data-menu-open:flex! max-md:hidden! pointer-coarse:hidden!"
 				onMouseDown={(event) => event.preventDefault()}
 				onPointerDown={onPointerDown}
 				onPointerMove={onPointerMove}

@@ -10,8 +10,13 @@ import { ShareIcon } from "@passui/icons/share";
 import { TrashIcon } from "@passui/icons/trash";
 import { UndoIcon } from "@passui/icons/undo";
 import { UnlockIcon } from "@passui/icons/unlock";
-import { Button } from "@passui/react/button";
 import { cn } from "@passui/react/cn";
+import {
+	Dialog,
+	DialogContent,
+	DialogDescription,
+	DialogTitle,
+} from "@passui/react/dialog";
 import {
 	DropdownMenu,
 	DropdownMenuContent,
@@ -22,13 +27,6 @@ import {
 	DropdownMenuSubTrigger,
 	DropdownMenuTrigger,
 } from "@passui/react/dropdown-menu";
-import {
-	Popover,
-	PopoverContent,
-	PopoverDescription,
-	PopoverTitle,
-	PopoverTrigger,
-} from "@passui/react/popover";
 import {
 	Sheet,
 	SheetContent,
@@ -51,11 +49,11 @@ import type { Notebook } from "./notebook-state";
 const ROUND = "size-7! rounded-full";
 /** On a phone the header buttons are the round white ones the boards draw. */
 const PHONE_ROUND =
-	"max-md:size-9! max-md:bg-paper max-md:shadow-[0_0_0_0.5px_rgba(40,30,0,0.14),0_2px_8px_rgba(40,30,0,0.08)]";
+	"max-md:size-8! max-md:bg-paper max-md:shadow-[0_0_0_0.5px_rgba(40,30,0,0.14),0_2px_8px_rgba(40,30,0,0.08)]";
 
 /**
  * The right end of a note's header, in the order a person reaches for it: when
- * it last changed, Share, Pin, History, and a "…" menu for everything else
+ * Pin, History, and a "…" menu containing Share and the optional Done action
  * about the page (copy, export, lock, delete). One row at one size, so it
  * never crowds the title; the time hides first on a narrow window.
  */
@@ -115,16 +113,6 @@ export function NoteHeaderTools({
 
 	return (
 		<span className="flex items-center gap-1.5">
-			{writing && (
-				<IconButton
-					label="Done"
-					className="order-last size-9! rounded-full bg-accent! text-white! shadow-[0_0_0_0.5px_rgba(40,30,0,0.14),0_2px_8px_rgba(40,30,0,0.08)]"
-					onPointerDown={(e) => e.preventDefault()}
-					onClick={() => (document.activeElement as HTMLElement | null)?.blur()}
-				>
-					<CheckIcon />
-				</IconButton>
-			)}
 			<span className="flex items-center gap-1.5">
 				{writing && (
 					<IconButton
@@ -136,61 +124,35 @@ export function NoteHeaderTools({
 						<UndoIcon />
 					</IconButton>
 				)}
-				{phone && (
-					<>
-						<Button
-							variant="secondary"
-							size="xs"
-							aria-label="Share"
-							onPointerDown={(event) => event.preventDefault()}
-							className={cn(
-								"rounded-full bg-accent-soft! px-3.5 text-accent-text! max-md:p-0",
-								PHONE_ROUND,
-							)}
-							onClick={() => setShareOpen(true)}
-						>
-							<ShareIcon aria-hidden className="size-5" />
-						</Button>
-						<Sheet
-							open={shareOpen}
-							side="bottom"
-							onOpenChange={({ open }) => setShareOpen(open)}
-						>
-							<SheetContent className="floating-sheet">
-								<SheetTitle className="text-title2!">Share</SheetTitle>
-								<SheetDescription className="sr-only">
-									{note.name}
-								</SheetDescription>
-								<NotePublishing sensitive={note.sensitive} />
-							</SheetContent>
-						</Sheet>
-					</>
-				)}
-				{!phone && (
-					<Popover placement="bottom-end">
-						<PopoverTrigger
-							render={
-								<Button
-									variant="secondary"
-									size="xs"
-									className="rounded-full bg-accent-soft! px-3.5 text-accent-text! max-md:size-9! max-md:p-0 max-md:shadow-[0_0_0_0.5px_rgba(40,30,0,0.14),0_2px_8px_rgba(40,30,0,0.08)]"
-								/>
-							}
-						>
-							<span className="max-md:sr-only">Share</span>
-							<ShareIcon aria-hidden className="size-5 md:hidden" />
-						</PopoverTrigger>
-						<PopoverContent className="grid w-68! max-w-[calc(100vw-2rem)] gap-1.5 rounded-lg! p-2! [--squircle-radius:0.5rem]!">
-							<PopoverTitle className="px-1 text-subheadline! font-semibold!">
-								Share
-							</PopoverTitle>
-							<PopoverDescription className="sr-only">
+				{phone ? (
+					<Sheet
+						open={shareOpen}
+						side="bottom"
+						onOpenChange={({ open }) => setShareOpen(open)}
+					>
+						<SheetContent className="floating-sheet">
+							<SheetTitle>Share</SheetTitle>
+							<SheetDescription className="sr-only">
 								{note.name}
-							</PopoverDescription>
+							</SheetDescription>
 							<NotePublishing sensitive={note.sensitive} />
-						</PopoverContent>
-					</Popover>
+						</SheetContent>
+					</Sheet>
+				) : (
+					<Dialog
+						open={shareOpen}
+						onOpenChange={({ open }) => setShareOpen(open)}
+					>
+						<DialogContent className="w-[calc(100%-2rem)]! max-w-sm! rounded-3xl! p-5!">
+							<DialogTitle>Share</DialogTitle>
+							<DialogDescription className="sr-only">
+								{note.name}
+							</DialogDescription>
+							<NotePublishing sensitive={note.sensitive} />
+						</DialogContent>
+					</Dialog>
 				)}
+
 				<IconButton
 					label={note.pinned ? "Unpin" : "Pin to top"}
 					aria-pressed={note.pinned}
@@ -221,6 +183,10 @@ export function NoteHeaderTools({
 						<MoreIcon />
 					</DropdownMenuTrigger>
 					<DropdownMenuContent className="min-w-52">
+						<DropdownMenuItem value="share" onSelect={() => setShareOpen(true)}>
+							<ShareIcon className="size-4" />
+							Share
+						</DropdownMenuItem>
 						{!note.sensitive && (
 							<DropdownMenuItem
 								value="duplicate"
@@ -301,6 +267,20 @@ export function NoteHeaderTools({
 							Move to Recently deleted
 						</DropdownMenuItem>
 						<DropdownMenuSeparator />
+						{phone && (
+							<DropdownMenuItem
+								value="done"
+								onSelect={() => {
+									document
+										.querySelector<HTMLElement>('[aria-label="Note text"]')
+										?.blur();
+									(document.activeElement as HTMLElement | null)?.blur();
+								}}
+							>
+								<CheckIcon className="size-4" />
+								Done
+							</DropdownMenuItem>
+						)}
 						<div className="grid gap-0.5 px-3 py-1.5">
 							<Text size="caption2" tone="tertiary">
 								Last edited {formatWhen(note.updatedAt, Date.now())}

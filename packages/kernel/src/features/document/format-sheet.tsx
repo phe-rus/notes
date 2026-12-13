@@ -33,8 +33,8 @@ export function FormatSheet({
 				if (!next) onClose();
 			}}
 		>
-			<SheetContent data-editor-panel className="floating-sheet">
-				<SheetHeader className="px-1 pb-2">
+			<SheetContent data-editor-panel className="floating-sheet format-sheet">
+				<SheetHeader className="px-1 pb-0">
 					<SheetTitle>Format</SheetTitle>
 				</SheetHeader>
 				<FormatPanel

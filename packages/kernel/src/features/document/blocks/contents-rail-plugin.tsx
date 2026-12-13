@@ -6,7 +6,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { surfaceMotion } from "../../../utils/motion";
-import { collapsedState } from "./heading-fold-plugin";
+import { collapsedState } from "./heading-fold-state";
 
 type Entry = { key: string; text: string; level: number };
 

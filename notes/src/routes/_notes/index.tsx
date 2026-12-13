@@ -152,7 +152,7 @@ function RouteComponent() {
 	const cardClassName =
 		"overflow-hidden rounded-2xl border border-separator/60 bg-paper";
 	const roundButtonClassName =
-		"grid size-9 shrink-0 place-items-center rounded-full bg-paper text-label shadow-[0_0_0_0.5px_rgba(40,30,0,0.14),0_2px_8px_rgba(40,30,0,0.08)]";
+		"grid size-8 shrink-0 place-items-center rounded-full bg-paper text-label shadow-[0_0_0_0.5px_rgba(40,30,0,0.14),0_2px_8px_rgba(40,30,0,0.08)]";
 	const recent = notebook.recent.slice(0, 6);
 	const onMakeFolder = () => {
 		if (!folderName.trim()) return;

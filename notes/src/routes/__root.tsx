@@ -1,4 +1,5 @@
 import { ThemeProvider } from "@passui/react/appearance";
+import { cn } from "@passui/react/cn";
 import { Toaster } from "@passui/react/toast";
 import type { QueryClient } from "@tanstack/react-query";
 import {
@@ -36,7 +37,12 @@ function RootComponent() {
 				<MotionConfig reducedMotion="user">
 					<Outlet />
 				</MotionConfig>
-				<Toaster className="app-toaster inset-x-auto right-5 top-[calc(100dvh-4.25rem)] w-105 max-w-[calc(100vw-2.5rem)] px-0" />
+				<Toaster
+					className={cn(
+						"app-toaster inset-x-auto right-5 top-[calc(100dvh-4.25rem)]",
+						"w-105 max-w-[calc(100vw-2.5rem)] px-0",
+					)}
+				/>
 			</ThemeProvider>
 		</>
 	);

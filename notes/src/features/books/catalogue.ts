@@ -21,7 +21,8 @@ export function useCatalogue(
 		getNextPageParam: (last, _pages, page) =>
 			last.next && last.next !== page ? last.next : undefined,
 		enabled: enabled && source.enabled && !!source.endpoint,
-		staleTime: 60_000,
+		staleTime: Number.POSITIVE_INFINITY,
+		gcTime: Number.POSITIVE_INFINITY,
 		retry: false,
 		meta: { toastError: false },
 	});
@@ -37,7 +38,8 @@ export const catalogueItemQueryOptions = (
 			invokeCommand<CatalogItem>("books_source_item", {
 				args: { sourceId: source.id, item },
 			}),
-		staleTime: 5 * 60_000,
+		staleTime: Number.POSITIVE_INFINITY,
+		gcTime: Number.POSITIVE_INFINITY,
 		retry: false,
 		meta: { toastError: false },
 	});

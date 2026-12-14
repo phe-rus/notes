@@ -100,11 +100,18 @@ export type CatalogPage = {
 };
 export const libraryQueryOptions = queryOptions({
 	queryKey: ["books-library"],
+	staleTime: Number.POSITIVE_INFINITY,
+	gcTime: Number.POSITIVE_INFINITY,
 	queryFn: () => invokeCommand<LibraryIndex>("books_library"),
 });
 export const publicationQueryOptions = (id: string) =>
 	queryOptions({
 		queryKey: ["publication", id],
+		staleTime: (query) =>
+			query.state.data?.origin === "preview"
+				? 60_000
+				: Number.POSITIVE_INFINITY,
+		gcTime: Number.POSITIVE_INFINITY,
 		queryFn: async () => {
 			const client = getContext();
 			const library = await client.query({
@@ -173,6 +180,7 @@ export const chapterQueryOptions = (
 ) =>
 	queryOptions({
 		queryKey: ["publication-chapter", entry?.id, chapterId],
+		staleTime: entry?.origin === "preview" ? 60_000 : Number.POSITIVE_INFINITY,
 		queryFn: async (): Promise<{
 			id: string;
 			title: string;
@@ -230,7 +238,8 @@ export const catalogQueryOptions = (
 				args: { sourceId: source.id, query, page },
 			}),
 		enabled: source.enabled && !!source.endpoint,
-		staleTime: 60_000,
+		staleTime: Number.POSITIVE_INFINITY,
+		gcTime: Number.POSITIVE_INFINITY,
 		retry: false,
 	});
 export function useLibrary() {

@@ -57,7 +57,7 @@ function RouteComponent() {
 			<div
 				className={
 					picks.length > 1
-						? "grid gap-3 lg:grid-cols-[1.9fr_1fr]"
+						? "books-feature-strip flex snap-x snap-proximity gap-3 overflow-x-auto pb-2 lg:grid lg:grid-cols-[1.9fr_1fr] lg:overflow-visible lg:pb-0"
 						: "grid gap-3"
 				}
 			>
@@ -73,11 +73,14 @@ function RouteComponent() {
 							Pick up where you left off
 						</Text>
 					</div>
-					<div className="grid grid-cols-[repeat(auto-fill,minmax(17rem,1fr))] gap-x-8 gap-y-5">
+					<section
+						aria-label="Continue reading"
+						className="books-continue-strip flex snap-x snap-proximity gap-6 overflow-x-auto pb-2"
+					>
 						{reading.map((item) => (
 							<div
 								key={item.entry.id}
-								className="grid grid-cols-[1fr_auto] items-center gap-3"
+								className="grid w-[min(85vw,20rem)] min-w-0 shrink-0 snap-start grid-cols-[1fr_auto] items-center gap-3"
 							>
 								<Link
 									to="/books/book/$id"
@@ -113,7 +116,7 @@ function RouteComponent() {
 								</Link>
 							</div>
 						))}
-					</div>
+					</section>
 				</div>
 			)}
 

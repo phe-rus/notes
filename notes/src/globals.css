@@ -444,11 +444,26 @@ html[data-desktop]:not([data-maximized]) :is(
 }
 
 /* Books covers follow the available pane, including tablet and split-window widths. */
+@media (width < 64rem) {
+	.books-feature-strip > :first-child { flex: 0 0 min(82vw, 560px); scroll-snap-align: start; }
+	.books-feature-strip > :nth-child(2) { flex: 0 0 min(58vw, 280px); scroll-snap-align: start; }
+}
+.books-mobile-nav {
+	left: 12px;
+	right: 12px;
+	bottom: max(22px, env(safe-area-inset-bottom));
+	height: 62px;
+	border-radius: 999px;
+	background-color: var(--color-surface);
+	background-color: color-mix(in srgb, var(--color-surface) 94%, transparent);
+	-webkit-backdrop-filter: blur(16px);
+	backdrop-filter: blur(16px);
+	box-shadow: 0 0 0 0.5px var(--color-separator), 0 6px 18px -10px var(--color-shadow-floating);
+}
 html[data-desktop]:not([data-maximized]) .books-mobile-nav {
-	left: var(--app-window-inset);
-	right: var(--app-window-inset);
-	bottom: var(--app-window-inset);
-	border-radius: 0 0 var(--app-window-radius) var(--app-window-radius);
+	left: calc(var(--app-window-inset) + 12px);
+	right: calc(var(--app-window-inset) + 12px);
+	bottom: calc(var(--app-window-inset) + 22px);
 }
 @media (width < 48rem) {
 	.books-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }

@@ -18,7 +18,7 @@ export function Featured({ pick: { item, reason } }: { pick: Recommendation }) {
 		<Link
 			to="/books/book/$id"
 			params={{ id: book.id }}
-			className="relative grid min-h-64 overflow-hidden rounded-2xl p-5 no-underline md:grid-cols-[1fr_11rem]"
+			className="relative grid min-h-64 min-w-0 overflow-hidden rounded-2xl p-5 no-underline md:grid-cols-[1fr_11rem]"
 			style={{
 				color: INK,
 				backgroundImage: `linear-gradient(135deg, oklch(0.93 0.05 ${hue}), oklch(0.76 0.1 ${(hue + 25) % 360}))`,
@@ -66,7 +66,7 @@ export function NextUp({ pick: { item, reason } }: { pick: Recommendation }) {
 		<Link
 			to="/books/book/$id"
 			params={{ id: book.id }}
-			className="flex min-h-64 flex-col items-start justify-between gap-6 overflow-hidden rounded-2xl p-5 text-[oklch(0.95_0.02_30)] no-underline"
+			className="flex min-h-64 min-w-0 flex-col items-start justify-between gap-6 overflow-hidden rounded-2xl p-5 text-[oklch(0.95_0.02_30)] no-underline"
 			style={{
 				backgroundImage: `linear-gradient(160deg, oklch(0.36 0.09 ${hue}), oklch(0.26 0.07 ${(hue + 25) % 360}))`,
 			}}

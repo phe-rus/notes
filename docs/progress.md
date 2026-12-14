@@ -550,3 +550,14 @@ Owner's task: empty the scratch notebook, fill it as real people would use it, a
 Owner mobile presentation correction: exactly three book columns on mobile. The bottom navigation must stay compact and solid, with three equal destinations. The owner explicitly rejected the fat glass capsule. Do not restore glass, a floating pill or an oversized bottom bar.
 
 Latest owner direction (supersedes earlier release pause): stop further design iteration, commit working changes and docs, and prepare iOS release 0.2.26. Owner will push. Commit includes build:release/ios 0.2.26. Verify the resulting GitHub Release run and Apple processing after the push; local changes are not yet TestFlight availability.
+
+## iOS menu design correction, acceptance still open (2026-12-14)
+
+- Owner rejected the substituted bottom menus and loud glass presentation. Located the actual PhoneBook.dc.html reference: five destinations, inset 62px surface, small icons/labels and quiet selection. Restored that structure with a subdued token-based backdrop. Search uses existing catalogue search; Audiobooks is explicitly unavailable. Three-column book grids remain.
+- This is a bounded local correction, not a completed iOS claim. Physical menu/safe-area/keyboard/Files checks, listening, annotations/search UI, following and authenticated social remain open. See current handoff. No push, dispatch or upload.
+
+## Home layout and cache correction (2026-12-14)
+
+Owner clarified: Continue is a horizontal scrolling row, never a vertical list. Feature cards above it are horizontal, one wider/large and one narrower/small. Local correction uses the existing Featured/NextUp components in a horizontal strip below the wide desktop breakpoint, with unequal widths and scroll snapping. Continue remains a single scrolling row at every width; the three-column requirement applies to book-cover grids, not these strips.
+
+Follow existing app practices: TanStack Query options and queryClient.query in route loaders, native sealed storage, mutation invalidation and project tokens. No new package, persistence layer or screen architecture was introduced. Catalogue page/metadata queries and sealed publication queries stay fresh in the existing session cache until explicit refresh or an actual mutation invalidates them. Cache lifetime is retained for the session; manuscript preview queries keep their shorter freshness policy. Download/acquisition still revalidates metadata natively. Catalogues are not newly persisted across process restarts; acquired originals remain sealed and available offline. Do not promise zero latency or physical iOS performance from this configuration.

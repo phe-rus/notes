@@ -3,7 +3,7 @@ import { Input } from "@passui/react/input";
 import { Select } from "@passui/react/select";
 import { Text } from "@passui/react/text";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CatalogueItem } from "@/components/books/catalogue-item";
 import { CatalogueSource } from "@/components/books/catalogue-source";
 import { BOOKS_PAGE } from "@/components/books/styles";
@@ -18,10 +18,18 @@ import { messageOf } from "@/features/security/status";
 
 export const Route = createFileRoute("/_notes/books/store")({
 	staticData: { title: "Store" },
-	validateSearch: (s: Record<string, unknown>) => ({
+	validateSearch: (
+		s: Record<string, unknown>,
+	): {
+		q: string;
+		source: string;
+		run: boolean;
+		focus?: boolean;
+	} => ({
 		q: typeof s.q === "string" ? s.q.slice(0, 500) : "",
 		source: typeof s.source === "string" ? s.source : "all",
 		run: s.run === true,
+		focus: s.focus === true ? true : undefined,
 	}),
 	component: RouteComponent,
 });
@@ -29,6 +37,10 @@ function RouteComponent() {
 	const { data: library } = useLibrary();
 	const search = Route.useSearch();
 	const navigate = Route.useNavigate();
+	const searchInput = useRef<HTMLInputElement>(null);
+	useEffect(() => {
+		if (search.focus) searchInput.current?.focus();
+	}, [search.focus]);
 	const refresh = useRefreshCatalogue();
 	const [query, setQuery] = useState(search.q);
 	const [selected, setSelected] = useState<{
@@ -80,11 +92,12 @@ function RouteComponent() {
 					event.preventDefault();
 					if (search.run && query.trim() === search.q) void refresh();
 					void navigate({
-						search: { q: query.trim(), source: search.source, run: true },
+						search: { ...search, q: query.trim(), run: true },
 					});
 				}}
 			>
 				<Input
+					ref={searchInput}
 					aria-label="Search books"
 					placeholder="Title or author"
 					maxLength={500}

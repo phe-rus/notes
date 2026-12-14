@@ -44,6 +44,7 @@ export const readingStateQueryOptions = (bookId: string) =>
 				})) ?? {},
 			),
 		staleTime: Number.POSITIVE_INFINITY,
+		gcTime: Number.POSITIVE_INFINITY,
 	});
 
 export function useReadingState(bookId: string) {

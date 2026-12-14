@@ -81,6 +81,14 @@ export type BookPermissions = {
 	verified: boolean;
 };
 export type CatalogItem = {
+	metadata?: {
+		genres: string[];
+		language: string;
+		publisher: string;
+		published: string;
+		pages: number | null;
+	};
+	coverUrl?: string | null;
 	formats?: string[];
 	social?: SocialLinks | null;
 	remoteId: string;
@@ -230,17 +238,28 @@ export const catalogQueryOptions = (
 	source: BookSource,
 	query: string,
 	page?: string,
+	category?: string,
+	publicationType?: string,
 ) =>
 	queryOptions({
-		queryKey: ["book-catalogue", source.id, source.endpoint, query, page],
+		queryKey: [
+			"book-catalogue",
+			source.id,
+			source.endpoint,
+			query,
+			page,
+			category,
+			publicationType,
+		],
 		queryFn: () =>
 			invokeCommand<CatalogPage>("books_search", {
-				args: { sourceId: source.id, query, page },
+				args: { sourceId: source.id, query, page, category, publicationType },
 			}),
 		enabled: source.enabled && !!source.endpoint,
 		staleTime: Number.POSITIVE_INFINITY,
 		gcTime: Number.POSITIVE_INFINITY,
 		retry: false,
+		meta: { toastError: false },
 	});
 export function useLibrary() {
 	return useSuspenseQuery(libraryQueryOptions);
@@ -259,8 +278,10 @@ export function useLibraryMutation<T>(command: string) {
 				client.invalidateQueries({ queryKey: ["book-permissions"] }),
 				...(command.startsWith("books_source")
 					? [
+							client.invalidateQueries({ queryKey: ["book-catalogue"] }),
 							client.invalidateQueries({ queryKey: ["book-catalogue-pages"] }),
 							client.invalidateQueries({ queryKey: ["book-catalogue-item"] }),
+							client.invalidateQueries({ queryKey: ["catalogue-cover"] }),
 						]
 					: []),
 			]);

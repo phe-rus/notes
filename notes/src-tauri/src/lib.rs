@@ -64,7 +64,11 @@ pub fn run() {
     hardening::lock_down();
     let builder = tauri::Builder::default();
     #[cfg(desktop)]
-    let builder = builder.plugin(tauri_plugin_window_state::Builder::default().build());
+    let builder = if window::mobile_preview() {
+        builder
+    } else {
+        builder.plugin(tauri_plugin_window_state::Builder::default().build())
+    };
     builder
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
@@ -87,6 +91,7 @@ pub fn run() {
             commands::books::books_library,
             commands::books::books_pdf,
             commands::books::books_cover,
+            commands::books::books_catalogue_cover,
             commands::books::books_social,
             commands::books::books_source_credential,
             commands::books::books_search_text,

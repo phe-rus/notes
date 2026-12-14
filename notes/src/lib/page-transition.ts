@@ -532,6 +532,10 @@ export function usePageMotion(
 				({ fromLocation, toLocation, pathChanged }) => {
 					early.current?.abort();
 					early.current = null;
+					if (toLocation.pathname.startsWith("/books")) {
+						snapshot.current = null;
+						return;
+					}
 					const phone = window.matchMedia("(max-width: 767px)").matches;
 					snapshot.current = phone
 						? takeSnapshot(page.current, library?.current)
@@ -589,6 +593,20 @@ export function usePageMotion(
 			return;
 		running.current?.cancel();
 		cleanup.current?.();
+		if (pathname.startsWith("/books")) {
+			snapshot.current = null;
+			if (before === pathname) return;
+			const content = surface.querySelector("[data-books-page]") ?? surface;
+			const animation = content.animate([{ opacity: 0.92 }, { opacity: 1 }], {
+				duration: 120,
+				easing: "ease-out",
+			});
+			running.current = animation;
+			animation.onfinish = animation.oncancel = () => {
+				if (running.current === animation) running.current = null;
+			};
+			return;
+		}
 		const snap = snapshot.current;
 		snapshot.current = null;
 		if (

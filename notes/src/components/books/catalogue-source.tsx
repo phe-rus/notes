@@ -1,6 +1,7 @@
 import { Button } from "@passui/react/button";
+import { cn } from "@passui/react/cn";
 import { Text } from "@passui/react/text";
-import { BookCover } from "@/components/books/book-cover";
+import { CatalogueCover } from "@/components/books/catalogue-cover";
 import { useCatalogue } from "@/features/books/catalogue";
 import type { BookSource, CatalogItem } from "@/features/books/library";
 import { messageOf } from "@/features/security/status";
@@ -74,9 +75,12 @@ export function CatalogueSource({
 								key={item.remoteId}
 								type="button"
 								onClick={() => onSelect(item)}
-								className="group grid min-w-0 content-start gap-2 border-0 bg-transparent p-0 text-start"
+								className={cn(
+									"group grid min-w-0 content-start gap-2 border-0 bg-transparent",
+									"p-0 text-start",
+								)}
 							>
-								<BookCover title={item.title} author={item.author} />
+								<CatalogueCover source={source} item={item} />
 								<div className="grid min-w-0 gap-0.5">
 									<Text size="subheadline" weight="semibold" truncate>
 										{item.title}

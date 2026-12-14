@@ -6,7 +6,29 @@ use serde_json::Value;
 use std::time::Duration;
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
+pub struct BookMetadata {
+    pub genres: Vec<String>,
+    pub language: String,
+    pub publisher: String,
+    pub published: String,
+    pub pages: Option<u64>,
+}
+impl Default for BookMetadata {
+    fn default() -> Self {
+        Self {
+            genres: vec![],
+            language: String::new(),
+            publisher: String::new(),
+            published: String::new(),
+            pages: None,
+        }
+    }
+}
+#[derive(Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Item {
+    #[serde(default)]
+    pub metadata: BookMetadata,
     #[serde(default)]
     pub social: Option<super::SocialLinks>,
     pub remote_id: String,
@@ -18,6 +40,8 @@ pub struct Item {
     #[serde(default)]
     pub pdf_download_url: Option<String>,
     pub preview_url: Option<String>,
+    #[serde(default)]
+    pub cover_url: Option<String>,
     pub licence: Licence,
     #[serde(default)]
     pub formats: Vec<String>,
@@ -118,6 +142,8 @@ pub async fn search(
     query: &str,
     page: Option<&str>,
     token: Option<&str>,
+    category: Option<&str>,
+    publication_type: Option<&str>,
 ) -> Result<Page, Error> {
     if !source.enabled {
         return Err(Error::Preview("This source is disabled.".into()));
@@ -138,7 +164,31 @@ pub async fn search(
             .map(|term| format!("\"{}\"", term.replace('\\', "\\\\").replace('"', "\\\"")))
             .collect::<Vec<_>>()
             .join(" AND ");
-        let search = if terms.is_empty() {
+        let search = if let Some(category) = category {
+            let subject = category.replace('\\', "\\\\").replace('"', "\\\"");
+            let kind = match publication_type.unwrap_or("fiction") {
+                "fiction" => "(subject:fiction OR subject:novels OR subject:comics OR subject:manga OR subject:manhwa OR subject:manhua OR subject:\"light novels\" OR subject:\"fan fiction\" OR subject:fanfiction)",
+                "novels" => "(subject:fiction OR subject:novels) AND NOT (subject:comics OR subject:manga OR subject:\"light novels\" OR subject:\"fan fiction\")",
+                "light-novels" => "(subject:\"light novels\" OR subject:\"light novel\")",
+                "comics" => "(subject:comics OR subject:\"graphic novels\")",
+                "manga" => "subject:manga",
+                "manhwa" => "subject:manhwa",
+                "manhua" => "subject:manhua",
+                "fan-fiction" => "(subject:\"fan fiction\" OR subject:fanfiction)",
+                _ => return Err(Error::Preview("Unknown publication type.".into())),
+            };
+            let aliases = match category {
+                "Science fiction" => {
+                    "(subject:\"science fiction\" OR subject:\"sci-fi\")".to_owned()
+                }
+                "Detective and mystery stories" => {
+                    "(subject:mystery OR subject:detective)".to_owned()
+                }
+                "Love stories" => "(subject:romance OR subject:\"love stories\")".to_owned(),
+                _ => format!("subject:\"{subject}\""),
+            };
+            format!("({kind}) AND ({aliases})")
+        } else if terms.is_empty() {
             "collection:gutenberg".to_owned()
         } else {
             format!("(title:({terms}) OR creator:({terms}) OR identifier:\"{escaped}\")")
@@ -149,7 +199,7 @@ pub async fn search(
             .append_pair("fl[]", "identifier")
             .append_pair("fl[]", "title")
             .append_pair("fl[]", "creator")
-            .append_pair("rows", "18")
+            .append_pair("rows", if category.is_some() { "92" } else { "18" })
             .append_pair(
                 "page",
                 page.filter(|v| v.chars().all(|c| c.is_ascii_digit()))
@@ -166,6 +216,7 @@ pub async fn search(
             .filter_map(|v| {
                 let id = v["identifier"].as_str()?;
                 Some(Item {
+                    metadata: BookMetadata::default(),
                     social: None,
                     formats: vec![],
                     remote_id: id.into(),
@@ -188,12 +239,15 @@ pub async fn search(
                     download_url: None,
                     pdf_download_url: None,
                     preview_url: None,
+                    cover_url: Some(format!("https://archive.org/services/img/{id}")),
                     licence: Licence::default(),
                 })
             })
             .collect();
         let page_num = page.and_then(|v| v.parse::<usize>().ok()).unwrap_or(1);
-        let next = if page_num * 18 < data["response"]["numFound"].as_u64().unwrap_or(0) as usize {
+        let rows = if category.is_some() { 92 } else { 18 };
+        let next = if page_num * rows < data["response"]["numFound"].as_u64().unwrap_or(0) as usize
+        {
             Some((page_num + 1).to_string())
         } else {
             None
@@ -256,6 +310,69 @@ pub async fn search(
         .take(100)
         .filter_map(|p| {
             let metadata = &p["metadata"];
+            if let Some(category) = category {
+                let subjects = metadata["subject"]
+                    .as_array()
+                    .map(|subjects| {
+                        subjects
+                            .iter()
+                            .filter_map(|subject| {
+                                subject.as_str().or_else(|| subject["name"].as_str())
+                            })
+                            .map(str::to_lowercase)
+                            .collect::<Vec<_>>()
+                            .join(" ")
+                    })
+                    .unwrap_or_default();
+                let genre_matches = match category {
+                    "Science fiction" => {
+                        subjects.contains("science fiction") || subjects.contains("sci-fi")
+                    }
+                    "Detective and mystery stories" => {
+                        subjects.contains("mystery") || subjects.contains("detective")
+                    }
+                    "Love stories" => {
+                        subjects.contains("romance") || subjects.contains("love stories")
+                    }
+                    "Humor" => {
+                        subjects.contains("humor")
+                            || subjects.contains("humour")
+                            || subjects.contains("comedy")
+                    }
+                    value => subjects.contains(&value.to_lowercase()),
+                };
+                let type_matches = match publication_type.unwrap_or("fiction") {
+                    "fiction" => ["fiction", "novel", "comic", "manga", "manhwa", "manhua"]
+                        .iter()
+                        .any(|kind| subjects.contains(kind)),
+                    "novels" => {
+                        (subjects.contains("fiction") || subjects.contains("novel"))
+                            && ![
+                                "light novel",
+                                "comic",
+                                "manga",
+                                "manhwa",
+                                "manhua",
+                                "fan fiction",
+                                "fanfiction",
+                            ]
+                            .iter()
+                            .any(|kind| subjects.contains(kind))
+                    }
+                    "light-novels" => subjects.contains("light novel"),
+                    "comics" => subjects.contains("comic") || subjects.contains("graphic novel"),
+                    "manga" => subjects.contains("manga"),
+                    "manhwa" => subjects.contains("manhwa"),
+                    "manhua" => subjects.contains("manhua"),
+                    "fan-fiction" => {
+                        subjects.contains("fan fiction") || subjects.contains("fanfiction")
+                    }
+                    _ => false,
+                };
+                if !genre_matches || !type_matches {
+                    return None;
+                }
+            }
             let title = metadata["title"].as_str()?.to_owned();
             let author = metadata["author"]
                 .as_str()
@@ -295,6 +412,13 @@ pub async fn search(
                 .or_else(|| link(&actual, &links, "self"))
                 .or_else(|| download.clone())?;
             Some(Item {
+                metadata: BookMetadata {
+                    genres: metadata_strings(&metadata["subject"]),
+                    language: metadata_text(&metadata["language"]),
+                    publisher: metadata_strings(&metadata["publisher"]).join(", "),
+                    published: metadata_text(&metadata["published"]),
+                    pages: metadata["numberOfPages"].as_u64(),
+                },
                 formats: links
                     .iter()
                     .filter_map(|l| match l["type"].as_str() {
@@ -320,6 +444,14 @@ pub async fn search(
                     .and_then(|v| actual.join(v).ok())
                     .map(|v| v.to_string()),
                 preview_url: link(&actual, &links, "http://opds-spec.org/acquisition/sample"),
+                cover_url: p["images"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .filter_map(|image| image["href"].as_str())
+                    .filter_map(|href| actual.join(href).ok())
+                    .find(|address| url(address.as_str()).is_ok())
+                    .map(|address| address.to_string()),
                 licence: Licence {
                     statement: metadata["rights"].as_str().unwrap_or("").into(),
                     evidence_url: link(&actual, &links, "license"),
@@ -334,6 +466,14 @@ pub async fn search(
         next: link(&actual, &links, "next"),
         remote_search,
     })
+}
+fn metadata_strings(value: &Value) -> Vec<String> {
+    match value {
+        Value::Array(values) => values.iter().flat_map(metadata_strings).collect(),
+        Value::String(text) if !text.trim().is_empty() => vec![text.trim().to_owned()],
+        Value::Object(_) => metadata_strings(&value["name"]),
+        _ => vec![],
+    }
 }
 fn metadata_text(value: &Value) -> String {
     let text = match value {
@@ -467,6 +607,15 @@ pub async fn archive_item(id: &str) -> Result<Item, Error> {
             )
         });
     Ok(Item {
+        metadata: BookMetadata {
+            genres: metadata_strings(&m["subject"]),
+            language: metadata_text(&m["language"]),
+            publisher: metadata_text(&m["publisher"]),
+            published: metadata_text(&m["date"]),
+            pages: m["number_of_pages"]
+                .as_u64()
+                .or_else(|| m["number_of_pages"].as_str().and_then(|v| v.parse().ok())),
+        },
         social: None,
         remote_id: id.into(),
         title: m["title"].as_str().unwrap_or(id).into(),
@@ -477,6 +626,7 @@ pub async fn archive_item(id: &str) -> Result<Item, Error> {
         download_url,
         pdf_download_url,
         preview_url: None,
+        cover_url: Some(format!("https://archive.org/services/img/{id}")),
         licence: Licence {
             statement: metadata_text(&m["rights"]),
             evidence_url: Some(format!("https://archive.org/details/{id}")),

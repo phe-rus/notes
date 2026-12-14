@@ -1,16 +1,18 @@
 import { Button } from "@passui/react/button";
+import { cn } from "@passui/react/cn";
 import { Input } from "@passui/react/input";
 import { Select } from "@passui/react/select";
 import { Text } from "@passui/react/text";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
-import { CatalogueItem } from "@/components/books/catalogue-item";
 import { CatalogueSource } from "@/components/books/catalogue-source";
 import { BOOKS_PAGE } from "@/components/books/styles";
-import { useRefreshCatalogue } from "@/features/books/catalogue";
+import {
+	useOpenCatalogueBook,
+	useRefreshCatalogue,
+} from "@/features/books/catalogue";
 import {
 	type BookSource,
-	type CatalogItem,
 	useLibrary,
 	useLibraryMutation,
 } from "@/features/books/library";
@@ -43,10 +45,7 @@ function RouteComponent() {
 	}, [search.focus]);
 	const refresh = useRefreshCatalogue();
 	const [query, setQuery] = useState(search.q);
-	const [selected, setSelected] = useState<{
-		source: BookSource;
-		item: CatalogItem;
-	} | null>(null);
+	const openCatalogue = useOpenCatalogueBook();
 	const connect = useLibraryMutation<BookSource>("books_source_save");
 	useEffect(() => setQuery(search.q), [search.q]);
 	const enabled = library.sources.filter((source) => source.enabled);
@@ -69,7 +68,7 @@ function RouteComponent() {
 		void navigate({ search: { q: "", source: archive.id, run: true } });
 	};
 	return (
-		<section className={`${BOOKS_PAGE} gap-7`}>
+		<section className={cn(BOOKS_PAGE, "gap-7")}>
 			<div className="flex flex-wrap items-center justify-between gap-3">
 				<Button
 					size="sm"
@@ -141,20 +140,13 @@ function RouteComponent() {
 					source={source}
 					query={search.q}
 					enabled={search.run}
-					onSelect={(item) => setSelected({ source, item })}
+					onSelect={(item) => openCatalogue(source, item)}
 				/>
 			))}
 			{sources.length === 0 && (
 				<Text tone="secondary">
 					This source is disabled or no longer available. Choose another source.
 				</Text>
-			)}
-			{selected && (
-				<CatalogueItem
-					key={`${selected.source.id}:${selected.item.remoteId}`}
-					{...selected}
-					onClose={() => setSelected(null)}
-				/>
 			)}
 		</section>
 	);

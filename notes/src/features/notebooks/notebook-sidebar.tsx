@@ -5,6 +5,7 @@ import {
 	useMatch,
 	useMatches,
 	useNavigate,
+	useRouter,
 	useSearch,
 } from "@tanstack/react-router";
 import { useSelector } from "@tanstack/react-store";
@@ -19,6 +20,8 @@ import { MindMapTools } from "@/components/mind-maps/mind-map-tools";
 import { SearchQueryField } from "@/components/search-query-field";
 import { TrashHeaderTools } from "@/components/trash/trash-header-tools";
 import { WindowFrame } from "@/components/window-frame";
+import { catalogueItemKey } from "@/features/books/catalogue";
+import type { CatalogItem } from "@/features/books/library";
 import { libraryQueryOptions } from "@/features/books/library";
 import { hasMindMap } from "@/features/mind-maps/mind-maps";
 import {
@@ -72,6 +75,7 @@ const BOOKS_KEYS: Record<string, string> = {
 export function NotebookSidebar({ children }: PropsWithChildren) {
 	const notebook = useNotebook();
 	const navigate = useNavigate();
+	const router = useRouter();
 	const searchParams = useSearch({
 		from: "/_notes/search",
 		shouldThrow: false,
@@ -201,10 +205,25 @@ export function NotebookSidebar({ children }: PropsWithChildren) {
 			: undefined
 	) as string | undefined;
 	const bookItem = bookId ? byId.get(bookId) : undefined;
+	const sourceId = bookId
+		? (leafMatch?.search as { source?: string })?.source
+		: undefined;
+	const sourceDetails = useQuery<CatalogItem>({
+		queryKey: catalogueItemKey(sourceId ?? "", bookId ?? ""),
+		enabled: false,
+	});
+	const sourcePreview = useQuery<CatalogItem>({
+		queryKey: ["book-catalogue-preview", sourceId ?? "", bookId ?? ""],
+		enabled: false,
+	});
 	const bookTitle =
+		(sourceId
+			? sourceDetails.data?.title || sourcePreview.data?.title
+			: undefined) ||
 		consumerBooks.data?.entries.find((entry) => entry.id === bookId)?.title ||
 		bookItem?.book?.title ||
-		bookItem?.name;
+		bookItem?.name ||
+		(bookId ? "Book" : undefined);
 	// An author you came through to reach this book sits between the Library and it.
 	const fromAuthor = bookItem
 		? (leafMatch?.search as { from?: string } | undefined)?.from
@@ -220,11 +239,13 @@ export function NotebookSidebar({ children }: PropsWithChildren) {
 	const folder = byId.get(note?.parentId ?? folderId ?? "");
 	const listFolderId = folderId ?? ALL_NOTES_ID;
 	// A list page is named by its folder, or by its own title (Tags), or is "All notes".
-	const title = showList
-		? ((folderId ? byId.get(folderId)?.name : pageTitle) ??
-			byId.get(listFolderId)?.name ??
-			"Notes")
-		: (bookTitle ?? authorName ?? note?.name ?? folder?.name ?? pageTitle);
+	const title = bookId
+		? bookTitle
+		: showList
+			? ((folderId ? byId.get(folderId)?.name : pageTitle) ??
+				byId.get(listFolderId)?.name ??
+				"Notes")
+			: (bookTitle ?? authorName ?? note?.name ?? folder?.name ?? pageTitle);
 
 	return (
 		<WindowFrame>
@@ -331,7 +352,7 @@ export function NotebookSidebar({ children }: PropsWithChildren) {
 						}
 						folderName={note ? folder?.name : undefined}
 						trail={
-							bookItem || authorName
+							!sourceId && (bookTitle || authorName)
 								? [
 										{ id: LIBRARY_CRUMB, name: "Library" },
 										...(fromAuthor
@@ -356,7 +377,7 @@ export function NotebookSidebar({ children }: PropsWithChildren) {
 										? notebook.select(null)
 										: void navigate({ to: "/$id", params: { id } })
 						}
-						backOnDesktop={note !== undefined}
+						backOnDesktop={note !== undefined || !!bookId}
 						onCreate={
 							showList && !folder && !(folderId && byId.get(folderId)?.book)
 								? () =>
@@ -366,23 +387,27 @@ export function NotebookSidebar({ children }: PropsWithChildren) {
 								: undefined
 						}
 						onBack={() =>
-							settingsOpen
-								? void navigate({
-										to: "/settings",
-									})
-								: (note?.parentId ?? byId.get(folderId ?? "")?.parentId) &&
-										(note?.parentId ?? byId.get(folderId ?? "")?.parentId) !==
-											ALL_NOTES_ID
+							bookId
+								? window.history.length > 1
+									? router.history.back()
+									: void navigate({ to: "/books" })
+								: settingsOpen
 									? void navigate({
-											to: "/$id",
-											params: {
-												id:
-													note?.parentId ??
-													byId.get(folderId ?? "")?.parentId ??
-													"",
-											},
+											to: "/settings",
 										})
-									: notebook.select(null)
+									: (note?.parentId ?? byId.get(folderId ?? "")?.parentId) &&
+											(note?.parentId ?? byId.get(folderId ?? "")?.parentId) !==
+												ALL_NOTES_ID
+										? void navigate({
+												to: "/$id",
+												params: {
+													id:
+														note?.parentId ??
+														byId.get(folderId ?? "")?.parentId ??
+														"",
+												},
+											})
+										: notebook.select(null)
 						}
 						onShowLibrary={() => setLibraryHidden(false)}
 					/>

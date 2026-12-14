@@ -3,6 +3,8 @@ import {
 	useInfiniteQuery,
 	useQueryClient,
 } from "@tanstack/react-query";
+import { useNavigate } from "@tanstack/react-router";
+import { useCallback } from "react";
 import { invokeCommand } from "@/lib/platform";
 import type { BookSource, CatalogItem, CatalogPage } from "./library";
 
@@ -28,12 +30,19 @@ export function useCatalogue(
 	});
 }
 
+export const catalogueItemKey = (sourceId: string, remoteId: string) => [
+	"book-catalogue-item",
+	sourceId,
+	remoteId,
+	"metadata",
+];
+
 export const catalogueItemQueryOptions = (
 	source: BookSource,
 	item: CatalogItem,
 ) =>
 	queryOptions({
-		queryKey: ["book-catalogue-item", source.id, item.remoteId],
+		queryKey: catalogueItemKey(source.id, item.remoteId),
 		queryFn: () =>
 			invokeCommand<CatalogItem>("books_source_item", {
 				args: { sourceId: source.id, item },
@@ -47,4 +56,24 @@ export const catalogueItemQueryOptions = (
 export function useRefreshCatalogue() {
 	const client = useQueryClient();
 	return () => client.invalidateQueries({ queryKey: ["book-catalogue-pages"] });
+}
+
+/** Navigate to details without acquiring a publication or opening an overlay. */
+export function useOpenCatalogueBook() {
+	const client = useQueryClient();
+	const navigate = useNavigate();
+	return useCallback(
+		(source: BookSource, item: CatalogItem) => {
+			client.setQueryData(
+				["book-catalogue-preview", source.id, item.remoteId],
+				item,
+			);
+			void navigate({
+				to: "/books/book/$id",
+				params: { id: item.remoteId },
+				search: { source: source.id },
+			});
+		},
+		[client, navigate],
+	);
 }

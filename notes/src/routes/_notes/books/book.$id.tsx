@@ -2,6 +2,7 @@ import { BookIcon } from "@passui/icons/book";
 import { HeadphonesIcon } from "@passui/icons/headphones";
 import { StarIcon } from "@passui/icons/star";
 import { Button } from "@passui/react/button";
+import { cn } from "@passui/react/cn";
 import {
 	Empty,
 	EmptyDescription,
@@ -9,15 +10,17 @@ import {
 	EmptyTitle,
 } from "@passui/react/empty";
 import { Text } from "@passui/react/text";
-import { useSuspenseQuery } from "@tanstack/react-query";
+import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { z } from "zod";
 import { BookActions } from "@/components/books/book-actions";
 import { BookChapters } from "@/components/books/book-chapters";
+import { CatalogueItem } from "@/components/books/catalogue-item";
 import { PublicationCover } from "@/components/books/publication-cover";
 import { BOOKS_PAGE } from "@/components/books/styles";
 import { readingTime } from "@/features/books/book";
+import type { CatalogItem } from "@/features/books/library";
 import {
 	publicationQueryOptions,
 	publicationSourceName,
@@ -26,9 +29,12 @@ import {
 import { usePublicationShelves } from "@/features/books/publication-shelves";
 
 export const Route = createFileRoute("/_notes/books/book/$id")({
-	staticData: { title: "Library" },
+	staticData: { title: "Book" },
 	// Where you came from (an author), so the way back is the way you came.
-	validateSearch: z.object({ from: z.string().optional() }),
+	validateSearch: z.object({
+		from: z.string().optional(),
+		source: z.string().optional(),
+	}),
 	component: RouteComponent,
 });
 
@@ -40,6 +46,41 @@ export const Route = createFileRoute("/_notes/books/book/$id")({
  * the header, with the way back to the Library.
  */
 function RouteComponent() {
+	const { source } = Route.useSearch();
+	return source ? <SourceBook sourceId={source} /> : <LibraryBook />;
+}
+
+function SourceBook({ sourceId }: { sourceId: string }) {
+	const { id } = Route.useParams();
+	const { data: library } = useLibrary();
+	const client = useQueryClient();
+	const source = library.sources.find((source) => source.id === sourceId);
+	if (!source)
+		return (
+			<article className="p-4">
+				This book source is no longer available.
+			</article>
+		);
+	const item = client.getQueryData<CatalogItem>([
+		"book-catalogue-preview",
+		sourceId,
+		id,
+	]) ?? {
+		remoteId: id,
+		title: "",
+		author: "",
+		description: "",
+		canonicalUrl: null,
+		downloadUrl: null,
+		previewUrl: null,
+		licence: { statement: "", evidenceUrl: null, grant: null },
+	};
+	return (
+		<CatalogueItem key={`${sourceId}:${id}`} source={source} item={item} />
+	);
+}
+
+function LibraryBook() {
 	const { id } = Route.useParams();
 	const { from } = Route.useSearch();
 	const { data } = useSuspenseQuery(publicationQueryOptions(id));
@@ -92,7 +133,7 @@ function RouteComponent() {
 	].filter((f): f is [string, string] => Boolean(f[1]));
 
 	return (
-		<article className={`${BOOKS_PAGE} gap-9`}>
+		<article className={cn(BOOKS_PAGE, "gap-9")}>
 			<div className="grid items-start gap-6 md:grid-cols-[9rem_1fr]">
 				<PublicationCover entry={data} feature className="w-36" />
 				<div className="grid min-w-0 gap-2">
@@ -113,7 +154,10 @@ function RouteComponent() {
 							to="/books/read/$id"
 							params={{ id }}
 							search={{ from, c: item.finished ? chapters[0]?.id : undefined }}
-							className="inline-flex h-8 items-center gap-1.5 rounded-full bg-accent px-3.5 text-footnote font-semibold text-on-accent no-underline shadow-sm"
+							className={cn(
+								"inline-flex h-8 items-center gap-1.5 rounded-full bg-accent px-3.5",
+								"text-footnote font-semibold text-on-accent no-underline shadow-sm",
+							)}
 						>
 							<BookIcon className="size-3.5" />
 							{started

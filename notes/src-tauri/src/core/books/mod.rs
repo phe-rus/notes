@@ -93,15 +93,28 @@ impl Default for Index {
         Self {
             version: 1,
             entries: vec![],
-            sources: vec![Source {
-                id: "notables".into(),
-                name: "Notables".into(),
-                kind: "opds".into(),
-                endpoint: option_env!("NOTABLES_BOOKS_API").map(String::from),
-                enabled: true,
-                builtin: true,
-            }],
+            sources: vec![
+                Source {
+                    id: "notables".into(),
+                    name: "Notables".into(),
+                    kind: "opds".into(),
+                    endpoint: option_env!("NOTABLES_BOOKS_API").map(String::from),
+                    enabled: true,
+                    builtin: true,
+                },
+                default_archive(),
+            ],
         }
+    }
+}
+pub fn default_archive() -> Source {
+    Source {
+        id: "0000000000000000000000000000000a".into(),
+        name: "Internet Archive".into(),
+        kind: "archive".into(),
+        endpoint: Some("https://archive.org".into()),
+        enabled: true,
+        builtin: true,
     }
 }
 #[derive(Deserialize)]

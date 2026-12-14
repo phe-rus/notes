@@ -1,13 +1,17 @@
 use tauri::{LogicalSize, Manager, WebviewWindow};
 
-/// The share of the screen's width the first window takes.
-const SCREEN_SHARE: f64 = 0.7;
-/// The window is a 16:9 frame, like a video, so it never opens wide and short.
-const ASPECT: f64 = 16.0 / 9.0;
+const DEFAULT_WIDTH: f64 = 1200.0;
+const DEFAULT_HEIGHT: f64 = 800.0;
+const MIN_WIDTH: f64 = 960.0;
+const MIN_HEIGHT: f64 = 640.0;
 
-/// On the very first run there is no saved window, so open one that suits this
-/// screen: 16:9, about 70% of the screen's width, never taller than 80% of it,
-/// and centered. After that the window-state plugin remembers size and place.
+/// Narrow windows are an explicit development preview, never a saved desktop default.
+#[cfg(desktop)]
+pub fn mobile_preview() -> bool {
+    cfg!(debug_assertions) && std::env::var("NOTABLES_MOBILE_PREVIEW").as_deref() == Ok("1")
+}
+
+/// Restore desktop-sized windows; repair old phone-sized preview geometry.
 #[cfg(desktop)]
 pub fn fit_first_window(app: &tauri::App) {
     #[cfg(target_os = "linux")]
@@ -20,11 +24,14 @@ pub fn fit_first_window(app: &tauri::App) {
         .app_config_dir()
         .map(|dir| dir.join(".window-state.json").exists())
         .unwrap_or(false);
-    if saved {
-        return;
-    }
     if let Some(window) = app.get_webview_window("main") {
-        fit_to_screen(&window);
+        if mobile_preview() {
+            let _ = window.set_min_size(Some(LogicalSize::new(360.0, 480.0)));
+            let _ = window.set_size(LogicalSize::new(360.0, 780.0));
+            let _ = window.center();
+        } else {
+            fit_to_screen(&window, saved);
+        }
     }
 }
 
@@ -48,21 +55,32 @@ fn remove_decoration_shadow(window: &WebviewWindow) {
 }
 
 #[cfg(desktop)]
-fn fit_to_screen(window: &WebviewWindow) {
-    let Ok(Some(monitor)) = window.current_monitor() else {
+fn fit_to_screen(window: &WebviewWindow, saved: bool) {
+    let (available_width, available_height) = window
+        .current_monitor()
+        .ok()
+        .flatten()
+        .map(|monitor| {
+            (
+                f64::from(monitor.size().width) / monitor.scale_factor() * 0.95,
+                f64::from(monitor.size().height) / monitor.scale_factor() * 0.9,
+            )
+        })
+        .unwrap_or((DEFAULT_WIDTH, DEFAULT_HEIGHT));
+    let minimum_width = MIN_WIDTH.min(available_width);
+    let minimum_height = MIN_HEIGHT.min(available_height);
+    let restore = saved
+        && window.inner_size().ok().is_some_and(|size| {
+            let scale = window.scale_factor().unwrap_or(1.0);
+            f64::from(size.width) / scale >= minimum_width
+                && f64::from(size.height) / scale >= minimum_height
+        });
+    let _ = window.set_min_size(Some(LogicalSize::new(minimum_width, minimum_height)));
+    if restore {
         return;
-    };
-    let scale = monitor.scale_factor();
-    let screen_width = f64::from(monitor.size().width) / scale;
-    let screen_height = f64::from(monitor.size().height) / scale;
-
-    let mut width = screen_width * SCREEN_SHARE;
-    let mut height = width / ASPECT;
-    if height > screen_height * 0.8 {
-        height = screen_height * 0.8;
-        width = height * ASPECT;
     }
-
+    let width = DEFAULT_WIDTH.min(available_width);
+    let height = DEFAULT_HEIGHT.min(available_height);
     let _ = window.set_size(LogicalSize::new(width.round(), height.round()));
     let _ = window.center();
 }

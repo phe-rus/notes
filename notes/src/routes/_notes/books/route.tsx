@@ -22,7 +22,7 @@ export const Route = createFileRoute("/_notes/books")({
 function RouteComponent() {
 	return (
 		<>
-			<div className="min-w-0 pb-[calc(6rem+env(safe-area-inset-bottom))] md:pb-0">
+			<div data-books-page className="min-w-0 pb-[calc(6rem+env(safe-area-inset-bottom))] md:pb-0">
 				<Outlet />
 			</div>
 			<BooksMobileNavigation />

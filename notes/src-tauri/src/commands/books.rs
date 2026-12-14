@@ -123,6 +123,8 @@ pub async fn books_search(
     source_id: String,
     query: String,
     page: Option<String>,
+    category: Option<String>,
+    publication_type: Option<String>,
 ) -> Result<Page, Error> {
     let (source, token) = {
         let items = unlocked(&state)?;
@@ -136,10 +138,18 @@ pub async fn books_search(
         let token = crate::core::books::credentials::load(store, &source.id)?;
         (source, token)
     };
-    if query.len() > 500 {
+    if query.len() > 500 || category.as_ref().is_some_and(|value| value.len() > 100) {
         return Err(Error::TooLarge);
     }
-    sources::search(&source, &query, page.as_deref(), token.as_deref()).await
+    sources::search(
+        &source,
+        &query,
+        page.as_deref(),
+        token.as_deref(),
+        category.as_deref(),
+        publication_type.as_deref(),
+    )
+    .await
 }
 #[tauri::command]
 pub async fn books_source_item(
@@ -147,15 +157,40 @@ pub async fn books_source_item(
     source_id: String,
     item: Item,
 ) -> Result<Item, Error> {
-    let source = unlocked(&state)?
-        .books_store()?
-        .books_index()?
-        .sources
-        .into_iter()
-        .find(|s| s.id == source_id && s.enabled)
-        .ok_or(Error::NotFound)?;
+    let (source, token) = {
+        let items = unlocked(&state)?;
+        let store = items.books_store()?;
+        let source = store
+            .books_index()?
+            .sources
+            .into_iter()
+            .find(|s| s.id == source_id && s.enabled)
+            .ok_or(Error::NotFound)?;
+        let token = crate::core::books::credentials::load(store, &source.id)?;
+        (source, token)
+    };
     if source.kind == "archive" {
         sources::archive_item(&item.remote_id).await
+    } else if item.title.trim().is_empty() {
+        // A reloaded details URL may no longer have its catalogue preview in memory.
+        let mut page = None;
+        let mut seen = std::collections::HashSet::new();
+        for _ in 0..5 {
+            let result =
+                sources::search(&source, "", page.as_deref(), token.as_deref(), None, None).await?;
+            if let Some(found) = result
+                .items
+                .into_iter()
+                .find(|found| found.remote_id == item.remote_id)
+            {
+                return Ok(found);
+            }
+            match result.next {
+                Some(next) if seen.insert(next.clone()) => page = Some(next),
+                _ => break,
+            }
+        }
+        Err(Error::NotFound)
     } else {
         Ok(item)
     }
@@ -611,4 +646,47 @@ pub async fn books_social(
 #[tauri::command]
 pub fn books_cover(state: State<AppState>, id: String) -> Result<Option<String>, Error> {
     unlocked(&state)?.books_store()?.books_cover(&id)
+}
+
+#[tauri::command]
+pub async fn books_catalogue_cover(
+    state: State<'_, AppState>,
+    source_id: String,
+    cover_url: String,
+) -> Result<String, Error> {
+    use base64::{engine::general_purpose::STANDARD, Engine};
+    let (source, token) = {
+        let items = unlocked(&state)?;
+        let store = items.books_store()?;
+        let source = store
+            .books_index()?
+            .sources
+            .into_iter()
+            .find(|source| source.id == source_id && source.enabled)
+            .ok_or(Error::NotFound)?;
+        let token = crate::core::books::credentials::load(store, &source.id)?;
+        (source, token)
+    };
+    let origin = sources::url(source.endpoint.as_deref().ok_or(Error::NotFound)?)?
+        .origin()
+        .ascii_serialization();
+    let bytes = sources::fetch(&cover_url, token.as_deref(), Some(&origin), 3_000_000).await?;
+    let mut reader = image::ImageReader::new(std::io::Cursor::new(bytes)).with_guessed_format()?;
+    let mut limits = image::Limits::default();
+    limits.max_alloc = Some(64 * 1024 * 1024);
+    limits.max_image_width = Some(4096);
+    limits.max_image_height = Some(4096);
+    reader.limits(limits);
+    let picture = reader
+        .decode()
+        .map_err(|_| Error::Preview("Cover image unavailable.".into()))?
+        .thumbnail(640, 960);
+    let mut encoded = Vec::new();
+    image::codecs::jpeg::JpegEncoder::new_with_quality(&mut encoded, 80)
+        .encode_image(&picture.to_rgb8())
+        .map_err(|_| Error::Preview("Cover image unavailable.".into()))?;
+    Ok(format!(
+        "data:image/jpeg;base64,{}",
+        STANDARD.encode(encoded)
+    ))
 }

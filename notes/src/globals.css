@@ -444,6 +444,15 @@ html[data-desktop]:not([data-maximized]) :is(
 }
 
 /* Books covers follow the available pane, including tablet and split-window widths. */
+.books-edge-fade {
+	margin-inline: -12px;
+	padding-inline: 12px;
+	scroll-padding-inline: 12px;
+	scrollbar-width: none;
+	-webkit-mask-image: linear-gradient(to right, transparent, #000 12px, #000 calc(100% - 12px), transparent);
+	mask-image: linear-gradient(to right, transparent, #000 12px, #000 calc(100% - 12px), transparent);
+}
+.books-edge-fade::-webkit-scrollbar { display: none; }
 @media (width < 64rem) {
 	.books-feature-strip > :first-child { flex: 0 0 min(82vw, 560px); scroll-snap-align: start; }
 	.books-feature-strip > :nth-child(2) { flex: 0 0 min(58vw, 280px); scroll-snap-align: start; }

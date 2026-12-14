@@ -16,9 +16,13 @@ impl Notebook {
         match fs::read(path) {
             Ok(bytes) => {
                 let (_, plain) = self.sealer().open("books-index-v1", &bytes)?;
-                let index: Index = serde_json::from_slice(&plain).map_err(|_| Error::Damaged)?;
+                let mut index: Index =
+                    serde_json::from_slice(&plain).map_err(|_| Error::Damaged)?;
                 if index.version != 1 {
                     return Err(Error::ReadOnly);
+                }
+                if !index.sources.iter().any(|source| source.kind == "archive") {
+                    index.sources.push(crate::core::books::default_archive());
                 }
                 Ok(index)
             }

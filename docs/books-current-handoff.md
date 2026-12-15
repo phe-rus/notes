@@ -1,5 +1,11 @@
 # Books resume checkpoint
 
+## iOS CI repair, 2026-12-15
+
+The current priority is the iOS release build; the owner's next product correction waits until after it. Runs 49313833929 and 49313672816 failed in Version before compilation: their subjects ended with an inline release marker, while the parser required a standalone line. The release parser now accepts both forms and retains platform/version validation. Replaying the actual parser with both failed subjects selects ios / 0.2.26; invalid platforms and duplicate marker lines are rejected. Frontend production build and forced TypeScript checking pass locally. No macOS signing/build, push or dispatch was performed locally; the owner will push the repair commit to trigger iOS CI.
+
+Live CI inspection also corrects the older release notes: run [49179795220](https://github.com/phe-rus/notes/actions/runs/49179795220) successfully built, verified metadata and uploaded iOS 0.2.26 (10051), with the uploader reporting success. This is an older commit, not the current source, and does not establish Apple processing or TestFlight availability. The latest two attempts did not build or upload. Verify the new run after the owner's push before claiming the current changes are delivered.
+
 Updated 2026-12-14. Owner confirmed: **“yes its restored.”** The original Books design is accepted again. This checkpoint supersedes the earlier “await owner approval” and “planning documents only” status in historical progress entries.
 
 ## Resume here

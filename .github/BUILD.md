@@ -1,6 +1,8 @@
 # Push-triggered builds
 
-Put one marker on its own line in the pushed head commit's message (subject or body).
+Put one marker in the pushed head commit's message (subject or body).
+Release markers can be on their own line or at the end of a subject, such as
+`Fix iOS release build:release/ios`. Test markers must be on their own line.
 Ordinary pushes to `main` skip builds. Manual workflow dispatch and `v*` release tags still work.
 
 | Marker | Runs |

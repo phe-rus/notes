@@ -1,5 +1,7 @@
 # Progress and where to resume
 
+Latest update, 2026-12-15: iOS CI repair takes priority; see [the current handoff](books-current-handoff.md#ios-ci-repair-2026-12-15). The two newest release runs failed before compilation because inline release markers were rejected. The parser now accepts markers at the end of commit subjects as well as standalone lines. Local parser replay, production frontend build and forced TypeScript checking pass. The owner will push the repair; no push or dispatch by the agent. An older run (49179795220) did build and upload 0.2.26 (10051), but current-source iOS compilation and Apple processing remain unverified. The owner's subsequent product correction remains deferred.
+
 Last updated 2026-12-14. Read this first. Specs in `docs/specs` say what to build; `docs/scope/scope.md` has the staged plan. The full dated history of owner corrections and verification notes is in `progress-archive.md`; search it before redoing a design decision, since many screens were rejected and rebuilt.
 
 Latest checkpoint: **Books Stage 3 real reader and resume (2026-12-14)** at the end of this file. Editor refinements were committed in175ae1b. The later content-aligned toolbar, Settings/Upcoming/introduction and Books route/window changes are uncommitted.
